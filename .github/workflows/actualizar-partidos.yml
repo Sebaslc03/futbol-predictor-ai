@@ -1,10 +1,12 @@
 
+
 name: Actualizar partidos, historial y predicciones
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 11 * * *"
+    - cron: "23 6 * * *"
+      timezone: "America/Bogota"
 
 permissions:
   contents: write
@@ -15,17 +17,15 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      # 1. Descargar el proyecto
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      # 2. Preparar Python
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      # 3. Descargar partidos de futbol
+      # 1. Descargar partidos disponibles
       - name: Descargar partidos actuales
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
@@ -62,7 +62,6 @@ jobs:
           ]
 
           for fecha in fechas:
-
               url = (
                   "https://v3.football.api-sports.io/fixtures"
                   f"?date={fecha.isoformat()}"
@@ -79,10 +78,8 @@ jobs:
                       datos = json.loads(
                           respuesta.read().decode("utf-8")
                       )
-
               except HTTPError as error:
                   sys.exit(f"ERROR HTTP {error.code}: {fecha}")
-
               except URLError as error:
                   sys.exit(f"ERROR DE CONEXION: {error.reason}")
 
@@ -99,7 +96,9 @@ jobs:
 
               fechas_correctas.append(fecha.isoformat())
 
-              for partido in datos.get("response", []):
+              encontrados = datos.get("response", [])
+
+              for partido in encontrados:
                   identificador = (
                       partido.get("fixture", {}).get("id")
                   )
@@ -109,8 +108,8 @@ jobs:
 
               print(
                   fecha,
-                  "Partidos:",
-                  len(datos.get("response", []))
+                  "Partidos encontrados:",
+                  len(encontrados)
               )
 
           if not fechas_correctas:
@@ -132,23 +131,21 @@ jobs:
               encoding="utf-8"
           )
 
-          print("PARTIDOS DESCARGADOS:", resultado["total"])
+          print("TOTAL DE PARTIDOS:", resultado["total"])
           print("ARCHIVO GUARDADO:", ruta)
           PY
 
-      # 4. Recopilar resultados historicos
-      - name: Recolectar ultimos partidos de cada equipo
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      # 2. Actualizar historial con los partidos disponibles
+      - name: Actualizar historial de resultados
         run: |
           python recolector_historico.py
 
-      # 5. Ejecutar el motor matematico
-      - name: Ejecutar motor de predicciones
+      # 3. Calcular predicciones
+      - name: Ejecutar motor matematico
         run: |
           python motor_predicciones.py
 
-      # 6. Guardar todos los resultados
+      # 4. Guardar todos los archivos
       - name: Guardar informacion en GitHub
         run: |
           git config user.name "github-actions[bot]"
@@ -163,15 +160,10 @@ jobs:
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
 
-      # 7. Mostrar resumen
+      # 5. Mostrar resumen
       - name: Mostrar resultado final
         if: success()
         run: |
-          echo "================================"
-          echo "FUTBOL PREDICTOR AI"
-          echo "ACTUALIZACION EXITOSA"
-          echo "================================"
-
           python - <<'PY'
           import json
           from pathlib import Path
@@ -179,24 +171,33 @@ jobs:
           archivos = [
               "datos/partidos.json",
               "datos/historico_resultados.json",
-              "datos/equipos_pendientes.json",
-              "datos/equipos_consultados.json",
               "datos/predicciones.json"
           ]
+
+          print("================================")
+          print("FUTBOL PREDICTOR AI")
+          print("ACTUALIZACION EXITOSA")
+          print("================================")
 
           for nombre in archivos:
               archivo = Path(nombre)
 
               if archivo.exists():
+                  datos = json.loads(
+                      archivo.read_text(encoding="utf-8")
+                  )
+
                   print("ARCHIVO:", nombre)
 
-                  try:
-                      datos = json.loads(
-                          archivo.read_text(encoding="utf-8")
-                      )
-                      print("TOTAL:", datos.get("total", "Disponible"))
-                  except Exception:
-                      print("Archivo disponible.")
+                  for campo in [
+                      "total",
+                      "partidos_analizados",
+                      "partidos_historicos_utilizados"
+                  ]:
+                      if campo in datos:
+                          print(campo, ":", datos[campo])
               else:
-                  print("PENDIENTE:", nombre)
+                  print("ARCHIVO PENDIENTE:", nombre)
+          PY
+
           PY
