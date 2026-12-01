@@ -1,0 +1,102 @@
+
+name: Actualizar partidos automaticamente
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 11 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Consultar partidos de futbol
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          clave = os.environ.get("API_FOOTBALL_KEY")
+
+          if not clave:
+              sys.exit("No se encontro la clave API.")
+
+          url = (
+              "https://v3.football.api-sports.io/fixtures"
+              "?next=50&timezone=America%2FBogota"
+          )
+
+          solicitud = Request(
+              url,
+              headers={"x-apisports-key": clave}
+          )
+
+          try:
+              with urlopen(solicitud, timeout=30) as respuesta:
+                  datos = json.loads(
+                      respuesta.read().decode("utf-8")
+                  )
+          except HTTPError as error:
+              sys.exit(f"Error HTTP: {error.code}")
+          except URLError as error:
+              sys.exit(f"Error de conexion: {error.reason}")
+
+          if datos.get("errors"):
+              sys.exit(f"Error de API: {datos['errors']}")
+
+          partidos = datos.get("response", [])
+
+          resultado = {
+              "actualizado_en": datetime.now(
+                  timezone.utc
+              ).isoformat(),
+              "fuente": "API-Football",
+              "total": len(partidos),
+              "partidos": partidos
+          }
+
+          archivo = Path("datos/partidos.json")
+          archivo.parent.mkdir(
+              parents=True,
+              exist_ok=True
+          )
+
+          archivo.write_text(
+              json.dumps(
+                  resultado,
+                  ensure_ascii=False,
+                  indent=2
+              ),
+              encoding="utf-8"
+          )
+
+          print("Partidos descargados:", len(partidos))
+          PY
+
+      - name: Guardar resultados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add datos/partidos.json
+
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos."
+          else
+            git commit -m "Actualizar partidos automaticamente"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
