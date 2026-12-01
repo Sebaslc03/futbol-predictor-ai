@@ -1,11 +1,10 @@
 
-
 name: Actualizar partidos, historial y predicciones
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "15 */2 * * *"
+    - cron: "15 11 * * *"
 
 permissions:
   contents: write
@@ -13,17 +12,21 @@ permissions:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
+      # 1. Descargar el proyecto
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
+      # 2. Preparar Python
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Descargar partidos y actualizar historial
+      # 3. Descargar partidos de futbol
+      - name: Descargar partidos actuales
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -40,7 +43,7 @@ jobs:
           clave = os.environ.get("API_FOOTBALL_KEY")
 
           if not clave:
-              sys.exit("ERROR: Falta la clave API.")
+              sys.exit("ERROR: No existe la clave API.")
 
           zona = ZoneInfo("America/Bogota")
           ahora = datetime.now(zona)
@@ -49,28 +52,9 @@ jobs:
           carpeta = Path("datos")
           carpeta.mkdir(parents=True, exist_ok=True)
 
-          archivo_partidos = carpeta / "partidos.json"
-          archivo_historial = carpeta / "historico_resultados.json"
-
           partidos_totales = {}
           fechas_correctas = []
 
-          # Recuperar el historial anterior
-          historial = {}
-
-          if archivo_historial.exists():
-              anterior = json.loads(
-                  archivo_historial.read_text(encoding="utf-8")
-              )
-
-              for p in anterior.get("partidos", []):
-                  if p.get("fixture_id") is not None:
-                      historial[str(p["fixture_id"])] = p
-
-          print("INICIANDO DESCARGA")
-          print("Fecha de Colombia:", hoy)
-
-          # Consultar ayer, hoy y manana
           fechas = [
               hoy - timedelta(days=1),
               hoy,
@@ -108,88 +92,30 @@ jobs:
                   mensaje = str(errores)
 
                   if "Free plans do not have access to this date" in mensaje:
-                      print("Fecha no permitida por el plan gratuito:", fecha)
+                      print("Fecha restringida:", fecha)
                       continue
 
-                  sys.exit(f"ERROR DE API: {mensaje}")
+                  sys.exit("ERROR API: " + mensaje)
 
               fechas_correctas.append(fecha.isoformat())
 
-              partidos = datos.get("response", [])
+              for partido in datos.get("response", []):
+                  identificador = (
+                      partido.get("fixture", {}).get("id")
+                  )
+
+                  if identificador is not None:
+                      partidos_totales[identificador] = partido
 
               print(
-                  str(fecha),
-                  "-",
-                  len(partidos),
-                  "partidos encontrados"
+                  fecha,
+                  "Partidos:",
+                  len(datos.get("response", []))
               )
 
-              for partido in partidos:
-
-                  fixture = partido.get("fixture", {})
-                  identificador = fixture.get("id")
-
-                  if identificador is None:
-                      continue
-
-                  partidos_totales[identificador] = partido
-
-                  estado = (fixture.get("status") or {}).get("short")
-
-                  goles = partido.get("goals") or {}
-                  local = partido.get("teams", {}).get("home") or {}
-                  visitante = partido.get("teams", {}).get("away") or {}
-                  liga = partido.get("league") or {}
-
-                  # Almacenar solamente resultados finalizados
-                  if (
-                      estado in ("FT", "AET", "PEN")
-                      and goles.get("home") is not None
-                      and goles.get("away") is not None
-                  ):
-
-                      descanso = (
-                          partido.get("score", {}).get("halftime")
-                          or {}
-                      )
-
-                      anterior_partido = historial.get(
-                          str(identificador), {}
-                      )
-
-                      historial[str(identificador)] = {
-                          "fixture_id": identificador,
-                          "fecha": fixture.get("date"),
-                          "liga_id": liga.get("id"),
-                          "liga": liga.get("name"),
-                          "pais": liga.get("country"),
-                          "temporada": liga.get("season"),
-                          "jornada": liga.get("round"),
-
-                          "local_id": local.get("id"),
-                          "local": local.get("name"),
-
-                          "visitante_id": visitante.get("id"),
-                          "visitante": visitante.get("name"),
-
-                          "goles_local": goles.get("home"),
-                          "goles_visitante": goles.get("away"),
-
-                          "descanso_local": descanso.get("home"),
-                          "descanso_visitante": descanso.get("away"),
-
-                          "estado": estado,
-
-                          "capturado_en": (
-                              anterior_partido.get("capturado_en")
-                              or ahora.isoformat()
-                          )
-                      }
-
           if not fechas_correctas:
-              sys.exit("ERROR: Ninguna fecha pudo consultarse.")
+              sys.exit("No se pudo consultar ninguna fecha.")
 
-          # Guardar partidos actuales
           resultado = {
               "actualizado_en": ahora.isoformat(),
               "fuente": "API-Football",
@@ -199,49 +125,36 @@ jobs:
               "partidos": list(partidos_totales.values())
           }
 
-          archivo_partidos.write_text(
+          ruta = carpeta / "partidos.json"
+
+          ruta.write_text(
               json.dumps(resultado, ensure_ascii=False, indent=2),
               encoding="utf-8"
           )
 
-          # Guardar historial acumulado sin duplicados
-          historicos = sorted(
-              historial.values(),
-              key=lambda p: p.get("fecha") or ""
-          )
-
-          historico = {
-              "fuente": "API-Football",
-              "actualizado_en": ahora.isoformat(),
-              "total": len(historicos),
-              "partidos": historicos
-          }
-
-          archivo_historial.write_text(
-              json.dumps(historico, ensure_ascii=False, indent=2),
-              encoding="utf-8"
-          )
-
-          print("--------------------------------")
-          print("DESCARGA COMPLETADA")
-          print("PARTIDOS ACTUALES:", resultado["total"])
-          print("RESULTADOS HISTORICOS:", len(historicos))
-          print("FECHAS CONSULTADAS:", fechas_correctas)
-          print("--------------------------------")
+          print("PARTIDOS DESCARGADOS:", resultado["total"])
+          print("ARCHIVO GUARDADO:", ruta)
           PY
 
-      - name: Ejecutar motor matematico
+      # 4. Recopilar resultados historicos
+      - name: Recolectar ultimos partidos de cada equipo
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python recolector_historico.py
+
+      # 5. Ejecutar el motor matematico
+      - name: Ejecutar motor de predicciones
         run: |
           python motor_predicciones.py
 
-      - name: Guardar partidos, historial y predicciones
+      # 6. Guardar todos los resultados
+      - name: Guardar informacion en GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/partidos.json
-          git add datos/historico_resultados.json
-          git add datos/predicciones.json
+          git add datos/
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos."
@@ -249,3 +162,41 @@ jobs:
             git commit -m "Actualizar partidos, historial y predicciones"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+
+      # 7. Mostrar resumen
+      - name: Mostrar resultado final
+        if: success()
+        run: |
+          echo "================================"
+          echo "FUTBOL PREDICTOR AI"
+          echo "ACTUALIZACION EXITOSA"
+          echo "================================"
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          archivos = [
+              "datos/partidos.json",
+              "datos/historico_resultados.json",
+              "datos/equipos_pendientes.json",
+              "datos/equipos_consultados.json",
+              "datos/predicciones.json"
+          ]
+
+          for nombre in archivos:
+              archivo = Path(nombre)
+
+              if archivo.exists():
+                  print("ARCHIVO:", nombre)
+
+                  try:
+                      datos = json.loads(
+                          archivo.read_text(encoding="utf-8")
+                      )
+                      print("TOTAL:", datos.get("total", "Disponible"))
+                  except Exception:
+                      print("Archivo disponible.")
+              else:
+                  print("PENDIENTE:", nombre)
+          PY
