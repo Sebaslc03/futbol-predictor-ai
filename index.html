@@ -1,13 +1,13 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0c1220">
-
 <title>Fútbol Predictor AI</title>
 
 <style>
@@ -32,11 +32,7 @@ body{
   font-family:Arial,sans-serif;
 }
 
-main{
-  max-width:1150px;
-  margin:auto;
-  padding:18px;
-}
+main{max-width:1150px;margin:auto;padding:18px}
 
 header,.panel{
   background:var(--panel);
@@ -51,19 +47,12 @@ header{
   background:linear-gradient(120deg,#172c35,#172236);
 }
 
-h1{
-  margin:0 0 8px;
-  color:var(--verde);
-  font-size:27px;
-}
-
+h1{margin:0 0 8px;color:var(--verde);font-size:27px}
 h2{font-size:19px;margin-top:0}
 h3{font-size:16px}
 p{line-height:1.5}
 
-.subtitulo,.secundario,.pie{
-  color:var(--suave);
-}
+.subtitulo,.secundario,.pie{color:var(--suave)}
 
 .estado{
   font-size:12px;
@@ -92,19 +81,20 @@ p{line-height:1.5}
   margin-bottom:5px;
 }
 
-.controles{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  margin:15px 0;
-}
-
-button,input,select{
+input,select,button{
   border-radius:8px;
   padding:12px;
   border:1px solid var(--borde);
   font-size:14px;
 }
+
+input,select{
+  background:var(--fondo);
+  color:white;
+  width:100%;
+}
+
+input{margin-top:12px}
 
 button{
   background:var(--panel2);
@@ -112,9 +102,7 @@ button{
   cursor:pointer;
 }
 
-button:hover{
-  border-color:var(--verde);
-}
+button:hover{border-color:var(--verde)}
 
 button.activo{
   background:var(--verde);
@@ -122,23 +110,22 @@ button.activo{
   font-weight:bold;
 }
 
-input,select{
-  background:var(--fondo);
-  color:white;
+.controles{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:14px 0;
 }
 
-input{
-  width:100%;
-  margin-top:12px;
-}
-
-select{
-  width:100%;
+.filtros{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
   margin-top:10px;
 }
 
 .grupo-liga{
-  margin-top:20px;
+  margin-top:15px;
   border:1px solid var(--borde);
   border-radius:12px;
   overflow:hidden;
@@ -153,10 +140,14 @@ select{
   padding:15px;
   background:#26364d;
   border-left:4px solid var(--verde);
+  cursor:pointer;
+  list-style:none;
 }
 
+.cabecera-liga::-webkit-details-marker{display:none}
+
 .nombre-liga{
-  font-size:17px;
+  font-size:16px;
   font-weight:bold;
   color:var(--verde);
 }
@@ -174,11 +165,14 @@ select{
   font-size:12px;
 }
 
+.contenido-liga{padding:4px}
+
 .partido{
+  display:block;
   background:#101b2c;
   padding:16px;
   border-radius:12px;
-  margin:10px;
+  margin:10px 0;
   border:1px solid var(--borde);
   cursor:pointer;
   transition:border-color .2s,transform .2s;
@@ -218,22 +212,16 @@ select{
   overflow-wrap:anywhere;
 }
 
-.equipo-logo{
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  gap:7px;
-  flex-direction:column;
-}
-
-.equipo-logo img{
-  width:38px;
-  height:38px;
+.equipo img{
+  width:34px;
+  height:34px;
   object-fit:contain;
+  display:block;
+  margin:0 auto 6px;
 }
 
 .marcador{
-  font-size:23px;
+  font-size:22px;
   color:var(--verde);
   font-weight:bold;
   white-space:nowrap;
@@ -261,6 +249,14 @@ select{
   margin-top:5px;
 }
 
+.sin-datos{
+  color:var(--amarillo);
+  font-size:12px;
+  margin-top:12px;
+}
+
+.pie{font-size:12px;margin-top:10px}
+
 .etiqueta{
   display:inline-block;
   border-radius:20px;
@@ -276,22 +272,11 @@ select{
   color:var(--amarillo);
 }
 
-.sin-datos{
-  color:var(--amarillo);
-  font-size:12px;
+.ayuda-toque{
+  color:#8ea1b9;
+  font-size:11px;
+  text-align:right;
   margin-top:12px;
-}
-
-.pie{
-  font-size:12px;
-  margin-top:12px;
-}
-
-.boton-detalle{
-  margin-top:12px;
-  width:100%;
-  border-color:var(--verde);
-  color:var(--verde);
 }
 
 .detalle{
@@ -299,7 +284,7 @@ select{
   border-radius:12px;
   border:1px solid var(--borde);
   padding:18px;
-  margin-top:15px;
+  margin-top:14px;
   scroll-margin-top:15px;
 }
 
@@ -345,13 +330,18 @@ select{
   font-size:13px;
 }
 
-.resultado-historico strong{
-  white-space:nowrap;
-}
+.resultado-historico strong{white-space:nowrap}
 
 .ganado{color:var(--verde)}
 .perdido{color:var(--rojo)}
 .empatado{color:var(--amarillo)}
+
+.boton-accion{
+  width:100%;
+  margin-top:12px;
+  border-color:var(--verde);
+  color:var(--verde);
+}
 
 .mensaje{
   text-align:center;
@@ -379,7 +369,7 @@ footer{
   .equipo{font-size:12px}
   .marcador{font-size:18px}
   .detalle-grid{grid-template-columns:1fr}
-  .equipo-logo img{width:30px;height:30px}
+  .filtros{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -389,49 +379,33 @@ footer{
 
 <header>
   <h1>⚽ FÚTBOL PREDICTOR AI</h1>
-  <p class="subtitulo">
-    Plataforma inteligente de análisis y predicción deportiva
-  </p>
-  <p class="estado" id="estadoSistema">
-    ● Conectando con los datos...
-  </p>
-  <p class="pie" id="ultimaActualizacion">
-    Comprobando actualización...
-  </p>
+  <p class="subtitulo">Plataforma inteligente de análisis deportivo</p>
+  <p class="estado" id="estadoSistema">● Conectando...</p>
+  <p class="pie" id="ultimaActualizacion">Comprobando actualización...</p>
 </header>
 
 <section class="estadisticas">
-
   <div class="estadistica">
     <div class="numero" id="total">—</div>
     <div class="secundario">Partidos disponibles</div>
   </div>
-
   <div class="estadistica">
     <div class="numero" id="ligas">—</div>
     <div class="secundario">Competiciones</div>
   </div>
-
   <div class="estadistica">
     <div class="numero" id="totalPredicciones">—</div>
     <div class="secundario">Análisis generados</div>
   </div>
-
   <div class="estadistica">
     <div class="numero" id="totalHistorico">—</div>
     <div class="secundario">Resultados históricos</div>
   </div>
-
 </section>
 
 <section class="panel">
-
   <h2>⚽ Centro de partidos</h2>
-
-  <p class="secundario">
-    Busca equipos, países y competiciones.
-    Pulsa cualquier partido para consultar sus detalles.
-  </p>
+  <p class="secundario">Busca equipos, ligas o países. Toca un partido para abrir su ficha completa.</p>
 
   <input
     id="buscar"
@@ -440,170 +414,118 @@ footer{
     autocomplete="off"
   >
 
-  <select id="filtroLiga">
-    <option value="">Todas las ligas</option>
-  </select>
+  <div class="filtros">
+    <select id="filtroPais">
+      <option value="">Todos los países</option>
+    </select>
 
-  <div class="controles">
-
-    <button class="activo" data-filtro="todos">
-      Todos
-    </button>
-
-    <button data-filtro="proximos">
-      Próximos
-    </button>
-
-    <button data-filtro="vivos">
-      En directo
-    </button>
-
-    <button data-filtro="finalizados">
-      Finalizados
-    </button>
-
+    <select id="filtroLiga">
+      <option value="">Todas las ligas</option>
+    </select>
   </div>
 
-  <p class="secundario" id="contador">
-    Cargando partidos...
-  </p>
+  <div class="controles">
+    <button class="activo" data-filtro="todos">Todos</button>
+    <button data-filtro="proximos">Próximos</button>
+    <button data-filtro="vivos">En directo</button>
+    <button data-filtro="finalizados">Finalizados</button>
+  </div>
+
+  <p class="secundario" id="contador">Cargando partidos...</p>
 
   <div id="partidos" class="mensaje">
     Conectando con la base de datos...
   </div>
 
-  <button id="verMas" class="oculto">
+  <button id="verMas" class="boton-accion oculto">
     Ver más partidos
   </button>
-
 </section>
 
-<section class="panel">
-
+<section class="panel" id="panelDetalle">
   <h2>🔎 Detalles del partido</h2>
-
   <div id="detalle" class="mensaje">
-    Selecciona un partido para ver sus detalles.
+    Selecciona cualquier partido para consultar sus detalles.
   </div>
-
 </section>
 
 <section class="panel">
-
   <h2>🧠 Motor de predicciones</h2>
-
-  <p class="secundario">
-    Análisis estadístico de goles, resultados,
-    doble oportunidad y ambos equipos marcan.
-  </p>
-
-  <div id="resumenMotor" class="mensaje">
-    Cargando análisis matemáticos...
-  </div>
-
+  <p class="secundario">Análisis estadístico de goles, resultados y mercados.</p>
+  <div id="resumenMotor" class="mensaje">Cargando análisis...</div>
 </section>
 
 <section class="panel">
-
   <h2>📊 Historial de resultados</h2>
-
-  <p class="secundario">
-    Resultados reales acumulados para estudiar
-    el rendimiento de los equipos.
-  </p>
-
-  <div id="historial">
-    Cargando historial...
-  </div>
-
+  <p class="secundario">Resultados reales acumulados.</p>
+  <div id="historial">Cargando historial...</div>
 </section>
 
 <section class="panel">
-
   <h2>ℹ️ Información del modelo</h2>
-
   <p class="secundario">
-    Las probabilidades se calculan mediante un
-    modelo experimental de Poisson.
+    Se utiliza un modelo estadístico experimental de Poisson.
   </p>
-
   <p class="sin-datos">
-    Las probabilidades son estimaciones estadísticas,
-    no garantías de resultados. Los análisis con datos
-    insuficientes no deben utilizarse como recomendaciones
-    de apuestas.
+    Las estimaciones no garantizan resultados. Los partidos con datos insuficientes
+    no deben utilizarse como recomendaciones de apuestas.
   </p>
-
 </section>
 
 <footer>
   FÚTBOL PREDICTOR AI · Análisis estadístico deportivo
   <br>
-  Datos proporcionados por API-Football.
+  Información proporcionada por API-Football.
 </footer>
 
 </main>
 
 <script>
+const URL_PARTIDOS="./datos/partidos.json";
+const URL_PREDICCIONES="./datos/predicciones.json";
+const URL_HISTORIAL="./datos/historico_resultados.json";
 
-const URL_PARTIDOS = "./datos/partidos.json";
-const URL_PREDICCIONES = "./datos/predicciones.json";
-const URL_HISTORIAL = "./datos/historico_resultados.json";
+let listaPartidos=[];
+let listaPredicciones=[];
+let listaHistorica=[];
 
-let listaPartidos = [];
-let listaPredicciones = [];
-let listaHistorica = [];
+let filtroActual="todos";
+let pagina=1;
 
-let filtroActual = "todos";
-let pagina = 1;
-
-const POR_PAGINA = 40;
-
-const $ = id => document.getElementById(id);
+const POR_PAGINA=40;
+const $=id=>document.getElementById(id);
 
 
-// ESCAPAR TEXTO HTML
+// SEGURIDAD Y NORMALIZACIÓN
+
 function escapar(valor){
-  return String(valor ?? "").replace(/[&<>"']/g, caracter => ({
+  return String(valor??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;",
     "<":"&lt;",
     ">":"&gt;",
     '"':"&quot;",
     "'":"&#39;"
-  })[caracter]);
+  })[c]);
 }
 
-
-// NORMALIZAR TEXTO PARA BUSQUEDAS
-// Permite buscar Atletico aunque aparezca Atlético.
 function normalizarTexto(valor){
-  return String(valor ?? "")
+  return String(valor??"")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g,"")
     .toLowerCase()
     .trim();
 }
 
-
-// FORMATEAR PORCENTAJES
 function porcentaje(valor){
-  const numero = Number(valor);
-
-  return Number.isFinite(numero)
-    ? numero.toFixed(1)+"%"
-    : "—";
+  const n=Number(valor);
+  return Number.isFinite(n)?n.toFixed(1)+"%":"—";
 }
 
-
-// FECHA COLOMBIANA
 function fechaHora(fecha){
-  if(!fecha) return "Fecha no disponible";
+  if(!fecha)return "Fecha no disponible";
 
-  const valor = new Date(fecha);
-
-  if(Number.isNaN(valor.getTime())){
-    return "Fecha no disponible";
-  }
+  const d=new Date(fecha);
+  if(Number.isNaN(d.getTime()))return "Fecha no disponible";
 
   return new Intl.DateTimeFormat("es-CO",{
     timeZone:"America/Bogota",
@@ -613,913 +535,651 @@ function fechaHora(fecha){
     hour:"2-digit",
     minute:"2-digit",
     hour12:true
-  }).format(valor);
+  }).format(d);
 }
 
 
-// IDENTIFICAR ESTADO
+// ESTADOS DE LOS PARTIDOS
+
 function tipoEstado(codigo){
+  const s=String(codigo||"").toUpperCase();
 
-  const estado = String(codigo || "").toUpperCase();
-
-  if([
-    "1H","HT","2H","ET","BT","P",
-    "LIVE","INT"
-  ].includes(estado)){
+  if(["1H","HT","2H","ET","BT","P","LIVE","INT"].includes(s)){
     return "vivos";
   }
 
-  if([
-    "FT","AET","PEN","AWD","WO"
-  ].includes(estado)){
+  if(["FT","AET","PEN","AWD","WO"].includes(s)){
     return "finalizados";
   }
 
   return "proximos";
 }
 
-
 function nombreEstado(codigo,texto){
-
-  const estado = tipoEstado(codigo);
-
-  if(estado==="vivos") return "EN DIRECTO";
-
-  if(estado==="finalizados") return "FINALIZADO";
-
-  return texto || "PRÓXIMO";
+  const tipo=tipoEstado(codigo);
+  if(tipo==="vivos")return "EN DIRECTO";
+  if(tipo==="finalizados")return "FINALIZADO";
+  return texto||"PRÓXIMO";
 }
 
 
-// CLAVE DE COMPETICION
-function claveLiga(partido){
+// IDENTIFICACIÓN DE LIGAS
 
-  const liga = partido.league || {};
+function claveLiga(p){
+  const liga=p.league||{};
 
-  if(liga.id !== null && liga.id !== undefined){
+  if(liga.id!==null && liga.id!==undefined){
     return String(liga.id);
   }
 
-  return (
-    (liga.country || "Sin país")+
-    "|"+
-    (liga.name || "Competición sin nombre")
+  return normalizarTexto(
+    (liga.country||"Sin país")+"|"+(liga.name||"Sin competición")
   );
 }
 
+function cargarSelectores(){
+  const paises=new Set();
+  const ligas=new Map();
 
-// CARGAR SELECTOR DE LIGAS
-function cargarSelectorLigas(){
+  listaPartidos.forEach(p=>{
+    const liga=p.league||{};
+    paises.add(liga.country||"País no disponible");
 
-  const ligas = new Map();
-
-  listaPartidos.forEach(partido=>{
-
-    const liga = partido.league || {};
-    const clave = claveLiga(partido);
-
-    if(!ligas.has(clave)){
-
-      ligas.set(clave,{
-        clave,
-        nombre:liga.name || "Competición sin nombre",
-        pais:liga.country || "País no disponible"
-      });
-
-    }
-
+    ligas.set(claveLiga(p),{
+      nombre:liga.name||"Competición sin nombre",
+      pais:liga.country||"País no disponible"
+    });
   });
 
-  const selector = $("filtroLiga");
-  const anterior = selector.value;
+  const paisActual=$("filtroPais").value;
+  const ligaActual=$("filtroLiga").value;
 
-  selector.innerHTML =
+  $("filtroPais").innerHTML=
+    '<option value="">Todos los países</option>';
+
+  [...paises].sort((a,b)=>a.localeCompare(b,"es")).forEach(p=>{
+    const op=document.createElement("option");
+    op.value=p;
+    op.textContent=p;
+    $("filtroPais").appendChild(op);
+  });
+
+  if(paises.has(paisActual)){
+    $("filtroPais").value=paisActual;
+  }
+
+  $("filtroLiga").innerHTML=
     '<option value="">Todas las ligas</option>';
 
-  const ordenadas = [...ligas.values()].sort((a,b)=>{
+  [...ligas.entries()]
+    .sort((a,b)=>{
+      const pais=a[1].pais.localeCompare(b[1].pais,"es");
+      return pais||a[1].nombre.localeCompare(b[1].nombre,"es");
+    })
+    .forEach(([clave,liga])=>{
+      const op=document.createElement("option");
+      op.value=clave;
+      op.textContent=liga.nombre+" — "+liga.pais;
+      $("filtroLiga").appendChild(op);
+    });
 
-    const pais = a.pais.localeCompare(b.pais,"es");
-
-    return pais || a.nombre.localeCompare(b.nombre,"es");
-
-  });
-
-  ordenadas.forEach(liga=>{
-
-    const opcion = document.createElement("option");
-
-    opcion.value = liga.clave;
-
-    opcion.textContent =
-      liga.nombre+" — "+liga.pais;
-
-    selector.appendChild(opcion);
-
-  });
-
-  if(ligas.has(anterior)){
-    selector.value = anterior;
+  if(ligas.has(ligaActual)){
+    $("filtroLiga").value=ligaActual;
   }
-
 }
 
 
-// BUSCAR PARTIDO POR ID
+// PREDICCIONES
+
 function buscarPrediccion(id){
-
   return listaPredicciones.find(
-    p => String(p.fixture_id)===String(id)
+    p=>String(p.fixture_id)===String(id)
   );
+}
 
+function buscarMercado(pred,nombre){
+  if(!pred||!Array.isArray(pred.mercados))return null;
+
+  return pred.mercados.find(m=>m.mercado===nombre);
+}
+
+function probabilidad(pred,nombre){
+  const m=buscarMercado(pred,nombre);
+  return m?porcentaje(m.probabilidad):"—";
 }
 
 
-// BUSCAR MERCADO
-function buscarMercado(prediccion,nombre){
+// FILTROS Y BÚSQUEDA
 
-  if(!prediccion || !Array.isArray(prediccion.mercados)){
-    return null;
-  }
-
-  return prediccion.mercados.find(
-    m => m.mercado===nombre
-  );
-
-}
-
-
-function probabilidad(prediccion,nombre){
-
-  const mercado = buscarMercado(prediccion,nombre);
-
-  return mercado
-    ? porcentaje(mercado.probabilidad)
-    : "—";
-
-}
-
-
-// FILTRAR PARTIDOS
 function obtenerFiltrados(){
+  const busqueda=normalizarTexto($("buscar").value);
+  const pais=$("filtroPais").value;
+  const ligaSeleccionada=$("filtroLiga").value;
 
-  const busqueda = normalizarTexto(
-    $("buscar").value
-  );
+  return listaPartidos.filter(p=>{
+    const f=p.fixture||{};
+    const liga=p.league||{};
 
-  const ligaSeleccionada = $("filtroLiga").value;
+    const local=p.teams?.home?.name||"";
+    const visitante=p.teams?.away?.name||"";
 
-  return listaPartidos.filter(partido=>{
-
-    const fixture = partido.fixture || {};
-    const liga = partido.league || {};
-
-    const local = partido.teams?.home?.name || "";
-    const visitante = partido.teams?.away?.name || "";
-
-    const texto = normalizarTexto([
-      local,
-      visitante,
-      liga.name,
-      liga.country
+    const texto=normalizarTexto([
+      local,visitante,liga.name,liga.country
     ].join(" "));
 
-    const coincideBusqueda =
-      !busqueda || texto.includes(busqueda);
+    const coincideTexto=!busqueda||texto.includes(busqueda);
+    const coincideEstado=filtroActual==="todos"||
+      tipoEstado(f.status?.short)===filtroActual;
+    const coincidePais=!pais||liga.country===pais;
+    const coincideLiga=!ligaSeleccionada||
+      claveLiga(p)===ligaSeleccionada;
 
-    const estado = tipoEstado(
-      fixture.status?.short
-    );
-
-    const coincideEstado =
-      filtroActual==="todos" ||
-      estado===filtroActual;
-
-    const coincideLiga =
-      !ligaSeleccionada ||
-      claveLiga(partido)===ligaSeleccionada;
-
-    return (
-      coincideBusqueda &&
-      coincideEstado &&
-      coincideLiga
-    );
-
+    return coincideTexto&&coincideEstado&&coincidePais&&coincideLiga;
   }).sort((a,b)=>{
-
-    const prioridad = partido=>{
-
-      const tipo = tipoEstado(
-        partido.fixture?.status?.short
-      );
-
-      if(tipo==="vivos") return 0;
-      if(tipo==="proximos") return 1;
-      return 2;
-
+    const orden={
+      vivos:0,
+      proximos:1,
+      finalizados:2
     };
 
-    const diferencia = prioridad(a)-prioridad(b);
+    const ea=orden[tipoEstado(a.fixture?.status?.short)];
+    const eb=orden[tipoEstado(b.fixture?.status?.short)];
 
-    if(diferencia!==0) return diferencia;
+    if(ea!==eb)return ea-eb;
 
-    return (
-      new Date(a.fixture?.date || 0).getTime() -
-      new Date(b.fixture?.date || 0).getTime()
-    );
+    const fa=new Date(a.fixture?.date||0).getTime();
+    const fb=new Date(b.fixture?.date||0).getTime();
 
+    if(ea===2)return fb-fa;
+    return fa-fb;
   });
-
 }
 
 
-// CREAR ESCUDO DE EQUIPO
-function logoEquipo(equipo){
+// ESCUDOS
 
-  if(!equipo?.logo){
-    return "";
-  }
+function logoEquipo(e){
+  if(!e?.logo)return "";
 
   return `
     <img
-      src="${escapar(equipo.logo)}"
+      src="${escapar(e.logo)}"
       alt=""
       loading="lazy"
       onerror="this.style.display='none'"
     >
   `;
-
 }
 
 
-// TARJETA DE PARTIDO
-function tarjetaPartido(partido){
+// TARJETA COMPLETA Y SELECCIONABLE
 
-  const fixture = partido.fixture || {};
-  const liga = partido.league || {};
+function tarjetaPartido(p){
+  const f=p.fixture||{};
+  const liga=p.league||{};
+  const local=p.teams?.home||{};
+  const visitante=p.teams?.away||{};
+  const goles=p.goals||{};
+  const estado=f.status||{};
 
-  const local = partido.teams?.home || {};
-  const visitante = partido.teams?.away || {};
+  const tieneMarcador=
+    goles.home!==null&&goles.home!==undefined&&
+    goles.away!==null&&goles.away!==undefined;
 
-  const goles = partido.goals || {};
-
-  const tieneMarcador =
-    goles.home!==null &&
-    goles.home!==undefined &&
-    goles.away!==null &&
-    goles.away!==undefined;
-
-  const marcador = tieneMarcador
+  const marcador=tieneMarcador
     ? escapar(goles.home)+" - "+escapar(goles.away)
-    : "VS";
+    :"VS";
 
-  const estado = fixture.status || {};
+  const pred=buscarPrediccion(f.id);
 
-  const prediccion = buscarPrediccion(fixture.id);
+  let bloque="";
 
-  let bloquePrediccion = "";
-
-  if(prediccion){
-
-    bloquePrediccion = `
-
+  if(pred){
+    bloque=`
       <div class="probabilidades">
-
         <div class="prob">
           Local
-          <strong>
-            ${probabilidad(prediccion,"Victoria local")}
-          </strong>
+          <strong>${probabilidad(pred,"Victoria local")}</strong>
         </div>
-
         <div class="prob">
           Empate
-          <strong>
-            ${probabilidad(prediccion,"Empate")}
-          </strong>
+          <strong>${probabilidad(pred,"Empate")}</strong>
         </div>
-
         <div class="prob">
           Visitante
-          <strong>
-            ${probabilidad(prediccion,"Victoria visitante")}
-          </strong>
+          <strong>${probabilidad(pred,"Victoria visitante")}</strong>
         </div>
-
       </div>
 
       <p class="sin-datos">
-        ${
-          prediccion.estado_modelo===
-          "Muestra suficiente para evaluación"
-          ? "Muestra suficiente para evaluación"
-          : "⚠ Datos insuficientes: estimación experimental"
+        ${pred.estado_modelo==="Muestra suficiente para evaluación"
+          ?"Muestra suficiente para evaluación"
+          :"⚠ Datos insuficientes: estimación experimental."
         }
       </p>
-
     `;
-
   }else{
-
-    bloquePrediccion = `
+    bloque=`
       <p class="sin-datos">
-        Análisis matemático no disponible para este encuentro.
+        Análisis matemático todavía no disponible.
       </p>
     `;
-
   }
 
   return `
-
     <article
       class="partido"
-      data-fixture-id="${escapar(fixture.id)}"
+      data-fixture-id="${escapar(f.id)}"
       tabindex="0"
       role="button"
       aria-label="Abrir detalles de ${escapar(local.name)} contra ${escapar(visitante.name)}"
     >
-
       <div class="encabezado">
-
-        <span>
-          ${escapar(liga.name)}
-          ·
-          ${escapar(liga.country)}
-        </span>
-
+        <span>${escapar(liga.name)} · ${escapar(liga.country)}</span>
         <span class="estado">
-          ${escapar(nombreEstado(
-            estado.short,
-            estado.long
-          ))}
+          ${escapar(nombreEstado(estado.short,estado.long))}
         </span>
-
       </div>
 
       <div class="equipos">
-
-        <div class="equipo-logo">
-
+        <div class="equipo">
           ${logoEquipo(local)}
-
-          <div class="equipo">
-            ${escapar(local.name || "Local")}
-          </div>
-
+          ${escapar(local.name||"Local")}
         </div>
 
-        <div class="marcador">
-          ${marcador}
-        </div>
+        <div class="marcador">${marcador}</div>
 
-        <div class="equipo-logo">
-
+        <div class="equipo">
           ${logoEquipo(visitante)}
-
-          <div class="equipo">
-            ${escapar(visitante.name || "Visitante")}
-          </div>
-
+          ${escapar(visitante.name||"Visitante")}
         </div>
-
       </div>
 
-      <div class="pie">
-        ${escapar(fechaHora(fixture.date))}
+      <div class="pie">${escapar(fechaHora(f.date))}</div>
+
+      ${bloque}
+
+      <div class="ayuda-toque">
+        Toca aquí para ver todos los detalles →
       </div>
-
-      ${bloquePrediccion}
-
-      <button
-        type="button"
-        class="boton-detalle"
-        tabindex="-1"
-      >
-        Ver detalles completos →
-      </button>
-
     </article>
-
   `;
-
 }
 
 
-// AGRUPAR PARTIDOS POR LIGAS
+// MOSTRAR PARTIDOS AGRUPADOS POR LIGA
+
 function mostrarPartidos(){
+  const filtrados=obtenerFiltrados();
+  const visibles=filtrados.slice(0,pagina*POR_PAGINA);
 
-  const filtrados = obtenerFiltrados();
+  const numeroLigas=new Set(visibles.map(claveLiga)).size;
 
-  const visibles = filtrados.slice(
-    0,
-    pagina*POR_PAGINA
-  );
-
-  $("contador").textContent =
-    filtrados.length+
-    " partidos encontrados en "+
-    new Set(filtrados.map(claveLiga)).size+
-    " competiciones";
+  $("contador").textContent=
+    filtrados.length+" partidos encontrados en "+
+    new Set(filtrados.map(claveLiga)).size+" competiciones";
 
   if(!filtrados.length){
-
-    $("partidos").innerHTML =
-      '<div class="mensaje">No se encontraron partidos.</div>';
+    $("partidos").innerHTML=
+      '<div class="mensaje">No se encontraron partidos con esos filtros.</div>';
 
     $("verMas").classList.add("oculto");
-
     return;
-
   }
 
+  const grupos=new Map();
 
-  const grupos = new Map();
-
-  visibles.forEach(partido=>{
-
-    const clave = claveLiga(partido);
-    const liga = partido.league || {};
+  visibles.forEach(p=>{
+    const clave=claveLiga(p);
+    const liga=p.league||{};
 
     if(!grupos.has(clave)){
-
       grupos.set(clave,{
-        nombre:liga.name || "Competición sin nombre",
-        pais:liga.country || "País no disponible",
+        nombre:liga.name||"Competición sin nombre",
+        pais:liga.country||"País no disponible",
         logo:liga.logo,
         bandera:liga.flag,
         partidos:[]
       });
-
     }
 
-    grupos.get(clave).partidos.push(partido);
-
+    grupos.get(clave).partidos.push(p);
   });
 
-
-  $("partidos").className="";
-
-  $("partidos").innerHTML =
-    [...grupos.values()].map(grupo=>{
-
-      const bandera = grupo.bandera
-        ? `<img src="${escapar(grupo.bandera)}" width="20" height="14" alt="" loading="lazy">`
-        : "";
-
-      const logo = grupo.logo
-        ? `<img src="${escapar(grupo.logo)}" width="25" height="25" alt="" loading="lazy">`
-        : "🏆";
-
-      return `
-
-        <section class="grupo-liga">
-
-          <div class="cabecera-liga">
-
-            <div>
-
-              <div class="nombre-liga">
-                ${logo}
-                ${escapar(grupo.nombre)}
-              </div>
-
-              <div class="pais-liga">
-                ${bandera}
-                ${escapar(grupo.pais)}
-              </div>
-
-            </div>
-
-            <div class="total-liga">
-              ${grupo.partidos.length} partidos
-            </div>
-
+  $("partidos").innerHTML=[
+    ...grupos.entries()
+  ].map(([clave,g],indice)=>`
+    <details class="grupo-liga" ${indice===0?"open":""}>
+      <summary class="cabecera-liga">
+        <div>
+          <div class="nombre-liga">
+            ${g.logo?`<img src="${escapar(g.logo)}" width="24" height="24" alt="">`:"🏆"}
+            ${escapar(g.nombre)}
           </div>
-
-          ${grupo.partidos.map(tarjetaPartido).join("")}
-
-        </section>
-
-      `;
-
-    }).join("");
-
+          <div class="pais-liga">
+            ${g.bandera?`<img src="${escapar(g.bandera)}" width="20" alt=""> `:""}
+            ${escapar(g.pais)}
+          </div>
+        </div>
+        <div class="total-liga">
+          ${g.partidos.length} partidos
+        </div>
+      </summary>
+      <div class="contenido-liga">
+        ${g.partidos.map(tarjetaPartido).join("")}
+      </div>
+    </details>
+  `).join("");
 
   $("verMas").classList.toggle(
     "oculto",
     visibles.length>=filtrados.length
   );
-
 }
 
 
-// BUSCAR HISTORIAL DE CADA EQUIPO
+// HISTORIAL DE CADA EQUIPO
+
 function ultimosResultadosEquipo(equipoId,fechaReferencia){
+  if(equipoId===null||equipoId===undefined)return [];
 
-  if(equipoId===null || equipoId===undefined){
-    return [];
-  }
-
-  const limite = new Date(fechaReferencia).getTime();
-
-  if(Number.isNaN(limite)){
-    return [];
-  }
+  const limite=new Date(fechaReferencia).getTime();
+  if(Number.isNaN(limite))return [];
 
   return listaHistorica
-    .filter(partido=>{
+    .filter(p=>{
+      const fecha=new Date(p.fecha).getTime();
 
-      const fecha = new Date(partido.fecha).getTime();
+      const pertenece=
+        String(p.local_id)===String(equipoId)||
+        String(p.visitante_id)===String(equipoId);
 
-      const pertenece =
-        String(partido.local_id)===String(equipoId) ||
-        String(partido.visitante_id)===String(equipoId);
+      const marcadorValido=
+        p.goles_local!==null&&p.goles_local!==undefined&&
+        p.goles_visitante!==null&&p.goles_visitante!==undefined;
 
-      const marcadorValido =
-        partido.goles_local!==null &&
-        partido.goles_local!==undefined &&
-        partido.goles_visitante!==null &&
-        partido.goles_visitante!==undefined;
-
-      return (
-        pertenece &&
-        marcadorValido &&
-        Number.isFinite(fecha) &&
-        fecha<limite
-      );
-
+      return pertenece&&marcadorValido&&
+        Number.isFinite(fecha)&&fecha<limite;
     })
-    .sort((a,b)=>{
-
-      return new Date(b.fecha)-new Date(a.fecha);
-
-    })
+    .sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))
     .slice(0,5);
-
 }
 
-
-// MOSTRAR FORMA RECIENTE
 function mostrarFormaEquipo(equipoId,fechaReferencia){
+  const recientes=ultimosResultadosEquipo(equipoId,fechaReferencia);
 
-  const partidos = ultimosResultadosEquipo(
-    equipoId,
-    fechaReferencia
-  );
-
-  if(!partidos.length){
-
+  if(!recientes.length){
     return `
       <p class="sin-datos">
-        No hay resultados históricos registrados para este equipo.
+        No existen antecedentes disponibles de este equipo.
       </p>
     `;
-
   }
 
-  return partidos.map(partido=>{
+  return recientes.map(p=>{
+    const esLocal=String(p.local_id)===String(equipoId);
 
-    const esLocal =
-      String(partido.local_id)===String(equipoId);
-
-    const favor = Number(
-      esLocal
-        ? partido.goles_local
-        : partido.goles_visitante
+    const favor=Number(
+      esLocal?p.goles_local:p.goles_visitante
     );
 
-    const contra = Number(
-      esLocal
-        ? partido.goles_visitante
-        : partido.goles_local
+    const contra=Number(
+      esLocal?p.goles_visitante:p.goles_local
     );
 
-    let resultado = "EMPATE";
-    let clase = "empatado";
+    let resultado="EMPATE";
+    let clase="empatado";
 
     if(favor>contra){
-      resultado = "VICTORIA";
-      clase = "ganado";
+      resultado="VICTORIA";
+      clase="ganado";
     }
 
     if(favor<contra){
-      resultado = "DERROTA";
-      clase = "perdido";
+      resultado="DERROTA";
+      clase="perdido";
     }
 
-    const rival = esLocal
-      ? partido.visitante
-      : partido.local;
+    const rival=esLocal?p.visitante:p.local;
 
     return `
-
       <div class="resultado-historico">
-
-        <span>
-          ${escapar(rival)}
-        </span>
-
-        <strong>
-          ${favor} - ${contra}
-        </strong>
-
-        <span class="${clase}">
-          ${resultado}
-        </span>
-
+        <span>${escapar(rival)}</span>
+        <strong>${favor} - ${contra}</strong>
+        <span class="${clase}">${resultado}</span>
       </div>
-
     `;
-
   }).join("");
-
 }
 
 
-// DETALLES DEL PARTIDO
-function mostrarDetalle(id){
+// FICHA COMPLETA DEL PARTIDO
+// Se muestra incluso cuando no exista predicción.
 
-  const partido = listaPartidos.find(
+function mostrarDetalle(id){
+  const partido=listaPartidos.find(
     p=>String(p.fixture?.id)===String(id)
   );
 
-  if(!partido) return;
+  if(!partido)return;
 
-  const fixture = partido.fixture || {};
-  const liga = partido.league || {};
+  const f=partido.fixture||{};
+  const liga=partido.league||{};
+  const local=partido.teams?.home||{};
+  const visitante=partido.teams?.away||{};
+  const goles=partido.goals||{};
+  const descanso=partido.score?.halftime||{};
+  const sede=f.venue||{};
+  const estado=f.status||{};
 
-  const local = partido.teams?.home || {};
-  const visitante = partido.teams?.away || {};
+  const pred=buscarPrediccion(id);
 
-  const goles = partido.goals || {};
-  const sede = fixture.venue || {};
-  const estado = fixture.status || {};
+  const tieneMarcador=
+    goles.home!==null&&goles.home!==undefined&&
+    goles.away!==null&&goles.away!==undefined;
 
-  const prediccion = buscarPrediccion(id);
+  const marcador=tieneMarcador
+    ?`${escapar(goles.home)} - ${escapar(goles.away)}`
+    :"Pendiente";
 
-  const marcadorValido =
-    goles.home!==null &&
-    goles.home!==undefined &&
-    goles.away!==null &&
-    goles.away!==undefined;
+  let bloqueModelo="";
 
-  const marcador = marcadorValido
-    ? `${escapar(goles.home)} - ${escapar(goles.away)}`
-    : "Pendiente";
+  if(pred){
+    const mercados=pred.mercados||[];
+    const muestras=pred.muestras||{};
+    const esperados=pred.goles_esperados||{};
 
-  let bloqueModelo = "";
+    const suficiente=
+      pred.estado_modelo==="Muestra suficiente para evaluación";
 
-  if(prediccion){
+    const mercadosHTML=mercados.map(m=>`
+      <div class="mercado">
+        <span>${escapar(m.mercado)}</span>
+        <strong>${porcentaje(m.probabilidad)}</strong>
+      </div>
+    `).join("");
 
-    const mercados = prediccion.mercados || [];
-    const muestras = prediccion.muestras || {};
-    const esperados = prediccion.goles_esperados || {};
-
-    const suficiente =
-      prediccion.estado_modelo===
-      "Muestra suficiente para evaluación";
-
-    const mercadosHTML = mercados.map(mercado=>{
-
-      const valor = Number(mercado.probabilidad);
-
-      return `
-
-        <div class="mercado">
-
-          <span>
-            ${escapar(mercado.mercado)}
-          </span>
-
-          <strong>
-            ${porcentaje(valor)}
-          </strong>
-
-        </div>
-
-      `;
-
-    }).join("");
-
-    bloqueModelo = `
-
+    bloqueModelo=`
       <h3>🧠 Análisis matemático</h3>
 
-      <span class="etiqueta ${suficiente ? "" : "advertencia"}">
-        ${suficiente ? "Muestra suficiente" : "Datos insuficientes"}
+      <span class="etiqueta ${suficiente?"":"advertencia"}">
+        ${suficiente?"Muestra suficiente":"Datos insuficientes"}
       </span>
 
       <div class="detalle-grid">
-
         <div class="dato">
           Goles esperados del local
-          <strong>${escapar(esperados.local ?? "—")}</strong>
+          <strong>${escapar(esperados.local??"—")}</strong>
         </div>
 
         <div class="dato">
           Goles esperados del visitante
-          <strong>${escapar(esperados.visitante ?? "—")}</strong>
+          <strong>${escapar(esperados.visitante??"—")}</strong>
         </div>
 
         <div class="dato">
           Marcador más probable
-          <strong>${escapar(prediccion.marcador_mas_probable || "—")}</strong>
+          <strong>${escapar(pred.marcador_mas_probable||"—")}</strong>
         </div>
 
         <div class="dato">
           Confianza estadística
-          <strong>${escapar(prediccion.confianza || "No determinada")}</strong>
+          <strong>${escapar(pred.confianza||"No determinada")}</strong>
         </div>
-
       </div>
 
       <h3>Antecedentes utilizados</h3>
 
       <div class="detalle-grid">
-
         <div class="dato">
           Partidos del local
-          <strong>${escapar(muestras.local ?? 0)}</strong>
+          <strong>${escapar(muestras.local??0)}</strong>
         </div>
 
         <div class="dato">
           Partidos del visitante
-          <strong>${escapar(muestras.visitante ?? 0)}</strong>
+          <strong>${escapar(muestras.visitante??0)}</strong>
         </div>
 
         <div class="dato">
           Referencia estadística
-          <strong>${escapar(muestras.referencia ?? 0)}</strong>
+          <strong>${escapar(muestras.referencia??0)}</strong>
         </div>
 
         <div class="dato">
           Origen de referencia
-          <strong>${escapar(muestras.origen_referencia || "No disponible")}</strong>
+          <strong>${escapar(muestras.origen_referencia||"No disponible")}</strong>
         </div>
-
       </div>
 
-      <h3>Probabilidades por mercado</h3>
+      <h3>Probabilidades de los mercados</h3>
 
-      ${mercadosHTML || "<p>No hay mercados disponibles.</p>"}
+      ${mercadosHTML||"<p>No hay mercados disponibles.</p>"}
 
       <p class="sin-datos">
-
         ${suficiente
-          ? "Estimaciones estadísticas experimentales, no garantías."
-          : "El modelo no dispone de suficientes antecedentes específicos. No utilices estos porcentajes como recomendaciones de apuestas."
+          ?"Estimaciones experimentales, no garantías de resultados."
+          :"Los antecedentes son insuficientes. No utilizar estas estimaciones como recomendaciones de apuestas."
         }
-
       </p>
-
     `;
-
   }else{
-
-    bloqueModelo = `
-
+    bloqueModelo=`
       <h3>🧠 Análisis matemático</h3>
-
       <p class="sin-datos">
-        Todavía no se ha generado un análisis para este partido.
+        Todavía no existe una predicción para este partido.
       </p>
-
     `;
-
   }
 
-
-  const detalle = $("detalle");
-
-  detalle.innerHTML = `
-
+  $("detalle").innerHTML=`
     <div class="encabezado">
-
-      <span>
-        ${escapar(liga.country)}
-        ·
-        ${escapar(liga.name)}
-      </span>
-
-      <button type="button" id="cerrarDetalle">
-        Cerrar ✕
-      </button>
-
+      <span>${escapar(liga.name)} · ${escapar(liga.country)}</span>
+      <span class="etiqueta">${escapar(nombreEstado(estado.short,estado.long))}</span>
     </div>
 
-    <h2>
-      ${escapar(local.name || "Local")}
-      vs
-      ${escapar(visitante.name || "Visitante")}
-    </h2>
+    <h2>${escapar(local.name||"Local")} vs ${escapar(visitante.name||"Visitante")}</h2>
 
     <div class="equipos">
-
-      <div class="equipo-logo">
+      <div class="equipo">
         ${logoEquipo(local)}
-        <strong>${escapar(local.name)}</strong>
+        ${escapar(local.name)}
       </div>
 
-      <div class="marcador">
-        ${marcador}
-      </div>
+      <div class="marcador">${marcador}</div>
 
-      <div class="equipo-logo">
+      <div class="equipo">
         ${logoEquipo(visitante)}
-        <strong>${escapar(visitante.name)}</strong>
+        ${escapar(visitante.name)}
       </div>
-
     </div>
 
-    <span class="etiqueta">
-      ${escapar(nombreEstado(estado.short,estado.long))}
-    </span>
-
     <div class="detalle-grid">
-
       <div class="dato">
         Fecha y hora
-        <strong>${escapar(fechaHora(fixture.date))}</strong>
+        <strong>${escapar(fechaHora(f.date))}</strong>
       </div>
 
       <div class="dato">
         Jornada
-        <strong>${escapar(liga.round || "No disponible")}</strong>
+        <strong>${escapar(liga.round||"No disponible")}</strong>
       </div>
 
       <div class="dato">
         Temporada
-        <strong>${escapar(liga.season || "No disponible")}</strong>
+        <strong>${escapar(liga.season||"No disponible")}</strong>
       </div>
 
       <div class="dato">
         Estadio
-        <strong>${escapar(sede.name || "No disponible")}</strong>
+        <strong>${escapar(sede.name||"No disponible")}</strong>
       </div>
 
       <div class="dato">
         Ciudad
-        <strong>${escapar(sede.city || "No disponible")}</strong>
+        <strong>${escapar(sede.city||"No disponible")}</strong>
       </div>
 
       <div class="dato">
         Árbitro
-        <strong>${escapar(fixture.referee || "No disponible")}</strong>
+        <strong>${escapar(f.referee||"No disponible")}</strong>
       </div>
 
+      <div class="dato">
+        Descanso
+        <strong>
+          ${descanso.home!==null&&descanso.home!==undefined
+            ?escapar(descanso.home)+" - "+escapar(descanso.away)
+            :"No disponible"}
+        </strong>
+      </div>
     </div>
 
-    <h3>
-      📊 Últimos partidos de ${escapar(local.name)}
-    </h3>
+    <h3>📊 Últimos partidos de ${escapar(local.name)}</h3>
+    ${mostrarFormaEquipo(local.id,f.date)}
 
-    ${mostrarFormaEquipo(local.id,fixture.date)}
-
-    <h3>
-      📊 Últimos partidos de ${escapar(visitante.name)}
-    </h3>
-
-    ${mostrarFormaEquipo(visitante.id,fixture.date)}
+    <h3>📊 Últimos partidos de ${escapar(visitante.name)}</h3>
+    ${mostrarFormaEquipo(visitante.id,f.date)}
 
     ${bloqueModelo}
 
+    <button class="boton-accion" id="cerrarDetalle">
+      Cerrar detalles
+    </button>
   `;
 
-  detalle.scrollIntoView({
+  $("detalle").scrollIntoView({
     behavior:"smooth",
     block:"start"
   });
 
   $("cerrarDetalle").addEventListener("click",()=>{
+    $("detalle").innerHTML=
+      '<div class="mensaje">Selecciona otro partido para consultar sus detalles.</div>';
 
-    detalle.innerHTML =
-      '<div class="mensaje">Selecciona otro partido para ver sus detalles.</div>';
-
+    $("panelDetalle").scrollIntoView({behavior:"smooth"});
   });
-
 }
 
 
 // RESUMEN DEL MOTOR
-function mostrarResumenMotor(){
 
-  const suficientes = listaPredicciones.filter(
-    p=>p.estado_modelo===
-    "Muestra suficiente para evaluación"
+function mostrarResumenMotor(){
+  const suficientes=listaPredicciones.filter(
+    p=>p.estado_modelo==="Muestra suficiente para evaluación"
   ).length;
 
-  const candidatos = listaPredicciones.reduce(
+  const candidatos=listaPredicciones.reduce(
     (total,p)=>total+(
       Array.isArray(p.candidatos_para_comparar_cuotas)
-        ? p.candidatos_para_comparar_cuotas.length
-        : 0
+      ?p.candidatos_para_comparar_cuotas.length
+      :0
     ),
     0
   );
 
-  $("resumenMotor").innerHTML = `
-
+  $("resumenMotor").innerHTML=`
     <div class="detalle-grid">
-
       <div class="dato">
         Análisis generados
         <strong>${listaPredicciones.length}</strong>
@@ -1539,269 +1199,193 @@ function mostrarResumenMotor(){
         Modelo
         <strong>Poisson</strong>
       </div>
-
     </div>
 
     <p class="sin-datos">
-      Las estimaciones con datos insuficientes no deben
-      considerarse recomendaciones de apuestas.
+      Las estimaciones con antecedentes insuficientes no son recomendaciones de apuestas.
     </p>
-
   `;
-
 }
 
 
 // HISTORIAL GENERAL
-function mostrarHistorial(){
 
-  const recientes = [...listaHistorica]
+function mostrarHistorial(){
+  const recientes=[...listaHistorica]
     .sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))
     .slice(0,10);
 
   if(!recientes.length){
-
-    $("historial").innerHTML =
-      '<p class="mensaje">No hay resultados históricos disponibles.</p>';
-
+    $("historial").innerHTML=
+      '<div class="mensaje">No hay resultados históricos disponibles.</div>';
     return;
-
   }
 
-  $("historial").innerHTML = `
-
+  $("historial").innerHTML=`
     <p class="secundario">
       Últimos ${recientes.length} resultados registrados.
     </p>
 
     ${recientes.map(p=>`
-
       <div class="resultado-historico">
-
-        <span>
-          ${escapar(p.local)}
-          vs
-          ${escapar(p.visitante)}
-        </span>
-
+        <span>${escapar(p.local)} vs ${escapar(p.visitante)}</span>
         <strong>
-          ${escapar(p.goles_local)}
-          -
-          ${escapar(p.goles_visitante)}
+          ${escapar(p.goles_local)} - ${escapar(p.goles_visitante)}
         </strong>
-
       </div>
-
     `).join("")}
-
   `;
-
 }
 
 
-// CARGAR ARCHIVOS JSON
-async function cargarJson(url,obligatorio=true){
+// DESCARGA DE LOS ARCHIVOS JSON
 
-  const respuesta = await fetch(
+async function cargarJson(url,obligatorio=true){
+  const respuesta=await fetch(
     url+"?actualizacion="+Date.now(),
     {cache:"no-store"}
   );
 
   if(!respuesta.ok){
-
-    if(!obligatorio){
-      return {};
-    }
-
+    if(!obligatorio)return {};
     throw new Error("No se pudo cargar "+url);
-
   }
 
   return respuesta.json();
-
 }
 
 
-// INICIAR SISTEMA
+// INICIAR LA PÁGINA
+
 async function iniciar(){
-
   try{
+    const partidos=await cargarJson(URL_PARTIDOS);
 
-    const partidos = await cargarJson(URL_PARTIDOS);
-
-    const [predicciones,historico] = await Promise.all([
-
+    const [predicciones,historico]=await Promise.all([
       cargarJson(URL_PREDICCIONES,false),
-
       cargarJson(URL_HISTORIAL,false)
-
     ]);
 
     if(!Array.isArray(partidos.partidos)){
-      throw new Error(
-        "El archivo de partidos tiene un formato incorrecto."
-      );
+      throw new Error("El archivo de partidos no tiene el formato esperado.");
     }
 
-    listaPartidos = partidos.partidos;
+    listaPartidos=partidos.partidos;
 
-    listaPredicciones =
-      Array.isArray(predicciones.predicciones)
-        ? predicciones.predicciones
-        : [];
+    listaPredicciones=Array.isArray(predicciones.predicciones)
+      ?predicciones.predicciones
+      :[];
 
-    listaHistorica =
-      Array.isArray(historico.partidos)
-        ? historico.partidos
-        : [];
+    listaHistorica=Array.isArray(historico.partidos)
+      ?historico.partidos
+      :[];
 
+    $("total").textContent=partidos.total??listaPartidos.length;
 
-    $("total").textContent =
-      partidos.total ?? listaPartidos.length;
-
-    $("ligas").textContent = new Set(
+    $("ligas").textContent=new Set(
       listaPartidos.map(claveLiga)
     ).size;
 
-    $("totalPredicciones").textContent =
-      listaPredicciones.length;
+    $("totalPredicciones").textContent=listaPredicciones.length;
 
-    $("totalHistorico").textContent =
-      historico.total ?? listaHistorica.length;
+    $("totalHistorico").textContent=
+      historico.total??listaHistorica.length;
 
-    $("ultimaActualizacion").textContent =
-      "Última descarga: "+
-      fechaHora(partidos.actualizado_en);
+    $("ultimaActualizacion").textContent=
+      "Última descarga: "+fechaHora(partidos.actualizado_en);
 
-    $("estadoSistema").textContent =
+    $("estadoSistema").textContent=
       "● Datos conectados correctamente";
 
-
-    cargarSelectorLigas();
-
+    cargarSelectores();
     mostrarPartidos();
-
     mostrarResumenMotor();
-
     mostrarHistorial();
 
-
   }catch(error){
+    $("estadoSistema").textContent="● Error de conexión";
+    $("estadoSistema").className="error";
 
-    $("estadoSistema").textContent =
-      "● Error de conexión";
+    $("partidos").innerHTML=
+      '<div class="mensaje error">'+escapar(error.message)+'</div>';
 
-    $("estadoSistema").className = "error";
-
-    $("partidos").innerHTML =
-      '<div class="mensaje error">'+
-      escapar(error.message)+
-      '</div>';
-
-    $("contador").textContent =
-      "No fue posible cargar los partidos.";
-
+    $("contador").textContent="No se pudieron cargar los partidos.";
   }
-
 }
 
 
-// FILTROS DE ESTADO
+// CONTROLES DE FILTRO
+
 document.querySelectorAll("[data-filtro]").forEach(b=>{
-
   b.addEventListener("click",()=>{
-
     filtroActual=b.dataset.filtro;
-
     pagina=1;
 
     document.querySelectorAll("[data-filtro]").forEach(x=>{
-
       x.classList.toggle("activo",x===b);
-
     });
 
     mostrarPartidos();
-
   });
-
 });
 
-
-// BUSCADOR EN TIEMPO REAL
 $("buscar").addEventListener("input",()=>{
-
   pagina=1;
-
   mostrarPartidos();
-
 });
 
+$("buscar").addEventListener("search",()=>{
+  pagina=1;
+  mostrarPartidos();
+});
 
-// SELECTOR DE LIGAS
+$("filtroPais").addEventListener("change",()=>{
+  pagina=1;
+  cargarSelectores();
+  mostrarPartidos();
+});
+
 $("filtroLiga").addEventListener("change",()=>{
-
   pagina=1;
-
   mostrarPartidos();
-
 });
 
-
-// MOSTRAR MAS PARTIDOS
 $("verMas").addEventListener("click",()=>{
-
   pagina++;
-
   mostrarPartidos();
-
 });
 
 
-// ABRIR DETALLES AL TOCAR CUALQUIER PARTE DE LA TARJETA
+// ABRIR DETALLES TOCANDO CUALQUIER PARTE DE LA TARJETA
+
 $("partidos").addEventListener("click",evento=>{
-
-  const tarjeta = evento.target.closest(
+  const tarjeta=evento.target.closest(
     ".partido[data-fixture-id]"
   );
 
   if(tarjeta){
-
     mostrarDetalle(tarjeta.dataset.fixtureId);
-
   }
-
 });
 
-
-// NAVEGACION CON TECLADO
 $("partidos").addEventListener("keydown",evento=>{
+  if(evento.key!=="Enter"&&evento.key!==" ")return;
 
-  if(
-    evento.key!=="Enter" &&
-    evento.key!==" "
-  ){
-    return;
-  }
-
-  const tarjeta = evento.target.closest(
+  const tarjeta=evento.target.closest(
     ".partido[data-fixture-id]"
   );
 
   if(tarjeta){
-
     evento.preventDefault();
-
     mostrarDetalle(tarjeta.dataset.fixtureId);
-
   }
-
 });
 
 
-// INICIAR
+// CARGAR DATOS
 iniciar();
 
 </script>
 </body>
 </html>
+
