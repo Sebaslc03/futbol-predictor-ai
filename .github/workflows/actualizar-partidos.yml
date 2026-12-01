@@ -1,6 +1,7 @@
 
 name: Actualizar partidos automaticamente
 
+
 on:
   workflow_dispatch:
   schedule:
@@ -17,7 +18,7 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Consultar partidos de futbol
+      - name: Consultar partidos
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -25,8 +26,8 @@ jobs:
           import json
           import os
           import sys
-          from datetime import datetime, timezone
-          from pathlib import Path
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
@@ -35,56 +36,71 @@ jobs:
           if not clave:
               sys.exit("No se encontro la clave API.")
 
-          url = (
-              "https://v3.football.api-sports.io/fixtures"
-              "?next=50&timezone=America%2FBogota"
-          )
+          zona = ZoneInfo("America/Bogota")
+          hoy = datetime.now(zona).date()
+          partidos_totales = {}
 
-          solicitud = Request(
-              url,
-              headers={"x-apisports-key": clave}
-          )
+          for dia in range(7):
+              fecha = hoy + timedelta(days=dia)
 
-          try:
-              with urlopen(solicitud, timeout=30) as respuesta:
-                  datos = json.loads(
-                      respuesta.read().decode("utf-8")
+              url = (
+                  "https://v3.football.api-sports.io/fixtures"
+                  f"?date={fecha.isoformat()}"
+                  "&timezone=America%2FBogota"
+              )
+
+              solicitud = Request(
+                  url,
+                  headers={"x-apisports-key": clave}
+              )
+
+              try:
+                  with urlopen(solicitud, timeout=30) as respuesta:
+                      datos = json.loads(
+                          respuesta.read().decode("utf-8")
+                      )
+              except HTTPError as error:
+                  sys.exit(f"Error HTTP: {error.code}")
+              except URLError as error:
+                  sys.exit(f"Error de conexion: {error.reason}")
+
+              if datos.get("errors"):
+                  sys.exit(
+                      f"Error API: {datos['errors']}"
                   )
-          except HTTPError as error:
-              sys.exit(f"Error HTTP: {error.code}")
-          except URLError as error:
-              sys.exit(f"Error de conexion: {error.reason}")
 
-          if datos.get("errors"):
-              sys.exit(f"Error de API: {datos['errors']}")
+              partidos = datos.get("response", [])
 
-          partidos = datos.get("response", [])
+              for partido in partidos:
+                  identificador = partido["fixture"]["id"]
+                  partidos_totales[identificador] = partido
+
+              print(fecha, ":", len(partidos), "partidos")
 
           resultado = {
-              "actualizado_en": datetime.now(
-                  timezone.utc
-              ).isoformat(),
+              "actualizado_en": datetime.now(zona).isoformat(),
               "fuente": "API-Football",
-              "total": len(partidos),
-              "partidos": partidos
+              "dias_consultados": 7,
+              "total": len(partidos_totales),
+              "partidos": list(partidos_totales.values())
           }
 
-          archivo = Path("datos/partidos.json")
-          archivo.parent.mkdir(
-              parents=True,
-              exist_ok=True
-          )
+          os.makedirs("datos", exist_ok=True)
 
-          archivo.write_text(
-              json.dumps(
+          with open(
+              "datos/partidos.json",
+              "w",
+              encoding="utf-8"
+          ) as archivo:
+              json.dump(
                   resultado,
+                  archivo,
                   ensure_ascii=False,
                   indent=2
-              ),
-              encoding="utf-8"
-          )
+              )
 
-          print("Partidos descargados:", len(partidos))
+          print("TOTAL:", resultado["total"])
+          print("Archivo guardado correctamente.")
           PY
 
       - name: Guardar resultados
