@@ -63,6 +63,7 @@ jobs:
           ]
 
           for fecha in fechas:
+
               url = (
                   "https://v3.football.api-sports.io/fixtures"
                   f"?date={fecha.isoformat()}"
@@ -79,8 +80,10 @@ jobs:
                       datos = json.loads(
                           respuesta.read().decode("utf-8")
                       )
+
               except HTTPError as error:
                   sys.exit(f"ERROR HTTP {error.code}: {fecha}")
+
               except URLError as error:
                   sys.exit(f"ERROR DE CONEXION: {error.reason}")
 
@@ -136,17 +139,17 @@ jobs:
           print("ARCHIVO GUARDADO:", ruta)
           PY
 
-      # 2. Actualizar historial con los partidos disponibles
+      # 2. Actualizar historial
       - name: Actualizar historial de resultados
         run: |
           python recolector_historico.py
 
-      # 3. Calcular predicciones
+      # 3. Ejecutar predicciones
       - name: Ejecutar motor matematico
         run: |
           python motor_predicciones.py
 
-      # 4. Guardar todos los archivos
+      # 4. Guardar los archivos
       - name: Guardar informacion en GitHub
         run: |
           git config user.name "github-actions[bot]"
@@ -193,10 +196,16 @@ jobs:
                   for campo in [
                       "total",
                       "partidos_analizados",
-                      "partidos_historicos_utilizados"
+                      "partidos_historicos_utilizados",
+                      "partidos_con_datos_insuficientes",
+                      "partidos_con_candidatos"
                   ]:
                       if campo in datos:
                           print(campo, ":", datos[campo])
               else:
+                  print("ARCHIVO PENDIENTE:", nombre)
+
+          PY
+
                   print("ARCHIVO PENDIENTE:", nombre)
           PY
