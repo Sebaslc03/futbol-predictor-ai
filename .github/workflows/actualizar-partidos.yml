@@ -1,7 +1,6 @@
 
 name: Actualizar partidos automaticamente
 
-
 on:
   workflow_dispatch:
   schedule:
@@ -18,7 +17,7 @@ jobs:
       - name: Descargar proyecto
         uses: actions/checkout@v4
 
-      - name: Consultar partidos
+      - name: Consultar partidos de los proximos 3 dias
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -28,19 +27,25 @@ jobs:
           import sys
           from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
+          from pathlib import Path
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
           clave = os.environ.get("API_FOOTBALL_KEY")
 
           if not clave:
-              sys.exit("No se encontro la clave API.")
+              sys.exit("ERROR: No se encontro la clave API.")
 
           zona = ZoneInfo("America/Bogota")
           hoy = datetime.now(zona).date()
+
           partidos_totales = {}
 
-          for dia in range(7):
+          print("Iniciando consulta de partidos...")
+          print("Fecha inicial:", hoy)
+
+          for dia in range(3):
+
               fecha = hoy + timedelta(days=dia)
 
               url = (
@@ -51,7 +56,9 @@ jobs:
 
               solicitud = Request(
                   url,
-                  headers={"x-apisports-key": clave}
+                  headers={
+                      "x-apisports-key": clave
+                  }
               )
 
               try:
@@ -59,14 +66,22 @@ jobs:
                       datos = json.loads(
                           respuesta.read().decode("utf-8")
                       )
+
               except HTTPError as error:
-                  sys.exit(f"Error HTTP: {error.code}")
+                  sys.exit(
+                      f"ERROR HTTP {error.code} "
+                      f"consultando {fecha}"
+                  )
+
               except URLError as error:
-                  sys.exit(f"Error de conexion: {error.reason}")
+                  sys.exit(
+                      f"ERROR DE CONEXION: {error.reason}"
+                  )
 
               if datos.get("errors"):
                   sys.exit(
-                      f"Error API: {datos['errors']}"
+                      f"ERROR API en {fecha}: "
+                      f"{datos['errors']}"
                   )
 
               partidos = datos.get("response", [])
@@ -75,35 +90,42 @@ jobs:
                   identificador = partido["fixture"]["id"]
                   partidos_totales[identificador] = partido
 
-              print(fecha, ":", len(partidos), "partidos")
+              print(
+                  str(fecha) + ": "
+                  + str(len(partidos))
+                  + " partidos encontrados"
+              )
 
           resultado = {
               "actualizado_en": datetime.now(zona).isoformat(),
               "fuente": "API-Football",
-              "dias_consultados": 7,
+              "dias_consultados": 3,
               "total": len(partidos_totales),
               "partidos": list(partidos_totales.values())
           }
 
-          os.makedirs("datos", exist_ok=True)
+          ruta = Path("datos")
+          ruta.mkdir(parents=True, exist_ok=True)
 
-          with open(
-              "datos/partidos.json",
-              "w",
-              encoding="utf-8"
-          ) as archivo:
-              json.dump(
+          archivo = ruta / "partidos.json"
+
+          archivo.write_text(
+              json.dumps(
                   resultado,
-                  archivo,
                   ensure_ascii=False,
                   indent=2
-              )
+              ),
+              encoding="utf-8"
+          )
 
-          print("TOTAL:", resultado["total"])
-          print("Archivo guardado correctamente.")
+          print("--------------------------------")
+          print("DESCARGA FINALIZADA")
+          print("TOTAL DE PARTIDOS:", resultado["total"])
+          print("ARCHIVO:", archivo)
+          print("--------------------------------")
           PY
 
-      - name: Guardar resultados
+      - name: Guardar resultados en GitHub
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -111,7 +133,7 @@ jobs:
           git add datos/partidos.json
 
           if git diff --cached --quiet; then
-            echo "No hay cambios nuevos."
+            echo "No hay cambios nuevos en los partidos."
           else
             git commit -m "Actualizar partidos automaticamente"
             git push origin "HEAD:${GITHUB_REF_NAME}"
