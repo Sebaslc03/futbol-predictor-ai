@@ -1,15 +1,20 @@
 
 
+
 name: Actualizar partidos, historial y predicciones
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "23 6 * * *"
+    - cron: "25 6 * * *"
       timezone: "America/Bogota"
 
 permissions:
   contents: write
+
+concurrency:
+  group: actualizar-partidos
+  cancel-in-progress: false
 
 jobs:
   actualizar:
@@ -61,7 +66,6 @@ jobs:
           ]
 
           for fecha in fechas:
-
               url = (
                   "https://v3.football.api-sports.io/fixtures"
                   f"?date={fecha.isoformat()}"
