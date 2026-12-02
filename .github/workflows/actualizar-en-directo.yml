@@ -1,13 +1,18 @@
 
+
 name: Actualizar partidos en directo
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7,37 * * * *"
 
 permissions:
   contents: write
+
+concurrency:
+  group: actualizar-partidos-en-directo
+  cancel-in-progress: false
 
 jobs:
   actualizar-en-directo:
@@ -57,7 +62,6 @@ jobs:
                   datos = json.loads(
                       respuesta.read().decode("utf-8")
                   )
-
                   restantes = respuesta.headers.get(
                       "x-ratelimit-requests-remaining",
                       "No disponible"
@@ -119,3 +123,4 @@ jobs:
             git commit -m "Actualizar partidos en directo"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+
