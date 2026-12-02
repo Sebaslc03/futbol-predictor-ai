@@ -1,0 +1,121 @@
+
+name: Actualizar partidos en directo
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar-en-directo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Consultar partidos en directo
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          clave = os.environ.get("API_FOOTBALL_KEY")
+
+          if not clave:
+              sys.exit("ERROR: Falta la clave API.")
+
+          url = (
+              "https://v3.football.api-sports.io/fixtures"
+              "?live=all&timezone=America%2FBogota"
+          )
+
+          solicitud = Request(
+              url,
+              headers={"x-apisports-key": clave}
+          )
+
+          try:
+              with urlopen(solicitud, timeout=40) as respuesta:
+                  datos = json.loads(
+                      respuesta.read().decode("utf-8")
+                  )
+
+                  restantes = respuesta.headers.get(
+                      "x-ratelimit-requests-remaining",
+                      "No disponible"
+                  )
+
+          except HTTPError as error:
+              sys.exit(f"ERROR HTTP: {error.code}")
+
+          except URLError as error:
+              sys.exit(f"ERROR DE CONEXION: {error.reason}")
+
+          if datos.get("errors"):
+              sys.exit("ERROR API: " + str(datos["errors"]))
+
+          partidos = datos.get("response", [])
+
+          resultado = {
+              "fuente": "API-Football",
+              "actualizado_en": datetime.now(
+                  ZoneInfo("America/Bogota")
+              ).isoformat(),
+              "tipo_consulta": "live=all",
+              "total": len(partidos),
+              "partidos": partidos
+          }
+
+          carpeta = Path("datos")
+          carpeta.mkdir(exist_ok=True)
+
+          archivo = carpeta / "en_directo.json"
+
+          archivo.write_text(
+              json.dumps(
+                  resultado,
+                  ensure_ascii=False,
+                  indent=2
+              ),
+              encoding="utf-8"
+          )
+
+          print("--------------------------------")
+          print("ACTUALIZACION EN DIRECTO")
+          print("PARTIDOS EN JUEGO:", len(partidos))
+          print("SOLICITUDES RESTANTES:", restantes)
+          print("ARCHIVO:", archivo)
+          print("--------------------------------")
+          PY
+
+      - name: Guardar partidos en directo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add datos/en_directo.json
+
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos."
+          else
+            git commit -m "Actualizar partidos en directo"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
