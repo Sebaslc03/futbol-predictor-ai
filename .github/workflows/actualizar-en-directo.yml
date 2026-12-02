@@ -1,6 +1,7 @@
 
 
 
+
 name: Actualizar partidos en directo
 
 on:
@@ -119,12 +120,33 @@ jobs:
 
           git add datos/en_directo.json
 
-          if git diff --cached --quiet; then
-            echo "No hay cambios nuevos."
-          else
-            git commit -m "Actualizar partidos en directo"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-          fi
+          python - <<'PY'
+          import subprocess
+          import os
+          import sys
 
-          fi
+          comprobacion = subprocess.run(
+              ["git", "diff", "--cached", "--quiet"]
+          )
 
+          if comprobacion.returncode == 0:
+              print("No hay cambios nuevos.")
+              sys.exit(0)
+
+          if comprobacion.returncode != 1:
+              sys.exit("ERROR al comprobar los cambios.")
+
+          subprocess.run(
+              ["git", "commit", "-m", "Actualizar partidos en directo"],
+              check=True
+          )
+
+          rama = os.environ.get("GITHUB_REF_NAME", "main")
+
+          subprocess.run(
+              ["git", "push", "origin", f"HEAD:{rama}"],
+              check=True
+          )
+
+          print("DATOS GUARDADOS CORRECTAMENTE.")
+          PY
