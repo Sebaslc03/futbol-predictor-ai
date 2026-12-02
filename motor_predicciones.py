@@ -1,4 +1,5 @@
 
+
 import json
 import math
 import sys
@@ -27,9 +28,7 @@ def convertir_fecha(fecha):
     if not fecha:
         return None
     try:
-        return datetime.fromisoformat(
-            fecha.replace("Z", "+00:00")
-        )
+        return datetime.fromisoformat(fecha.replace("Z", "+00:00"))
     except (ValueError, TypeError):
         return None
 
@@ -44,13 +43,15 @@ def poisson(lam, max_goles=10):
         prob = math.exp(-lam) * (lam ** goles) / math.factorial(goles)
         probabilidades.append(prob)
 
-    # Agrupar la pequeña probabilidad restante en la última categoría.
     probabilidades.append(max(0.0, 1.0 - sum(probabilidades)))
     return probabilidades
 
 
 def media_ajustada(registros, campo, referencia, fuerza=4):
-    valores = [r[campo] for r in registros if r.get(campo) is not None]
+    valores = [
+        r[campo] for r in registros
+        if r.get(campo) is not None
+    ]
     return (
         sum(valores) + fuerza * referencia
     ) / (len(valores) + fuerza)
@@ -63,13 +64,11 @@ def obtener_muestra(historial_equipos, equipo_id, fecha_partido, rol):
         r for r in registros
         if r["fecha"] is not None and r["fecha"] < fecha_partido
     ]
-
     anteriores.sort(key=lambda r: r["fecha"], reverse=True)
 
     recientes = anteriores[:MAX_PARTIDOS_EQUIPO]
     especificos = [r for r in recientes if r["rol"] == rol]
 
-    # Usar el rendimiento del rol correspondiente cuando hay datos suficientes.
     muestra = especificos if len(especificos) >= 2 else recientes
 
     return muestra, len(anteriores)
@@ -175,7 +174,6 @@ def construir_motor():
     historial_ligas = {}
     historial_global = []
 
-    # Organizar los resultados por equipo y competición.
     for p in partidos_historicos:
         fecha = convertir_fecha(p.get("fecha"))
 
@@ -261,39 +259,6 @@ def construir_motor():
             liga_id, fecha_partido, historial_ligas, historial_global
         )
 
-        # Rendimiento ofensivo y defensivo ajustado.
-        ataque_local = media_ajustada(
-            muestra_local, "favor", base_local
-        )
-        defensa_visitante = media_ajustada(
-            muestra_visitante, "contra", base_local
-        )
-
-        ataque_visitante = media_ajustada(
-            muestra_visitante, "favor", base_visitante
-        )
-        defensa_local = media_ajustada(
-            muestra_local, "contra", base_visitante
-        )
-
-        lambda_local = base_local * (
-            (ataque_local / base_local)
-            + (defensa_visitante / base_local)
-        ) / 2
-
-        lambda_visitante = base_visitante * (
-            (ataque_visitante / base_visitante)
-            + (defensa_local / base_visitante)
-        ) / 2
-
-        # Evitar estimaciones extremas.
-        lambda_local = max(0.15, min(lambda_local, 3.5))
-        lambda_visitante = max(0.15, min(lambda_visitante, 3.5))
-
-        marcador, mercados = calcular_probabilidades(
-            lambda_local, lambda_visitante
-        )
-
         minimo_muestras = min(cantidad_local, cantidad_visitante)
 
         suficiente = (
@@ -301,40 +266,90 @@ def construir_motor():
             and referencia_n >= MIN_PARTIDOS_REFERENCIA
         )
 
-        if suficiente and minimo_muestras >= 8 and referencia_n >= 30:
-            confianza = "Media"
-        elif suficiente:
-            confianza = "Limitada"
-        else:
-            confianza = "Baja"
-
-        candidatos = []
-
         if suficiente:
-            for nombre, probabilidad in mercados.items():
-                if probabilidad >= UMBRAL_PROBABILIDAD:
-                    candidatos.append({
-                        "mercado": nombre,
-                        "probabilidad": round(probabilidad * 100, 1),
-                        "requiere_cuota": True
-                    })
+            ataque_local = media_ajustada(
+                muestra_local, "favor", base_local
+            )
 
-        candidatos.sort(
-            key=lambda x: x["probabilidad"],
-            reverse=True
-        )
+            defensa_visitante = media_ajustada(
+                muestra_visitante, "contra", base_local
+            )
 
-        mercados_ordenados = [
-            {
-                "mercado": nombre,
-                "probabilidad": round(probabilidad * 100, 1)
+            ataque_visitante = media_ajustada(
+                muestra_visitante, "favor", base_visitante
+            )
+
+            defensa_local = media_ajustada(
+                muestra_local, "contra", base_visitante
+            )
+
+            lambda_local = base_local * (
+                (ataque_local / base_local)
+                + (defensa_visitante / base_local)
+            ) / 2
+
+            lambda_visitante = base_visitante * (
+                (ataque_visitante / base_visitante)
+                + (defensa_local / base_visitante)
+            ) / 2
+
+            lambda_local = max(0.15, min(lambda_local, 3.5))
+            lambda_visitante = max(0.15, min(lambda_visitante, 3.5))
+
+            marcador, mercados = calcular_probabilidades(
+                lambda_local, lambda_visitante
+            )
+
+            goles_esperados = {
+                "local": round(lambda_local, 2),
+                "visitante": round(lambda_visitante, 2)
             }
-            for nombre, probabilidad in sorted(
-                mercados.items(),
-                key=lambda x: x[1],
+
+            marcador_probable = f"{marcador[0]} - {marcador[1]}"
+
+            mercados_ordenados = [
+                {
+                    "mercado": nombre,
+                    "probabilidad": round(probabilidad * 100, 1)
+                }
+                for nombre, probabilidad in sorted(
+                    mercados.items(),
+                    key=lambda x: x[1],
+                    reverse=True
+                )
+            ]
+
+            candidatos = [
+                {
+                    "mercado": nombre,
+                    "probabilidad": round(probabilidad * 100, 1),
+                    "requiere_cuota": True
+                }
+                for nombre, probabilidad in mercados.items()
+                if probabilidad >= UMBRAL_PROBABILIDAD
+            ]
+
+            candidatos.sort(
+                key=lambda x: x["probabilidad"],
                 reverse=True
             )
-        ]
+
+            if minimo_muestras >= 8 and referencia_n >= 30:
+                confianza = "Media"
+            else:
+                confianza = "Limitada"
+
+            estado_modelo = "Muestra suficiente para evaluación"
+
+        else:
+            # No publicar porcentajes ni marcadores calculados
+            # con muestras insuficientes.
+            goles_esperados = None
+            marcador_probable = None
+            mercados_ordenados = []
+            candidatos = []
+            confianza = "Baja"
+            estado_modelo = "Datos insuficientes"
 
         predicciones.append({
             "fixture_id": fixture.get("id"),
@@ -343,32 +358,26 @@ def construir_motor():
             "pais": liga.get("country"),
             "local": local.get("name"),
             "visitante": visitante.get("name"),
-            "goles_esperados": {
-                "local": round(lambda_local, 2),
-                "visitante": round(lambda_visitante, 2)
-            },
-            "marcador_mas_probable": (
-                f"{marcador[0]} - {marcador[1]}"
-            ),
+
+            "goles_esperados": goles_esperados,
+            "marcador_mas_probable": marcador_probable,
+
             "muestras": {
                 "local": cantidad_local,
                 "visitante": cantidad_visitante,
                 "referencia": referencia_n,
                 "origen_referencia": origen
             },
+
             "confianza": confianza,
-            "estado_modelo": (
-                "Muestra suficiente para evaluación"
-                if suficiente
-                else "Datos insuficientes"
-            ),
+            "estado_modelo": estado_modelo,
             "mercados": mercados_ordenados,
             "candidatos_para_comparar_cuotas": candidatos
         })
 
     resultado = {
         "modelo": "Poisson ajustado por localía y rendimiento",
-        "version": 1,
+        "version": 2,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos_historicos),
         "partidos_analizados": len(predicciones),
@@ -381,6 +390,7 @@ def construir_motor():
         ),
         "nota": (
             "Probabilidades estadísticas experimentales. "
+            "Solo se publican cuando hay suficientes antecedentes. "
             "No garantizan resultados ni representan valor de apuesta "
             "sin comparar cuotas."
         ),
