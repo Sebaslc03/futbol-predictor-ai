@@ -1,11 +1,13 @@
 
 
+
 name: Actualizar partidos en directo
 
 on:
   workflow_dispatch:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "8,38 * * * *"
+      timezone: "America/Bogota"
 
 permissions:
   contents: write
@@ -122,5 +124,7 @@ jobs:
           else
             git commit -m "Actualizar partidos en directo"
             git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
           fi
 
