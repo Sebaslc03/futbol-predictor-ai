@@ -32,7 +32,11 @@ body{
   font-family:Arial,sans-serif;
 }
 
-main{max-width:1150px;margin:auto;padding:18px}
+main{
+  max-width:1150px;
+  margin:auto;
+  padding:18px;
+}
 
 header,.panel{
   background:var(--panel);
@@ -47,7 +51,12 @@ header{
   background:linear-gradient(120deg,#172c35,#172236);
 }
 
-h1{margin:0 0 8px;color:var(--verde);font-size:27px}
+h1{
+  margin:0 0 8px;
+  color:var(--verde);
+  font-size:27px;
+}
+
 h2{font-size:19px;margin-top:0}
 h3{font-size:16px}
 p{line-height:1.5}
@@ -124,6 +133,31 @@ button.activo{
   margin-top:10px;
 }
 
+.etiqueta{
+  display:inline-block;
+  border-radius:20px;
+  padding:5px 9px;
+  font-size:11px;
+  font-weight:bold;
+  background:#263b39;
+  color:var(--verde);
+}
+
+.advertencia{
+  background:#3b3020;
+  color:var(--amarillo);
+}
+
+.etiqueta-vivo{
+  background:#48272e;
+  color:#ff8b96;
+  animation:latido 1.8s infinite;
+}
+
+@keyframes latido{
+  50%{opacity:.65}
+}
+
 .grupo-liga{
   margin-top:15px;
   border:1px solid var(--borde);
@@ -144,18 +178,38 @@ button.activo{
   list-style:none;
 }
 
-.cabecera-liga::-webkit-details-marker{display:none}
+.cabecera-liga::-webkit-details-marker{
+  display:none;
+}
 
 .nombre-liga{
+  display:flex;
+  align-items:center;
+  gap:8px;
   font-size:16px;
   font-weight:bold;
   color:var(--verde);
 }
 
+.nombre-liga img{
+  width:25px;
+  height:25px;
+  object-fit:contain;
+}
+
 .pais-liga{
+  display:flex;
+  align-items:center;
+  gap:7px;
   font-size:12px;
   color:#b6c5d8;
   margin-top:5px;
+}
+
+.pais-liga img{
+  width:19px;
+  height:14px;
+  object-fit:cover;
 }
 
 .total-liga{
@@ -172,7 +226,7 @@ button.activo{
   background:#101b2c;
   padding:16px;
   border-radius:12px;
-  margin:10px 0;
+  margin:10px;
   border:1px solid var(--borde);
   cursor:pointer;
   transition:border-color .2s,transform .2s;
@@ -191,6 +245,7 @@ button.activo{
 .encabezado{
   display:flex;
   justify-content:space-between;
+  align-items:center;
   gap:8px;
   flex-wrap:wrap;
   color:var(--suave);
@@ -213,18 +268,24 @@ button.activo{
 }
 
 .equipo img{
-  width:34px;
-  height:34px;
+  width:36px;
+  height:36px;
   object-fit:contain;
   display:block;
   margin:0 auto 6px;
 }
 
 .marcador{
-  font-size:22px;
+  font-size:23px;
   color:var(--verde);
   font-weight:bold;
   white-space:nowrap;
+}
+
+.minuto{
+  color:#ff8b96;
+  font-weight:bold;
+  font-size:13px;
 }
 
 .probabilidades{
@@ -249,33 +310,21 @@ button.activo{
   margin-top:5px;
 }
 
-.sin-datos{
-  color:var(--amarillo);
+.pie{
   font-size:12px;
-  margin-top:12px;
-}
-
-.pie{font-size:12px;margin-top:10px}
-
-.etiqueta{
-  display:inline-block;
-  border-radius:20px;
-  padding:5px 9px;
-  font-size:11px;
-  font-weight:bold;
-  background:#263b39;
-  color:var(--verde);
-}
-
-.advertencia{
-  background:#3b3020;
-  color:var(--amarillo);
+  margin-top:10px;
 }
 
 .ayuda-toque{
   color:#8ea1b9;
   font-size:11px;
   text-align:right;
+  margin-top:12px;
+}
+
+.sin-datos{
+  color:var(--amarillo);
+  font-size:12px;
   margin-top:12px;
 }
 
@@ -330,8 +379,6 @@ button.activo{
   font-size:13px;
 }
 
-.resultado-historico strong{white-space:nowrap}
-
 .ganado{color:var(--verde)}
 .perdido{color:var(--rojo)}
 .empatado{color:var(--amarillo)}
@@ -367,9 +414,10 @@ footer{
 @media(max-width:450px){
   .equipos{gap:5px}
   .equipo{font-size:12px}
-  .marcador{font-size:18px}
+  .marcador{font-size:19px}
   .detalle-grid{grid-template-columns:1fr}
   .filtros{grid-template-columns:1fr}
+  .equipo img{width:30px;height:30px}
 }
 </style>
 </head>
@@ -379,33 +427,72 @@ footer{
 
 <header>
   <h1>⚽ FÚTBOL PREDICTOR AI</h1>
-  <p class="subtitulo">Plataforma inteligente de análisis deportivo</p>
+  <p class="subtitulo">
+    Plataforma inteligente de análisis y predicción deportiva
+  </p>
   <p class="estado" id="estadoSistema">● Conectando...</p>
   <p class="pie" id="ultimaActualizacion">Comprobando actualización...</p>
 </header>
 
 <section class="estadisticas">
+
   <div class="estadistica">
     <div class="numero" id="total">—</div>
     <div class="secundario">Partidos disponibles</div>
   </div>
+
   <div class="estadistica">
     <div class="numero" id="ligas">—</div>
     <div class="secundario">Competiciones</div>
   </div>
+
   <div class="estadistica">
     <div class="numero" id="totalPredicciones">—</div>
     <div class="secundario">Análisis generados</div>
   </div>
+
   <div class="estadistica">
     <div class="numero" id="totalHistorico">—</div>
     <div class="secundario">Resultados históricos</div>
   </div>
+
 </section>
 
+
+<!-- PARTIDOS EN DIRECTO -->
+
+<section class="panel" id="panelEnDirecto">
+
+  <h2>🔴 Partidos en directo</h2>
+
+  <p class="secundario">
+    Encuentros que están disputándose actualmente.
+  </p>
+
+  <div class="encabezado">
+    <span class="etiqueta etiqueta-vivo">SEGUIMIENTO EN VIVO</span>
+    <span class="pie" id="actualizacionEnDirecto">
+      Consultando partidos...
+    </span>
+  </div>
+
+  <div id="listaEnDirecto" class="mensaje">
+    Cargando encuentros...
+  </div>
+
+</section>
+
+
+<!-- CENTRO DE PARTIDOS -->
+
 <section class="panel">
+
   <h2>⚽ Centro de partidos</h2>
-  <p class="secundario">Busca equipos, ligas o países. Toca un partido para abrir su ficha completa.</p>
+
+  <p class="secundario">
+    Busca equipos, países y competiciones.
+    Toca cualquier partido para abrir sus detalles.
+  </p>
 
   <input
     id="buscar"
@@ -415,6 +502,7 @@ footer{
   >
 
   <div class="filtros">
+
     <select id="filtroPais">
       <option value="">Todos los países</option>
     </select>
@@ -422,13 +510,16 @@ footer{
     <select id="filtroLiga">
       <option value="">Todas las ligas</option>
     </select>
+
   </div>
 
   <div class="controles">
+
     <button class="activo" data-filtro="todos">Todos</button>
     <button data-filtro="proximos">Próximos</button>
     <button data-filtro="vivos">En directo</button>
     <button data-filtro="finalizados">Finalizados</button>
+
   </div>
 
   <p class="secundario" id="contador">Cargando partidos...</p>
@@ -440,52 +531,97 @@ footer{
   <button id="verMas" class="boton-accion oculto">
     Ver más partidos
   </button>
+
 </section>
 
+
+<!-- DETALLES -->
+
 <section class="panel" id="panelDetalle">
+
   <h2>🔎 Detalles del partido</h2>
+
   <div id="detalle" class="mensaje">
     Selecciona cualquier partido para consultar sus detalles.
   </div>
+
 </section>
 
+
+<!-- MOTOR -->
+
 <section class="panel">
+
   <h2>🧠 Motor de predicciones</h2>
-  <p class="secundario">Análisis estadístico de goles, resultados y mercados.</p>
-  <div id="resumenMotor" class="mensaje">Cargando análisis...</div>
-</section>
 
-<section class="panel">
-  <h2>📊 Historial de resultados</h2>
-  <p class="secundario">Resultados reales acumulados.</p>
-  <div id="historial">Cargando historial...</div>
-</section>
-
-<section class="panel">
-  <h2>ℹ️ Información del modelo</h2>
   <p class="secundario">
-    Se utiliza un modelo estadístico experimental de Poisson.
+    Análisis estadístico de goles, resultados y mercados.
   </p>
+
+  <div id="resumenMotor" class="mensaje">
+    Cargando análisis...
+  </div>
+
+</section>
+
+
+<!-- HISTORIAL -->
+
+<section class="panel">
+
+  <h2>📊 Historial de resultados</h2>
+
+  <p class="secundario">
+    Resultados reales acumulados para estudiar el rendimiento.
+  </p>
+
+  <div id="historial">
+    Cargando historial...
+  </div>
+
+</section>
+
+
+<section class="panel">
+
+  <h2>ℹ️ Información del modelo</h2>
+
+  <p class="secundario">
+    Las probabilidades se calculan mediante un modelo experimental
+    de Poisson ajustado por rendimiento y localía.
+  </p>
+
   <p class="sin-datos">
-    Las estimaciones no garantizan resultados. Los partidos con datos insuficientes
-    no deben utilizarse como recomendaciones de apuestas.
+    Las probabilidades son estimaciones estadísticas, no garantías.
+    Los encuentros con datos insuficientes no deben utilizarse
+    como recomendaciones de apuestas.
   </p>
+
 </section>
 
 <footer>
   FÚTBOL PREDICTOR AI · Análisis estadístico deportivo
   <br>
-  Información proporcionada por API-Football.
+  Datos proporcionados por API-Football.
 </footer>
 
 </main>
 
+
 <script>
+
+// DIRECCIONES DE LOS ARCHIVOS
+
 const URL_PARTIDOS="./datos/partidos.json";
 const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
+const URL_EN_DIRECTO="./datos/en_directo.json";
+
+
+// DATOS DEL SISTEMA
 
 let listaPartidos=[];
+let listaEnDirecto=[];
 let listaPredicciones=[];
 let listaHistorica=[];
 
@@ -493,10 +629,11 @@ let filtroActual="todos";
 let pagina=1;
 
 const POR_PAGINA=40;
+
 const $=id=>document.getElementById(id);
 
 
-// SEGURIDAD Y NORMALIZACIÓN
+// SEGURIDAD HTML
 
 function escapar(valor){
   return String(valor??"").replace(/[&<>"']/g,c=>({
@@ -508,6 +645,9 @@ function escapar(valor){
   })[c]);
 }
 
+
+// BÚSQUEDA SIN TILDES
+
 function normalizarTexto(valor){
   return String(valor??"")
     .normalize("NFD")
@@ -516,16 +656,25 @@ function normalizarTexto(valor){
     .trim();
 }
 
+
+// PORCENTAJES
+
 function porcentaje(valor){
   const n=Number(valor);
   return Number.isFinite(n)?n.toFixed(1)+"%":"—";
 }
 
+
+// FECHAS COLOMBIANAS
+
 function fechaHora(fecha){
   if(!fecha)return "Fecha no disponible";
 
   const d=new Date(fecha);
-  if(Number.isNaN(d.getTime()))return "Fecha no disponible";
+
+  if(Number.isNaN(d.getTime())){
+    return "Fecha no disponible";
+  }
 
   return new Intl.DateTimeFormat("es-CO",{
     timeZone:"America/Bogota",
@@ -542,163 +691,70 @@ function fechaHora(fecha){
 // ESTADOS DE LOS PARTIDOS
 
 function tipoEstado(codigo){
+
   const s=String(codigo||"").toUpperCase();
 
-  if(["1H","HT","2H","ET","BT","P","LIVE","INT"].includes(s)){
+  if([
+    "1H","HT","2H","ET","BT",
+    "P","LIVE","INT","SUSP"
+  ].includes(s)){
     return "vivos";
   }
 
-  if(["FT","AET","PEN","AWD","WO"].includes(s)){
+  if([
+    "FT","AET","PEN","AWD","WO"
+  ].includes(s)){
     return "finalizados";
   }
 
   return "proximos";
 }
 
+
 function nombreEstado(codigo,texto){
-  const tipo=tipoEstado(codigo);
-  if(tipo==="vivos")return "EN DIRECTO";
-  if(tipo==="finalizados")return "FINALIZADO";
+
+  const s=String(codigo||"").toUpperCase();
+
+  if(s==="HT")return "DESCANSO";
+
+  if(s==="SUSP")return "SUSPENDIDO";
+
+  if(s==="INT")return "INTERRUMPIDO";
+
+  if(["1H","2H","ET","BT","P","LIVE"].includes(s)){
+    return "EN DIRECTO";
+  }
+
+  if(["FT","AET","PEN","AWD","WO"].includes(s)){
+    return "FINALIZADO";
+  }
+
   return texto||"PRÓXIMO";
 }
 
 
-// IDENTIFICACIÓN DE LIGAS
+// IDENTIFICAR LIGA
 
 function claveLiga(p){
+
   const liga=p.league||{};
 
-  if(liga.id!==null && liga.id!==undefined){
+  if(liga.id!==null&&liga.id!==undefined){
     return String(liga.id);
   }
 
   return normalizarTexto(
-    (liga.country||"Sin país")+"|"+(liga.name||"Sin competición")
+    (liga.country||"Sin país")+"|"+
+    (liga.name||"Sin competición")
   );
-}
 
-function cargarSelectores(){
-  const paises=new Set();
-  const ligas=new Map();
-
-  listaPartidos.forEach(p=>{
-    const liga=p.league||{};
-    paises.add(liga.country||"País no disponible");
-
-    ligas.set(claveLiga(p),{
-      nombre:liga.name||"Competición sin nombre",
-      pais:liga.country||"País no disponible"
-    });
-  });
-
-  const paisActual=$("filtroPais").value;
-  const ligaActual=$("filtroLiga").value;
-
-  $("filtroPais").innerHTML=
-    '<option value="">Todos los países</option>';
-
-  [...paises].sort((a,b)=>a.localeCompare(b,"es")).forEach(p=>{
-    const op=document.createElement("option");
-    op.value=p;
-    op.textContent=p;
-    $("filtroPais").appendChild(op);
-  });
-
-  if(paises.has(paisActual)){
-    $("filtroPais").value=paisActual;
-  }
-
-  $("filtroLiga").innerHTML=
-    '<option value="">Todas las ligas</option>';
-
-  [...ligas.entries()]
-    .sort((a,b)=>{
-      const pais=a[1].pais.localeCompare(b[1].pais,"es");
-      return pais||a[1].nombre.localeCompare(b[1].nombre,"es");
-    })
-    .forEach(([clave,liga])=>{
-      const op=document.createElement("option");
-      op.value=clave;
-      op.textContent=liga.nombre+" — "+liga.pais;
-      $("filtroLiga").appendChild(op);
-    });
-
-  if(ligas.has(ligaActual)){
-    $("filtroLiga").value=ligaActual;
-  }
-}
-
-
-// PREDICCIONES
-
-function buscarPrediccion(id){
-  return listaPredicciones.find(
-    p=>String(p.fixture_id)===String(id)
-  );
-}
-
-function buscarMercado(pred,nombre){
-  if(!pred||!Array.isArray(pred.mercados))return null;
-
-  return pred.mercados.find(m=>m.mercado===nombre);
-}
-
-function probabilidad(pred,nombre){
-  const m=buscarMercado(pred,nombre);
-  return m?porcentaje(m.probabilidad):"—";
-}
-
-
-// FILTROS Y BÚSQUEDA
-
-function obtenerFiltrados(){
-  const busqueda=normalizarTexto($("buscar").value);
-  const pais=$("filtroPais").value;
-  const ligaSeleccionada=$("filtroLiga").value;
-
-  return listaPartidos.filter(p=>{
-    const f=p.fixture||{};
-    const liga=p.league||{};
-
-    const local=p.teams?.home?.name||"";
-    const visitante=p.teams?.away?.name||"";
-
-    const texto=normalizarTexto([
-      local,visitante,liga.name,liga.country
-    ].join(" "));
-
-    const coincideTexto=!busqueda||texto.includes(busqueda);
-    const coincideEstado=filtroActual==="todos"||
-      tipoEstado(f.status?.short)===filtroActual;
-    const coincidePais=!pais||liga.country===pais;
-    const coincideLiga=!ligaSeleccionada||
-      claveLiga(p)===ligaSeleccionada;
-
-    return coincideTexto&&coincideEstado&&coincidePais&&coincideLiga;
-  }).sort((a,b)=>{
-    const orden={
-      vivos:0,
-      proximos:1,
-      finalizados:2
-    };
-
-    const ea=orden[tipoEstado(a.fixture?.status?.short)];
-    const eb=orden[tipoEstado(b.fixture?.status?.short)];
-
-    if(ea!==eb)return ea-eb;
-
-    const fa=new Date(a.fixture?.date||0).getTime();
-    const fb=new Date(b.fixture?.date||0).getTime();
-
-    if(ea===2)return fb-fa;
-    return fa-fb;
-  });
 }
 
 
 // ESCUDOS
 
 function logoEquipo(e){
+
   if(!e?.logo)return "";
 
   return `
@@ -709,131 +765,343 @@ function logoEquipo(e){
       onerror="this.style.display='none'"
     >
   `;
+
 }
 
 
-// TARJETA COMPLETA Y SELECCIONABLE
+// PREDICCIONES
+
+function buscarPrediccion(id){
+
+  return listaPredicciones.find(
+    p=>String(p.fixture_id)===String(id)
+  );
+
+}
+
+
+function buscarMercado(pred,nombre){
+
+  if(!pred||!Array.isArray(pred.mercados)){
+    return null;
+  }
+
+  return pred.mercados.find(m=>m.mercado===nombre);
+
+}
+
+
+function probabilidad(pred,nombre){
+
+  const m=buscarMercado(pred,nombre);
+
+  return m?porcentaje(m.probabilidad):"—";
+
+}
+
+
+// SELECTORES DE PAÍSES Y LIGAS
+
+function cargarSelectores(){
+
+  const paises=new Set();
+  const ligas=new Map();
+
+  // Combinar partidos normales y partidos en directo.
+  const todos=[...listaPartidos,...listaEnDirecto];
+
+  todos.forEach(p=>{
+
+    const liga=p.league||{};
+
+    const pais=liga.country||"País no disponible";
+
+    paises.add(pais);
+
+    ligas.set(claveLiga(p),{
+      nombre:liga.name||"Competición sin nombre",
+      pais:pais
+    });
+
+  });
+
+  const paisActual=$("filtroPais").value;
+  const ligaActual=$("filtroLiga").value;
+
+  $("filtroPais").innerHTML=
+    '<option value="">Todos los países</option>';
+
+  [...paises]
+    .sort((a,b)=>a.localeCompare(b,"es"))
+    .forEach(p=>{
+
+      const op=document.createElement("option");
+
+      op.value=p;
+      op.textContent=p;
+
+      $("filtroPais").appendChild(op);
+
+    });
+
+  if(paises.has(paisActual)){
+    $("filtroPais").value=paisActual;
+  }
+
+  $("filtroLiga").innerHTML=
+    '<option value="">Todas las ligas</option>';
+
+  [...ligas.entries()]
+    .sort((a,b)=>{
+
+      const pais=a[1].pais.localeCompare(b[1].pais,"es");
+
+      return pais||a[1].nombre.localeCompare(b[1].nombre,"es");
+
+    })
+    .forEach(([clave,liga])=>{
+
+      const op=document.createElement("option");
+
+      op.value=clave;
+      op.textContent=liga.nombre+" — "+liga.pais;
+
+      $("filtroLiga").appendChild(op);
+
+    });
+
+  if(ligas.has(ligaActual)){
+    $("filtroLiga").value=ligaActual;
+  }
+
+}
+
+
+// FILTRAR PARTIDOS
+
+function obtenerFiltrados(){
+
+  const busqueda=normalizarTexto($("buscar").value);
+  const pais=$("filtroPais").value;
+  const ligaSeleccionada=$("filtroLiga").value;
+
+  return listaPartidos.filter(p=>{
+
+    const f=p.fixture||{};
+    const liga=p.league||{};
+
+    const local=p.teams?.home?.name||"";
+    const visitante=p.teams?.away?.name||"";
+
+    const texto=normalizarTexto([
+      local,
+      visitante,
+      liga.name,
+      liga.country
+    ].join(" "));
+
+    const coincideTexto=
+      !busqueda||texto.includes(busqueda);
+
+    const coincideEstado=
+      filtroActual==="todos"||
+      tipoEstado(f.status?.short)===filtroActual;
+
+    const coincidePais=
+      !pais||liga.country===pais;
+
+    const coincideLiga=
+      !ligaSeleccionada||
+      claveLiga(p)===ligaSeleccionada;
+
+    return (
+      coincideTexto&&
+      coincideEstado&&
+      coincidePais&&
+      coincideLiga
+    );
+
+  }).sort((a,b)=>{
+
+    const prioridad={
+      vivos:0,
+      proximos:1,
+      finalizados:2
+    };
+
+    const ea=prioridad[tipoEstado(a.fixture?.status?.short)];
+    const eb=prioridad[tipoEstado(b.fixture?.status?.short)];
+
+    if(ea!==eb)return ea-eb;
+
+    const fa=new Date(a.fixture?.date||0).getTime();
+    const fb=new Date(b.fixture?.date||0).getTime();
+
+    if(ea===2)return fb-fa;
+
+    return fa-fb;
+
+  });
+
+}
+
+
+// TARJETA DE PARTIDO
 
 function tarjetaPartido(p){
+
   const f=p.fixture||{};
   const liga=p.league||{};
+
   const local=p.teams?.home||{};
   const visitante=p.teams?.away||{};
+
   const goles=p.goals||{};
   const estado=f.status||{};
 
   const tieneMarcador=
-    goles.home!==null&&goles.home!==undefined&&
-    goles.away!==null&&goles.away!==undefined;
+    goles.home!==null&&
+    goles.home!==undefined&&
+    goles.away!==null&&
+    goles.away!==undefined;
 
   const marcador=tieneMarcador
-    ? escapar(goles.home)+" - "+escapar(goles.away)
+    ?escapar(goles.home)+" - "+escapar(goles.away)
     :"VS";
 
   const pred=buscarPrediccion(f.id);
 
-  let bloque="";
+  const enJuego=tipoEstado(estado.short)==="vivos";
 
-  if(pred){
-    bloque=`
+  let probabilidadesHTML="";
+
+  // No mostrar recomendaciones durante partidos en juego.
+  if(pred&&!enJuego){
+
+    probabilidadesHTML=`
+
       <div class="probabilidades">
+
         <div class="prob">
           Local
           <strong>${probabilidad(pred,"Victoria local")}</strong>
         </div>
+
         <div class="prob">
           Empate
           <strong>${probabilidad(pred,"Empate")}</strong>
         </div>
+
         <div class="prob">
           Visitante
           <strong>${probabilidad(pred,"Victoria visitante")}</strong>
         </div>
+
       </div>
 
       <p class="sin-datos">
-        ${pred.estado_modelo==="Muestra suficiente para evaluación"
+        ${
+          pred.estado_modelo==="Muestra suficiente para evaluación"
           ?"Muestra suficiente para evaluación"
           :"⚠ Datos insuficientes: estimación experimental."
         }
       </p>
+
     `;
-  }else{
-    bloque=`
+
+  }else if(!pred&&!enJuego){
+
+    probabilidadesHTML=`
       <p class="sin-datos">
         Análisis matemático todavía no disponible.
       </p>
     `;
+
   }
 
+  const minuto=estado.elapsed!==null&&estado.elapsed!==undefined
+    ?estado.elapsed+"'"
+    :"";
+
   return `
+
     <article
       class="partido"
       data-fixture-id="${escapar(f.id)}"
       tabindex="0"
       role="button"
-      aria-label="Abrir detalles de ${escapar(local.name)} contra ${escapar(visitante.name)}"
+      aria-label="Ver detalles de ${escapar(local.name)} contra ${escapar(visitante.name)}"
     >
+
       <div class="encabezado">
-        <span>${escapar(liga.name)} · ${escapar(liga.country)}</span>
-        <span class="estado">
-          ${escapar(nombreEstado(estado.short,estado.long))}
+
+        <span>
+          ${escapar(liga.name)}
+          ·
+          ${escapar(liga.country)}
         </span>
+
+        <span class="${enJuego?"etiqueta etiqueta-vivo":"estado"}">
+          ${escapar(nombreEstado(estado.short,estado.long))}
+          ${minuto}
+        </span>
+
       </div>
 
       <div class="equipos">
+
         <div class="equipo">
+
           ${logoEquipo(local)}
+
           ${escapar(local.name||"Local")}
+
         </div>
 
-        <div class="marcador">${marcador}</div>
+        <div class="marcador">
+          ${marcador}
+        </div>
 
         <div class="equipo">
+
           ${logoEquipo(visitante)}
+
           ${escapar(visitante.name||"Visitante")}
+
         </div>
+
       </div>
 
-      <div class="pie">${escapar(fechaHora(f.date))}</div>
+      <div class="pie">
+        ${escapar(fechaHora(f.date))}
+      </div>
 
-      ${bloque}
+      ${probabilidadesHTML}
 
       <div class="ayuda-toque">
-        Toca aquí para ver todos los detalles →
+        Toca para consultar los detalles →
       </div>
+
     </article>
+
   `;
+
 }
 
 
-// MOSTRAR PARTIDOS AGRUPADOS POR LIGA
+// AGRUPAR PARTIDOS POR LIGA
 
-function mostrarPartidos(){
-  const filtrados=obtenerFiltrados();
-  const visibles=filtrados.slice(0,pagina*POR_PAGINA);
-
-  const numeroLigas=new Set(visibles.map(claveLiga)).size;
-
-  $("contador").textContent=
-    filtrados.length+" partidos encontrados en "+
-    new Set(filtrados.map(claveLiga)).size+" competiciones";
-
-  if(!filtrados.length){
-    $("partidos").innerHTML=
-      '<div class="mensaje">No se encontraron partidos con esos filtros.</div>';
-
-    $("verMas").classList.add("oculto");
-    return;
-  }
+function agruparPorLiga(partidos){
 
   const grupos=new Map();
 
-  visibles.forEach(p=>{
-    const clave=claveLiga(p);
+  partidos.forEach(p=>{
+
     const liga=p.league||{};
+    const clave=claveLiga(p);
 
     if(!grupos.has(clave)){
+
       grupos.set(clave,{
         nombre:liga.name||"Competición sin nombre",
         pais:liga.country||"País no disponible",
@@ -841,53 +1109,228 @@ function mostrarPartidos(){
         bandera:liga.flag,
         partidos:[]
       });
+
     }
 
     grupos.get(clave).partidos.push(p);
+
   });
 
-  $("partidos").innerHTML=[
-    ...grupos.entries()
-  ].map(([clave,g],indice)=>`
-    <details class="grupo-liga" ${indice===0?"open":""}>
-      <summary class="cabecera-liga">
-        <div>
-          <div class="nombre-liga">
-            ${g.logo?`<img src="${escapar(g.logo)}" width="24" height="24" alt="">`:"🏆"}
-            ${escapar(g.nombre)}
+  return [...grupos.entries()];
+
+}
+
+
+function htmlGrupos(partidos){
+
+  return agruparPorLiga(partidos).map(([clave,g],i)=>{
+
+    return `
+
+      <details class="grupo-liga" ${i===0?"open":""}>
+
+        <summary class="cabecera-liga">
+
+          <div>
+
+            <div class="nombre-liga">
+
+              ${
+                g.logo
+                ?`<img src="${escapar(g.logo)}" alt="" loading="lazy">`
+                :"🏆"
+              }
+
+              ${escapar(g.nombre)}
+
+            </div>
+
+            <div class="pais-liga">
+
+              ${
+                g.bandera
+                ?`<img src="${escapar(g.bandera)}" alt="" loading="lazy">`
+                :""
+              }
+
+              ${escapar(g.pais)}
+
+            </div>
+
           </div>
-          <div class="pais-liga">
-            ${g.bandera?`<img src="${escapar(g.bandera)}" width="20" alt=""> `:""}
-            ${escapar(g.pais)}
+
+          <div class="total-liga">
+            ${g.partidos.length} partidos
           </div>
+
+        </summary>
+
+        <div class="contenido-liga">
+
+          ${g.partidos.map(tarjetaPartido).join("")}
+
         </div>
-        <div class="total-liga">
-          ${g.partidos.length} partidos
-        </div>
-      </summary>
-      <div class="contenido-liga">
-        ${g.partidos.map(tarjetaPartido).join("")}
-      </div>
-    </details>
-  `).join("");
+
+      </details>
+
+    `;
+
+  }).join("");
+
+}
+
+
+// MOSTRAR PARTIDOS NORMALES
+
+function mostrarPartidos(){
+
+  const filtrados=obtenerFiltrados();
+
+  const visibles=filtrados.slice(
+    0,
+    pagina*POR_PAGINA
+  );
+
+  $("contador").textContent=
+    filtrados.length+
+    " partidos encontrados en "+
+    new Set(filtrados.map(claveLiga)).size+
+    " competiciones";
+
+  if(!filtrados.length){
+
+    $("partidos").innerHTML=
+      '<div class="mensaje">No se encontraron partidos con esos filtros.</div>';
+
+    $("verMas").classList.add("oculto");
+
+    return;
+
+  }
+
+  $("partidos").innerHTML=htmlGrupos(visibles);
 
   $("verMas").classList.toggle(
     "oculto",
     visibles.length>=filtrados.length
   );
+
 }
 
 
-// HISTORIAL DE CADA EQUIPO
+// COMPROBAR PARTIDOS ACTIVOS
+
+function esPartidoEnJuego(p){
+
+  const estado=p.fixture?.status?.short;
+
+  return tipoEstado(estado)==="vivos";
+
+}
+
+
+// MOSTRAR PARTIDOS EN DIRECTO
+
+function mostrarEnDirecto(){
+
+  const busqueda=normalizarTexto($("buscar").value);
+
+  const pais=$("filtroPais").value;
+  const ligaSeleccionada=$("filtroLiga").value;
+
+  const partidos=listaEnDirecto.filter(p=>{
+
+    if(!esPartidoEnJuego(p))return false;
+
+    const liga=p.league||{};
+
+    const local=p.teams?.home?.name||"";
+    const visitante=p.teams?.away?.name||"";
+
+    const texto=normalizarTexto([
+      local,
+      visitante,
+      liga.name,
+      liga.country
+    ].join(" "));
+
+    const coincideTexto=
+      !busqueda||texto.includes(busqueda);
+
+    const coincidePais=
+      !pais||liga.country===pais;
+
+    const coincideLiga=
+      !ligaSeleccionada||
+      claveLiga(p)===ligaSeleccionada;
+
+    return coincideTexto&&coincidePais&&coincideLiga;
+
+  }).sort((a,b)=>{
+
+    const tiempoA=a.fixture?.timestamp||0;
+    const tiempoB=b.fixture?.timestamp||0;
+
+    return tiempoA-tiempoB;
+
+  });
+
+  $("actualizacionEnDirecto").textContent=
+    datosActualizacionDirecto
+    ?"Última consulta: "+fechaHora(datosActualizacionDirecto)
+    :"Sin registro de actualización";
+
+  if(!partidos.length){
+
+    $("listaEnDirecto").innerHTML=`
+
+      <div class="mensaje">
+
+        <h3>No hay partidos en directo</h3>
+
+        <p>
+          La última consulta no devolvió encuentros en juego
+          que coincidan con los filtros.
+        </p>
+
+        <p class="secundario">
+          La página volverá a consultar el archivo automáticamente.
+        </p>
+
+      </div>
+
+    `;
+
+    return;
+
+  }
+
+  $("listaEnDirecto").innerHTML=`
+
+    <p class="estado">
+      🔴 ${partidos.length} PARTIDOS EN JUEGO
+    </p>
+
+    ${htmlGrupos(partidos)}
+
+  `;
+
+}
+
+
+// HISTORIAL DE EQUIPOS
 
 function ultimosResultadosEquipo(equipoId,fechaReferencia){
+
   if(equipoId===null||equipoId===undefined)return [];
 
   const limite=new Date(fechaReferencia).getTime();
+
   if(Number.isNaN(limite))return [];
 
   return listaHistorica
     .filter(p=>{
+
       const fecha=new Date(p.fecha).getTime();
 
       const pertenece=
@@ -895,29 +1338,44 @@ function ultimosResultadosEquipo(equipoId,fechaReferencia){
         String(p.visitante_id)===String(equipoId);
 
       const marcadorValido=
-        p.goles_local!==null&&p.goles_local!==undefined&&
-        p.goles_visitante!==null&&p.goles_visitante!==undefined;
+        p.goles_local!==null&&
+        p.goles_local!==undefined&&
+        p.goles_visitante!==null&&
+        p.goles_visitante!==undefined;
 
-      return pertenece&&marcadorValido&&
-        Number.isFinite(fecha)&&fecha<limite;
+      return pertenece&&
+        marcadorValido&&
+        Number.isFinite(fecha)&&
+        fecha<limite;
+
     })
     .sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))
     .slice(0,5);
+
 }
 
+
 function mostrarFormaEquipo(equipoId,fechaReferencia){
-  const recientes=ultimosResultadosEquipo(equipoId,fechaReferencia);
+
+  const recientes=ultimosResultadosEquipo(
+    equipoId,
+    fechaReferencia
+  );
 
   if(!recientes.length){
+
     return `
       <p class="sin-datos">
         No existen antecedentes disponibles de este equipo.
       </p>
     `;
+
   }
 
   return recientes.map(p=>{
-    const esLocal=String(p.local_id)===String(equipoId);
+
+    const esLocal=
+      String(p.local_id)===String(equipoId);
 
     const favor=Number(
       esLocal?p.goles_local:p.goles_visitante
@@ -943,34 +1401,54 @@ function mostrarFormaEquipo(equipoId,fechaReferencia){
     const rival=esLocal?p.visitante:p.local;
 
     return `
+
       <div class="resultado-historico">
+
         <span>${escapar(rival)}</span>
+
         <strong>${favor} - ${contra}</strong>
-        <span class="${clase}">${resultado}</span>
+
+        <span class="${clase}">
+          ${resultado}
+        </span>
+
       </div>
+
     `;
+
   }).join("");
+
 }
 
 
-// FICHA COMPLETA DEL PARTIDO
-// Se muestra incluso cuando no exista predicción.
+// DETALLES DEL PARTIDO
 
 function mostrarDetalle(id){
-  const partido=listaPartidos.find(
+
+  // Buscar primero en los partidos en directo.
+  const partidoEnVivo=listaEnDirecto.find(
     p=>String(p.fixture?.id)===String(id)
   );
 
+  const partidoNormal=listaPartidos.find(
+    p=>String(p.fixture?.id)===String(id)
+  );
+
+  const partido=partidoEnVivo||partidoNormal;
+
   if(!partido)return;
 
-  const f=partido.fixture||{};
+  const fixture=partido.fixture||{};
   const liga=partido.league||{};
+
   const local=partido.teams?.home||{};
   const visitante=partido.teams?.away||{};
+
   const goles=partido.goals||{};
   const descanso=partido.score?.halftime||{};
-  const sede=f.venue||{};
-  const estado=f.status||{};
+
+  const sede=fixture.venue||{};
+  const estado=fixture.status||{};
 
   const pred=buscarPrediccion(id);
 
@@ -979,12 +1457,15 @@ function mostrarDetalle(id){
     goles.away!==null&&goles.away!==undefined;
 
   const marcador=tieneMarcador
-    ?`${escapar(goles.home)} - ${escapar(goles.away)}`
+    ?escapar(goles.home)+" - "+escapar(goles.away)
     :"Pendiente";
+
+  const enJuego=esPartidoEnJuego(partido);
 
   let bloqueModelo="";
 
-  if(pred){
+  if(pred&&!enJuego){
+
     const mercados=pred.mercados||[];
     const muestras=pred.muestras||{};
     const esperados=pred.goles_esperados||{};
@@ -992,14 +1473,20 @@ function mostrarDetalle(id){
     const suficiente=
       pred.estado_modelo==="Muestra suficiente para evaluación";
 
-    const mercadosHTML=mercados.map(m=>`
+    const htmlMercados=mercados.map(m=>`
+
       <div class="mercado">
+
         <span>${escapar(m.mercado)}</span>
+
         <strong>${porcentaje(m.probabilidad)}</strong>
+
       </div>
+
     `).join("");
 
     bloqueModelo=`
+
       <h3>🧠 Análisis matemático</h3>
 
       <span class="etiqueta ${suficiente?"":"advertencia"}">
@@ -1007,6 +1494,7 @@ function mostrarDetalle(id){
       </span>
 
       <div class="detalle-grid">
+
         <div class="dato">
           Goles esperados del local
           <strong>${escapar(esperados.local??"—")}</strong>
@@ -1023,14 +1511,16 @@ function mostrarDetalle(id){
         </div>
 
         <div class="dato">
-          Confianza estadística
+          Confianza
           <strong>${escapar(pred.confianza||"No determinada")}</strong>
         </div>
+
       </div>
 
       <h3>Antecedentes utilizados</h3>
 
       <div class="detalle-grid">
+
         <div class="dato">
           Partidos del local
           <strong>${escapar(muestras.local??0)}</strong>
@@ -1050,54 +1540,101 @@ function mostrarDetalle(id){
           Origen de referencia
           <strong>${escapar(muestras.origen_referencia||"No disponible")}</strong>
         </div>
+
       </div>
 
-      <h3>Probabilidades de los mercados</h3>
+      <h3>Probabilidades por mercado</h3>
 
-      ${mercadosHTML||"<p>No hay mercados disponibles.</p>"}
+      ${htmlMercados||"<p>No hay mercados disponibles.</p>"}
 
       <p class="sin-datos">
+
         ${suficiente
-          ?"Estimaciones experimentales, no garantías de resultados."
-          :"Los antecedentes son insuficientes. No utilizar estas estimaciones como recomendaciones de apuestas."
+          ?"Estimaciones estadísticas experimentales, no garantías."
+          :"Antecedentes insuficientes. No utilizar estas estimaciones como recomendaciones de apuestas."
         }
+
       </p>
+
     `;
-  }else{
+
+  }else if(enJuego){
+
     bloqueModelo=`
+
+      <h3>🔴 Partido en directo</h3>
+
+      <p class="sin-datos">
+        El partido está en curso. No se muestra una recomendación
+        previa como si fuera una predicción en vivo.
+      </p>
+
+    `;
+
+  }else{
+
+    bloqueModelo=`
+
       <h3>🧠 Análisis matemático</h3>
+
       <p class="sin-datos">
         Todavía no existe una predicción para este partido.
       </p>
+
     `;
+
   }
 
+
   $("detalle").innerHTML=`
+
     <div class="encabezado">
-      <span>${escapar(liga.name)} · ${escapar(liga.country)}</span>
-      <span class="etiqueta">${escapar(nombreEstado(estado.short,estado.long))}</span>
+
+      <span>
+        ${escapar(liga.name)} · ${escapar(liga.country)}
+      </span>
+
+      <span class="etiqueta ${enJuego?"etiqueta-vivo":""}">
+        ${escapar(nombreEstado(estado.short,estado.long))}
+      </span>
+
     </div>
 
-    <h2>${escapar(local.name||"Local")} vs ${escapar(visitante.name||"Visitante")}</h2>
+    <h2>
+      ${escapar(local.name||"Local")}
+      vs
+      ${escapar(visitante.name||"Visitante")}
+    </h2>
 
     <div class="equipos">
+
       <div class="equipo">
         ${logoEquipo(local)}
         ${escapar(local.name)}
       </div>
 
-      <div class="marcador">${marcador}</div>
+      <div class="marcador">
+        ${marcador}
+      </div>
 
       <div class="equipo">
         ${logoEquipo(visitante)}
         ${escapar(visitante.name)}
       </div>
+
     </div>
 
+    ${
+      enJuego
+      ?`<p class="minuto">⏱ Minuto: ${escapar(estado.elapsed??"No disponible")}</p>`
+      :""
+    }
+
     <div class="detalle-grid">
+
       <div class="dato">
         Fecha y hora
-        <strong>${escapar(fechaHora(f.date))}</strong>
+        <strong>${escapar(fechaHora(fixture.date))}</strong>
       </div>
 
       <div class="dato">
@@ -1122,30 +1659,36 @@ function mostrarDetalle(id){
 
       <div class="dato">
         Árbitro
-        <strong>${escapar(f.referee||"No disponible")}</strong>
+        <strong>${escapar(fixture.referee||"No disponible")}</strong>
       </div>
 
       <div class="dato">
-        Descanso
+        Resultado al descanso
         <strong>
-          ${descanso.home!==null&&descanso.home!==undefined
+          ${
+            descanso.home!==null&&descanso.home!==undefined
             ?escapar(descanso.home)+" - "+escapar(descanso.away)
-            :"No disponible"}
+            :"No disponible"
+          }
         </strong>
       </div>
+
     </div>
 
     <h3>📊 Últimos partidos de ${escapar(local.name)}</h3>
-    ${mostrarFormaEquipo(local.id,f.date)}
+
+    ${mostrarFormaEquipo(local.id,fixture.date)}
 
     <h3>📊 Últimos partidos de ${escapar(visitante.name)}</h3>
-    ${mostrarFormaEquipo(visitante.id,f.date)}
+
+    ${mostrarFormaEquipo(visitante.id,fixture.date)}
 
     ${bloqueModelo}
 
     <button class="boton-accion" id="cerrarDetalle">
       Cerrar detalles
     </button>
+
   `;
 
   $("detalle").scrollIntoView({
@@ -1154,17 +1697,19 @@ function mostrarDetalle(id){
   });
 
   $("cerrarDetalle").addEventListener("click",()=>{
+
     $("detalle").innerHTML=
       '<div class="mensaje">Selecciona otro partido para consultar sus detalles.</div>';
 
-    $("panelDetalle").scrollIntoView({behavior:"smooth"});
   });
+
 }
 
 
 // RESUMEN DEL MOTOR
 
 function mostrarResumenMotor(){
+
   const suficientes=listaPredicciones.filter(
     p=>p.estado_modelo==="Muestra suficiente para evaluación"
   ).length;
@@ -1179,7 +1724,9 @@ function mostrarResumenMotor(){
   );
 
   $("resumenMotor").innerHTML=`
+
     <div class="detalle-grid">
+
       <div class="dato">
         Análisis generados
         <strong>${listaPredicciones.length}</strong>
@@ -1199,193 +1746,440 @@ function mostrarResumenMotor(){
         Modelo
         <strong>Poisson</strong>
       </div>
+
     </div>
 
     <p class="sin-datos">
-      Las estimaciones con antecedentes insuficientes no son recomendaciones de apuestas.
+      Las estimaciones con antecedentes insuficientes
+      no son recomendaciones de apuestas.
     </p>
+
   `;
+
 }
 
 
 // HISTORIAL GENERAL
 
 function mostrarHistorial(){
+
   const recientes=[...listaHistorica]
     .sort((a,b)=>new Date(b.fecha)-new Date(a.fecha))
     .slice(0,10);
 
   if(!recientes.length){
+
     $("historial").innerHTML=
       '<div class="mensaje">No hay resultados históricos disponibles.</div>';
+
     return;
+
   }
 
   $("historial").innerHTML=`
+
     <p class="secundario">
       Últimos ${recientes.length} resultados registrados.
     </p>
 
     ${recientes.map(p=>`
+
       <div class="resultado-historico">
-        <span>${escapar(p.local)} vs ${escapar(p.visitante)}</span>
+
+        <span>
+          ${escapar(p.local)}
+          vs
+          ${escapar(p.visitante)}
+        </span>
+
         <strong>
-          ${escapar(p.goles_local)} - ${escapar(p.goles_visitante)}
+          ${escapar(p.goles_local)}
+          -
+          ${escapar(p.goles_visitante)}
         </strong>
+
       </div>
+
     `).join("")}
+
   `;
+
 }
 
 
-// DESCARGA DE LOS ARCHIVOS JSON
+// CARGAR JSON CON CONTROL DE CACHE
 
 async function cargarJson(url,obligatorio=true){
+
   const respuesta=await fetch(
     url+"?actualizacion="+Date.now(),
     {cache:"no-store"}
   );
 
   if(!respuesta.ok){
+
     if(!obligatorio)return {};
+
     throw new Error("No se pudo cargar "+url);
+
   }
 
   return respuesta.json();
+
 }
 
 
-// INICIAR LA PÁGINA
+// VARIABLES DE ACTUALIZACIÓN
+
+let datosActualizacionDirecto=null;
+
+let actualizandoDirecto=false;
+
+
+// LEER PARTIDOS EN DIRECTO
+
+async function refrescarEnDirecto(){
+
+  if(actualizandoDirecto)return;
+
+  actualizandoDirecto=true;
+
+  try{
+
+    const datos=await cargarJson(
+      URL_EN_DIRECTO,
+      false
+    );
+
+    const nuevos=Array.isArray(datos.partidos)
+      ?datos.partidos
+      :[];
+
+    listaEnDirecto=nuevos;
+
+    datosActualizacionDirecto=
+      datos.actualizado_en||null;
+
+    mostrarEnDirecto();
+
+    // Actualizar opciones de país y liga si aparecen
+    // competiciones nuevas en el archivo de directo.
+    cargarSelectores();
+
+    console.log(
+      "Partidos en directo cargados:",
+      listaEnDirecto.length
+    );
+
+  }catch(error){
+
+    console.error(
+      "Error actualizando partidos en directo:",
+      error
+    );
+
+  }finally{
+
+    actualizandoDirecto=false;
+
+  }
+
+}
+
+
+// CARGAR DATOS PRINCIPALES
 
 async function iniciar(){
+
   try{
+
     const partidos=await cargarJson(URL_PARTIDOS);
 
-    const [predicciones,historico]=await Promise.all([
+    const [
+      predicciones,
+      historico,
+      directo
+    ]=await Promise.all([
+
       cargarJson(URL_PREDICCIONES,false),
-      cargarJson(URL_HISTORIAL,false)
+
+      cargarJson(URL_HISTORIAL,false),
+
+      cargarJson(URL_EN_DIRECTO,false)
+
     ]);
 
     if(!Array.isArray(partidos.partidos)){
-      throw new Error("El archivo de partidos no tiene el formato esperado.");
+
+      throw new Error(
+        "El archivo de partidos no tiene el formato esperado."
+      );
+
     }
 
     listaPartidos=partidos.partidos;
 
-    listaPredicciones=Array.isArray(predicciones.predicciones)
+    listaPredicciones=
+      Array.isArray(predicciones.predicciones)
       ?predicciones.predicciones
       :[];
 
-    listaHistorica=Array.isArray(historico.partidos)
+    listaHistorica=
+      Array.isArray(historico.partidos)
       ?historico.partidos
       :[];
 
-    $("total").textContent=partidos.total??listaPartidos.length;
+    listaEnDirecto=
+      Array.isArray(directo.partidos)
+      ?directo.partidos
+      :[];
 
-    $("ligas").textContent=new Set(
-      listaPartidos.map(claveLiga)
-    ).size;
+    datosActualizacionDirecto=
+      directo.actualizado_en||null;
 
-    $("totalPredicciones").textContent=listaPredicciones.length;
+
+    $("total").textContent=
+      partidos.total??listaPartidos.length;
+
+    $("ligas").textContent=new Set([
+      ...listaPartidos,
+      ...listaEnDirecto
+    ].map(claveLiga)).size;
+
+    $("totalPredicciones").textContent=
+      listaPredicciones.length;
 
     $("totalHistorico").textContent=
       historico.total??listaHistorica.length;
 
+
     $("ultimaActualizacion").textContent=
-      "Última descarga: "+fechaHora(partidos.actualizado_en);
+      "Última descarga de partidos: "+
+      fechaHora(partidos.actualizado_en);
 
     $("estadoSistema").textContent=
       "● Datos conectados correctamente";
 
+
     cargarSelectores();
+
     mostrarPartidos();
+
+    mostrarEnDirecto();
+
     mostrarResumenMotor();
+
     mostrarHistorial();
 
+
   }catch(error){
-    $("estadoSistema").textContent="● Error de conexión";
+
+    $("estadoSistema").textContent=
+      "● Error de conexión";
+
     $("estadoSistema").className="error";
 
     $("partidos").innerHTML=
-      '<div class="mensaje error">'+escapar(error.message)+'</div>';
+      '<div class="mensaje error">'+
+      escapar(error.message)+
+      '</div>';
 
-    $("contador").textContent="No se pudieron cargar los partidos.";
+    $("contador").textContent=
+      "No fue posible cargar los partidos.";
+
   }
+
 }
 
 
-// CONTROLES DE FILTRO
+// FILTROS DE ESTADO
 
 document.querySelectorAll("[data-filtro]").forEach(b=>{
+
   b.addEventListener("click",()=>{
+
     filtroActual=b.dataset.filtro;
+
     pagina=1;
 
     document.querySelectorAll("[data-filtro]").forEach(x=>{
+
       x.classList.toggle("activo",x===b);
+
     });
 
+    // Si el usuario selecciona directo,
+    // también se muestran los partidos del archivo live.
     mostrarPartidos();
+
+    mostrarEnDirecto();
+
   });
+
 });
 
+
+// BÚSQUEDA INMEDIATA
+
 $("buscar").addEventListener("input",()=>{
+
   pagina=1;
+
   mostrarPartidos();
+
+  mostrarEnDirecto();
+
 });
 
 $("buscar").addEventListener("search",()=>{
+
   pagina=1;
+
   mostrarPartidos();
+
+  mostrarEnDirecto();
+
 });
 
+
+// FILTROS DE PAÍS Y LIGA
+
 $("filtroPais").addEventListener("change",()=>{
+
   pagina=1;
-  cargarSelectores();
+
   mostrarPartidos();
+
+  mostrarEnDirecto();
+
 });
 
 $("filtroLiga").addEventListener("change",()=>{
+
   pagina=1;
+
   mostrarPartidos();
+
+  mostrarEnDirecto();
+
 });
+
+
+// VER MÁS PARTIDOS
 
 $("verMas").addEventListener("click",()=>{
+
   pagina++;
+
   mostrarPartidos();
+
 });
 
 
-// ABRIR DETALLES TOCANDO CUALQUIER PARTE DE LA TARJETA
+// ABRIR DETALLES DESDE PARTIDOS NORMALES
 
 $("partidos").addEventListener("click",evento=>{
+
   const tarjeta=evento.target.closest(
     ".partido[data-fixture-id]"
   );
 
   if(tarjeta){
+
     mostrarDetalle(tarjeta.dataset.fixtureId);
+
   }
+
 });
 
-$("partidos").addEventListener("keydown",evento=>{
-  if(evento.key!=="Enter"&&evento.key!==" ")return;
+
+// ABRIR DETALLES DESDE PARTIDOS EN DIRECTO
+
+$("listaEnDirecto").addEventListener("click",evento=>{
 
   const tarjeta=evento.target.closest(
     ".partido[data-fixture-id]"
   );
 
   if(tarjeta){
+
+    mostrarDetalle(tarjeta.dataset.fixtureId);
+
+  }
+
+});
+
+
+// NAVEGACIÓN DE TARJETAS CON TECLADO
+
+function activarTeclado(evento){
+
+  if(
+    evento.key!=="Enter"&&
+    evento.key!==" "
+  )return;
+
+  const tarjeta=evento.target.closest(
+    ".partido[data-fixture-id]"
+  );
+
+  if(tarjeta){
+
     evento.preventDefault();
+
     mostrarDetalle(tarjeta.dataset.fixtureId);
+
   }
-});
+
+}
+
+$("partidos").addEventListener(
+  "keydown",
+  activarTeclado
+);
+
+$("listaEnDirecto").addEventListener(
+  "keydown",
+  activarTeclado
+);
 
 
-// CARGAR DATOS
+// ACTUALIZACIÓN DE LA SECCIÓN EN DIRECTO
+// Solo vuelve a leer el JSON publicado.
+// No consume solicitudes de API-Football.
+
+setInterval(()=>{
+
+  if(document.visibilityState==="visible"){
+
+    refrescarEnDirecto();
+
+  }
+
+},120000);
+
+
+// ACTUALIZAR AL VOLVER A LA PESTAÑA
+
+document.addEventListener(
+  "visibilitychange",
+  ()=>{
+
+    if(document.visibilityState==="visible"){
+
+      refrescarEnDirecto();
+
+    }
+
+  }
+);
+
+
+// INICIAR LA PLATAFORMA
+
 iniciar();
 
 </script>
+
 </body>
 </html>
-
