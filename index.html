@@ -3,353 +3,514 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Futbol Predictor AI - Panel de Control</title>
+    <title>Futbol Predictor AI - Panel Profesional</title>
     <style>
         :root {
-            --bg-color: #121212;
-            --card-bg: #1e1e1e;
-            --text-main: #e0e0e0;
-            --text-muted: #888;
-            --accent-color: #00ff88;
-            --accent-danger: #ff4444;
-            --border-color: #333;
+            --bg-main: #0f171e;
+            --bg-card: #1a242f;
+            --bg-header: #131a22;
+            --text-main: #ffffff;
+            --text-muted: #8197a4;
+            --accent-green: #00d26a;
+            --accent-green-hover: #00b25a;
+            --accent-blue: #007bff;
+            --accent-red: #ff4d4d;
+            --border-color: #2b3a48;
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
             color: var(--text-main);
             margin: 0;
-            padding: 20px;
+            padding: 0;
+            padding-bottom: 50px;
         }
 
+        /* HEADER */
         .header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
-
-        .header h1 {
-            color: var(--accent-color);
-            margin: 0;
-            font-size: 2rem;
-        }
-        
-        .header p {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-
-        .tabs {
-            display: flex;
-            justify-content: center;
-            gap: 10px;
-            margin-bottom: 20px;
-        }
-
-        .tab-btn {
-            background-color: var(--card-bg);
-            color: var(--text-main);
-            border: 1px solid var(--border-color);
-            padding: 10px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: bold;
-            transition: 0.3s;
-        }
-
-        .tab-btn:hover {
-            border-color: var(--accent-color);
-        }
-
-        .tab-btn.active {
-            background-color: var(--accent-color);
-            color: #000;
-            border-color: var(--accent-color);
-        }
-
-        .container {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-            gap: 20px;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-
-        .match-card {
-            background-color: var(--card-bg);
-            border-radius: 12px;
-            padding: 20px;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .match-card.value-bet {
-            border: 1px solid var(--accent-color);
-            box-shadow: 0 0 15px rgba(0, 255, 136, 0.2);
-        }
-
-        .value-badge {
-            position: absolute;
-            top: 0;
-            right: 0;
-            background-color: var(--accent-color);
-            color: #000;
-            padding: 5px 15px;
-            font-size: 0.75rem;
-            font-weight: bold;
-            border-bottom-left-radius: 12px;
-        }
-
-        .league-info {
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            margin-bottom: 15px;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .teams {
+            background-color: var(--bg-header);
+            padding: 15px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-            font-size: 1.1rem;
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: var(--accent-green);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .update-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        /* TABS DE ESTADO (Directo, Próximos, Finalizados) */
+        .status-tabs {
+            display: flex;
+            background-color: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .status-tab {
+            flex: 1;
+            text-align: center;
+            padding: 15px;
+            cursor: pointer;
+            color: var(--text-muted);
             font-weight: bold;
+            font-size: 0.9rem;
+            border-bottom: 3px solid transparent;
+            transition: 0.3s;
+        }
+
+        .status-tab:hover {
+            color: var(--text-main);
+        }
+
+        .status-tab.active {
+            color: var(--accent-green);
+            border-bottom-color: var(--accent-green);
+        }
+
+        /* CONTENEDOR PRINCIPAL */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+
+        .league-title {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin: 20px 0 10px 0;
+            padding-bottom: 5px;
+            border-bottom: 1px solid var(--border-color);
+            text-transform: uppercase;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* TARJETA DE PARTIDO */
+        .match-card {
+            background-color: var(--bg-card);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background-color: rgba(0,0,0,0.2);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .live-indicator {
+            color: var(--accent-red);
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .match-body {
+            padding: 15px;
+        }
+
+        .team-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            font-weight: 500;
         }
 
         .team-name {
-            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
-        .team-away {
-            text-align: right;
+        .team-logo {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
         }
 
-        .vs {
-            color: var(--text-muted);
-            padding: 0 15px;
+        .score-box {
+            background-color: rgba(255,255,255,0.1);
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* SECCIÓN DE SUGERENCIAS DEL BOT */
+        .suggestion-box {
+            background-color: rgba(0, 210, 106, 0.1);
+            border: 1px solid rgba(0, 210, 106, 0.3);
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .suggestion-title {
+            color: var(--accent-green);
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .suggestion-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
             font-size: 0.9rem;
         }
 
-        .odds-grid {
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .prob-badge {
+            background-color: var(--accent-green);
+            color: #000;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 0.8rem;
+        }
+
+        .value-bet-alert {
+            background-color: rgba(255, 77, 77, 0.15);
+            border: 1px solid var(--accent-red);
+            color: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stats-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
             margin-top: 15px;
-        }
-
-        .odd-box {
-            background-color: rgba(255,255,255,0.05);
-            padding: 12px;
-            border-radius: 8px;
-            text-align: center;
-            border: 1px solid transparent;
-            transition: 0.2s;
-        }
-
-        .odd-box.highlight {
-            background-color: rgba(0, 255, 136, 0.1);
-            border-color: var(--accent-color);
-        }
-
-        .odd-label {
             font-size: 0.8rem;
             color: var(--text-muted);
-            margin-bottom: 5px;
         }
 
-        .odd-value {
-            font-size: 1.2rem;
+        .stat-item {
+            background-color: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .stat-value {
+            color: var(--text-main);
+            font-size: 1rem;
             font-weight: bold;
-            color: var(--accent-color);
-        }
-
-        .odd-prob {
-            font-size: 0.75rem;
-            color: #aaa;
+            display: block;
             margin-top: 4px;
         }
 
-        .loading {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 1.2rem;
-            margin-top: 50px;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                grid-template-columns: 1fr;
-            }
-        }
     </style>
 </head>
 <body>
 
     <div class="header">
         <h1>⚽ Futbol Predictor AI</h1>
-        <p>Modelo Poisson ajustado | Buscador de Errores de Cuota</p>
+        <div class="update-time" id="update-time">Actualizando...</div>
     </div>
 
-    <div class="tabs">
-        <button class="tab-btn active" onclick="cambiarTab('goles')">Goles</button>
-        <button class="tab-btn" onclick="cambiarTab('corners')">Córners</button>
+    <div class="status-tabs">
+        <div class="status-tab active" onclick="cambiarEstado('EN VIVO')">🔴 EN VIVO</div>
+        <div class="status-tab" onclick="cambiarEstado('PRÓXIMOS')">📅 PRÓXIMOS</div>
+        <div class="status-tab" onclick="cambiarEstado('FINALIZADOS')">✅ FINALIZADOS</div>
     </div>
 
-    <div id="loading" class="loading">Cargando estadísticas y predicciones...</div>
-    <div id="container" class="container"></div>
+    <div class="container" id="main-container">
+        <div style="text-align: center; margin-top: 50px; color: #8197a4;">Cargando datos de la API...</div>
+    </div>
 
     <script>
-        let datosGlobales = null;
-        let tabActual = 'goles';
+        let partidosEnVivo = [];
+        let predicciones = [];
+        let estadoActual = 'EN VIVO';
 
-        // Función para cargar los datos ignorando la caché
-        async function cargarDatos() {
+        async function cargarTodo() {
             try {
-                const response = await fetch('datos/predicciones.json?v=' + new Date().getTime());
-                if (!response.ok) throw new Error('Error al cargar');
-                datosGlobales = await response.json();
-                document.getElementById('loading').style.display = 'none';
+                // 1. Cargar partidos en vivo
+                const resVivo = await fetch('datos/en_directo.json?v=' + new Date().getTime());
+                if (resVivo.ok) {
+                    const dataVivo = await resVivo.json();
+                    partidosEnVivo = dataVivo.partidos || [];
+                    if(dataVivo.actualizado_en) {
+                        document.getElementById('update-time').innerText = 'Últ. act: ' + new Date(dataVivo.actualizado_en).toLocaleTimeString();
+                    }
+                }
+
+                // 2. Cargar predicciones (que incluye los próximos partidos y estadísticas)
+                const resPred = await fetch('datos/predicciones.json?v=' + new Date().getTime());
+                if (resPred.ok) {
+                    const dataPred = await resPred.json();
+                    predicciones = dataPred.predicciones || [];
+                }
+
                 renderizar();
             } catch (error) {
-                document.getElementById('loading').innerHTML = '❌ Error al cargar los datos. Asegúrate de haber ejecutado el motor de predicciones.';
+                console.error(error);
+                document.getElementById('main-container').innerHTML = '<div style="text-align:center; padding: 20px; color: #ff4d4d;">Error al cargar los datos. Intenta de nuevo.</div>';
             }
         }
 
-        function cambiarTab(tab) {
-            tabActual = tab;
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        function cambiarEstado(estado) {
+            estadoActual = estado;
+            document.querySelectorAll('.status-tab').forEach(t => t.classList.remove('active'));
             event.target.classList.add('active');
             renderizar();
         }
 
         function renderizar() {
-            if (!datosGlobales || !datosGlobales.predicciones) return;
-            
-            const container = document.getElementById('container');
+            const container = document.getElementById('main-container');
             container.innerHTML = '';
 
-            // Filtramos los partidos que tengan datos suficientes
-            const partidos = datosGlobales.predicciones.filter(p => p.confianza !== 'Baja');
-
-            if (partidos.length === 0) {
-                container.innerHTML = '<div class="loading">No hay partidos con datos suficientes para predecir hoy.</div>';
-                return;
-            }
-
-            partidos.forEach(partido => {
-                // Creamos la tarjeta base
-                const card = document.createElement('div');
-                card.className = 'match-card';
-
-                // HTML base (equipos y liga)
-                let html = `
-                    <div class="league-info">${partido.liga} - ${partido.pais}</div>
-                    <div class="teams">
-                        <div class="team-name">${partido.local}</div>
-                        <div class="vs">VS</div>
-                        <div class="team-name team-away">${partido.visitante}</div>
-                    </div>
-                `;
-
-                if (tabActual === 'goles') {
-                    const mercados = partido.mercados || [];
-                    // Buscamos los mercados más importantes
-                    const favorito = mercados[0] || {mercado: 'N/A', probabilidad: 0};
-                    const btts = mercados.find(m => m.mercado === 'Ambos marcan: Sí') || {mercado: 'Ambos marcan: Sí', probabilidad: 0};
-                    const over25 = mercados.find(m => m.mercado === 'Más de 2.5 goles') || {mercado: 'Más de 2.5 goles', probabilidad: 0};
-
-                    // Si hay un candidato claro (Value Bet)
-                    let isValue = favorito.probabilidad >= 70;
-                    if (isValue) {
-                        card.classList.add('value-bet');
-                        html += `<div class="value-badge">🔥 APUESTA DE VALOR</div>`;
-                    }
-
-                    html += `
-                        <div class="odds-grid">
-                            <div class="odd-box ${favorito.probabilidad >= 70 ? 'highlight' : ''}">
-                                <div class="odd-label">${favorito.mercado}</div>
-                                <div class="odd-value">${favorito.probabilidad}%</div>
-                                <div class="odd-prob">Probabilidad</div>
-                            </div>
-                            <div class="odd-box ${btts.probabilidad >= 70 ? 'highlight' : ''}">
-                                <div class="odd-label">${btts.mercado}</div>
-                                <div class="odd-value">${btts.probabilidad}%</div>
-                                <div class="odd-prob">Probabilidad</div>
-                            </div>
-                            <div class="odd-box ${over25.probabilidad >= 70 ? 'highlight' : ''}">
-                                <div class="odd-label">${over25.mercado}</div>
-                                <div class="odd-value">${over25.probabilidad}%</div>
-                                <div class="odd-prob">Probabilidad</div>
-                            </div>
-                            <div class="odd-box">
-                                <div class="odd-label">Marcador Probable</div>
-                                <div class="odd-value">${partido.marcador_mas_probable || '-'}</div>
-                                <div class="odd-prob">Predicción IA</div>
-                            </div>
-                        </div>
-                    `;
-                } 
-                else if (tabActual === 'corners') {
-                    const corners = partido.analisis_corners;
-                    
-                    if (!corners || !corners.media_esperada) {
-                        html += `<div class="odd-box"><div class="odd-label">Sin datos de córners suficientes</div></div>`;
-                    } else {
-                        let isValue = false;
-                        if (corners.sugerencias && corners.sugerencias.length > 0) {
-                            isValue = true;
-                            card.classList.add('value-bet');
-                            html += `<div class="value-badge">💰 VALUE BET EN CÓRNERS</div>`;
-                        }
-
-                        // Mostramos la media esperada y las mejores sugerencias
-                        html += `
-                            <div class="odds-grid">
-                                <div class="odd-box">
-                                    <div class="odd-label">Media Esperada</div>
-                                    <div class="odd-value">${corners.media_esperada}</div>
-                                    <div class="odd-prob">Córners totales</div>
-                                </div>
-                        `;
-
-                        if (corners.sugerencias && corners.sugerencias.length > 0) {
-                            // Tomamos la sugerencia con mayor probabilidad
-                            const mejorSugerencia = corners.sugerencias.sort((a,b) => b.probabilidad - a.probabilidad)[0];
-                            html += `
-                                <div class="odd-box highlight">
-                                    <div class="odd-label">${mejorSugerencia.mercado}</div>
-                                    <div class="odd-value">${mejorSugerencia.probabilidad}%</div>
-                                    <div class="odd-prob">Cuota Justa: ${mejorSugerencia.cuota_justa}</div>
-                                </div>
-                            `;
-                        } else {
-                            html += `
-                                <div class="odd-box">
-                                    <div class="odd-label">Recomendación</div>
-                                    <div class="odd-value">-</div>
-                                    <div class="odd-prob">Sin ventaja clara</div>
-                                </div>
-                            `;
-                        }
-                        
-                        html += `</div>`;
-                    }
+            if (estadoActual === 'EN VIVO') {
+                if (partidosEnVivo.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; margin-top: 50px; color: #8197a4;">No hay partidos en vivo en este momento.</div>';
+                    return;
                 }
+                partidosEnVivo.forEach(p => container.appendChild(crearTarjetaVivo(p)));
+            } 
+            else if (estadoActual === 'PRÓXIMOS') {
+                // Filtramos las predicciones que aún no han empezado
+                const proximos = predicciones.filter(p => p.confianza !== 'Baja');
+                if (proximos.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; margin-top: 50px; color: #8197a4;">No hay próximos partidos con datos suficientes.</div>';
+                    return;
+                }
+                
+                // Agrupar por liga
+                const porLiga = {};
+                proximos.forEach(p => {
+                    const liga = p.liga || 'Otra Liga';
+                    if(!porLiga[liga]) porLiga[liga] = [];
+                    porLiga[liga].push(p);
+                });
 
-                card.innerHTML = html;
-                container.appendChild(card);
-            });
+                for (const [liga, partidos] of Object.entries(porLiga)) {
+                    container.innerHTML += `<div class="league-title">🏆 ${liga}</div>`;
+                    partidos.forEach(p => container.appendChild(crearTarjetaProximo(p)));
+                }
+            }
+            else if (estadoActual === 'FINALIZADOS') {
+                // Los finalizados los sacamos de en_directo.json (los que tengan estado FT, AET, PEN)
+                const finalizados = partidosEnVivo.filter(p => ['FT', 'AET', 'PEN'].includes(p.fixture.status.short));
+                if (finalizados.length === 0) {
+                    container.innerHTML = '<div style="text-align: center; margin-top: 50px; color: #8197a4;">No hay partidos finalizados recientemente.</div>';
+                    return;
+                }
+                finalizados.forEach(p => container.appendChild(crearTarjetaVivo(p)));
+            }
         }
 
-        // Iniciar carga
-        cargarDatos();
+        // Creador de tarjetas para partidos EN VIVO y FINALIZADOS
+        function crearTarjetaVivo(partido) {
+            const div = document.createElement('div');
+            div.className = 'match-card';
+
+            const status = partido.fixture.status;
+            const isLive = ['1H', '2H', 'HT', 'ET', 'BT', 'P', 'LIVE'].includes(status.short);
+            const isFinished = ['FT', 'AET', 'PEN'].includes(status.short);
+
+            let headerHtml = `
+                <div class="match-header">
+                    <span>${partido.league.country} - ${partido.league.name}</span>
+                    <span class="${isLive ? 'live-indicator' : ''}">${isLive ? '🔴 EN VIVO ' + status.elapsed + "'" : status.long}</span>
+                </div>
+            `;
+
+            let scoreLocal = partido.goals.home !== null ? partido.goals.home : 0;
+            let scoreVisitante = partido.goals.away !== null ? partido.goals.away : 0;
+            let scoreHtml = isLive || isFinished ? `<div class="score-box">${scoreLocal} - ${scoreVisitante}</div>` : `<div class="score-box">VS</div>`;
+
+            div.innerHTML = headerHtml + `
+                <div class="match-body">
+                    <div class="team-row">
+                        <div class="team-name">
+                            <img src="${partido.teams.home.logo}" class="team-logo" alt="logo">
+                            ${partido.teams.home.name}
+                        </div>
+                        ${scoreHtml}
+                    </div>
+                    <div class="team-row">
+                        <div class="team-name">
+                            <img src="${partido.teams.away.logo}" class="team-logo" alt="logo">
+                            ${partido.teams.away.name}
+                        </div>
+                    </div>
+            `;
+
+            // Si está en vivo, mostramos estadísticas básicas del evento
+            if (isLive) {
+                // Buscar si este partido tiene alguna predicción guardada
+                const pred = predicciones.find(p => p.fixture_id === partido.fixture.id);
+                if (pred && pred.candidatos_para_comparar_cuotas && pred.candidatos_para_comparar_cuotas.length > 0) {
+                    div.innerHTML += `
+                        <div class="suggestion-box" style="margin-top: 10px;">
+                            <div class="suggestion-title">🤖 Sugerencia IA (Actualizada)</div>
+                            ${pred.candidatos_para_comparar_cuotas.slice(0, 2).map(s => `
+                                <div class="suggestion-item">
+                                    <span>${s.mercado}</span>
+                                    <span class="prob-badge">${s.probabilidad}%</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+            }
+
+            div.innerHTML += `</div>`;
+            return div;
+        }
+
+        // Creador de tarjetas para PRÓXIMOS partidos (Con todo el análisis)
+        function crearTarjetaProximo(pred) {
+            const div = document.createElement('div');
+            div.className = 'match-card';
+
+            // Header del partido
+            let html = `
+                <div class="match-header">
+                    <span>${new Date(pred.fecha).toLocaleString('es-CO', {hour: '2-digit', minute:'2-digit', day:'2-digit', month:'short'})}</span>
+                    <span>Confianza: <strong style="color: ${pred.confianza === 'Media' ? '#00d26a' : '#ffc107'}">${pred.confianza}</strong></span>
+                </div>
+                <div class="match-body">
+                    <div class="team-row">
+                        <div class="team-name">${pred.local}</div>
+                        <div class="score-box">VS</div>
+                    </div>
+                    <div class="team-row">
+                        <div class="team-name">${pred.visitante}</div>
+                    </div>
+            `;
+
+            // 1. SUGERENCIAS DEL BOT (Goles y Marcador)
+            let sugerenciasHtml = '';
+            
+            // Buscar si hay "Value Bets" en goles
+            if (pred.candidatos_para_comparar_cuotas && pred.candidatos_para_comparar_cuotas.length > 0) {
+                sugerenciasHtml += `<div class="suggestion-title" style="margin-top: 10px;">🎯 Sugerencias Alta Probabilidad (Goles)</div>`;
+                pred.candidatos_para_comparar_cuotas.slice(0, 3).forEach(cand => {
+                    sugerenciasHtml += `
+                        <div class="suggestion-item">
+                            <span>${cand.mercado}</span>
+                            <span class="prob-badge">${cand.probabilidad}%</span>
+                        </div>
+                    `;
+                });
+            }
+
+            // Buscar sugerencias en Córners
+            if (pred.analisis_corners && pred.analisis_corners.sugerencias && pred.analisis_corners.sugerencias.length > 0) {
+                sugerenciasHtml += `<div class="suggestion-title" style="margin-top: 15px; color: #007bff;">🚩 Sugerencias de Córners</div>`;
+                pred.analisis_corners.sugerencias.slice(0, 2).forEach(sug => {
+                    sugerenciasHtml += `
+                        <div class="suggestion-item">
+                            <span>${sug.mercado} (Cuota Justa: ${sug.cuota_justa})</span>
+                            <span class="prob-badge" style="background-color: #007bff;">${sug.probabilidad}%</span>
+                        </div>
+                    `;
+                });
+            }
+
+            if (sugerenciasHtml !== '') {
+                html += `<div class="suggestion-box">${sugerenciasHtml}</div>`;
+            }
+
+            // 2. ALERTA DE ERROR DE CUOTA (Value Bet Global)
+            // Si alguna probabilidad es muy alta (ej. mayor a 80%), es un error de cuota inminente
+            let maxProb = 0;
+            let mercadoMax = "";
+            if (pred.candidatos_para_comparar_cuotas) {
+                pred.candidatos_para_comparar_cuotas.forEach(c => {
+                    if (c.probabilidad > maxProb) {
+                        maxProb = c.probabilidad;
+                        mercadoMax = c.mercado;
+                    }
+                });
+            }
+
+            if (maxProb >= 75) {
+                html += `
+                    <div class="value-bet-alert">
+                        💰 <strong>¡ALERTA DE ERROR DE CUOTA!</strong> El bot ve un ${maxProb}% de probabilidad en <strong>${mercadoMax}</strong>. Busca una cuota mayor a ${(100/maxProb).toFixed(2)} en tu casa de apuestas.
+                    </div>
+                `;
+            }
+
+            // 3. ESTADÍSTICAS (Promedios)
+            html += `
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        Goles Esperados
+                        <span class="stat-value">${pred.goles_esperados ? pred.goles_esperados.local + ' - ' + pred.goles_esperados.visitante : '-'}</span>
+                    </div>
+                    <div class="stat-item">
+                        Marcador Probable
+                        <span class="stat-value">${pred.marcador_mas_probable || '-'}</span>
+                    </div>
+                    <div class="stat-item">
+                        Córners Promedio
+                        <span class="stat-value">${pred.analisis_corners && pred.analisis_corners.media_esperada ? pred.analisis_corners.media_esperada : '-'}</span>
+                    </div>
+                    <div class="stat-item">
+                        Muestra Histórica
+                        <span class="stat-value">${pred.muestras.local + pred.muestras.visitante} partidos</span>
+                    </div>
+                </div>
+            `;
+
+            div.innerHTML = html + `</div>`;
+            return div;
+        }
+
+        // Cargar datos iniciales
+        cargarTodo();
         
-        // Recargar datos automáticamente cada 30 minutos si el usuario deja la página abierta
-        setInterval(cargarDatos, 1800000);
+        // Recargar automáticamente cada 5 minutos para mantener "En Vivo" actualizado
+        setInterval(cargarTodo, 300000);
     </script>
 </body>
+</html>
 </html>
