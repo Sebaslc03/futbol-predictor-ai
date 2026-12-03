@@ -1,6 +1,7 @@
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -17,31 +18,26 @@ ARCHIVO_CONSULTADOS = CARPETA / "equipos_consultados.json"
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN"}
 
+# 🔥 LÍMITES DE SEGURIDAD PARA LA API
+MAX_PETICIONES_POR_EJECUCION = 15  # Solo descargaremos 15 partidos nuevos por día
+SEGUNDOS_DE_ESPERA = 6             # Espera 6 segundos entre cada descarga
+
 
 def leer_json(archivo, defecto):
     if not archivo.exists():
         return defecto
-
     with archivo.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def guardar_json(archivo, datos):
     with archivo.open("w", encoding="utf-8") as f:
-        json.dump(
-            datos,
-            f,
-            ensure_ascii=False,
-            indent=2
-        )
+        json.dump(datos, f, ensure_ascii=False, indent=2)
 
 
 def obtener_estadisticas(partido_id, clave_api):
     url = f"https://v3.football.api-sports.io/fixtures/statistics?fixture={partido_id}"
-    solicitud = Request(
-        url,
-        headers={"x-apisports-key": clave_api}
-    )
+    solicitud = Request(url, headers={"x-apisports-key": clave_api})
 
     try:
         with urlopen(solicitud, timeout=20) as respuesta:
@@ -50,6 +46,11 @@ def obtener_estadisticas(partido_id, clave_api):
                 print(f"⚠️ Error API en estadísticas del partido {partido_id}: {datos['errors']}")
                 return None
             return datos.get("response", [])
+    except HTTPError as e:
+        if e.code == 429:
+            return "LIMITE_ALCANZADO"
+        print(f"⚠️ Error HTTP {e.code} en partido {partido_id}")
+        return None
     except Exception as e:
         print(f"⚠️ Error al conectar para partido {partido_id}: {e}")
         return None
@@ -121,6 +122,7 @@ def main():
     actualizados = 0
     revisados = 0
     peticiones_estadisticas = 0
+    limite_alcanzado = False
 
     for partido in partidos:
         fixture = partido.get("fixture") or {}
@@ -171,18 +173,29 @@ def main():
             "capturado_en": (historial.get(clave, {}).get("capturado_en") or ahora)
         }
 
-        if existia and "estadisticas" in historial[clave]:
+        # Si ya tiene estadísticas, las conservamos y no gastamos API
+        if existia and historial[clave].get("estadisticas") is not None:
             registro["estadisticas"] = historial[clave]["estadisticas"]
         else:
-            print(f"🔍 Descargando estadísticas del partido: {local.get('name')} vs {visitante.get('name')}")
-            respuesta_stats = obtener_estadisticas(identificador, clave_api)
-            peticiones_estadisticas += 1
-            
-            if respuesta_stats is not None:
-                stats_limpias = extraer_estadisticas(respuesta_stats, local.get("id"), visitante.get("id"))
-                registro["estadisticas"] = stats_limpias
+            # Si ya alcanzamos el límite de descargas de hoy, saltamos este partido
+            if peticiones_estadisticas >= MAX_PETICIONES_POR_EJECUCION or limite_alcanzado:
+                registro["estadisticas"] = None # Se descargará mañana
             else:
-                registro["estadisticas"] = None
+                print(f"🔍 Descargando estadísticas: {local.get('name')} vs {visitante.get('name')}")
+                respuesta_stats = obtener_estadisticas(identificador, clave_api)
+                
+                if respuesta_stats == "LIMITE_ALCANZADO":
+                    print("🚨 API-Football bloqueó la petición (Límite diario/minuto alcanzado).")
+                    print("⏸️ Pausando descargas por hoy. Se reanudará mañana.")
+                    limite_alcanzado = True
+                    registro["estadisticas"] = None
+                elif respuesta_stats is not None:
+                    peticiones_estadisticas += 1
+                    stats_limpias = extraer_estadisticas(respuesta_stats, local.get("id"), visitante.get("id"))
+                    registro["estadisticas"] = stats_limpias
+                    time.sleep(SEGUNDOS_DE_ESPERA) # Pausa de 6 segundos
+                else:
+                    registro["estadisticas"] = None
 
         historial[clave] = registro
 
@@ -191,10 +204,7 @@ def main():
         else:
             nuevos += 1
 
-    resultados = sorted(
-        historial.values(),
-        key=lambda x: x.get("fecha") or ""
-    )
+    resultados = sorted(historial.values(), key=lambda x: x.get("fecha") or "")
 
     salida = {
         "fuente": "API-Football",
@@ -217,10 +227,10 @@ def main():
     print("Resultados nuevos:", nuevos)
     print("Resultados actualizados:", actualizados)
     print("Historial acumulado:", len(resultados))
-    print("Peticiones extra para estadísticas:", peticiones_estadisticas)
+    print("Peticiones extra hechas hoy:", peticiones_estadisticas)
     print("Archivo:", ARCHIVO_HISTORIAL)
     print("--------------------------------")
 
 
 if __name__ == "__main__":
-    main()()
+    main()  # <-- Ojo, aquí ya está corregido el doble paréntesis
