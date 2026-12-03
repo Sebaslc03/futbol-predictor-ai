@@ -206,7 +206,7 @@
 
         async function cargarTodo() {
             try {
-                // 1. Cargar TODOS los partidos (esto soluciona el problema de que no aparecían)
+                // 1. Cargar TODOS los partidos
                 const resPartidos = await fetch('datos/partidos.json?v=' + new Date().getTime());
                 if (resPartidos.ok) {
                     const dataPartidos = await resPartidos.json();
@@ -216,7 +216,7 @@
                     }
                 }
 
-                // 2. Cargar predicciones (para cruzar los datos matemáticos)
+                // 2. Cargar predicciones
                 const resPred = await fetch('datos/predicciones.json?v=' + new Date().getTime());
                 if (resPred.ok) {
                     const dataPred = await resPred.json();
@@ -226,7 +226,7 @@
                 renderizar();
             } catch (error) {
                 console.error(error);
-                document.getElementById('main-container').innerHTML = '<div class="no-data" style="color: var(--accent-red);">Error al cargar los datos. Verifica la consola.</div>';
+                document.getElementById('main-container').innerHTML = '<div class="no-data" style="color: var(--accent-red);">Error al cargar los datos. Verifica que los archivos JSON existan.</div>';
             }
         }
 
@@ -241,7 +241,6 @@
             const container = document.getElementById('main-container');
             container.innerHTML = '';
 
-            // Clasificación de los estados según la API de fútbol
             const estadosEnVivo = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'];
             const estadosFinalizados = ['FT', 'AET', 'PEN'];
 
@@ -252,15 +251,17 @@
             } else if (estadoActual === 'FINALIZADOS') {
                 partidosFiltrados = todosLosPartidos.filter(p => estadosFinalizados.includes(p.fixture.status.short));
             } else if (estadoActual === 'PRÓXIMOS') {
+                // Para "Próximos", mostramos los que NO están en vivo ni finalizados
                 partidosFiltrados = todosLosPartidos.filter(p => !estadosEnVivo.includes(p.fixture.status.short) && !estadosFinalizados.includes(p.fixture.status.short));
             }
 
+            // Si no hay partidos, mostramos un mensaje amigable
             if (partidosFiltrados.length === 0) {
-                container.innerHTML = `<div class="no-data">No hay partidos ${estadoActual.toLowerCase()} en este momento.</div>`;
+                container.innerHTML = `<div class="no-data">No hay partidos ${estadoActual.toLowerCase()} en este momento.<br><small style="font-size:0.8rem; margin-top:10px; display:block;">(La API se actualizará en la próxima ejecución)</small></div>`;
                 return;
             }
 
-            // Agrupar por Liga para que se vea más "Pro"
+            // Agrupar por Liga
             const agrupados = {};
             partidosFiltrados.forEach(p => {
                 const liga = `${p.league.country} - ${p.league.name}`;
@@ -268,11 +269,10 @@
                 agrupados[liga].push(p);
             });
 
-            // Dibujar cada grupo
+            // Dibujar
             for (const [liga, partidos] of Object.entries(agrupados)) {
                 container.innerHTML += `<div class="league-title">🏆 ${liga}</div>`;
                 partidos.forEach(p => {
-                    // Buscar si este partido tiene una predicción asociada
                     const predAsociada = predicciones.find(pr => pr.fixture_id === p.fixture.id);
                     container.appendChild(crearTarjeta(p, predAsociada));
                 });
@@ -287,7 +287,6 @@
             const isLive = ['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT'].includes(status.short);
             const isFinished = ['FT', 'AET', 'PEN'].includes(status.short);
 
-            // Encabezado de la tarjeta
             let timeText = status.long;
             if (isLive) timeText = `<span class="live-indicator">🔴 ${status.elapsed}' - ${status.long}</span>`;
             else if (!isFinished) timeText = `<span class="time-indicator">📅 ${new Date(partido.fixture.date).toLocaleString('es-CO', {hour: '2-digit', minute:'2-digit', day:'2-digit', month:'short'})}</span>`;
@@ -299,12 +298,10 @@
                 </div>
             `;
 
-            // Marcador
             let scoreLocal = partido.goals.home !== null ? partido.goals.home : '-';
             let scoreVisitante = partido.goals.away !== null ? partido.goals.away : '-';
             let scoreHtml = (isLive || isFinished) ? `<div class="score-box">${scoreLocal} - ${scoreVisitante}</div>` : `<div class="score-box" style="font-size:0.9rem;">VS</div>`;
 
-            // Equipos
             let bodyHtml = `
                 <div class="match-body">
                     <div class="team-row">
@@ -322,7 +319,7 @@
                     </div>
             `;
 
-            // Si el partido tiene predicciones guardadas (es un partido próximo o en vivo), mostramos las sugerencias
+            // Sugerencias y Análisis
             if (pred && pred.confianza !== 'Baja') {
                 
                 // 1. Sugerencias de Goles
@@ -355,7 +352,7 @@
                     bodyHtml += `<div class="suggestion-box">${sugGoles}${sugCorners}</div>`;
                 }
 
-                // 3. Alerta de Error de Cuota (Value Bet)
+                // 3. Error de Cuota
                 let maxProb = 0;
                 let mercadoMax = "";
                 if (pred.candidatos_para_comparar_cuotas) {
@@ -366,16 +363,16 @@
                 if (maxProb >= 75) {
                     bodyHtml += `
                         <div class="value-bet-alert">
-                            💰 <strong>¡ERROR DE CUOTA!</strong> El bot ve ${maxProb}% de prob. en <strong>${mercadoMax}</strong>. Si tu casa de apuestas paga más de <strong>${(100/maxProb).toFixed(2)}</strong>, apuesta.
+                            💰 <strong>¡ERROR DE CUOTA!</strong> El bot ve ${maxProb}% de prob. en <strong>${mercadoMax}</strong>. Si tu casa paga más de <strong>${(100/maxProb).toFixed(2)}</strong>, es Value Bet.
                         </div>
                     `;
                 }
 
-                // 4. Estadísticas Generales (Solo para partidos que no han empezado)
+                // 4. Estadísticas
                 if (!isLive && !isFinished && pred.goles_esperados) {
                     bodyHtml += `
                         <div class="stats-grid">
-                            <div class="stat-item">Goles Esperados <span class="stat-value">${pred.goles_esperados.local} - ${pred.goles_esperados.visitante}</span></div>
+                            <div class="stat-item">Goles Esp. <span class="stat-value">${pred.goles_esperados.local} - ${pred.goles_esperados.visitante}</span></div>
                             <div class="stat-item">Marcador Prob. <span class="stat-value">${pred.marcador_mas_probable}</span></div>
                             <div class="stat-item">Córners Prom. <span class="stat-value">${pred.analisis_corners?.media_esperada || '-'}</span></div>
                             <div class="stat-item">Muestra <span class="stat-value">${pred.muestras.local + pred.muestras.visitante} partidos</span></div>
@@ -389,7 +386,6 @@
         }
 
         cargarTodo();
-        // Recargar cada 5 minutos para los partidos en vivo
         setInterval(cargarTodo, 300000);
     </script>
 </body>
