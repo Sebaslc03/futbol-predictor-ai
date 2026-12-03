@@ -1,14 +1,10 @@
-
-
-
 name: Actualizar partidos, historial y predicciones
 
 on:
   workflow_dispatch:
   schedule:
-    # Se ejecuta a las 06:25 UTC (1:25 AM hora Bogotá). 
-    # Si querías que fuera a las 6:25 AM Bogotá, el cron debe ser "25 11 * * *".
-    - cron: "25 6 * * *"
+    # Se ejecuta a las 11:25 UTC (6:25 AM hora Bogotá)
+    - cron: "25 11 * * *"
 
 permissions:
   contents: write
@@ -145,10 +141,14 @@ jobs:
           PY
 
       - name: Actualizar historial
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python recolector_historico.py
 
       - name: Ejecutar motor matematico
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python motor_predicciones.py
 
@@ -159,7 +159,6 @@ jobs:
 
           git add datos/
 
-          # Si no hay cambios, termina el script exitosamente
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
             exit 0
@@ -167,7 +166,6 @@ jobs:
 
           git commit -m "🤖 Actualizar partidos, historial y predicciones"
 
-          # Bucle de reintento para evitar conflictos con otras ejecuciones
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
               echo "✅ INFORMACIÓN GUARDADA CORRECTAMENTE."
