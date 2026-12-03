@@ -1,4 +1,3 @@
-
 import json
 import math
 import sys
@@ -316,45 +315,4 @@ if __name__ == "__main__":
         construir_motor()
     except Exception as error:
         print("ERROR EN EL MOTOR:", error)
-        sys.exit(1): goles_esperados,
-            "marcador_mas_probable": marcador_probable,
-            "muestras": {"local": cantidad_local, "visitante": cantidad_visitante, "referencia": referencia_n, "origen_referencia": origen},
-            "confianza": confianza,
-            "estado_modelo": estado_modelo,
-            "mercados": mercados_ordenados,
-            "candidatos_para_comparar_cuotas": candidatos,
-            
-            # NUEVO: Agregamos los datos de córners a la salida
-            "analisis_corners": {
-                "media_esperada": round(media_corners_partido, 2) if historial_corners_global else None,
-                "mercados": mercados_corners,
-                "sugerencias": sugerencias_corners
-            }
-        })
-
-    resultado = {
-        "modelo": "Poisson ajustado + Predicción de Córners",
-        "version": 3,
-        "generado_en": datetime.now(timezone.utc).isoformat(),
-        "partidos_historicos_utilizados": len(partidos_historicos),
-        "partidos_analizados": len(predicciones),
-        "partidos_con_datos_insuficientes": sum(p["confianza"] == "Baja" for p in predicciones),
-        "partidos_con_candidatos": sum(bool(p["candidatos_para_comparar_cuotas"]) for p in predicciones),
-        "nota": "Probabilidades estadísticas experimentales. Solo se publican cuando hay suficientes antecedentes.",
-        "predicciones": predicciones
-    }
-
-    ARCHIVO_SALIDA.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    print("MOTOR DE PREDICCIONES EJECUTADO (V3 - CÓRNERS)")
-    print("Resultados historicos:", len(partidos_historicos))
-    print("Partidos con datos de córners:", len(historial_corners_global))
-    print("Partidos analizados hoy:", len(predicciones))
-    print("Archivo generado:", ARCHIVO_SALIDA)
-
-if __name__ == "__main__":
-    try:
-        construir_motor()
-    except Exception as error:
-        print("ERROR EN EL MOTOR:", error)
-        sys.exit(1)1)
+        sys.exit(1)
