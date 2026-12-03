@@ -40,9 +40,7 @@ def poisson(lam, max_goles=10):
     probabilidades.append(max(0.0, 1.0 - sum(probabilidades)))
     return probabilidades
 
-# NUEVO: Función para calcular probabilidades Over/Under usando Poisson
 def calcular_probabilidad_over_under(media_esperada, linea):
-    # Calcula la probabilidad de que el evento sea MAYOR a la línea
     prob_menor_o_igual = 0.0
     limite = int(linea)
     for i in range(limite + 1):
@@ -147,8 +145,6 @@ def construir_motor():
     historial_equipos = {}
     historial_ligas = {}
     historial_global = []
-    
-    # NUEVO: Historiales específicos para córners y tarjetas
     historial_corners_equipos = {}
     historial_corners_global = []
 
@@ -171,7 +167,6 @@ def construir_motor():
         if local_id is not None: historial_equipos.setdefault(str(local_id), []).append({"fecha": fecha, "rol": "local", "favor": goles_local, "contra": goles_visitante})
         if visitante_id is not None: historial_equipos.setdefault(str(visitante_id), []).append({"fecha": fecha, "rol": "visitante", "favor": goles_visitante, "contra": goles_local})
 
-        # NUEVO: Extraer estadísticas de córners si existen
         stats = p.get("estadisticas")
         if stats and "local" in stats and "visitante" in stats:
             corners_local = stats["local"].get("corners", 0)
@@ -191,8 +186,6 @@ def construir_motor():
 
     predicciones = []
     estados_no_analizables = {"FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO", "1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT"}
-
-    # Calcular promedio global de córners para usar como respaldo
     promedio_global_corners = promedio(historial_corners_global) if historial_corners_global else 9.5
 
     for partido in partidos_futuros:
@@ -210,7 +203,6 @@ def construir_motor():
 
         if local_id is None or visitante_id is None or fecha_partido is None: continue
 
-        # 1. CÁLCULO DE GOLES (Tu código original)
         muestra_local, cantidad_local = obtener_muestra(historial_equipos, local_id, fecha_partido, "local")
         muestra_visitante, cantidad_visitante = obtener_muestra(historial_equipos, visitante_id, fecha_partido, "visitante")
         base_local, base_visitante, referencia_n, origen = obtener_base(liga_id, fecha_partido, historial_ligas, historial_global)
@@ -238,29 +230,22 @@ def construir_motor():
             confianza = "Media" if (minimo_muestras >= 8 and referencia_n >= 30) else "Limitada"
             estado_modelo = "Muestra suficiente para evaluación"
 
-        # 2. NUEVO: CÁLCULO DE CÓRNERS
         mercados_corners = []
         sugerencias_corners = []
         
-        # Solo calculamos si tenemos al menos algo de historial de córners
         if historial_corners_global:
-            # Sacamos el promedio de córners a favor del local y en contra del visitante, y viceversa
             corn_local_favor = promedio([r["favor"] for r in historial_corners_equipos.get(str(local_id), []) if r["rol"] == "local"])
             corn_visit_favor = promedio([r["favor"] for r in historial_corners_equipos.get(str(visitante_id), []) if r["rol"] == "visitante"])
             
-            # Si no hay datos específicos, usamos el promedio global
             if corn_local_favor == 0: corn_local_favor = promedio_global_corners / 2
             if corn_visit_favor == 0: corn_visit_favor = promedio_global_corners / 2
             
-            # Suma esperada de córners para el partido
             media_corners_partido = corn_local_favor + corn_visit_favor
             
-            # Calcular probabilidades Over/Under para líneas comunes
             lineas_corners = [7.5, 8.5, 9.5, 10.5, 11.5]
             for linea in lineas_corners:
                 p_over, p_under = calcular_probabilidad_over_under(media_corners_partido, linea)
                 
-                # Cuota justa (1 / probabilidad)
                 cuota_justa_over = round(1 / p_over, 2) if p_over > 0 else 0
                 cuota_justa_under = round(1 / p_under, 2) if p_under > 0 else 0
                 
@@ -272,7 +257,6 @@ def construir_motor():
                     "cuota_justa_under": cuota_justa_under
                 })
                 
-                # Guardar sugerencias si superan el 70%
                 if p_over >= UMBRAL_PROBABILIDAD:
                     sugerencias_corners.append({
                         "mercado": f"Más de {linea} córners",
@@ -294,6 +278,45 @@ def construir_motor():
             "local": local.get("name"),
             "visitante": visitante.get("name"),
             "goles_esperados": goles_esperados,
+            "marcador_mas_probable": marcador_probable,
+            "muestras": {"local": cantidad_local, "visitante": cantidad_visitante, "referencia": referencia_n, "origen_referencia": origen},
+            "confianza": confianza,
+            "estado_modelo": estado_modelo,
+            "mercados": mercados_ordenados,
+            "candidatos_para_comparar_cuotas": candidatos,
+            "analisis_corners": {
+                "media_esperada": round(media_corners_partido, 2) if historial_corners_global else None,
+                "mercados": mercados_corners,
+                "sugerencias": sugerencias_corners
+            }
+        })
+
+    resultado = {
+        "modelo": "Poisson ajustado + Predicción de Córners",
+        "version": 3,
+        "generado_en": datetime.now(timezone.utc).isoformat(),
+        "partidos_historicos_utilizados": len(partidos_historicos),
+        "partidos_analizados": len(predicciones),
+        "partidos_con_datos_insuficientes": sum(p["confianza"] == "Baja" for p in predicciones),
+        "partidos_con_candidatos": sum(bool(p["candidatos_para_comparar_cuotas"]) for p in predicciones),
+        "nota": "Probabilidades estadísticas experimentales. Solo se publican cuando hay suficientes antecedentes.",
+        "predicciones": predicciones
+    }
+
+    ARCHIVO_SALIDA.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("MOTOR DE PREDICCIONES EJECUTADO (V3 - CÓRNERS)")
+    print("Resultados historicos:", len(partidos_historicos))
+    print("Partidos con datos de córners:", len(historial_corners_global))
+    print("Partidos analizados hoy:", len(predicciones))
+    print("Archivo generado:", ARCHIVO_SALIDA)
+
+if __name__ == "__main__":
+    try:
+        construir_motor()
+    except Exception as error:
+        print("ERROR EN EL MOTOR:", error)
+        sys.exit(1): goles_esperados,
             "marcador_mas_probable": marcador_probable,
             "muestras": {"local": cantidad_local, "visitante": cantidad_visitante, "referencia": referencia_n, "origen_referencia": origen},
             "confianza": confianza,
