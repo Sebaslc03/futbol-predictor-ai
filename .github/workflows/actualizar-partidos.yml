@@ -1,9 +1,9 @@
+
 name: Actualizar partidos, historial y predicciones
 
 on:
   workflow_dispatch:
   schedule:
-    # Se ejecuta a las 11:25 UTC (6:25 AM hora Bogotá)
     - cron: "25 11 * * *"
 
 permissions:
@@ -28,6 +28,7 @@ jobs:
           python-version: "3.11"
 
       - name: Descargar partidos actuales
+        id: descarga
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -44,7 +45,7 @@ jobs:
           clave = os.environ.get("API_FOOTBALL_KEY")
 
           if not clave:
-              sys.exit("❌ ERROR: No existe la clave API en los secretos de GitHub.")
+              sys.exit("ERROR: No existe API_FOOTBALL_KEY.")
 
           zona = ZoneInfo("America/Bogota")
           ahora = datetime.now(zona)
@@ -53,8 +54,7 @@ jobs:
           carpeta = Path("datos")
           carpeta.mkdir(parents=True, exist_ok=True)
 
-          partidos_totales = {}
-          fechas_correctas = []
+          ruta = carpeta / "partidos.json"
 
           fechas = [
               hoy - timedelta(days=1),
@@ -62,7 +62,30 @@ jobs:
               hoy + timedelta(days=1)
           ]
 
+          partidos_totales = {}
+          fechas_correctas = []
+          cuota_agotada = False
+
+          def marcar_cuota():
+              with open(os.environ["GITHUB_OUTPUT"], "a") as salida:
+                  salida.write("cuota_agotada=true\n")
+
+          def es_limite(mensaje):
+              texto = str(mensaje).lower()
+              indicadores = [
+                  "request limit",
+                  "requests limit",
+                  "quota",
+                  "too many requests",
+                  "rate limit",
+                  "limit of requests"
+              ]
+              return any(x in texto for x in indicadores)
+
           for fecha in fechas:
+
+              print("Consultando:", fecha)
+
               url = (
                   "https://v3.football.api-sports.io/fixtures"
                   f"?date={fecha.isoformat()}"
@@ -81,44 +104,64 @@ jobs:
                       )
 
               except HTTPError as error:
-                  if error.code == 429:
-                      sys.exit(f"❌ ERROR HTTP 429: Límite de peticiones excedido al consultar {fecha}.")
-                  sys.exit(f"❌ ERROR HTTP {error.code}: {fecha}")
+                  cuerpo = error.read().decode("utf-8", errors="replace")
+
+                  if error.code == 429 or es_limite(cuerpo):
+                      print("CUOTA DIARIA AGOTADA.")
+                      cuota_agotada = True
+                      break
+
+                  sys.exit(f"ERROR HTTP {error.code}: {cuerpo[:500]}")
 
               except URLError as error:
-                  sys.exit(f"❌ ERROR DE CONEXION: {error.reason}")
+                  sys.exit(f"ERROR DE CONEXION: {error.reason}")
 
               errores = datos.get("errors")
 
               if errores:
                   mensaje = str(errores)
 
+                  if es_limite(mensaje):
+                      print("CUOTA DIARIA AGOTADA.")
+                      cuota_agotada = True
+                      break
+
                   if "Free plans do not have access to this date" in mensaje:
-                      print("⚠️ Fecha restringida:", fecha)
+                      print("Fecha no disponible en el plan gratuito:", fecha)
                       continue
 
-                  sys.exit("❌ ERROR API: " + mensaje)
+                  sys.exit("ERROR API: " + mensaje)
 
               fechas_correctas.append(fecha.isoformat())
 
               encontrados = datos.get("response", [])
 
               for partido in encontrados:
-                  identificador = (
-                      partido.get("fixture", {}).get("id")
-                  )
+                  identificador = partido.get("fixture", {}).get("id")
 
                   if identificador is not None:
                       partidos_totales[identificador] = partido
 
-              print(
-                  fecha,
-                  "Partidos encontrados:",
-                  len(encontrados)
-              )
+              print("Partidos encontrados:", len(encontrados))
+
+          if cuota_agotada:
+              marcar_cuota()
+              print("Se conserva el archivo anterior.")
+              sys.exit(0)
 
           if not fechas_correctas:
-              sys.exit("❌ No se pudo consultar ninguna fecha.")
+              print("No se pudo consultar ninguna fecha.")
+              print("Se conservan los datos anteriores.")
+              sys.exit(0)
+
+          if not partidos_totales and ruta.exists():
+              anterior = json.loads(ruta.read_text(encoding="utf-8"))
+              anteriores = anterior.get("partidos", [])
+
+              if anteriores:
+                  print("La descarga llegó vacía.")
+                  print("Se conserva el archivo anterior.")
+                  sys.exit(0)
 
           resultado = {
               "actualizado_en": ahora.isoformat(),
@@ -129,30 +172,34 @@ jobs:
               "partidos": list(partidos_totales.values())
           }
 
-          ruta = carpeta / "partidos.json"
+          temporal = ruta.with_suffix(".tmp")
 
-          ruta.write_text(
+          temporal.write_text(
               json.dumps(resultado, ensure_ascii=False, indent=2),
               encoding="utf-8"
           )
+
+          temporal.replace(ruta)
 
           print("TOTAL DE PARTIDOS:", resultado["total"])
           print("ARCHIVO GUARDADO:", ruta)
           PY
 
       - name: Actualizar historial
+        if: steps.descarga.outputs.cuota_agotada != 'true'
+        continue-on-error: true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
           python recolector_historico.py
 
       - name: Ejecutar motor matematico
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        if: always()
         run: |
           python motor_predicciones.py
 
-      - name: Guardar informacion en GitHub (Commit y Push con reintento)
+      - name: Guardar informacion en GitHub
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -164,24 +211,24 @@ jobs:
             exit 0
           fi
 
-          git commit -m "🤖 Actualizar partidos, historial y predicciones"
+          git commit -m "Actualizar partidos, historial y predicciones"
 
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
-              echo "✅ INFORMACIÓN GUARDADA CORRECTAMENTE."
+              echo "INFORMACION GUARDADA CORRECTAMENTE."
               exit 0
             else
-              echo "⚠️ Push fallido en el intento $i. Sincronizando con el repositorio..."
-              git pull --rebase origin ${{ github.ref_name }} || true
+              echo "Push fallido. Intento $i."
+              git pull --rebase origin ${{ github.ref_name }} || exit 1
               sleep 3
             fi
           done
 
-          echo "❌ ERROR: No se pudo hacer push después de 3 intentos."
+          echo "ERROR: No se pudo guardar la informacion."
           exit 1
 
       - name: Mostrar resumen
-        if: success()
+        if: always()
         run: |
           python - <<'PY'
           import json
@@ -194,12 +241,16 @@ jobs:
           ]
 
           print("FUTBOL PREDICTOR AI")
-          print("✅ ACTUALIZACION EXITOSA")
+          print("===================")
 
           for nombre in archivos:
               archivo = Path(nombre)
 
-              if archivo.exists():
+              if not archivo.exists():
+                  print("NO EXISTE:", nombre)
+                  continue
+
+              try:
                   datos = json.loads(
                       archivo.read_text(encoding="utf-8")
                   )
@@ -208,13 +259,13 @@ jobs:
 
                   for campo in [
                       "total",
-                      "partidos_analizados",
-                      "partidos_historicos_utilizados",
-                      "partidos_con_datos_insuficientes",
-                      "partidos_con_candidatos"
+                      "total_partidos",
+                      "total_predicciones",
+                      "predicciones_calculadas"
                   ]:
                       if campo in datos:
                           print(campo, ":", datos[campo])
-              else:
-                  print("PENDIENTE:", nombre)
+
+              except Exception as error:
+                  print("ERROR LEYENDO", nombre, error)
           PY
