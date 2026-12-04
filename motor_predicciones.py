@@ -1,4 +1,4 @@
-    #!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Motor de predicciones de FÚTBOL PREDICTOR AI.
@@ -565,4 +565,4 @@ if __name__ == "__main__":
         construir_motor()
     except Exception as error:
         print("ERROR EN EL MOTOR:", error)
-        sys.exit(1)
+        sys.exit(1)s.exit(1)
