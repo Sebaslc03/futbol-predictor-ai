@@ -483,6 +483,21 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 @media(max-width:450px){.marca{gap:12px}.marca-icono{width:48px;height:48px;font-size:25px;border-radius:14px}.marca-sobrelinea{font-size:8px}h1{font-size:22px}.hero-bottom{font-size:8px;gap:9px}.estadistica{padding:14px}.numero{font-size:25px}.panel h2{font-size:16px}.controles button{flex:1 1 calc(50% - 8px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
+
+/* DETALLE AVANZADO DE MERCADOS */
+.mercado-avanzado{background:#101c2e;border:1px solid #293d58;border-radius:10px;padding:12px;margin:9px 0}
+.mercado-cabecera{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mercado-cabecera strong{color:var(--texto)}
+.mercado-prob{color:var(--verde);font-size:19px;font-weight:bold}
+.mercado-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.mercado-meta div{background:#17263b;border-radius:7px;padding:8px;font-size:12px;color:var(--suave)}
+.mercado-meta strong{display:block;color:var(--texto);font-size:14px;margin-top:4px}
+.cuota-no-disponible{color:var(--amarillo)!important}
+.bloque-corners{border:1px solid var(--borde);border-radius:11px;padding:13px;margin-top:12px;background:#111d30}
+.fila-corner{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:9px 2px;border-bottom:1px solid var(--borde);font-size:12px}
+.fila-corner strong{color:var(--verde)}
+@media(max-width:600px){.mercado-meta{grid-template-columns:1fr 1fr}.fila-corner{font-size:11px;gap:4px}}
+
 </style>
 </head>
 
@@ -1557,16 +1572,33 @@ function mostrarDetalle(id){
       pred.estado_modelo==="Muestra suficiente para evaluación";
 
     const htmlMercados=mercados.map(m=>`
-
-      <div class="mercado">
-
-        <span>${escapar(m.mercado)}</span>
-
-        <strong>${porcentaje(m.probabilidad)}</strong>
-
+      <div class="mercado-avanzado">
+        <div class="mercado-cabecera">
+          <strong>${escapar(m.mercado)}</strong>
+          <span class="mercado-prob">${porcentaje(m.probabilidad)}</span>
+        </div>
+        <div class="mercado-meta">
+          <div>Cuota justa estimada<strong>${m.cuota_justa!==null&&m.cuota_justa!==undefined?escapar(Number(m.cuota_justa).toFixed(2)):"—"}</strong></div>
+          <div>Cuota real Betano<strong class="cuota-no-disponible">No conectada</strong></div>
+        </div>
       </div>
-
     `).join("");
+
+    const corners=pred.analisis_corners||{};
+    const cornersMercados=Array.isArray(corners.mercados)?corners.mercados:[];
+    const htmlCorners=corners.disponible
+      ?`<div class="bloque-corners">
+          <p><strong>Media total esperada:</strong> ${escapar(corners.media_esperada??"—")} córners</p>
+          <p class="sin-datos">${escapar(corners.motivo||"Estimación basada en historial disponible.")}</p>
+          <div class="fila-corner"><strong>Línea</strong><strong>Más de</strong><strong>Menos de</strong></div>
+          ${cornersMercados.map(c=>`<div class="fila-corner"><span>${escapar(c.linea)}</span><span><strong>${porcentaje(c.prob_over)}</strong><br>Cuota ${c.cuota_justa_over??"—"}</span><span><strong>${porcentaje(c.prob_under)}</strong><br>Cuota ${c.cuota_justa_under??"—"}</span></div>`).join("")}
+          <p class="sin-datos">Las cuotas mostradas son justas estimadas. La cuota real de Betano debe verificarse manualmente.</p>
+        </div>`
+      :`<div class="bloque-corners"><strong>Córners: análisis no disponible</strong><p class="sin-datos">${escapar(corners.motivo||"No hay suficientes estadísticas históricas verificables de córners.")}</p><p class="sin-datos">Muestras — Local: ${escapar(corners.muestras?.local??0)} · Visitante: ${escapar(corners.muestras?.visitante??0)} · Global: ${escapar(corners.muestras?.global??0)}</p></div>`;
+
+    const htmlCandidatos=Array.isArray(pred.candidatos_para_comparar_cuotas)&&pred.candidatos_para_comparar_cuotas.length
+      ?`<ul>${pred.candidatos_para_comparar_cuotas.map(c=>`<li>${escapar(c.mercado)} — ${porcentaje(c.probabilidad)} · Cuota justa: ${c.cuota_justa??"—"}</li>`).join("")}</ul>`
+      :"<p class=\"sin-datos\">No hay mercados que superen el umbral estadístico configurado.</p>";
 
     bloqueModelo=`
 
@@ -1626,17 +1658,25 @@ function mostrarDetalle(id){
 
       </div>
 
-      <h3>Probabilidades por mercado</h3>
+      <h3>Probabilidades y cuotas justas estimadas</h3>
 
       ${htmlMercados||"<p>No hay mercados disponibles.</p>"}
 
-      <p class="sin-datos">
+      <h3>Explicación del modelo</h3>
+      <p class="sin-datos">${escapar(pred.explicacion||"El motor no generó una explicación para este análisis.")}</p>
 
+      <h3>Mercados que merecen comparar</h3>
+      ${htmlCandidatos}
+
+      <h3>⚽ Análisis de córners</h3>
+      ${htmlCorners}
+
+      <p class="sin-datos">
         ${suficiente
-          ?"Estimaciones estadísticas experimentales, no garantías."
+          ?"Estimaciones estadísticas experimentales, no garantías. La cuota justa no es una cuota ofrecida por una casa de apuestas."
           :"Antecedentes insuficientes. No utilizar estas estimaciones como recomendaciones de apuestas."
         }
-
+        No hay conexión automática con las cuotas de Betano; no se calcula valor esperado sin una cuota real verificable.
       </p>
 
     `;
@@ -1827,7 +1867,7 @@ function mostrarResumenMotor(){
 
       <div class="dato">
         Modelo
-        <strong>Poisson</strong>
+        <strong>Poisson + córners</strong>
       </div>
 
     </div>
