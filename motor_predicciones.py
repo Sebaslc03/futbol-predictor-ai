@@ -5,16 +5,16 @@
 """
 VORTEX AI - MOTOR DE PREDICCIONES V7
 
-Mejoras:
-- Combina el historial y los partidos finalizados sin perder estadísticas.
-- Reconoce identificadores directos y estructuras anidadas.
-- Evita duplicados por fixture_id.
-- Utiliza exclusivamente información anterior al encuentro.
-- Modelo Poisson con estadísticas individuales de equipos.
-- Modelo alternativo basado en la competición cuando hay suficientes datos.
-- No publica oportunidades de apuestas basadas solamente en promedios generales.
-- Analiza córners únicamente con estadísticas verificables.
+- Combina historial y partidos finalizados.
+- Deduplica por fixture_id.
 - No realiza llamadas a API-Football.
+- No utiliza resultados posteriores al partido.
+- Modelo Poisson con antecedentes individuales.
+- Modelo de respaldo por competición.
+- Modelo global provisional cuando no hay historial de liga.
+- Las estimaciones de respaldo no generan oportunidades recomendadas.
+- Analiza córners solamente con estadísticas verificables.
+- No inventa cuotas Betano.
 """
 
 import json
@@ -38,11 +38,11 @@ ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 VERSION = 7
 
 MAX_PARTIDOS_EQUIPO = 10
-
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
 
 MIN_PARTIDOS_LIGA_RESPALDO = 15
+MIN_PARTIDOS_GLOBAL_RESPALDO = 30
 
 MIN_PARTIDOS_CORNERS_EQUIPO = 5
 MIN_PARTIDOS_CORNERS_GLOBAL = 15
@@ -69,31 +69,24 @@ ESTADOS_EN_DIRECTO = {
 # ==========================================================
 
 def cargar_json(ruta):
-
     if not ruta.exists():
-        raise FileNotFoundError(
-            f"No existe el archivo: {ruta}"
-        )
+        raise FileNotFoundError(f"No existe el archivo: {ruta}")
 
     with ruta.open("r", encoding="utf-8") as archivo:
         return json.load(archivo)
 
 
 def convertir_fecha(fecha):
-
     if not fecha:
         return None
 
     try:
-
         resultado = datetime.fromisoformat(
             str(fecha).replace("Z", "+00:00")
         )
 
         if resultado.tzinfo is None:
-            resultado = resultado.replace(
-                tzinfo=timezone.utc
-            )
+            resultado = resultado.replace(tzinfo=timezone.utc)
 
         return resultado.astimezone(timezone.utc)
 
@@ -102,12 +95,10 @@ def convertir_fecha(fecha):
 
 
 def numero(valor):
-
     if valor is None or isinstance(valor, bool):
         return None
 
     try:
-
         valor = float(valor)
 
         if not math.isfinite(valor) or valor < 0:
@@ -120,15 +111,13 @@ def numero(valor):
 
 
 def promedio(valores):
-
     validos = [
         numero(valor)
         for valor in valores
     ]
 
     validos = [
-        valor
-        for valor in validos
+        valor for valor in validos
         if valor is not None
     ]
 
@@ -139,7 +128,6 @@ def promedio(valores):
 
 
 def clasificar_probabilidad(probabilidad):
-
     if probabilidad is None:
         return "Sin datos"
 
@@ -156,46 +144,14 @@ def clasificar_probabilidad(probabilidad):
 
 
 def cuota_justa(probabilidad):
-
     if probabilidad is None or probabilidad <= 0:
         return None
 
     return round(1 / probabilidad, 2)
 
 
-def obtener_diccionario(valor):
-
-    return valor if isinstance(valor, dict) else {}
-
-
-def obtener_identificadores(partido):
-
-    local_id = partido.get("local_id")
-    visitante_id = partido.get("visitante_id")
-
-    equipos = obtener_diccionario(
-        partido.get("teams")
-    )
-
-    local = obtener_diccionario(
-        equipos.get("home")
-    )
-
-    visitante = obtener_diccionario(
-        equipos.get("away")
-    )
-
-    if local_id is None:
-        local_id = local.get("id")
-
-    if visitante_id is None:
-        visitante_id = visitante.get("id")
-
-    return local_id, visitante_id
-
-
 # ==========================================================
-# NORMALIZACIÓN DE HISTORIAL
+# NORMALIZACIÓN DE PARTIDOS
 # ==========================================================
 
 def normalizar_partido_historico(partido):
@@ -203,37 +159,13 @@ def normalizar_partido_historico(partido):
     if not isinstance(partido, dict):
         return None
 
-    fixture = obtener_diccionario(
-        partido.get("fixture")
-    )
+    fecha = convertir_fecha(partido.get("fecha"))
 
-    liga = obtener_diccionario(
-        partido.get("league")
-    )
+    goles_local = numero(partido.get("goles_local"))
+    goles_visitante = numero(partido.get("goles_visitante"))
 
-    fecha = convertir_fecha(
-        partido.get("fecha") or fixture.get("date")
-    )
-
-    goles = obtener_diccionario(
-        partido.get("goals")
-    )
-
-    goles_local = numero(
-        partido.get("goles_local")
-        if partido.get("goles_local") is not None
-        else goles.get("home")
-    )
-
-    goles_visitante = numero(
-        partido.get("goles_visitante")
-        if partido.get("goles_visitante") is not None
-        else goles.get("away")
-    )
-
-    local_id, visitante_id = obtener_identificadores(
-        partido
-    )
+    local_id = partido.get("local_id")
+    visitante_id = partido.get("visitante_id")
 
     if (
         fecha is None
@@ -247,53 +179,17 @@ def normalizar_partido_historico(partido):
     if str(local_id) == str(visitante_id):
         return None
 
-    estadisticas = partido.get("estadisticas")
-
-    if estadisticas is None:
-        estadisticas = partido.get("statistics")
-
-    if estadisticas is None:
-        estadisticas = partido.get("statistics_data")
-
     return {
-        "fixture_id": (
-            partido.get("fixture_id")
-            or fixture.get("id")
-        ),
-
+        "fixture_id": partido.get("fixture_id"),
         "fecha": fecha,
-
-        "liga_id": (
-            partido.get("liga_id")
-            or liga.get("id")
-        ),
-
+        "liga_id": partido.get("liga_id"),
         "local_id": str(local_id),
         "visitante_id": str(visitante_id),
-
-        "local": (
-            partido.get("local")
-            or obtener_diccionario(
-                obtener_diccionario(
-                    partido.get("teams")
-                ).get("home")
-            ).get("name")
-        ),
-
-        "visitante": (
-            partido.get("visitante")
-            or obtener_diccionario(
-                obtener_diccionario(
-                    partido.get("teams")
-                ).get("away")
-            ).get("name")
-        ),
-
+        "local": partido.get("local"),
+        "visitante": partido.get("visitante"),
         "goles_local": goles_local,
         "goles_visitante": goles_visitante,
-
-        "estadisticas": estadisticas,
-
+        "estadisticas": partido.get("estadisticas"),
         "origen": "historico_resultados",
     }
 
@@ -303,54 +199,28 @@ def normalizar_partido_api(partido):
     if not isinstance(partido, dict):
         return None
 
-    fixture = obtener_diccionario(
-        partido.get("fixture")
-    )
-
-    liga = obtener_diccionario(
-        partido.get("league")
-    )
-
-    equipos = obtener_diccionario(
-        partido.get("teams")
-    )
-
-    goles = obtener_diccionario(
-        partido.get("goals")
-    )
+    fixture = partido.get("fixture") or {}
+    liga = partido.get("league") or {}
+    equipos = partido.get("teams") or {}
+    goles = partido.get("goals") or {}
 
     estado = (
-        obtener_diccionario(
-            fixture.get("status")
-        ).get("short")
-        or ""
+        (fixture.get("status") or {}).get("short") or ""
     ).upper()
 
     if estado not in ESTADOS_FINALIZADOS:
         return None
 
-    fecha = convertir_fecha(
-        fixture.get("date")
-    )
+    fecha = convertir_fecha(fixture.get("date"))
 
-    local = obtener_diccionario(
-        equipos.get("home")
-    )
-
-    visitante = obtener_diccionario(
-        equipos.get("away")
-    )
+    local = equipos.get("home") or {}
+    visitante = equipos.get("away") or {}
 
     local_id = local.get("id")
     visitante_id = visitante.get("id")
 
-    goles_local = numero(
-        goles.get("home")
-    )
-
-    goles_visitante = numero(
-        goles.get("away")
-    )
+    goles_local = numero(goles.get("home"))
+    goles_visitante = numero(goles.get("away"))
 
     if (
         fecha is None
@@ -366,90 +236,26 @@ def normalizar_partido_api(partido):
 
     return {
         "fixture_id": fixture.get("id"),
-
         "fecha": fecha,
-
         "liga_id": liga.get("id"),
-
         "local_id": str(local_id),
         "visitante_id": str(visitante_id),
-
         "local": local.get("name"),
         "visitante": visitante.get("name"),
-
         "goles_local": goles_local,
         "goles_visitante": goles_visitante,
-
-        "estadisticas": (
-            partido.get("estadisticas")
-            or partido.get("statistics")
-        ),
-
+        "estadisticas": None,
         "origen": "partidos_finalizados",
     }
 
 
 # ==========================================================
-# FUSIÓN DE ESTADÍSTICAS
-# ==========================================================
-
-def fusionar_diccionarios(anterior, nuevo):
-
-    anterior = obtener_diccionario(anterior)
-    nuevo = obtener_diccionario(nuevo)
-
-    resultado = dict(anterior)
-
-    for clave, valor in nuevo.items():
-
-        if clave not in resultado or resultado[clave] is None:
-            resultado[clave] = valor
-
-        elif isinstance(resultado[clave], dict) and isinstance(valor, dict):
-
-            resultado[clave] = fusionar_diccionarios(
-                resultado[clave],
-                valor,
-            )
-
-    return resultado
-
-
-def fusionar_registros(anterior, nuevo):
-
-    resultado = dict(anterior)
-
-    campos = [
-        "fecha",
-        "liga_id",
-        "local_id",
-        "visitante_id",
-        "local",
-        "visitante",
-        "goles_local",
-        "goles_visitante",
-    ]
-
-    for campo in campos:
-
-        if resultado.get(campo) is None and nuevo.get(campo) is not None:
-            resultado[campo] = nuevo[campo]
-
-    resultado["estadisticas"] = fusionar_diccionarios(
-        resultado.get("estadisticas"),
-        nuevo.get("estadisticas"),
-    )
-
-    return resultado
-
-
-# ==========================================================
-# COMBINAR HISTORIALES SIN DUPLICADOS
+# COMBINACIÓN DE HISTORIALES
 # ==========================================================
 
 def combinar_historiales(
     partidos_historicos,
-    partidos_guardados,
+    partidos_guardados
 ):
 
     combinados = {}
@@ -460,9 +266,7 @@ def combinar_historiales(
 
     for partido in partidos_historicos:
 
-        normalizado = normalizar_partido_historico(
-            partido
-        )
+        normalizado = normalizar_partido_historico(partido)
 
         if normalizado is None:
             descartados_historico += 1
@@ -474,26 +278,14 @@ def combinar_historiales(
             sin_id.append(normalizado)
             continue
 
-        clave = str(fixture_id)
-
-        if clave in combinados:
-
-            combinados[clave] = fusionar_registros(
-                combinados[clave],
-                normalizado,
-            )
-
-        else:
-            combinados[clave] = normalizado
+        combinados[str(fixture_id)] = normalizado
 
     nuevos_agregados = 0
     duplicados = 0
 
     for partido in partidos_guardados:
 
-        normalizado = normalizar_partido_api(
-            partido
-        )
+        normalizado = normalizar_partido_api(partido)
 
         if normalizado is None:
             descartados_partidos += 1
@@ -508,14 +300,7 @@ def combinar_historiales(
         clave = str(fixture_id)
 
         if clave in combinados:
-
             duplicados += 1
-
-            combinados[clave] = fusionar_registros(
-                combinados[clave],
-                normalizado,
-            )
-
             continue
 
         combinados[clave] = normalizado
@@ -523,27 +308,17 @@ def combinar_historiales(
 
     resultado = list(combinados.values()) + sin_id
 
-    resultado.sort(
-        key=lambda partido: partido["fecha"]
-    )
+    resultado.sort(key=lambda partido: partido["fecha"])
 
     estadisticas = {
-
-        "historico_validos": (
-            len(partidos_historicos)
-            - descartados_historico
-        ),
+        "historico_validos": len(partidos_historicos)
+        - descartados_historico,
 
         "partidos_finalizados_agregados": nuevos_agregados,
-
         "duplicados_detectados": duplicados,
-
         "registros_sin_fixture_id": len(sin_id),
-
         "descartados_historico": descartados_historico,
-
         "descartados_partidos": descartados_partidos,
-
         "total_combinado": len(resultado),
     }
 
@@ -558,24 +333,16 @@ def poisson(media, max_valor=20):
 
     media = max(0.001, float(media))
 
-    probabilidades = [
-        math.exp(-media)
-    ]
+    probabilidades = [math.exp(-media)]
 
     for k in range(1, max_valor + 1):
-
-        siguiente = (
+        probabilidades.append(
             probabilidades[-1] * media / k
         )
 
-        probabilidades.append(siguiente)
-
     suma = sum(probabilidades)
 
-    probabilidades[-1] += max(
-        0.0,
-        1.0 - suma,
-    )
+    probabilidades[-1] += max(0.0, 1.0 - suma)
 
     return probabilidades
 
@@ -584,26 +351,20 @@ def calcular_over_under(media, linea):
 
     distribucion = poisson(
         media,
-        max(20, int(linea) + 10),
+        max(20, int(linea) + 10)
     )
 
     limite = int(linea)
 
-    prob_under = sum(
-        distribucion[:limite + 1]
-    )
-
-    prob_over = max(
-        0.0,
-        1.0 - prob_under,
-    )
+    prob_under = sum(distribucion[:limite + 1])
+    prob_over = max(0.0, 1.0 - prob_under)
 
     return prob_over, prob_under
 
 
 def calcular_probabilidades(
     lambda_local,
-    lambda_visitante,
+    lambda_visitante
 ):
 
     local = poisson(lambda_local)
@@ -642,44 +403,25 @@ def calcular_probabilidades(
             ] += prob
 
             if prob > prob_marcador:
-
                 prob_marcador = prob
-
-                marcador = (
-                    goles_local,
-                    goles_visitante,
-                )
+                marcador = (goles_local, goles_visitante)
 
     def mas(linea):
-
-        return sum(
-            totales[int(linea) + 1:]
-        )
+        return sum(totales[int(linea) + 1:])
 
     mercados = {
-
         "Victoria local": victoria_local,
         "Empate": empate,
         "Victoria visitante": victoria_visitante,
-
-        "Doble oportunidad 1X":
-            victoria_local + empate,
-
-        "Doble oportunidad X2":
-            empate + victoria_visitante,
-
-        "Doble oportunidad 12":
-            victoria_local + victoria_visitante,
-
+        "Doble oportunidad 1X": victoria_local + empate,
+        "Doble oportunidad X2": empate + victoria_visitante,
+        "Doble oportunidad 12": victoria_local + victoria_visitante,
         "Más de 1.5 goles": mas(1),
         "Menos de 1.5 goles": 1 - mas(1),
-
         "Más de 2.5 goles": mas(2),
         "Menos de 2.5 goles": 1 - mas(2),
-
         "Más de 3.5 goles": mas(3),
         "Menos de 3.5 goles": 1 - mas(3),
-
         "Ambos marcan: Sí": ambos_marcan,
         "Ambos marcan: No": 1 - ambos_marcan,
     }
@@ -688,7 +430,7 @@ def calcular_probabilidades(
 
 
 # ==========================================================
-# CONSTRUCCIÓN DEL HISTORIAL
+# HISTORIAL DE EQUIPOS Y COMPETICIONES
 # ==========================================================
 
 def extraer_corners(partido):
@@ -698,29 +440,16 @@ def extraer_corners(partido):
     if not isinstance(estadisticas, dict):
         return None, None
 
-    local = obtener_diccionario(
-        estadisticas.get("local")
-    )
+    local = estadisticas.get("local") or {}
+    visitante = estadisticas.get("visitante") or {}
 
-    visitante = obtener_diccionario(
-        estadisticas.get("visitante")
-    )
-
-    if not local or not visitante:
+    if not isinstance(local, dict) or not isinstance(visitante, dict):
         return None, None
 
-    corners_local = numero(
-        local.get("corners")
-    )
+    corners_local = numero(local.get("corners"))
+    corners_visitante = numero(visitante.get("corners"))
 
-    corners_visitante = numero(
-        visitante.get("corners")
-    )
-
-    if (
-        corners_local is None
-        or corners_visitante is None
-    ):
+    if corners_local is None or corners_visitante is None:
         return None, None
 
     campos = [
@@ -734,12 +463,8 @@ def extraer_corners(partido):
     valores = []
 
     for equipo in (local, visitante):
-
         for campo in campos:
-
-            valor = numero(
-                equipo.get(campo)
-            )
+            valor = numero(equipo.get(campo))
 
             if valor is not None:
                 valores.append(valor)
@@ -780,7 +505,6 @@ def construir_historial(partidos):
         historial_global.append(registro_base)
 
         if liga_id is not None:
-
             historial_ligas.setdefault(
                 str(liga_id), []
             ).append(registro_base)
@@ -788,7 +512,6 @@ def construir_historial(partidos):
         historial_equipos.setdefault(
             str(local_id), []
         ).append({
-
             "fecha": fecha,
             "rol": "local",
             "favor": goles_local,
@@ -798,35 +521,24 @@ def construir_historial(partidos):
         historial_equipos.setdefault(
             str(visitante_id), []
         ).append({
-
             "fecha": fecha,
             "rol": "visitante",
             "favor": goles_visitante,
             "contra": goles_local,
         })
 
-        corners_local, corners_visitante = extraer_corners(
-            partido
-        )
+        corners_local, corners_visitante = extraer_corners(partido)
 
-        if (
-            corners_local is not None
-            and corners_visitante is not None
-        ):
+        if corners_local is not None and corners_visitante is not None:
 
             historial_corners_global.append({
-
                 "fecha": fecha,
-
-                "total": (
-                    corners_local + corners_visitante
-                ),
+                "total": corners_local + corners_visitante,
             })
 
             historial_corners_equipos.setdefault(
                 str(local_id), []
             ).append({
-
                 "fecha": fecha,
                 "rol": "local",
                 "favor": corners_local,
@@ -836,7 +548,6 @@ def construir_historial(partidos):
             historial_corners_equipos.setdefault(
                 str(visitante_id), []
             ).append({
-
                 "fecha": fecha,
                 "rol": "visitante",
                 "favor": corners_visitante,
@@ -860,15 +571,12 @@ def obtener_muestra(
     historial,
     equipo_id,
     fecha_partido,
-    rol,
+    rol
 ):
 
-    registros = historial.get(
-        str(equipo_id), []
-    )
+    registros = historial.get(str(equipo_id), [])
 
     anteriores = [
-
         registro
         for registro in registros
         if registro["fecha"] < fecha_partido
@@ -876,23 +584,18 @@ def obtener_muestra(
 
     anteriores.sort(
         key=lambda registro: registro["fecha"],
-        reverse=True,
+        reverse=True
     )
 
     recientes = anteriores[:MAX_PARTIDOS_EQUIPO]
 
     especificos = [
-
         registro
         for registro in recientes
         if registro["rol"] == rol
     ]
 
-    muestra = (
-        especificos
-        if len(especificos) >= 2
-        else recientes
-    )
+    muestra = especificos if len(especificos) >= 2 else recientes
 
     return muestra, len(anteriores)
 
@@ -901,68 +604,51 @@ def obtener_base(
     competicion,
     fecha_partido,
     historial_ligas,
-    historial_global,
+    historial_global
 ):
 
     partidos_liga = [
-
         partido
-        for partido in historial_ligas.get(
-            str(competicion), []
-        )
+        for partido in historial_ligas.get(str(competicion), [])
         if partido["fecha"] < fecha_partido
     ]
 
     partidos_globales = [
-
         partido
         for partido in historial_global
         if partido["fecha"] < fecha_partido
     ]
 
     if len(partidos_liga) >= MIN_PARTIDOS_LIGA_RESPALDO:
-
         referencia = partidos_liga
         origen = "competición"
 
-    elif len(partidos_globales) >= 30:
-
+    elif len(partidos_globales) >= MIN_PARTIDOS_GLOBAL_RESPALDO:
         referencia = partidos_globales
-        origen = "global provisional"
+        origen = "global"
 
     else:
-
         referencia = partidos_globales
-        origen = "referencia insuficiente"
+        origen = "referencia provisional"
 
     if referencia:
 
         base_local = promedio([
-
             partido["goles_local"]
             for partido in referencia
         ])
 
         base_visitante = promedio([
-
             partido["goles_visitante"]
             for partido in referencia
         ])
 
-        base_local = max(
-            0.4,
-            min(base_local, 3.5),
-        )
-
-        base_visitante = max(
-            0.4,
-            min(base_visitante, 3.5),
-        )
+        base_local = max(0.4, min(base_local, 3.5))
+        base_visitante = max(0.4, min(base_visitante, 3.5))
 
     else:
-
-        base_local = None
-        base_visitante = None
+        base_local = 1.35
+        base_visitante = 1.10
 
     return (
         base_local,
@@ -974,22 +660,15 @@ def obtener_base(
     )
 
 
-def media_ajustada(
-    registros,
-    campo,
-    referencia,
-):
+def media_ajustada(registros, campo, referencia):
 
     valores = [
-
         numero(registro.get(campo))
         for registro in registros
     ]
 
     valores = [
-
-        valor
-        for valor in valores
+        valor for valor in valores
         if valor is not None
     ]
 
@@ -997,11 +676,8 @@ def media_ajustada(
         return referencia
 
     return (
-
         sum(valores) + FUERZA_AJUSTE * referencia
-
     ) / (
-
         len(valores) + FUERZA_AJUSTE
     )
 
@@ -1014,24 +690,19 @@ def obtener_corners_previos(
     historial,
     equipo_id,
     fecha_partido,
-    rol,
+    rol
 ):
 
     registros = [
-
         registro
-        for registro in historial.get(
-            str(equipo_id), []
-        )
-        if (
-            registro["fecha"] < fecha_partido
-            and registro["rol"] == rol
-        )
+        for registro in historial.get(str(equipo_id), [])
+        if registro["fecha"] < fecha_partido
+        and registro["rol"] == rol
     ]
 
     registros.sort(
         key=lambda registro: registro["fecha"],
-        reverse=True,
+        reverse=True
     )
 
     return registros[:MAX_PARTIDOS_EQUIPO]
@@ -1042,24 +713,19 @@ def analizar_corners(
     visitante_id,
     fecha_partido,
     historial_equipos,
-    historial_global,
+    historial_global
 ):
 
     resultado = {
-
         "disponible": False,
-
         "media_esperada": None,
-
         "muestras": {
             "local": 0,
             "visitante": 0,
             "global": 0,
         },
-
         "mercados": [],
         "sugerencias": [],
-
         "motivo": (
             "No hay suficientes estadísticas históricas "
             "verificables de córners."
@@ -1067,7 +733,6 @@ def analizar_corners(
     }
 
     global_previos = [
-
         registro
         for registro in historial_global
         if registro["fecha"] < fecha_partido
@@ -1077,38 +742,30 @@ def analizar_corners(
         historial_equipos,
         local_id,
         fecha_partido,
-        "local",
+        "local"
     )
 
     muestra_visitante = obtener_corners_previos(
         historial_equipos,
         visitante_id,
         fecha_partido,
-        "visitante",
+        "visitante"
     )
 
     resultado["muestras"] = {
-
         "local": len(muestra_local),
-
         "visitante": len(muestra_visitante),
-
         "global": len(global_previos),
     }
 
     if (
-
         len(muestra_local) < MIN_PARTIDOS_CORNERS_EQUIPO
-
         or len(muestra_visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
-
         or len(global_previos) < MIN_PARTIDOS_CORNERS_GLOBAL
-
     ):
         return resultado
 
     media_global = promedio([
-
         registro["total"]
         for registro in global_previos
     ])
@@ -1118,33 +775,23 @@ def analizar_corners(
     corners_local = media_ajustada(
         muestra_local,
         "favor",
-        referencia_equipo,
+        referencia_equipo
     )
 
     corners_visitante = media_ajustada(
         muestra_visitante,
         "favor",
-        referencia_equipo,
+        referencia_equipo
     )
 
     media_partido = max(
-
         1.0,
-
-        min(
-            corners_local + corners_visitante,
-            20.0,
-        ),
+        min(corners_local + corners_visitante, 20.0)
     )
 
     resultado.update({
-
         "disponible": True,
-
-        "media_esperada": round(
-            media_partido, 2
-        ),
-
+        "media_esperada": round(media_partido, 2),
         "motivo": (
             "Estimación basada en estadísticas históricas "
             "verificables de ambos equipos."
@@ -1155,64 +802,39 @@ def analizar_corners(
 
         p_over, p_under = calcular_over_under(
             media_partido,
-            linea,
+            linea
         )
 
         justa_over = cuota_justa(p_over)
         justa_under = cuota_justa(p_under)
 
         resultado["mercados"].append({
-
             "linea": linea,
-
-            "prob_over": round(
-                p_over * 100, 1
-            ),
-
-            "prob_under": round(
-                p_under * 100, 1
-            ),
-
+            "prob_over": round(p_over * 100, 1),
+            "prob_under": round(p_under * 100, 1),
             "cuota_justa_over": justa_over,
-
             "cuota_justa_under": justa_under,
         })
 
         if p_over * 100 >= UMBRAL_INTERESANTE:
-
             resultado["sugerencias"].append({
-
                 "mercado": f"Más de {linea} córners",
-
-                "probabilidad": round(
-                    p_over * 100, 1
-                ),
-
+                "probabilidad": round(p_over * 100, 1),
                 "cuota_justa": justa_over,
-
                 "clasificacion": clasificar_probabilidad(
                     p_over * 100
                 ),
-
                 "requiere_comparar_cuota_real": True,
             })
 
         if p_under * 100 >= UMBRAL_INTERESANTE:
-
             resultado["sugerencias"].append({
-
                 "mercado": f"Menos de {linea} córners",
-
-                "probabilidad": round(
-                    p_under * 100, 1
-                ),
-
+                "probabilidad": round(p_under * 100, 1),
                 "cuota_justa": justa_under,
-
                 "clasificacion": clasificar_probabilidad(
                     p_under * 100
                 ),
-
                 "requiere_comparar_cuota_real": True,
             })
 
@@ -1226,22 +848,16 @@ def analizar_corners(
 def construir_prioridad_ligas(historial_ligas):
 
     ligas_ordenadas = sorted(
-
         historial_ligas.items(),
-
         key=lambda item: len(item[1]),
-
-        reverse=True,
+        reverse=True
     )
 
     destacadas = {
-
         str(liga_id)
-
         for liga_id, registros in ligas_ordenadas[
             :LIMITE_LIGAS_DESTACADAS
         ]
-
         if registros
     }
 
@@ -1252,23 +868,17 @@ def construir_prioridad_ligas(historial_ligas):
         cantidad = len(registros)
 
         if str(liga_id) in destacadas:
-
             categoria = "Destacada por volumen de datos"
 
-        elif cantidad >= MIN_PARTIDOS_LIGA_RESPALDO:
-
+        elif cantidad >= 10:
             categoria = "En observación"
 
         else:
-
             categoria = "Datos limitados"
 
         resultado[str(liga_id)] = {
-
             "partidos_historicos": cantidad,
-
             "categoria": categoria,
-
             "destacada": str(liga_id) in destacadas,
         }
 
@@ -1285,43 +895,25 @@ def construir_candidatos(mercados):
 
     for nombre, probabilidad in mercados.items():
 
-        porcentaje = round(
-            probabilidad * 100, 1
-        )
+        porcentaje = round(probabilidad * 100, 1)
 
         if porcentaje < UMBRAL_INTERESANTE:
             continue
 
         candidatos.append({
-
             "mercado": nombre,
-
             "probabilidad": porcentaje,
-
-            "cuota_justa": cuota_justa(
-                probabilidad
-            ),
-
-            "clasificacion": clasificar_probabilidad(
-                porcentaje
-            ),
-
+            "cuota_justa": cuota_justa(probabilidad),
+            "clasificacion": clasificar_probabilidad(porcentaje),
             "requiere_cuota": True,
-
             "cuota_betano": None,
-
             "valor_confirmado": False,
-
-            "estado": (
-                "Pendiente de comparar con cuota Betano"
-            ),
+            "estado": "Pendiente de comparar con cuota Betano",
         })
 
     candidatos.sort(
-
         key=lambda item: item["probabilidad"],
-
-        reverse=True,
+        reverse=True
     )
 
     return candidatos
@@ -1332,17 +924,14 @@ def construir_oportunidades_partido(
     candidatos,
     prioridad_liga,
     confianza,
-    modelo_basado_en_equipos,
+    apto_para_oportunidades
 ):
 
     oportunidades = []
 
-    # No se publican oportunidades si el modelo
-    # utiliza solamente promedios de la competición.
-    if not modelo_basado_en_equipos:
-        return oportunidades
-
-    if confianza == "Baja":
+    # Solo los modelos con antecedentes individuales
+    # y confianza media pueden generar oportunidades.
+    if not apto_para_oportunidades or confianza != "Media":
         return oportunidades
 
     for candidato in candidatos:
@@ -1351,41 +940,24 @@ def construir_oportunidades_partido(
             continue
 
         oportunidades.append({
-
             "fixture_id": partido.get("fixture_id"),
-
             "fecha": partido.get("fecha"),
-
             "liga": partido.get("liga"),
-
             "pais": partido.get("pais"),
-
             "local": partido.get("local"),
-
             "visitante": partido.get("visitante"),
-
             "mercado": candidato["mercado"],
-
             "probabilidad": candidato["probabilidad"],
-
             "cuota_justa": candidato["cuota_justa"],
-
             "clasificacion": candidato["clasificacion"],
-
             "confianza_modelo": confianza,
-
             "prioridad_liga": prioridad_liga.get(
                 "categoria",
-                "Sin clasificación",
+                "Sin clasificación"
             ),
-
             "cuota_betano": None,
-
             "valor_confirmado": False,
-
-            "estado": (
-                "Pendiente de cuota real de Betano"
-            ),
+            "estado": "Pendiente de cuota real de Betano",
         })
 
     return oportunidades
@@ -1397,41 +969,25 @@ def construir_oportunidades_partido(
 
 def construir_motor():
 
-    historico = cargar_json(
-        ARCHIVO_HISTORIAL
-    )
+    historico = cargar_json(ARCHIVO_HISTORIAL)
+    datos_partidos = cargar_json(ARCHIVO_PARTIDOS)
 
-    datos_partidos = cargar_json(
-        ARCHIVO_PARTIDOS
-    )
-
-    partidos_historicos = historico.get(
-        "partidos", []
-    )
-
-    partidos_guardados = datos_partidos.get(
-        "partidos", []
-    )
+    partidos_historicos = historico.get("partidos", [])
+    partidos_guardados = datos_partidos.get("partidos", [])
 
     if not isinstance(partidos_historicos, list):
-
         raise ValueError(
             "El historial no contiene una lista válida de partidos."
         )
 
     if not isinstance(partidos_guardados, list):
-
         raise ValueError(
             "El archivo de partidos no contiene una lista válida."
         )
 
-    # ------------------------------------------------------
-    # COMBINAR HISTORIALES
-    # ------------------------------------------------------
-
     partidos_combinados, diagnostico = combinar_historiales(
         partidos_historicos,
-        partidos_guardados,
+        partidos_guardados
     )
 
     (
@@ -1440,13 +996,9 @@ def construir_motor():
         historial_global,
         historial_corners_equipos,
         historial_corners_global,
-    ) = construir_historial(
-        partidos_combinados
-    )
+    ) = construir_historial(partidos_combinados)
 
-    prioridad_ligas = construir_prioridad_ligas(
-        historial_ligas
-    )
+    prioridad_ligas = construir_prioridad_ligas(historial_ligas)
 
     predicciones = []
     oportunidades_globales = []
@@ -1455,8 +1007,10 @@ def construir_motor():
     partidos_en_directo_ignorados = 0
     partidos_sin_datos_basicos = 0
 
-    partidos_modelo_equipos = 0
-    partidos_modelo_liga = 0
+    modelos_individuales = 0
+    modelos_competicion = 0
+    modelos_globales = 0
+    partidos_sin_referencia = 0
 
     # ------------------------------------------------------
     # ANALIZAR PARTIDOS
@@ -1467,95 +1021,52 @@ def construir_motor():
         if not isinstance(partido, dict):
             continue
 
-        fixture = obtener_diccionario(
-            partido.get("fixture")
-        )
+        fixture = partido.get("fixture") or {}
 
         estado = (
-
-            obtener_diccionario(
-                fixture.get("status")
-            ).get("short")
-            or ""
+            (fixture.get("status") or {}).get("short") or ""
         ).upper()
 
         if estado in ESTADOS_FINALIZADOS:
-
             partidos_finalizados_ignorados += 1
             continue
 
         if estado in ESTADOS_EN_DIRECTO:
-
             partidos_en_directo_ignorados += 1
             continue
 
-        equipos = obtener_diccionario(
-            partido.get("teams")
-        )
-
-        local = obtener_diccionario(
-            equipos.get("home")
-        )
-
-        visitante = obtener_diccionario(
-            equipos.get("away")
-        )
-
-        liga = obtener_diccionario(
-            partido.get("league")
-        )
+        equipos = partido.get("teams") or {}
+        local = equipos.get("home") or {}
+        visitante = equipos.get("away") or {}
+        liga = partido.get("league") or {}
 
         local_id = local.get("id")
         visitante_id = visitante.get("id")
-
         liga_id = liga.get("id")
 
-        fecha_partido = convertir_fecha(
-            fixture.get("date")
-        )
+        fecha_partido = convertir_fecha(fixture.get("date"))
 
         if (
-
             local_id is None
-
             or visitante_id is None
-
             or fecha_partido is None
-
         ):
-
             partidos_sin_datos_basicos += 1
             continue
 
-        # --------------------------------------------------
-        # MUESTRAS INDIVIDUALES
-        # --------------------------------------------------
-
         muestra_local, cantidad_local = obtener_muestra(
-
             historial_equipos,
-
             local_id,
-
             fecha_partido,
-
-            "local",
+            "local"
         )
 
         muestra_visitante, cantidad_visitante = obtener_muestra(
-
             historial_equipos,
-
             visitante_id,
-
             fecha_partido,
-
-            "visitante",
+            "visitante"
         )
-
-        # --------------------------------------------------
-        # REFERENCIAS
-        # --------------------------------------------------
 
         (
             base_local,
@@ -1565,254 +1076,206 @@ def construir_motor():
             partidos_liga_previos,
             partidos_globales_previos,
         ) = obtener_base(
-
             liga_id,
-
             fecha_partido,
-
             historial_ligas,
-
-            historial_global,
+            historial_global
         )
 
         minimo_muestras = min(
-
             len(muestra_local),
-
-            len(muestra_visitante),
+            len(muestra_visitante)
         )
 
-        referencia_suficiente = (
-            referencia_n >= MIN_PARTIDOS_REFERENCIA
-        )
-
-        equipos_suficientes = (
-
+        suficiente_individual = (
             minimo_muestras >= MIN_PARTIDOS_EQUIPO
-
-            and referencia_suficiente
-
-            and base_local is not None
-
-            and base_visitante is not None
-        )
-
-        liga_suficiente = (
-
-            partidos_liga_previos >= MIN_PARTIDOS_LIGA_RESPALDO
-
-            and base_local is not None
-
-            and base_visitante is not None
+            and referencia_n >= MIN_PARTIDOS_REFERENCIA
         )
 
         goles_esperados = None
         marcador_probable = None
-
         mercados_ordenados = []
         candidatos = []
 
         confianza = "Baja"
         estado_modelo = "Datos insuficientes"
+        tipo_modelo = "Sin modelo"
 
-        modelo_basado_en_equipos = False
-        modelo_basado_en_liga = False
+        apto_para_oportunidades = False
 
         explicacion = (
-            "No existen suficientes antecedentes individuales "
-            "ni resultados históricos de la competición."
+            "No hay suficientes antecedentes individuales "
+            "ni una referencia válida para estimar este partido."
         )
 
+        lambda_local = None
+        lambda_visitante = None
+
         # --------------------------------------------------
-        # MODELO PRINCIPAL: EQUIPOS
+        # NIVEL 1: MODELO CON ANTECEDENTES INDIVIDUALES
         # --------------------------------------------------
 
-        if equipos_suficientes:
+        if suficiente_individual:
 
             ataque_local = media_ajustada(
-
                 muestra_local,
-
                 "favor",
-
-                base_local,
+                base_local
             )
 
             defensa_visitante = media_ajustada(
-
                 muestra_visitante,
-
                 "contra",
-
-                base_local,
+                base_local
             )
 
             ataque_visitante = media_ajustada(
-
                 muestra_visitante,
-
                 "favor",
-
-                base_visitante,
+                base_visitante
             )
 
             defensa_local = media_ajustada(
-
                 muestra_local,
-
                 "contra",
-
-                base_visitante,
+                base_visitante
             )
 
             lambda_local = max(
-
                 0.15,
-
                 min(
-
                     base_local * (
-
                         (
-
                             ataque_local / base_local
-
                         ) + (
-
                             defensa_visitante / base_local
-
                         )
-
                     ) / 2,
-
-                    3.5,
-                ),
+                    3.5
+                )
             )
 
             lambda_visitante = max(
-
                 0.15,
-
                 min(
-
                     base_visitante * (
-
                         (
-
                             ataque_visitante / base_visitante
-
                         ) + (
-
                             defensa_local / base_visitante
-
                         )
-
                     ) / 2,
-
-                    3.5,
-                ),
+                    3.5
+                )
             )
 
-            modelo_basado_en_equipos = True
+            tipo_modelo = "Individual Poisson"
+            modelos_individuales += 1
 
-            partidos_modelo_equipos += 1
-
-            estado_modelo = (
-                "Modelo calculado con historial de equipos"
-            )
-
-            if (
-
-                minimo_muestras >= 8
-
-                and referencia_n >= 30
-
-            ):
-
+            if minimo_muestras >= 8 and referencia_n >= 30:
                 confianza = "Media"
-
+                apto_para_oportunidades = True
             else:
-
                 confianza = "Limitada"
 
+            estado_modelo = "Modelo individual calculado"
+
             explicacion = (
-
-                "Poisson ajustado con historial individual: "
-
-                f"{len(muestra_local)} partidos utilizados "
-                "del local, "
-
+                f"Poisson ajustado con {len(muestra_local)} "
+                f"partidos utilizados del local, "
                 f"{len(muestra_visitante)} del visitante "
-
                 f"y {referencia_n} partidos de referencia "
                 f"({origen})."
             )
 
         # --------------------------------------------------
-        # MODELO ALTERNATIVO: COMPETICIÓN
+        # NIVEL 2: RESPALDO DE LA COMPETICIÓN
         # --------------------------------------------------
 
-        elif liga_suficiente:
+        elif partidos_liga_previos >= MIN_PARTIDOS_LIGA_RESPALDO:
 
-            # No inventa rendimiento individual.
-            # Utiliza únicamente los promedios de la liga.
+            partidos_liga = [
+                registro
+                for registro in historial_ligas.get(
+                    str(liga_id), []
+                )
+                if registro["fecha"] < fecha_partido
+            ]
+
+            lambda_local = promedio([
+                registro["goles_local"]
+                for registro in partidos_liga
+            ])
+
+            lambda_visitante = promedio([
+                registro["goles_visitante"]
+                for registro in partidos_liga
+            ])
+
+            lambda_local = max(0.15, min(lambda_local, 3.5))
+            lambda_visitante = max(0.15, min(lambda_visitante, 3.5))
+
+            tipo_modelo = "Respaldo por competición"
+            confianza = "Limitada"
+            modelos_competicion += 1
+
+            estado_modelo = "Estimación basada en la competición"
+
+            explicacion = (
+                f"No hay suficientes antecedentes individuales. "
+                f"Se utiliza una referencia de {partidos_liga_previos} "
+                f"partidos anteriores de esta competición. "
+                f"Esta estimación no genera oportunidades recomendadas."
+            )
+
+        # --------------------------------------------------
+        # NIVEL 3: RESPALDO GLOBAL PROVISIONAL
+        # --------------------------------------------------
+
+        elif partidos_globales_previos >= MIN_PARTIDOS_GLOBAL_RESPALDO:
+
             lambda_local = base_local
             lambda_visitante = base_visitante
 
-            modelo_basado_en_liga = True
-
-            partidos_modelo_liga += 1
-
+            tipo_modelo = "Respaldo global provisional"
             confianza = "Limitada"
+            modelos_globales += 1
 
-            estado_modelo = (
-                "Modelo alternativo basado en la competición"
-            )
+            estado_modelo = "Estimación global provisional"
 
             explicacion = (
-
-                "No hay suficientes antecedentes individuales "
-                "de ambos equipos. Se utiliza el promedio de "
-                f"la competición con {partidos_liga_previos} "
-                "partidos anteriores. "
-                "Este resultado es orientativo y no genera "
-                "oportunidades de apuesta."
+                f"No hay suficientes antecedentes individuales "
+                f"ni de la competición. Se utiliza una referencia "
+                f"global de {partidos_globales_previos} partidos "
+                f"anteriores. Es una estimación general, no una "
+                f"predicción específica de los equipos. "
+                f"No genera oportunidades recomendadas."
             )
 
         else:
-
-            lambda_local = None
-            lambda_visitante = None
+            partidos_sin_referencia += 1
 
         # --------------------------------------------------
-        # CALCULAR MERCADOS
+        # CALCULAR MERCADOS CUANDO EXISTE ALGÚN MODELO
         # --------------------------------------------------
 
         if (
-
             lambda_local is not None
-
             and lambda_visitante is not None
-
         ):
 
             marcador, mercados = calcular_probabilidades(
-
                 lambda_local,
-
-                lambda_visitante,
+                lambda_visitante
             )
 
             goles_esperados = {
-
                 "local": round(lambda_local, 2),
-
                 "visitante": round(lambda_visitante, 2),
-
                 "total": round(
                     lambda_local + lambda_visitante,
-                    2,
-                ),
+                    2
+                )
             }
 
             marcador_probable = (
@@ -1820,113 +1283,72 @@ def construir_motor():
             )
 
             mercados_ordenados = [
-
                 {
-
                     "mercado": nombre,
-
                     "probabilidad": round(
                         probabilidad * 100,
-                        1,
+                        1
                     ),
-
-                    "cuota_justa": cuota_justa(
-                        probabilidad
-                    ),
-
+                    "cuota_justa": cuota_justa(probabilidad),
                     "clasificacion": clasificar_probabilidad(
                         probabilidad * 100
-                    ),
+                    )
                 }
-
                 for nombre, probabilidad in sorted(
-
                     mercados.items(),
-
                     key=lambda item: item[1],
-
-                    reverse=True,
+                    reverse=True
                 )
             ]
 
-            # Solo el modelo individual puede generar
-            # candidatos para comparar con Betano.
-            if modelo_basado_en_equipos:
-
-                candidatos = construir_candidatos(
-                    mercados
-                )
+            # Solo los modelos individuales pueden
+            # generar candidatos para comparar cuotas.
+            if tipo_modelo == "Individual Poisson":
+                candidatos = construir_candidatos(mercados)
 
         # --------------------------------------------------
         # CÓRNERS
         # --------------------------------------------------
 
         analisis_corners = analizar_corners(
-
             local_id,
-
             visitante_id,
-
             fecha_partido,
-
             historial_corners_equipos,
-
-            historial_corners_global,
+            historial_corners_global
         )
 
         # --------------------------------------------------
-        # PRIORIDAD DE LIGA
+        # INFORMACIÓN DE LA LIGA
         # --------------------------------------------------
 
         prioridad_liga = prioridad_ligas.get(
-
             str(liga_id),
-
             {
-
                 "partidos_historicos": 0,
-
                 "categoria": "Datos limitados",
-
-                "destacada": False,
-            },
+                "destacada": False
+            }
         )
 
-        # --------------------------------------------------
-        # DATOS DEL PARTIDO
-        # --------------------------------------------------
-
         datos_partido = {
-
             "fixture_id": fixture.get("id"),
-
             "fecha": fixture.get("date"),
-
             "liga": liga.get("name"),
-
             "pais": liga.get("country"),
-
             "local": local.get("name"),
-
-            "visitante": visitante.get("name"),
+            "visitante": visitante.get("name")
         }
 
         oportunidades = construir_oportunidades_partido(
-
             datos_partido,
-
             candidatos,
-
             prioridad_liga,
-
             confianza,
-
-            modelo_basado_en_equipos,
+            apto_para_oportunidades
         )
 
-        oportunidades_globales.extend(
-            oportunidades
-        )
+        oportunidades_globales.extend(oportunidades)
 
         # --------------------------------------------------
         # RESULTADO
@@ -1935,52 +1357,30 @@ def construir_motor():
         predicciones.append({
 
             "fixture_id": fixture.get("id"),
-
             "fecha": fixture.get("date"),
-
             "liga": liga.get("name"),
-
             "pais": liga.get("country"),
 
             "local": local.get("name"),
-
             "visitante": visitante.get("name"),
 
             "goles_esperados": goles_esperados,
-
             "marcador_mas_probable": marcador_probable,
 
             "muestras": {
-
                 "local": cantidad_local,
-
                 "visitante": cantidad_visitante,
-
                 "local_utilizados": len(muestra_local),
-
                 "visitante_utilizados": len(muestra_visitante),
-
                 "referencia": referencia_n,
-
-                "partidos_liga": partidos_liga_previos,
-
-                "partidos_globales": partidos_globales_previos,
-
                 "origen_referencia": origen,
+                "partidos_competicion": partidos_liga_previos,
+                "partidos_globales": partidos_globales_previos
             },
 
+            "tipo_modelo": tipo_modelo,
             "confianza": confianza,
-
             "estado_modelo": estado_modelo,
-
-            "modelo_basado_en_equipos": (
-                modelo_basado_en_equipos
-            ),
-
-            "modelo_basado_en_liga": (
-                modelo_basado_en_liga
-            ),
-
             "explicacion": explicacion,
 
             "prioridad_liga": prioridad_liga,
@@ -1994,34 +1394,28 @@ def construir_motor():
             "analisis_corners": analisis_corners,
 
             "analisis_tarjetas": {
-
                 "disponible": False,
-
                 "motivo": (
                     "El historial no aporta una muestra "
                     "verificable suficiente de tarjetas."
-                ),
+                )
             },
 
             "analisis_tiros": {
-
                 "disponible": False,
-
                 "motivo": (
                     "El historial no aporta una muestra "
                     "verificable suficiente de tiros."
-                ),
+                )
             },
 
             "analisis_faltas": {
-
                 "disponible": False,
-
                 "motivo": (
                     "El historial no aporta una muestra "
                     "verificable suficiente de faltas."
-                ),
-            },
+                )
+            }
         })
 
     # ======================================================
@@ -2029,37 +1423,31 @@ def construir_motor():
     # ======================================================
 
     oportunidades_globales.sort(
-
         key=lambda item: item["probabilidad"],
-
-        reverse=True,
+        reverse=True
     )
 
     total_ligas = len(prioridad_ligas)
 
     total_ligas_destacadas = sum(
-
         1
         for liga in prioridad_ligas.values()
         if liga["destacada"]
     )
 
     partidos_con_candidatos = sum(
-
         1
         for partido in predicciones
         if partido["candidatos_para_comparar_cuotas"]
     )
 
     partidos_con_datos_insuficientes = sum(
-
         1
         for partido in predicciones
         if partido["confianza"] == "Baja"
     )
 
     partidos_con_modelo = sum(
-
         1
         for partido in predicciones
         if partido["goles_esperados"] is not None
@@ -2074,7 +1462,7 @@ def construir_motor():
         "modelo": (
             "VORTEX AI - Poisson ajustado V7 "
             "+ respaldo por competición "
-            "+ historial combinado "
+            "+ referencia global provisional "
             "+ análisis histórico de córners"
         ),
 
@@ -2084,9 +1472,7 @@ def construir_motor():
             timezone.utc
         ).isoformat(),
 
-        "partidos_historicos_utilizados": len(
-            historial_global
-        ),
+        "partidos_historicos_utilizados": len(historial_global),
 
         "partidos_con_datos_de_corners": len(
             historial_corners_global
@@ -2110,21 +1496,19 @@ def construir_motor():
 
         "partidos_con_modelo": partidos_con_modelo,
 
-        "partidos_modelo_por_equipos": (
-            partidos_modelo_equipos
-        ),
-
-        "partidos_modelo_por_competicion": (
-            partidos_modelo_liga
-        ),
-
         "partidos_con_datos_insuficientes": (
             partidos_con_datos_insuficientes
         ),
 
-        "partidos_con_candidatos": (
-            partidos_con_candidatos
-        ),
+        "modelos_individuales": modelos_individuales,
+
+        "modelos_respaldo_competicion": modelos_competicion,
+
+        "modelos_respaldo_global": modelos_globales,
+
+        "partidos_sin_referencia": partidos_sin_referencia,
+
+        "partidos_con_candidatos": partidos_con_candidatos,
 
         "total_competiciones_con_historial": total_ligas,
 
@@ -2133,16 +1517,10 @@ def construir_motor():
         ),
 
         "filtros_selector": {
-
             "interesante_desde": UMBRAL_INTERESANTE,
-
             "alta_desde": UMBRAL_ALTA,
-
             "muy_alta_desde": UMBRAL_MUY_ALTA,
-
-            "ligas_destacadas_maximas": (
-                LIMITE_LIGAS_DESTACADAS
-            ),
+            "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS
         },
 
         "oportunidades_pendientes_de_cuota": (
@@ -2152,51 +1530,35 @@ def construir_motor():
         "oportunidades": oportunidades_globales,
 
         "nota": (
-
             "Las probabilidades son estimaciones estadísticas "
-            "experimentales, no garantías de acierto. "
-
-            "El modelo principal utiliza antecedentes individuales "
-            "de los equipos. Cuando estos son insuficientes, "
-            "puede utilizar promedios históricos de la competición "
-            "si existen al menos 15 partidos anteriores. "
-
-            "El modelo alternativo de competición es orientativo "
-            "y no genera oportunidades de apuesta. "
-
-            "No se utilizan resultados posteriores al encuentro "
-            "analizado. "
-
-            "Los partidos se deduplican por fixture_id y sus "
-            "estadísticas se fusionan sin descartar datos existentes. "
-
-            "Las cuotas justas son referencias matemáticas y "
-            "no representan cuotas reales de Betano. "
-
-            "Una oportunidad de valor solo puede confirmarse "
-            "al compararla con una cuota real. "
-
-            "Los mercados sin datos suficientes no se rellenan "
-            "con valores inventados."
+            "experimentales y no garantías de acierto. "
+            "El modelo individual utiliza antecedentes de ambos "
+            "equipos. El respaldo por competición utiliza únicamente "
+            "resultados anteriores de esa competición. El respaldo "
+            "global es una referencia provisional y no representa "
+            "una predicción específica de los equipos. Los modelos "
+            "de respaldo no generan oportunidades recomendadas. "
+            "Las oportunidades requieren un modelo individual con "
+            "confianza media y una probabilidad mínima del umbral "
+            "establecido. Las cuotas justas no son cuotas reales "
+            "de Betano. No se inventan estadísticas ni cuotas."
         ),
 
-        "predicciones": predicciones,
+        "predicciones": predicciones
     }
 
     CARPETA.mkdir(
         parents=True,
-        exist_ok=True,
+        exist_ok=True
     )
 
     ARCHIVO_SALIDA.write_text(
-
         json.dumps(
             resultado,
             ensure_ascii=False,
-            indent=2,
+            indent=2
         ),
-
-        encoding="utf-8",
+        encoding="utf-8"
     )
 
     # ======================================================
@@ -2208,82 +1570,55 @@ def construir_motor():
     print("       VORTEX AI - MOTOR V7")
     print("========================================")
 
-    print(
-        "Historial original:",
-        diagnostico["historico_validos"],
-    )
+    print("Historial original:", diagnostico["historico_validos"])
 
     print(
         "Partidos finalizados agregados:",
-        diagnostico["partidos_finalizados_agregados"],
+        diagnostico["partidos_finalizados_agregados"]
     )
 
     print(
         "Duplicados detectados:",
-        diagnostico["duplicados_detectados"],
+        diagnostico["duplicados_detectados"]
     )
 
-    print(
-        "Historial combinado:",
-        len(historial_global),
-    )
+    print("Historial combinado:", len(historial_global))
 
     print(
         "Partidos con estadísticas de córners:",
-        len(historial_corners_global),
+        len(historial_corners_global)
     )
 
-    print(
-        "Competiciones con historial:",
-        total_ligas,
-    )
+    print("Competiciones con historial:", total_ligas)
 
-    print(
-        "Ligas destacadas por datos:",
-        total_ligas_destacadas,
-    )
+    print("Ligas destacadas:", total_ligas_destacadas)
 
-    print(
-        "Partidos analizados:",
-        len(predicciones),
-    )
+    print("Partidos analizados:", len(predicciones))
 
-    print(
-        "Partidos con modelo calculado:",
-        partidos_con_modelo,
-    )
+    print("Modelos individuales:", modelos_individuales)
 
-    print(
-        "Modelos basados en equipos:",
-        partidos_modelo_equipos,
-    )
+    print("Respaldos por competición:", modelos_competicion)
 
-    print(
-        "Modelos basados en competición:",
-        partidos_modelo_liga,
-    )
+    print("Respaldos globales:", modelos_globales)
+
+    print("Sin referencia suficiente:", partidos_sin_referencia)
+
+    print("Partidos con modelo:", partidos_con_modelo)
 
     print(
         "Partidos con datos insuficientes:",
-        partidos_con_datos_insuficientes,
+        partidos_con_datos_insuficientes
     )
 
-    print(
-        "Partidos con candidatos:",
-        partidos_con_candidatos,
-    )
+    print("Partidos con candidatos:", partidos_con_candidatos)
 
     print(
         "Oportunidades pendientes de cuota:",
-        len(oportunidades_globales),
+        len(oportunidades_globales)
     )
 
     print("")
-    print(
-        "Archivo generado:",
-        ARCHIVO_SALIDA,
-    )
-
+    print("Archivo generado:", ARCHIVO_SALIDA)
     print("========================================")
 
 
@@ -2294,7 +1629,6 @@ def construir_motor():
 if __name__ == "__main__":
 
     try:
-
         construir_motor()
 
     except Exception as error:
