@@ -3,8 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0c1220">
-<title>Fútbol Predictor AI</title>
+<meta name="theme-color" content="#080d17">
+<meta name="description" content="VORTEX AI: análisis estadístico, seguimiento en directo y predicciones de fútbol basadas en datos.">
+<link rel="icon" type="image/png" href="./assets/vortex-ai-logo.png">
+<title>VORTEX AI | La inteligencia detrás de cada predicción</title>
 
 <style>
 *{box-sizing:border-box}
@@ -425,10 +427,10 @@ footer{
   --borde:#26364d;
   --texto:#f3f6fb;
   --suave:#91a1b7;
-  --verde:#b7f34a;
+  --verde:#35d9ff;
   --amarillo:#f6c85f;
   --rojo:#ff6878;
-  --acento:#76d6b2;
+  --acento:#b58cff;
 }
 html{scroll-behavior:smooth;scroll-padding-top:18px}
 body{
@@ -439,9 +441,9 @@ body{
 main{max-width:1380px;padding:26px 28px 36px}
 header,.panel,.estadistica{background:linear-gradient(145deg,rgba(18,30,48,.97),rgba(13,23,38,.98));border:1px solid var(--borde);box-shadow:0 14px 35px rgba(0,0,0,.16)}
 .hero{padding:27px 30px 0;border-radius:20px;border-left:1px solid var(--borde);overflow:hidden;position:relative}
-.hero:after{content:"";position:absolute;width:280px;height:280px;right:-90px;top:-150px;border:1px solid rgba(183,243,74,.16);border-radius:50%;box-shadow:0 0 0 28px rgba(183,243,74,.025),0 0 0 58px rgba(183,243,74,.02);pointer-events:none}
+.hero:after{content:"";position:absolute;width:280px;height:280px;right:-90px;top:-150px;border:1px solid rgba(53,217,255,.16);border-radius:50%;box-shadow:0 0 0 28px rgba(53,217,255,.025),0 0 0 58px rgba(53,217,255,.02);pointer-events:none}
 .hero-top{display:flex;justify-content:space-between;align-items:center;gap:24px;position:relative;z-index:1}
-.marca{display:flex;align-items:center;gap:17px}.marca-icono{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;background:rgba(183,243,74,.1);border:1px solid rgba(183,243,74,.3);font-size:31px}
+.marca{display:flex;align-items:center;gap:17px}.marca-icono{width:76px;height:76px;flex:0 0 76px;border-radius:18px;display:grid;place-items:center;overflow:hidden;background:#080f20;border:1px solid rgba(53,217,255,.35);box-shadow:0 0 28px rgba(53,217,255,.12)}.marca-icono img{width:100%;height:100%;object-fit:cover}
 .marca-sobrelinea{font-size:10px;letter-spacing:.2em;font-weight:800;color:var(--acento);margin-bottom:7px}
 h1{font-size:clamp(23px,3vw,34px);letter-spacing:-.045em;color:var(--texto);margin:0 0 5px;font-weight:900}
 h1 span{color:var(--verde)}.subtitulo{margin:0;color:#aab8ca;font-size:14px}
@@ -456,31 +458,31 @@ h1 span{color:var(--verde)}.subtitulo{margin:0;color:#aab8ca;font-size:14px}
 .secundario{color:var(--suave);font-size:13px}
 .estadisticas{gap:13px;margin:0 0 17px}
 .estadistica{border-radius:15px;padding:18px 19px;position:relative;overflow:hidden}
-.estadistica:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;right:-25px;bottom:-36px;background:rgba(183,243,74,.06)}
+.estadistica:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;right:-25px;bottom:-36px;background:rgba(53,217,255,.06)}
 .numero{font-size:30px;letter-spacing:-.04em;color:var(--verde)}
 .estadistica .secundario{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 input,select,button{border-radius:10px;font:inherit;font-size:13px;transition:border-color .2s,background .2s,transform .2s}
 input,select{background:#0a1321;border:1px solid #2b3b53;color:var(--texto);padding:13px 14px}
-input:focus,select:focus{outline:2px solid rgba(183,243,74,.2);border-color:var(--verde)}
+input:focus,select:focus{outline:2px solid rgba(53,217,255,.2);border-color:var(--verde)}
 button{background:#17263a;border:1px solid #30435c;color:#dce5f1;padding:10px 15px;font-weight:700}
 button:hover{border-color:var(--verde);color:var(--verde);transform:translateY(-1px)}
 button.activo{background:var(--verde);border-color:var(--verde);color:#10170a}
 .controles{gap:8px}.filtros{gap:12px}
-.etiqueta{background:rgba(183,243,74,.1);color:var(--verde);border:1px solid rgba(183,243,74,.18);letter-spacing:.06em}
+.etiqueta{background:rgba(53,217,255,.1);color:var(--verde);border:1px solid rgba(53,217,255,.18);letter-spacing:.06em}
 .etiqueta-vivo{background:rgba(255,104,120,.12);border-color:rgba(255,104,120,.25);color:#ff8995}
 .grupo-liga{border-color:var(--borde);border-radius:14px;background:#0d1726;margin-top:13px}
 .cabecera-liga{background:#17263a;border-left:3px solid var(--verde);padding:16px 18px}
 .nombre-liga{color:#e7edf6;font-size:14px}.total-liga{background:#263750;color:#c4d0df}
 .partido{background:linear-gradient(145deg,#111f32,#0c1726);border-color:#263850;border-radius:13px;padding:17px;margin:9px}
-.partido:hover{border-color:rgba(183,243,74,.65);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.partido:hover{border-color:rgba(53,217,255,.65);box-shadow:0 8px 22px rgba(0,0,0,.18)}
 .encabezado{font-size:11px;letter-spacing:.025em}.equipos{margin:20px 0}.equipo{font-size:13px}.equipo img{width:40px;height:40px}.marcador{color:var(--verde);font-size:25px}
 .prob{background:#1a2a40;border:1px solid #2b3d56;border-radius:10px;color:#b8c5d7}.prob strong{color:var(--verde)}
 .detalle{background:#0c1726;border-color:#2b3d56;border-radius:14px}.dato{background:#142238;border:1px solid #263850;border-radius:10px}.dato strong,.mercado strong{color:var(--verde)}
-.mercado,.resultado-historico{border-color:#293950}.boton-accion{border-color:rgba(183,243,74,.5);color:var(--verde)}
+.mercado,.resultado-historico{border-color:#293950}.boton-accion{border-color:rgba(53,217,255,.5);color:var(--verde)}
 .mensaje{background:rgba(7,14,24,.35);border:1px dashed #2a3b52;border-radius:12px;margin-top:12px}
 footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 @media(max-width:700px){main{padding:12px}.hero{padding:21px 19px 0}.hero-bottom{margin:20px -19px 0;padding:12px 19px;gap:12px}.hero-top{align-items:flex-start;flex-direction:column}.hero-status{text-align:left}.panel{padding:17px}.estadisticas{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-principal{padding-bottom:15px}}
-@media(max-width:450px){.marca{gap:12px}.marca-icono{width:48px;height:48px;font-size:25px;border-radius:14px}.marca-sobrelinea{font-size:8px}h1{font-size:22px}.hero-bottom{font-size:8px;gap:9px}.estadistica{padding:14px}.numero{font-size:25px}.panel h2{font-size:16px}.controles button{flex:1 1 calc(50% - 8px)}}
+@media(max-width:450px){.marca{gap:12px}.marca-icono{width:58px;height:58px;flex-basis:58px;border-radius:14px}.marca-sobrelinea{font-size:8px}h1{font-size:22px}.hero-bottom{font-size:8px;gap:9px}.estadistica{padding:14px}.numero{font-size:25px}.panel h2{font-size:16px}.controles button{flex:1 1 calc(50% - 8px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 
@@ -498,6 +500,31 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 .fila-corner strong{color:var(--verde)}
 @media(max-width:600px){.mercado-meta{grid-template-columns:1fr 1fr}.fila-corner{font-size:11px;gap:4px}}
 
+
+
+/* ===== VORTEX AI · INTERFAZ PRINCIPAL V1 ===== */
+:root{
+ --fondo:#060b16;--panel:#0d1728;--panel2:#13223a;--borde:#263b5b;
+ --texto:#f4f7ff;--suave:#9aabc4;--verde:#28d7ff;--acento:#a66cff;
+ --verde2:#23e49a;--amarillo:#ffc857;--rojo:#ff657a;
+}
+body{background:radial-gradient(ellipse at 70% -15%,rgba(68,45,151,.28),transparent 42%),radial-gradient(ellipse at 0% 20%,rgba(0,151,210,.12),transparent 35%),#060b16;color:var(--texto)}
+main{max-width:1500px;padding:22px 24px 38px}
+header,.panel,.estadistica{background:linear-gradient(145deg,rgba(15,27,48,.98),rgba(8,17,32,.98));border:1px solid var(--borde);box-shadow:0 12px 35px rgba(0,0,0,.25)}
+.hero{border:1px solid rgba(91,121,190,.35);border-radius:22px;padding:25px 28px 0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 10%,rgba(105,61,210,.28),transparent 38%),linear-gradient(115deg,#101c35,#080f20 70%)}
+.hero:before{content:"";position:absolute;width:340px;height:340px;right:8%;top:-250px;border:1px solid rgba(47,211,255,.22);border-radius:50%;box-shadow:0 0 0 32px rgba(47,211,255,.035),0 0 0 68px rgba(160,99,255,.035);pointer-events:none}
+.hero-top{position:relative;z-index:1}.marca-icono{border-color:rgba(42,211,255,.55);box-shadow:0 0 28px rgba(42,211,255,.2),inset 0 0 18px rgba(147,86,255,.14)}
+.marca-sobrelinea{color:#b58bff;letter-spacing:.2em}.hero h1{font-size:clamp(27px,4vw,43px);letter-spacing:-.055em}.hero h1 span{background:linear-gradient(90deg,#35d9ff,#a66cff);-webkit-background-clip:text;background-clip:text;color:transparent}.hero .subtitulo{font-size:14px;color:#c0cce0}.hero-status{background:rgba(5,12,25,.65);border:1px solid #263d61;border-radius:13px;padding:10px 14px}.hero-bottom{background:rgba(3,8,18,.42);border-color:#263653;color:#a9bad2;letter-spacing:.13em}
+.nav-principal{position:sticky;top:0;z-index:20;background:rgba(6,11,22,.92);backdrop-filter:blur(14px);margin:0 -4px 16px;padding:13px 4px;border-bottom:1px solid rgba(50,73,110,.35)}
+.nav-principal a{background:#0e1a2c;border-color:#263b5b;color:#b8c7dc;padding:10px 15px}.nav-principal a:first-child{border-color:#6e4ac4;color:#d9c8ff;background:linear-gradient(110deg,rgba(100,61,192,.32),rgba(22,39,67,.85))}.nav-principal a:hover{border-color:#35d9ff;color:#35d9ff}
+.vortex-overview{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;margin:0 0 18px}.vortex-feature{min-width:0;border:1px solid #2a3e60;border-radius:17px;padding:19px;background:linear-gradient(145deg,rgba(18,34,58,.98),rgba(9,18,34,.98));box-shadow:0 12px 30px rgba(0,0,0,.2)}.vortex-feature h2{font-size:17px;margin:0 0 7px;display:flex;align-items:center;gap:9px}.vortex-feature p{color:var(--suave);font-size:12px;margin:0;line-height:1.5}.vortex-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}.vortex-module{border:1px solid #293d5e;background:rgba(5,13,27,.62);border-radius:12px;padding:13px;min-width:0}.vortex-module .module-icon{font-size:20px;margin-bottom:8px}.vortex-module strong{display:block;font-size:13px;margin-bottom:5px}.vortex-module span{display:block;font-size:11px;line-height:1.45;color:#9aabc4}.vortex-module .module-state{display:inline-block;margin-top:9px;color:#b99aff;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.vortex-radar{background:radial-gradient(circle at 90% 15%,rgba(110,68,205,.22),transparent 35%),linear-gradient(145deg,#101b31,#0b1425)}.radar-brand{display:flex;align-items:center;gap:9px;margin:15px 0 10px}.radar-brand b{font-size:22px;letter-spacing:.05em}.radar-brand span{color:#f2a33b;font-weight:900;font-size:27px}.radar-note{border:1px dashed #46547b;background:rgba(5,12,25,.45);padding:12px;border-radius:11px;color:#aab9d0;font-size:11px;line-height:1.55;margin-top:12px}.radar-note strong{color:#d5c3ff}
+.estadisticas{gap:13px;margin:0 0 17px}.estadistica{border-radius:15px;padding:18px 19px;position:relative;overflow:hidden}.estadistica:after{content:"";position:absolute;width:85px;height:85px;border-radius:50%;right:-30px;bottom:-48px;background:rgba(53,217,255,.07)}.numero{font-size:30px;color:var(--verde);letter-spacing:-.04em}.estadistica .secundario{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.panel{border-radius:17px;padding:22px;margin-bottom:17px}.panel h2{font-size:18px;letter-spacing:-.02em}.panel h2:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#2b4163,transparent);margin-left:8px}.secundario{color:var(--suave);font-size:13px}
+.grupo-liga{background:#0b1525;border-color:#273c5d}.cabecera-liga{background:#14243b;border-left-color:#a66cff}.nombre-liga{color:#e5edfa}.partido{background:linear-gradient(145deg,#101f35,#0a1424);border-color:#263b5b}.partido:hover{border-color:#35d9ff;box-shadow:0 8px 25px rgba(0,0,0,.22)}.prob{background:#172842;border:1px solid #2b4161}.prob strong,.dato strong,.mercado strong{color:#28d7ff}.detalle{background:#0a1526;border-color:#2b4161}.dato{background:#13233b;border:1px solid #293e5e}.mensaje{background:rgba(5,12,24,.5);border-color:#2b4161}.boton-accion{border-color:#28d7ff;color:#28d7ff}
+@media(max-width:800px){main{padding:13px}.vortex-overview{grid-template-columns:1fr}.hero{padding:20px 18px 0}.hero-bottom{margin:18px -18px 0;padding:12px 18px}.hero-top{align-items:flex-start;flex-direction:column}.hero-status{text-align:left}.panel{padding:17px}.estadisticas{grid-template-columns:repeat(2,minmax(0,1fr))}.nav-principal{padding-bottom:13px}}
+@media(max-width:450px){.marca{gap:12px}.marca-icono{width:56px;height:56px;flex-basis:56px}.marca-sobrelinea{font-size:8px}.hero h1{font-size:25px}.hero-bottom{font-size:8px;gap:9px}.estadistica{padding:14px}.numero{font-size:25px}.panel h2{font-size:16px}.vortex-feature{padding:15px}.vortex-modules{gap:8px}.vortex-module{padding:11px}.controles button{flex:1 1 calc(50% - 8px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
 </style>
 </head>
 
@@ -507,11 +534,11 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 <header class="hero">
   <div class="hero-top">
     <div class="marca">
-      <div class="marca-icono">⚽</div>
+      <div class="marca-icono"><img src="./assets/vortex-ai-logo.png" alt="Logo VORTEX AI"></div>
       <div>
-        <div class="marca-sobrelinea">CENTRO DE INTELIGENCIA DEPORTIVA</div>
-        <h1>FÚTBOL <span>PREDICTOR AI</span></h1>
-        <p class="subtitulo">Análisis, datos y contexto para cada partido.</p>
+        <div class="marca-sobrelinea">FOOTBALL INTELLIGENCE PLATFORM</div>
+        <h1>VORTEX <span>AI</span></h1>
+        <p class="subtitulo">La inteligencia detrás de cada predicción.</p>
       </div>
     </div>
     <div class="hero-status">
@@ -531,6 +558,43 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
   <a href="#panelMotor">Motor AI</a>
   <a href="#panelHistorial">Historial</a>
 </nav>
+
+<!-- PANEL VISUAL PRINCIPAL VORTEX AI -->
+<section class="vortex-overview" aria-label="Centro de inteligencia VORTEX AI">
+  <div class="vortex-feature">
+    <h2>⚡ Centro de inteligencia</h2>
+    <p>Una vista central para consultar partidos, estadísticas y análisis deportivos.</p>
+    <div class="vortex-modules">
+      <a class="vortex-module" href="#panelEnDirecto" style="text-decoration:none;color:inherit">
+        <div class="module-icon">🔴</div><strong>Partidos en directo</strong>
+        <span>Seguimiento de encuentros y consulta de estadísticas disponibles.</span>
+        <small class="module-state">Consultar módulo →</small>
+      </a>
+      <a class="vortex-module" href="#centroPartidos" style="text-decoration:none;color:inherit">
+        <div class="module-icon">⚽</div><strong>Centro de partidos</strong>
+        <span>Busca equipos, países y competiciones de la base de datos.</span>
+        <small class="module-state">Consultar módulo →</small>
+      </a>
+      <a class="vortex-module" href="#panelMotor" style="text-decoration:none;color:inherit">
+        <div class="module-icon">🧠</div><strong>Análisis estadístico</strong>
+        <span>Consulta las predicciones que genera el motor actual.</span>
+        <small class="module-state">Consultar módulo →</small>
+      </a>
+      <a class="vortex-module" href="#panelHistorial" style="text-decoration:none;color:inherit">
+        <div class="module-icon">📊</div><strong>Historial y rendimiento</strong>
+        <span>Revisa los resultados históricos disponibles.</span>
+        <small class="module-state">Consultar módulo →</small>
+      </a>
+    </div>
+  </div>
+  <div class="vortex-feature vortex-radar">
+    <h2>🎯 Radar de Cuotas Betano</h2>
+    <p>Próximo módulo: comparar cuotas disponibles con las probabilidades calculadas por VORTEX AI.</p>
+    <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
+    <p>Detección de posibles precios anómalos y oportunidades de valor en mercados de fútbol.</p>
+    <div class="radar-note"><strong>Estado: preparación del módulo</strong><br>La conexión automática con las cuotas dependerá de una fuente de datos compatible. No se mostrarán cuotas inventadas ni oportunidades sin verificar.</div>
+  </div>
+</section>
 
 <section class="estadisticas">
 
@@ -698,7 +762,7 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 </section>
 
 <footer>
-  FÚTBOL PREDICTOR AI · Análisis estadístico deportivo
+  VORTEX AI · Inteligencia y análisis estadístico de fútbol
   <br>
   Datos proporcionados por API-Football.
 </footer>
