@@ -6,14 +6,14 @@ VORTEX AI - MOTOR DE PREDICCIONES V8
 
 Motor local, sin llamadas a API-Football.
 - Combina historico_resultados.json con partidos finalizados de partidos.json.
-- Deduplica por fixture_id y conserva estadísticas históricas verificables.
+- Deduplica por fixture_id y fusiona estadísticas sin perder campos.
 - Nunca utiliza resultados posteriores a la fecha del partido analizado.
-- Usa exclusivamente muestras del mismo rol: local en casa y visitante fuera.
-- Exige 5 partidos del rol correcto por equipo y 15 partidos de referencia
+- Usa muestras del mismo rol: local en casa y visitante fuera.
+- Exige 5 partidos del rol correcto por equipo y 15 de referencia
   de la misma competición antes del encuentro.
-- No utiliza respaldo global, respaldo de otra competición ni medias inventadas.
-- No publica goles esperados, probabilidades ni mercados si faltan datos.
-- Calcula córners solo con estadísticas verificables.
+- Los córners exigen además misma competición y mismo rol.
+- No utiliza respaldos globales, de otra competición ni medias inventadas.
+- No publica probabilidades ni mercados si faltan datos.
 """
 
 import json
@@ -22,31 +22,22 @@ import sys
 from pathlib import Path
 from datetime import datetime, timezone
 
-
-# ==========================================================
-# CONFIGURACIÓN
-# ==========================================================
-
 CARPETA = Path("datos")
 ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
 VERSION = 8
-
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
-
 MIN_PARTIDOS_CORNERS_EQUIPO = 5
 MIN_PARTIDOS_CORNERS_REFERENCIA = 15
-
 FUERZA_AJUSTE = 4.0
 
 UMBRAL_INTERESANTE = 70.0
 UMBRAL_ALTA = 78.0
 UMBRAL_MUY_ALTA = 85.0
-
 LIMITE_LIGAS_DESTACADAS = 50
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
@@ -147,10 +138,7 @@ def clave_estadistica(nombre):
 
 
 def normalizar_estadisticas(estadisticas):
-    """
-    Acepta el formato propio {local:{corners:...}, visitante:{...}}
-    y el formato API-Football [{team:{id:...}, statistics:[...]}].
-    """
+    """Acepta formato propio y formato API-Football."""
     if not estadisticas:
         return None
 
@@ -189,16 +177,31 @@ def normalizar_estadisticas(estadisticas):
 
 
 def fusionar_estadisticas(principal, secundaria):
-    a = normalizar_estadisticas(principal)
-    b = normalizar_estadisticas(secundaria)
-    if not a and not b:
-        return None
+    """
+    Fusiona por lado y por campo.
+    Para cada lado conserva como base el registro con más estadísticas
+    verificables; después completa los campos que falten con el otro.
+    Si ambos tienen el mismo número de campos, principal tiene prioridad
+    en los valores coincidentes y secundaria completa los faltantes.
+    """
+    a = normalizar_estadisticas(principal) or {"local": {}, "visitante": {}}
+    b = normalizar_estadisticas(secundaria) or {"local": {}, "visitante": {}}
     resultado = {"local": {}, "visitante": {}}
+
     for lado in ("local", "visitante"):
-        for origen in (b or {}, a or {}):
-            valores = origen.get(lado, {})
-            if isinstance(valores, dict):
-                resultado[lado].update(valores)
+        campos_a = a.get(lado, {}) if isinstance(a.get(lado), dict) else {}
+        campos_b = b.get(lado, {}) if isinstance(b.get(lado), dict) else {}
+
+        if len(campos_b) > len(campos_a):
+            base, complemento = campos_b, campos_a
+        else:
+            base, complemento = campos_a, campos_b
+
+        resultado[lado] = dict(base)
+        for campo, valor in complemento.items():
+            if campo not in resultado[lado] or resultado[lado][campo] is None:
+                resultado[lado][campo] = valor
+
     return resultado if resultado["local"] or resultado["visitante"] else None
 
 
@@ -297,8 +300,9 @@ def combinar_historiales(historicos, guardados):
         clave = str(fid)
         if clave in combinados:
             duplicados += 1
-            combinados[clave]["estadisticas"] = fusionar_estadisticas(
-                combinados[clave].get("estadisticas"), p.get("estadisticas")
+            existente = combinados[clave]
+            existente["estadisticas"] = fusionar_estadisticas(
+                existente.get("estadisticas"), p.get("estadisticas")
             )
         else:
             combinados[clave] = p
@@ -315,9 +319,14 @@ def combinar_historiales(historicos, guardados):
         clave = str(fid)
         if clave in combinados:
             duplicados += 1
-            combinados[clave]["estadisticas"] = fusionar_estadisticas(
-                combinados[clave].get("estadisticas"), p.get("estadisticas")
+            existente = combinados[clave]
+            existente["estadisticas"] = fusionar_estadisticas(
+                existente.get("estadisticas"), p.get("estadisticas")
             )
+            # Completa metadatos ausentes sin reemplazar datos ya válidos.
+            for campo in ("liga_id", "local", "visitante"):
+                if existente.get(campo) in (None, "") and p.get(campo) not in (None, ""):
+                    existente[campo] = p[campo]
         else:
             combinados[clave] = p
             nuevos += 1
@@ -437,8 +446,6 @@ def construir_historial(partidos):
         cl = numero(loc.get("corners"))
         cv = numero(vis.get("corners"))
 
-        # Los dos valores deben existir y no pueden ser ceros simultáneos
-        # sin ningún otro indicador estadístico que valide la captura.
         if cl is not None and cv is not None:
             indicadores = []
             for bloque in (loc, vis):
@@ -448,11 +455,14 @@ def construir_historial(partidos):
                         indicadores.append(valor)
             verificable = bool(indicadores) and not all(v == 0 for v in indicadores)
             if verificable:
+                # La competición queda guardada en cada muestra individual.
                 corners_equipos.setdefault(p["local_id"], []).append({
                     "fecha": fecha, "rol": "local", "favor": cl, "contra": cv,
+                    "liga_id": lid,
                 })
                 corners_equipos.setdefault(p["visitante_id"], []).append({
                     "fecha": fecha, "rol": "visitante", "favor": cv, "contra": cl,
+                    "liga_id": lid,
                 })
                 if lid is not None:
                     corners_ligas.setdefault(lid, []).append({
@@ -462,10 +472,12 @@ def construir_historial(partidos):
     return equipos, ligas, corners_equipos, corners_ligas
 
 
-def muestra_rol(historial, equipo_id, fecha_partido, rol):
+def muestra_rol(historial, equipo_id, fecha_partido, rol, liga_id=None):
     registros = [
         r for r in historial.get(str(equipo_id), [])
-        if r["fecha"] < fecha_partido and r["rol"] == rol
+        if r["fecha"] < fecha_partido
+        and r["rol"] == rol
+        and (liga_id is None or str(r.get("liga_id")) == str(liga_id))
     ]
     registros.sort(key=lambda r: r["fecha"], reverse=True)
     return registros[:MAX_PARTIDOS_EQUIPO], len(registros)
@@ -491,7 +503,7 @@ def media_ajustada(registros, campo, referencia):
 
 
 # ==========================================================
-# CÓRNERS: SOLO MISMA COMPETICIÓN Y MISMO ROL
+# CÓRNERS: MISMA COMPETICIÓN Y MISMO ROL
 # ==========================================================
 
 def analizar_corners(local_id, visitante_id, fecha, liga_id,
@@ -502,11 +514,11 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
         "muestras": {"local": 0, "visitante": 0, "referencia": 0, "global": 0},
         "mercados": [],
         "sugerencias": [],
-        "motivo": "No hay suficientes estadísticas verificables de córners en la misma competición.",
+        "motivo": "No hay suficientes estadísticas verificables de córners en la misma competición y rol.",
     }
 
-    local, _ = muestra_rol(corners_equipos, local_id, fecha, "local")
-    visitante, _ = muestra_rol(corners_equipos, visitante_id, fecha, "visitante")
+    local, _ = muestra_rol(corners_equipos, local_id, fecha, "local", liga_id)
+    visitante, _ = muestra_rol(corners_equipos, visitante_id, fecha, "visitante", liga_id)
     ref = referencia_competicion(corners_ligas, liga_id, fecha)
 
     salida["muestras"] = {
@@ -651,7 +663,6 @@ def construir_motor():
     partidos_sin_datos_basicos = 0
     partidos_sin_referencia = 0
     partidos_con_candidatos = 0
-    partidos_con_modelo = 0
     partidos_con_datos_insuficientes = 0
 
     for partido in guardados:
@@ -755,7 +766,6 @@ def construir_motor():
 
                 candidatos = construir_candidatos(mercados)
 
-                # Confianza basada en tamaño real de muestras del rol y referencia.
                 if (len(muestra_local) >= 8 and len(muestra_visitante) >= 8
                         and n_referencia >= 30):
                     confianza = "Alta"
@@ -771,7 +781,6 @@ def construir_motor():
                     f"la misma competición. No se utilizaron datos posteriores "
                     f"ni respaldos de otras competiciones."
                 )
-                partidos_con_modelo += 1
             else:
                 partidos_con_datos_insuficientes += 1
                 explicacion = (
@@ -814,10 +823,8 @@ def construir_motor():
             "pais": liga.get("country"),
             "local": local.get("name"),
             "visitante": visitante.get("name"),
-
             "goles_esperados": goles_esperados,
             "marcador_mas_probable": marcador_probable,
-
             "muestras": {
                 "local": total_local_rol,
                 "visitante": total_visitante_rol,
@@ -828,7 +835,6 @@ def construir_motor():
                 "rol_local": "local",
                 "rol_visitante": "visitante",
             },
-
             "confianza": confianza,
             "estado_modelo": estado_modelo,
             "explicacion": explicacion,
@@ -837,7 +843,6 @@ def construir_motor():
             "candidatos_para_comparar_cuotas": candidatos,
             "selector_oportunidades": oportunidades,
             "analisis_corners": analisis_corners,
-
             "analisis_tarjetas": {
                 "disponible": False,
                 "motivo": "No se publica análisis de tarjetas sin muestras verificables suficientes y específicas.",
@@ -852,9 +857,7 @@ def construir_motor():
             },
         })
 
-    oportunidades_globales.sort(
-        key=lambda x: x["probabilidad"], reverse=True
-    )
+    oportunidades_globales.sort(key=lambda x: x["probabilidad"], reverse=True)
 
     total_ligas = len(prioridad_ligas)
     total_destacadas = sum(1 for x in prioridad_ligas.values() if x["destacada"])
@@ -867,28 +870,22 @@ def construir_motor():
         "modelo": "VORTEX AI - Poisson estricto por rol + referencia de competición V8",
         "version": VERSION,
         "generado_en": datetime.now(timezone.utc).isoformat(),
-
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
         "diagnostico_historial": diagnostico,
-
         "partidos_finalizados_ignorados": partidos_finalizados_ignorados,
         "partidos_en_directo_ignorados": partidos_en_directo_ignorados,
         "partidos_sin_datos_basicos": partidos_sin_datos_basicos,
-
         "partidos_analizados": len(predicciones),
         "partidos_con_modelo": partidos_con_modelo,
         "partidos_con_datos_insuficientes": partidos_con_datos_insuficientes,
         "partidos_sin_referencia": partidos_sin_referencia,
         "partidos_con_candidatos": partidos_con_candidatos,
-
         "total_competiciones_con_historial": total_ligas,
         "competiciones_destacadas_por_datos": total_destacadas,
-
         "modelos_respaldo_global": 0,
         "modelos_respaldo_competicion": 0,
         "modelos_con_muestra_mixta": 0,
-
         "filtros_selector": {
             "min_partidos_equipo_mismo_rol": MIN_PARTIDOS_EQUIPO,
             "min_partidos_referencia_misma_competicion": MIN_PARTIDOS_REFERENCIA,
@@ -899,20 +896,19 @@ def construir_motor():
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "sin_mezcla_de_roles": True,
+            "corners_misma_competicion": True,
+            "corners_mismo_rol": True,
         },
-
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
-
         "nota": (
             "V8 aplica filtros estrictos. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
-            "competición. No utiliza respaldo global, no mezcla localía y "
-            "visitante y no inventa medias cuando faltan datos. Las cuotas "
-            "justas son estimaciones matemáticas, no cuotas reales de Betano. "
-            "Las probabilidades son experimentales y no garantizan resultados."
+            "competición. Los córners también exigen muestras de la misma "
+            "competición y rol. No utiliza respaldo global ni inventa medias. "
+            "Las cuotas justas son estimaciones matemáticas, no cuotas reales "
+            "de Betano. Las probabilidades son experimentales y no garantizan resultados."
         ),
-
         "predicciones": predicciones,
     }
 
