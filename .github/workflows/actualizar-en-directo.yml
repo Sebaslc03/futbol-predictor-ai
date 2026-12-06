@@ -1,13 +1,10 @@
 
 
-
-
 name: Actualizar partidos en directo
 
 on:
   workflow_dispatch:
   schedule:
-    # Se ejecuta cada 30 minutos. GitHub usa UTC por defecto.
     - cron: "8,38 * * * *"
 
 permissions:
@@ -45,10 +42,15 @@ jobs:
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
-          clave = os.environ.get("API_FOOTBALL_KEY")
+          # Limpiar espacios y saltos de línea externos
+          clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
 
           if not clave:
-              sys.exit("❌ ERROR: Falta la clave API en los secretos de GitHub.")
+              sys.exit("ERROR: Falta la clave API en GitHub.")
+
+          # Evitar enviar una clave con saltos de línea internos
+          if "\n" in clave or "\r" in clave:
+              sys.exit("ERROR: La clave API contiene saltos de línea internos. Revisa el secreto.")
 
           url = (
               "https://v3.football.api-sports.io/fixtures"
@@ -65,6 +67,7 @@ jobs:
                   datos = json.loads(
                       respuesta.read().decode("utf-8")
                   )
+
                   restantes = respuesta.headers.get(
                       "x-ratelimit-requests-remaining",
                       "No disponible"
@@ -72,14 +75,21 @@ jobs:
 
           except HTTPError as error:
               if error.code == 429:
-                  sys.exit("❌ ERROR HTTP 429: Has excedido el límite de peticiones de la API. Considera un plan de pago.")
-              sys.exit(f"❌ ERROR HTTP: {error.code}")
+                  sys.exit("ERROR HTTP 429: Límite de solicitudes alcanzado.")
+
+              if error.code in (401, 403):
+                  sys.exit("ERROR: API rechazó la clave. Verifica la cuenta y la clave.")
+
+              sys.exit(f"ERROR HTTP: {error.code}")
 
           except URLError as error:
-              sys.exit(f"❌ ERROR DE CONEXION: {error.reason}")
+              sys.exit(f"ERROR DE CONEXIÓN: {error.reason}")
+
+          except Exception as error:
+              sys.exit(f"ERROR INESPERADO: {error}")
 
           if datos.get("errors"):
-              sys.exit("❌ ERROR API: " + str(datos["errors"]))
+              sys.exit("ERROR API: " + str(datos["errors"]))
 
           partidos = datos.get("response", [])
 
@@ -108,39 +118,37 @@ jobs:
           )
 
           print("--------------------------------")
-          print("✅ ACTUALIZACION EN DIRECTO")
+          print("ACTUALIZACIÓN EN DIRECTO")
           print("PARTIDOS EN JUEGO:", len(partidos))
           print("SOLICITUDES RESTANTES:", restantes)
           print("ARCHIVO:", archivo)
           print("--------------------------------")
           PY
 
-      - name: Guardar partidos en directo (Commit y Push con reintento)
+      - name: Guardar partidos en directo
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git add datos/en_directo.json
 
-          # Si no hay cambios, termina el script exitosamente
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
             exit 0
           fi
 
-          git commit -m "🤖 Actualizar partidos en directo"
+          git commit -m "Actualizar partidos en directo"
 
-          # Bucle de reintento para evitar conflictos con otras ejecuciones
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
-              echo "✅ DATOS GUARDADOS CORRECTAMENTE."
+              echo "DATOS GUARDADOS CORRECTAMENTE."
               exit 0
             else
-              echo "⚠️ Push fallido en el intento $i. Sincronizando con el repositorio..."
+              echo "Push fallido. Sincronizando intento $i..."
               git pull --rebase origin ${{ github.ref_name }} || true
               sleep 3
             fi
           done
-          
-          echo "❌ ERROR: No se pudo hacer push después de 3 intentos."
+
+          echo "ERROR: No se pudo guardar después de 3 intentos."
           exit 1
