@@ -786,6 +786,7 @@ let listaPartidos=[];
 let listaEnDirecto=[];
 let listaPredicciones=[];
 let listaHistorica=[];
+let datosMotor={};
 
 let filtroActual="todos";
 let pagina=1;
@@ -959,6 +960,29 @@ function probabilidad(pred,nombre){
 
   return m?porcentaje(m.probabilidad):"—";
 
+}
+
+
+// COMPATIBILIDAD CON VORTEX AI V8
+// Un partido solo muestra probabilidades de goles si V8 calculó
+// ambos valores esperados. La existencia de una ficha no significa
+// que haya datos suficientes para generar una predicción.
+function tieneModeloCalculado(pred){
+  if(!pred || !pred.goles_esperados) return false;
+
+  const local=pred.goles_esperados.local;
+  const visitante=pred.goles_esperados.visitante;
+
+  return local!==null && local!==undefined &&
+    visitante!==null && visitante!==undefined &&
+    Number.isFinite(Number(local)) &&
+    Number.isFinite(Number(visitante));
+}
+
+function tieneConfianzaEvaluable(pred){
+  return !!pred && ["Media","Alta"].includes(
+    String(pred.confianza||"").trim()
+  );
 }
 
 
@@ -1137,8 +1161,8 @@ function tarjetaPartido(p){
 
   let probabilidadesHTML="";
 
-  // No mostrar recomendaciones durante partidos en juego.
-  if(pred&&!enJuego){
+  // V8 no debe mostrar porcentajes cuando no calculó el modelo.
+  if(pred&&!enJuego&&tieneModeloCalculado(pred)){
 
     probabilidadesHTML=`
 
@@ -1163,12 +1187,21 @@ function tarjetaPartido(p){
 
       <p class="sin-datos">
         ${
-          pred.estado_modelo==="Muestra suficiente para evaluación"
-          ?"Muestra suficiente para evaluación"
-          :"⚠ Datos insuficientes: estimación experimental."
+          tieneConfianzaEvaluable(pred)
+          ?"Modelo calculado con muestra evaluable."
+          :"Modelo calculado, pero con confianza limitada. No es una recomendación."
         }
       </p>
 
+    `;
+
+  }else if(pred&&!enJuego){
+
+    probabilidadesHTML=`
+      <p class="sin-datos">
+        ⚠ Datos insuficientes: VORTEX AI V8 no genera porcentajes
+        cuando faltan antecedentes válidos del equipo o de la competición.
+      </p>
     `;
 
   }else if(!pred&&!enJuego){
@@ -1632,8 +1665,8 @@ function mostrarDetalle(id){
     const muestras=pred.muestras||{};
     const esperados=pred.goles_esperados||{};
 
-    const suficiente=
-      pred.estado_modelo==="Muestra suficiente para evaluación";
+    const modeloCalculado=tieneModeloCalculado(pred);
+    const suficiente=modeloCalculado&&tieneConfianzaEvaluable(pred);
 
     const htmlMercados=mercados.map(m=>`
       <div class="mercado-avanzado">
@@ -1669,7 +1702,7 @@ function mostrarDetalle(id){
       <h3>🧠 Análisis matemático</h3>
 
       <span class="etiqueta ${suficiente?"":"advertencia"}">
-        ${suficiente?"Muestra suficiente":"Datos insuficientes"}
+        ${suficiente?"Confianza evaluable":(modeloCalculado?"Modelo con confianza limitada":"Datos insuficientes")}
       </span>
 
       <div class="detalle-grid">
@@ -1724,7 +1757,9 @@ function mostrarDetalle(id){
 
       <h3>Probabilidades y cuotas justas estimadas</h3>
 
-      ${htmlMercados||"<p>No hay mercados disponibles.</p>"}
+      ${htmlMercados || `<p class="sin-datos">${modeloCalculado
+        ?"El modelo no generó mercados para este encuentro."
+        :"No se muestran mercados porque V8 no encontró datos suficientes para calcular una predicción."}</p>`}
 
       <h3>Explicación del modelo</h3>
       <p class="sin-datos">${escapar(pred.explicacion||"El motor no generó una explicación para este análisis.")}</p>
@@ -1736,9 +1771,12 @@ function mostrarDetalle(id){
       ${htmlCorners}
 
       <p class="sin-datos">
-        ${suficiente
-          ?"Estimaciones estadísticas experimentales, no garantías. La cuota justa no es una cuota ofrecida por una casa de apuestas."
-          :"Antecedentes insuficientes. No utilizar estas estimaciones como recomendaciones de apuestas."
+        ${!modeloCalculado
+          ?"V8 no calculó probabilidades por falta de antecedentes verificables. No hay recomendación para este encuentro."
+          :(suficiente
+            ?"Estimaciones estadísticas experimentales, no garantías. La cuota justa no es una cuota ofrecida por una casa de apuestas."
+            :"El modelo tiene confianza limitada. No utilizarlo como recomendación de apuesta."
+          )
         }
         No hay conexión automática con las cuotas de Betano; no se calcula valor esperado sin una cuota real verificable.
       </p>
@@ -1897,48 +1935,88 @@ function mostrarDetalle(id){
 
 function mostrarResumenMotor(){
 
-  const suficientes=listaPredicciones.filter(
-    p=>p.estado_modelo==="Muestra suficiente para evaluación"
-  ).length;
-
-  const candidatos=listaPredicciones.reduce(
-    (total,p)=>total+(
-      Array.isArray(p.candidatos_para_comparar_cuotas)
-      ?p.candidatos_para_comparar_cuotas.length
-      :0
-    ),
-    0
+  const totalAnalizados=Number(
+    datosMotor.partidos_analizados??listaPredicciones.length
   );
+
+  const modelosIndividuales=Number(
+    datosMotor.modelos_individuales??listaPredicciones.filter(tieneModeloCalculado).length
+  );
+
+  const insuficientes=Number(
+    datosMotor.partidos_con_datos_insuficientes??
+    listaPredicciones.filter(p=>!tieneModeloCalculado(p)).length
+  );
+
+  const candidatos=Number(
+    datosMotor.partidos_con_candidatos??
+    listaPredicciones.filter(p=>
+      Array.isArray(p.candidatos_para_comparar_cuotas)&&
+      p.candidatos_para_comparar_cuotas.length
+    ).length
+  );
+
+  const oportunidades=Array.isArray(datosMotor.oportunidades)
+    ?datosMotor.oportunidades.length
+    :0;
+
+  const generacion=datosMotor.generado_en
+    ?fechaHora(datosMotor.generado_en)
+    :"No disponible";
 
   $("resumenMotor").innerHTML=`
 
     <div class="detalle-grid">
 
       <div class="dato">
-        Análisis generados
-        <strong>${listaPredicciones.length}</strong>
+        Partidos analizados
+        <strong>${totalAnalizados}</strong>
       </div>
 
       <div class="dato">
-        Muestras suficientes
-        <strong>${suficientes}</strong>
+        Modelos individuales
+        <strong>${modelosIndividuales}</strong>
       </div>
 
       <div class="dato">
-        Candidatos para comparar cuotas
+        Datos insuficientes
+        <strong>${insuficientes}</strong>
+      </div>
+
+      <div class="dato">
+        Partidos con candidatos
         <strong>${candidatos}</strong>
       </div>
 
       <div class="dato">
-        Modelo
-        <strong>Poisson + córners</strong>
+        Oportunidades detectadas
+        <strong>${oportunidades}</strong>
+      </div>
+
+      <div class="dato">
+        Historial utilizado
+        <strong>${Number(datosMotor.partidos_historicos_utilizados??0)}</strong>
+      </div>
+
+      <div class="dato">
+        Competiciones con historial
+        <strong>${Number(datosMotor.total_competiciones_con_historial??0)}</strong>
+      </div>
+
+      <div class="dato">
+        Generación del motor
+        <strong>${escapar(generacion)}</strong>
       </div>
 
     </div>
 
     <p class="sin-datos">
-      Las estimaciones con antecedentes insuficientes
-      no son recomendaciones de apuestas.
+      ${escapar(datosMotor.nota||"VORTEX AI V8 solo muestra probabilidades cuando existen antecedentes suficientes.")}
+    </p>
+
+    <p class="sin-datos">
+      Las estimaciones no son garantías. No hay conexión automática
+      con las cuotas de Betano y no se calcula valor esperado sin una cuota real verificable.
     </p>
 
   `;
@@ -2106,9 +2184,13 @@ async function iniciar(){
 
     listaPartidos=partidos.partidos;
 
+    datosMotor=predicciones&&typeof predicciones==="object"
+      ?predicciones
+      :{};
+
     listaPredicciones=
-      Array.isArray(predicciones.predicciones)
-      ?predicciones.predicciones
+      Array.isArray(datosMotor.predicciones)
+      ?datosMotor.predicciones
       :[];
 
     listaHistorica=
