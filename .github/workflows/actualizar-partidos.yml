@@ -1,4 +1,5 @@
 
+
 name: Actualizar partidos, historial y predicciones
 
 on:
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
 
     steps:
       - name: Descargar proyecto
@@ -27,7 +28,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Descargar partidos actuales
+      - name: Descargar partidos del dia
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -44,23 +45,20 @@ jobs:
           clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
 
           if not clave:
-              sys.exit("ERROR: No existe API_FOOTBALL_KEY.")
+              sys.exit("ERROR: Falta la clave API_FOOTBALL_KEY.")
 
           if "\n" in clave or "\r" in clave:
-              sys.exit("ERROR: La clave contiene saltos de línea internos.")
+              sys.exit("ERROR: La clave API contiene saltos de linea.")
 
-          zona = ZoneInfo("America/Bogota")
-          ahora = datetime.now(zona)
-          hoy = ahora.date()
+          hoy = datetime.now(
+              ZoneInfo("America/Bogota")
+          ).date()
 
-          carpeta = Path("datos")
-          carpeta.mkdir(parents=True, exist_ok=True)
-          ruta = carpeta / "partidos.json"
+          fecha = hoy.isoformat()
 
           url = (
               "https://v3.football.api-sports.io/fixtures"
-              f"?date={hoy.isoformat()}"
-              "&timezone=America%2FBogota"
+              f"?date={fecha}&timezone=America%2FBogota"
           )
 
           solicitud = Request(
@@ -83,6 +81,13 @@ jobs:
                   "utf-8",
                   errors="replace"
               )
+
+              if error.code == 429:
+                  sys.exit("ERROR HTTP 429: Limite diario de solicitudes alcanzado.")
+
+              if error.code in (401, 403):
+                  sys.exit("ERROR: API rechazo la clave. Revisa tu cuenta.")
+
               sys.exit(
                   f"ERROR HTTP {error.code}: {cuerpo[:400]}"
               )
@@ -90,6 +95,11 @@ jobs:
           except URLError as error:
               sys.exit(
                   f"ERROR DE CONEXION: {error.reason}"
+              )
+
+          except Exception as error:
+              sys.exit(
+                  f"ERROR INESPERADO: {error}"
               )
 
           if datos.get("errors"):
@@ -100,69 +110,62 @@ jobs:
           partidos = datos.get("response", [])
 
           if not isinstance(partidos, list):
-              sys.exit(
-                  "ERROR: Respuesta de partidos inválida."
+              sys.exit("ERROR: La respuesta de partidos no es valida.")
+
+          carpeta = Path("datos")
+          carpeta.mkdir(parents=True, exist_ok=True)
+
+          ruta = carpeta / "partidos.json"
+
+          if partidos:
+              resultado = {
+                  "fuente": "API-Football",
+                  "actualizado_en": datetime.now(
+                      ZoneInfo("America/Bogota")
+                  ).isoformat(),
+                  "dias_consultados": 1,
+                  "fechas_consultadas": [fecha],
+                  "total": len(partidos),
+                  "partidos": partidos
+              }
+
+              temporal = ruta.with_suffix(".tmp")
+
+              temporal.write_text(
+                  json.dumps(
+                      resultado,
+                      ensure_ascii=False,
+                      indent=2
+                  ),
+                  encoding="utf-8"
               )
 
-          # Si la API devuelve cero partidos, conservar los datos anteriores.
-          if not partidos and ruta.exists():
-              try:
-                  anterior = json.loads(
-                      ruta.read_text(encoding="utf-8")
-                  )
-              except (json.JSONDecodeError, OSError):
-                  anterior = {}
+              temporal.replace(ruta)
 
-              if anterior.get("partidos"):
-                  print(
-                      "RESPUESTA VACIA: se conservan los datos anteriores."
-                  )
-                  print("SOLICITUDES RESTANTES:", restantes)
-                  sys.exit(0)
-
-          resultado = {
-              "actualizado_en": ahora.isoformat(),
-              "fuente": "API-Football",
-              "dias_consultados": 1,
-              "fechas_consultadas": [hoy.isoformat()],
-              "total": len(partidos),
-              "partidos": partidos
-          }
-
-          temporal = ruta.with_suffix(".tmp")
-
-          temporal.write_text(
-              json.dumps(
-                  resultado,
-                  ensure_ascii=False,
-                  indent=2
-              ),
-              encoding="utf-8"
-          )
-
-          temporal.replace(ruta)
+          else:
+              print("La API no devolvio partidos para hoy.")
+              print("Se conserva el archivo anterior, si existe.")
 
           print("--------------------------------")
           print("DESCARGA DIARIA COMPLETADA")
-          print("FECHA:", hoy)
-          print("TOTAL DE PARTIDOS:", len(partidos))
+          print("FECHA:", fecha)
+          print("PARTIDOS RECIBIDOS:", len(partidos))
           print("SOLICITUDES RESTANTES:", restantes)
           print("ARCHIVO:", ruta)
           print("--------------------------------")
           PY
 
-      # Recolector histórico pausado para proteger el límite gratuito.
       - name: Historial protegido
         run: |
-          echo "Recolector histórico pausado."
+          echo "Recolector historico pausado."
           echo "Se conserva datos/historico_resultados.json."
-          echo "No se consumen solicitudes para recolectar históricos."
+          echo "No se consumen solicitudes para recolectar historicos."
 
       - name: Ejecutar motor matematico V8
         run: |
           python motor_predicciones.py
 
-      - name: Guardar información en GitHub
+      - name: Guardar informacion en GitHub
         if: success()
         run: |
           git config user.name "github-actions[bot]"
@@ -175,7 +178,7 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Actualizar partidos, historial y predicciones"
+          git commit -m "Actualizar partidos y predicciones"
 
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
@@ -188,7 +191,7 @@ jobs:
             fi
           done
 
-          echo "ERROR: No se pudo guardar la información."
+          echo "ERROR: No se pudo guardar la informacion."
           exit 1
 
       - name: Mostrar resumen
@@ -221,17 +224,22 @@ jobs:
 
                   print("\nARCHIVO:", nombre)
 
-                  for campo in [
-                      "total",
-                      "total_partidos",
-                      "total_predicciones",
-                      "partidos_historicos_utilizados",
-                      "partidos_con_modelo",
-                      "partidos_con_candidatos"
-                  ]:
-                      if campo in datos:
-                          print(campo, ":", datos[campo])
+                  if isinstance(datos, dict):
+                      for campo in [
+                          "total",
+                          "total_partidos",
+                          "total_predicciones",
+                          "partidos_historicos_utilizados",
+                          "partidos_con_modelo",
+                          "partidos_con_candidatos"
+                      ]:
+                          if campo in datos:
+                              print(campo, ":", datos[campo])
+
+                  elif isinstance(datos, list):
+                      print("REGISTROS:", len(datos))
 
               except Exception as error:
                   print("ERROR LEYENDO", nombre, error)
+
           PY
