@@ -1,4 +1,125 @@
 
+name: Actualizar partidos, historial y predicciones
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "25 11 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-partidos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Descargar partidos actuales
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+
+          if not clave:
+              sys.exit("ERROR: No existe API_FOOTBALL_KEY.")
+
+          if "\n" in clave or "\r" in clave:
+              sys.exit("ERROR: La clave contiene saltos de línea internos.")
+
+          zona = ZoneInfo("America/Bogota")
+          ahora = datetime.now(zona)
+          hoy = ahora.date()
+
+          carpeta = Path("datos")
+          carpeta.mkdir(parents=True, exist_ok=True)
+          ruta = carpeta / "partidos.json"
+
+          url = (
+              "https://v3.football.api-sports.io/fixtures"
+              f"?date={hoy.isoformat()}"
+              "&timezone=America%2FBogota"
+          )
+
+          solicitud = Request(
+              url,
+              headers={"x-apisports-key": clave}
+          )
+
+          try:
+              with urlopen(solicitud, timeout=40) as respuesta:
+                  datos = json.loads(
+                      respuesta.read().decode("utf-8")
+                  )
+                  restantes = respuesta.headers.get(
+                      "x-ratelimit-requests-remaining",
+                      "No disponible"
+                  )
+
+          except HTTPError as error:
+              cuerpo = error.read().decode(
+                  "utf-8",
+                  errors="replace"
+              )
+              sys.exit(
+                  f"ERROR HTTP {error.code}: {cuerpo[:400]}"
+              )
+
+          except URLError as error:
+              sys.exit(
+                  f"ERROR DE CONEXION: {error.reason}"
+              )
+
+          if datos.get("errors"):
+              sys.exit(
+                  "ERROR API: " + str(datos["errors"])
+              )
+
+          partidos = datos.get("response", [])
+
+          if not isinstance(partidos, list):
+              sys.exit(
+                  "ERROR: Respuesta de partidos inválida."
+              )
+
+          # Si la API devuelve cero partidos, conservar los datos anteriores.
+          if not partidos and ruta.exists():
+              try:
+                  anterior = json.loads(
+                      ruta.read_text(encoding="utf-8")
+                  )
+              except (json.JSONDecodeError, OSError):
+                  anterior = {}
+
+              if anterior.get("partidos"):
+                  print(
+                      "RESPUESTA VACIA: se conservan los datos anteriores."
+                  )
+                  print("SOLICITUDES RESTANTES:", restantes)
+                  sys.exit(0)
+
           resultado = {
               "actualizado_en": ahora.isoformat(),
               "fuente": "API-Football",
@@ -9,10 +130,16 @@
           }
 
           temporal = ruta.with_suffix(".tmp")
+
           temporal.write_text(
-              json.dumps(resultado, ensure_ascii=False, indent=2),
+              json.dumps(
+                  resultado,
+                  ensure_ascii=False,
+                  indent=2
+              ),
               encoding="utf-8"
           )
+
           temporal.replace(ruta)
 
           print("--------------------------------")
@@ -40,6 +167,7 @@
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           git add datos/
 
           if git diff --cached --quiet; then
@@ -81,13 +209,18 @@
 
           for nombre in archivos:
               archivo = Path(nombre)
+
               if not archivo.exists():
                   print("NO EXISTE:", nombre)
                   continue
 
               try:
-                  datos = json.loads(archivo.read_text(encoding="utf-8"))
+                  datos = json.loads(
+                      archivo.read_text(encoding="utf-8")
+                  )
+
                   print("\nARCHIVO:", nombre)
+
                   for campo in [
                       "total",
                       "total_partidos",
@@ -98,6 +231,7 @@
                   ]:
                       if campo in datos:
                           print(campo, ":", datos[campo])
+
               except Exception as error:
                   print("ERROR LEYENDO", nombre, error)
           PY
