@@ -1,3 +1,4 @@
+
 name: Probar acceso al historial API-Football
 
 on:
@@ -20,8 +21,17 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Verificar archivos
+        run: |
+          echo "CARPETA ACTUAL:"
+          pwd
+          echo "ARCHIVO PYTHON:"
+          ls -l probar_acceso_historico.py
+          echo "ARCHIVO DE PARTIDOS:"
+          ls -l datos/partidos.json
+
       - name: Probar una consulta histórica
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
-          python probar_acceso_historico.py
+          python -u probar_acceso_historico.py
