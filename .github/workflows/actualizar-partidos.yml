@@ -1,4 +1,5 @@
 
+
 name: Actualizar partidos, historial y predicciones
 
 on:
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
     steps:
       - name: Descargar proyecto
@@ -28,7 +29,6 @@ jobs:
           python-version: "3.11"
 
       - name: Descargar partidos actuales
-        id: descarga
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -37,15 +37,18 @@ jobs:
           import os
           import sys
           from pathlib import Path
-          from datetime import datetime, timedelta
+          from datetime import datetime
           from zoneinfo import ZoneInfo
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
-          clave = os.environ.get("API_FOOTBALL_KEY")
+          clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
 
           if not clave:
               sys.exit("ERROR: No existe API_FOOTBALL_KEY.")
+
+          if "\n" in clave or "\r" in clave:
+              sys.exit("ERROR: La clave contiene saltos de línea internos.")
 
           zona = ZoneInfo("America/Bogota")
           ahora = datetime.now(zona)
@@ -56,145 +59,97 @@ jobs:
 
           ruta = carpeta / "partidos.json"
 
-          fechas = [
-              hoy - timedelta(days=1),
-              hoy,
-              hoy + timedelta(days=1)
-          ]
+          url = (
+              "https://v3.football.api-sports.io/fixtures"
+              f"?date={hoy.isoformat()}"
+              "&timezone=America%2FBogota"
+          )
 
-          partidos_totales = {}
-          fechas_correctas = []
-          cuota_agotada = False
+          solicitud = Request(
+              url,
+              headers={"x-apisports-key": clave}
+          )
 
-          def marcar_cuota():
-              with open(os.environ["GITHUB_OUTPUT"], "a") as salida:
-                  salida.write("cuota_agotada=true\n")
+          try:
+              with urlopen(solicitud, timeout=40) as respuesta:
+                  datos = json.loads(
+                      respuesta.read().decode("utf-8")
+                  )
 
-          def es_limite(mensaje):
-              texto = str(mensaje).lower()
-              indicadores = [
-                  "request limit",
-                  "requests limit",
-                  "quota",
-                  "too many requests",
-                  "rate limit",
-                  "limit of requests"
-              ]
-              return any(x in texto for x in indicadores)
+                  restantes = respuesta.headers.get(
+                      "x-ratelimit-requests-remaining",
+                      "No disponible"
+                  )
 
-          for fecha in fechas:
-
-              print("Consultando:", fecha)
-
-              url = (
-                  "https://v3.football.api-sports.io/fixtures"
-                  f"?date={fecha.isoformat()}"
-                  "&timezone=America%2FBogota"
+          except HTTPError as error:
+              cuerpo = error.read().decode(
+                  "utf-8", errors="replace"
+              )
+              sys.exit(
+                  f"ERROR HTTP {error.code}: {cuerpo[:400]}"
               )
 
-              solicitud = Request(
-                  url,
-                  headers={"x-apisports-key": clave}
+          except URLError as error:
+              sys.exit(f"ERROR DE CONEXION: {error.reason}")
+
+          if datos.get("errors"):
+              sys.exit("ERROR API: " + str(datos["errors"]))
+
+          partidos = datos.get("response", [])
+
+          if not isinstance(partidos, list):
+              sys.exit("ERROR: Respuesta de partidos inválida.")
+
+          # No reemplazar los datos existentes con una respuesta vacía.
+          if not partidos and ruta.exists():
+              anterior = json.loads(
+                  ruta.read_text(encoding="utf-8")
               )
-
-              try:
-                  with urlopen(solicitud, timeout=40) as respuesta:
-                      datos = json.loads(
-                          respuesta.read().decode("utf-8")
-                      )
-
-              except HTTPError as error:
-                  cuerpo = error.read().decode("utf-8", errors="replace")
-
-                  if error.code == 429 or es_limite(cuerpo):
-                      print("CUOTA DIARIA AGOTADA.")
-                      cuota_agotada = True
-                      break
-
-                  sys.exit(f"ERROR HTTP {error.code}: {cuerpo[:500]}")
-
-              except URLError as error:
-                  sys.exit(f"ERROR DE CONEXION: {error.reason}")
-
-              errores = datos.get("errors")
-
-              if errores:
-                  mensaje = str(errores)
-
-                  if es_limite(mensaje):
-                      print("CUOTA DIARIA AGOTADA.")
-                      cuota_agotada = True
-                      break
-
-                  if "Free plans do not have access to this date" in mensaje:
-                      print("Fecha no disponible en el plan gratuito:", fecha)
-                      continue
-
-                  sys.exit("ERROR API: " + mensaje)
-
-              fechas_correctas.append(fecha.isoformat())
-
-              encontrados = datos.get("response", [])
-
-              for partido in encontrados:
-                  identificador = partido.get("fixture", {}).get("id")
-
-                  if identificador is not None:
-                      partidos_totales[identificador] = partido
-
-              print("Partidos encontrados:", len(encontrados))
-
-          if cuota_agotada:
-              marcar_cuota()
-              print("Se conserva el archivo anterior.")
-              sys.exit(0)
-
-          if not fechas_correctas:
-              print("No se pudo consultar ninguna fecha.")
-              print("Se conservan los datos anteriores.")
-              sys.exit(0)
-
-          if not partidos_totales and ruta.exists():
-              anterior = json.loads(ruta.read_text(encoding="utf-8"))
-              anteriores = anterior.get("partidos", [])
-
-              if anteriores:
-                  print("La descarga llegó vacía.")
-                  print("Se conserva el archivo anterior.")
+              if anterior.get("partidos"):
+                  print("RESPUESTA VACIA: se conservan los datos anteriores.")
+                  print("SOLICITUDES RESTANTES:", restantes)
                   sys.exit(0)
 
           resultado = {
               "actualizado_en": ahora.isoformat(),
               "fuente": "API-Football",
-              "dias_consultados": len(fechas_correctas),
-              "fechas_consultadas": fechas_correctas,
-              "total": len(partidos_totales),
-              "partidos": list(partidos_totales.values())
+              "dias_consultados": 1,
+              "fechas_consultadas": [hoy.isoformat()],
+              "total": len(partidos),
+              "partidos": partidos
           }
 
           temporal = ruta.with_suffix(".tmp")
 
           temporal.write_text(
-              json.dumps(resultado, ensure_ascii=False, indent=2),
+              json.dumps(
+                  resultado,
+                  ensure_ascii=False,
+                  indent=2
+              ),
               encoding="utf-8"
           )
 
           temporal.replace(ruta)
 
-          print("TOTAL DE PARTIDOS:", resultado["total"])
-          print("ARCHIVO GUARDADO:", ruta)
+          print("--------------------------------")
+          print("DESCARGA DIARIA COMPLETADA")
+          print("FECHA:", hoy)
+          print("TOTAL DE PARTIDOS:", len(partidos))
+          print("SOLICITUDES RESTANTES:", restantes)
+          print("ARCHIVO:", ruta)
+          print("--------------------------------")
           PY
 
-      - name: Actualizar historial
-        if: steps.descarga.outputs.cuota_agotada != 'true'
-        continue-on-error: true
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      # Recolector histórico pausado temporalmente.
+      # No se elimina el historial existente.
+      - name: Historial protegido
         run: |
-          python recolector_historico.py
+          echo "Recolector histórico pausado."
+          echo "Se conserva datos/historico_resultados.json."
+          echo "No se consumen solicitudes para recolectar históricos."
 
       - name: Ejecutar motor matematico
-        if: always()
         run: |
           python motor_predicciones.py
 
@@ -240,7 +195,7 @@ jobs:
               "datos/predicciones.json"
           ]
 
-          print("FUTBOL PREDICTOR AI")
+          print("VORTEX AI")
           print("===================")
 
           for nombre in archivos:
@@ -261,7 +216,9 @@ jobs:
                       "total",
                       "total_partidos",
                       "total_predicciones",
-                      "predicciones_calculadas"
+                      "partidos_historicos_utilizados",
+                      "partidos_con_modelo",
+                      "partidos_con_candidatos"
                   ]:
                       if campo in datos:
                           print(campo, ":", datos[campo])
