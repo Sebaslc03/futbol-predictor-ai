@@ -1,37 +1,4 @@
 
-
-name: Actualizar partidos en directo
-
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "8,38 * * * *"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: actualizar-partidos-en-directo
-  cancel-in-progress: false
-
-jobs:
-  actualizar-en-directo:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: Descargar proyecto
-        uses: actions/checkout@v4
-
-      - name: Preparar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Consultar partidos en directo
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-        run: |
           python - <<'PY'
           import json
           import os
@@ -42,13 +9,11 @@ jobs:
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
-          # Limpiar espacios y saltos de línea externos
           clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
 
           if not clave:
               sys.exit("ERROR: Falta la clave API en GitHub.")
 
-          # Evitar enviar una clave con saltos de línea internos
           if "\n" in clave or "\r" in clave:
               sys.exit("ERROR: La clave API contiene saltos de línea internos. Revisa el secreto.")
 
@@ -64,27 +29,20 @@ jobs:
 
           try:
               with urlopen(solicitud, timeout=40) as respuesta:
-                  datos = json.loads(
-                      respuesta.read().decode("utf-8")
-                  )
-
+                  datos = json.loads(respuesta.read().decode("utf-8"))
                   restantes = respuesta.headers.get(
                       "x-ratelimit-requests-remaining",
                       "No disponible"
                   )
-
           except HTTPError as error:
               if error.code == 429:
                   sys.exit("ERROR HTTP 429: Límite de solicitudes alcanzado.")
-
               if error.code in (401, 403):
                   sys.exit("ERROR: API rechazó la clave. Verifica la cuenta y la clave.")
-
-              sys.exit(f"ERROR HTTP: {error.code}")
-
+              cuerpo = error.read().decode("utf-8", errors="replace")
+              sys.exit(f"ERROR HTTP {error.code}: {cuerpo[:400]}")
           except URLError as error:
               sys.exit(f"ERROR DE CONEXIÓN: {error.reason}")
-
           except Exception as error:
               sys.exit(f"ERROR INESPERADO: {error}")
 
@@ -92,6 +50,8 @@ jobs:
               sys.exit("ERROR API: " + str(datos["errors"]))
 
           partidos = datos.get("response", [])
+          if not isinstance(partidos, list):
+              sys.exit("ERROR: Respuesta de partidos en directo inválida.")
 
           resultado = {
               "fuente": "API-Football",
@@ -104,18 +64,15 @@ jobs:
           }
 
           carpeta = Path("datos")
-          carpeta.mkdir(exist_ok=True)
-
+          carpeta.mkdir(parents=True, exist_ok=True)
           archivo = carpeta / "en_directo.json"
+          temporal = archivo.with_suffix(".tmp")
 
-          archivo.write_text(
-              json.dumps(
-                  resultado,
-                  ensure_ascii=False,
-                  indent=2
-              ),
+          temporal.write_text(
+              json.dumps(resultado, ensure_ascii=False, indent=2),
               encoding="utf-8"
           )
+          temporal.replace(archivo)
 
           print("--------------------------------")
           print("ACTUALIZACIÓN EN DIRECTO")
@@ -126,6 +83,7 @@ jobs:
           PY
 
       - name: Guardar partidos en directo
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -145,7 +103,7 @@ jobs:
               exit 0
             else
               echo "Push fallido. Sincronizando intento $i..."
-              git pull --rebase origin ${{ github.ref_name }} || true
+              git pull --rebase origin ${{ github.ref_name }} || exit 1
               sleep 3
             fi
           done
