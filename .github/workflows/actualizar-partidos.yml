@@ -1,190 +1,32 @@
 
-name: Actualizar partidos, historial y predicciones
-
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: "25 11 * * *"
-
-permissions:
-  contents: write
-
-concurrency:
-  group: actualizar-partidos
-  cancel-in-progress: false
-
-jobs:
-  actualizar:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Descargar proyecto
-        uses: actions/checkout@v4
-
-      - name: Preparar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Descargar partidos de ayer, hoy y mañana
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-        run: |
-          python - <<'PY'
-          import json
-          import os
-          import sys
-          from pathlib import Path
-          from datetime import datetime, timedelta
-          from zoneinfo import ZoneInfo
-          from urllib.request import Request, urlopen
-          from urllib.error import HTTPError, URLError
-          from urllib.parse import urlencode
-
-          clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
-
-          if not clave:
-              sys.exit("ERROR: Falta API_FOOTBALL_KEY.")
-
-          hoy = datetime.now(
-              ZoneInfo("America/Bogota")
-          ).date()
-
-          fechas = [
-              hoy - timedelta(days=1),
-              hoy,
-              hoy + timedelta(days=1)
-          ]
-
-          partidos_por_id = {}
-          restantes = "No disponible"
-
-          for fecha in fechas:
-              fecha_texto = fecha.isoformat()
-
-              parametros = urlencode({
-                  "date": fecha_texto,
-                  "timezone": "America/Bogota"
-              })
-
-              url = (
-                  "https://v3.football.api-sports.io/fixtures?"
-                  + parametros
-              )
-
-              solicitud = Request(
-                  url,
-                  headers={"x-apisports-key": clave}
-              )
-
-              print("Consultando fecha:", fecha_texto)
-
-              try:
-                  with urlopen(solicitud, timeout=40) as respuesta:
-                      datos = json.loads(
-                          respuesta.read().decode("utf-8")
-                      )
-
-                      restantes = respuesta.headers.get(
-                          "x-ratelimit-requests-remaining",
-                          restantes
-                      )
-
-              except HTTPError as error:
-                  cuerpo = error.read().decode(
-                      "utf-8",
-                      errors="replace"
-                  )
-                  sys.exit(
-                      f"ERROR HTTP {error.code} en {fecha_texto}: "
-                      f"{cuerpo[:500]}"
-                  )
-
-              except URLError as error:
-                  sys.exit(
-                      f"ERROR DE CONEXION: {error.reason}"
-                  )
-
-              if datos.get("errors"):
-                  sys.exit(
-                      f"ERROR API en {fecha_texto}: "
-                      + str(datos["errors"])
-                  )
-
-              resultados = datos.get("response", [])
-
-              if not isinstance(resultados, list):
-                  sys.exit(
-                      "ERROR: Respuesta de partidos no válida."
-                  )
-
-              for partido in resultados:
-                  identificador = (
-                      (partido.get("fixture") or {}).get("id")
-                  )
-
-                  if identificador is not None:
-                      partidos_por_id[str(identificador)] = partido
-
+          total = len(partidos)
+          print("==============================================")
+          print("VORTEX AI - DIAGNÓSTICO DE ESTADÍSTICAS")
+          print("==============================================")
+          print("Registros históricos revisados:", total)
+          print("Estado 'disponibles' (córners de ambos equipos):", estados["disponibles"])
+          print("Estado 'incompletas':", estados["incompletas"])
+          print("Estado 'sin_datos':", estados["sin_datos"])
+          print("Estados no reconocidos:", estados["otros"])
+          print("Partidos con al menos un dato estadístico:", cualquier_estadistica)
+          print("----------------------------------------------")
+          print("COBERTURA POR MERCADO (dato presente en ambos equipos)")
+          for campo, etiqueta in campos.items():
+              print(f"{etiqueta}: {por_campo[campo]} / {total}")
+          print("----------------------------------------------")
+          print("COMPETICIONES CON MAYOR COBERTURA DE CÓRNERS")
+          ordenadas = sorted(
+              por_liga.items(),
+              key=lambda item: (item[1]["corners"], item[1]["total"]),
+              reverse=True
+          )
+          for liga, conteo in ordenadas[:30]:
               print(
-                  "Partidos recibidos:",
-                  len(resultados)
+                  f"{liga}: córners {conteo['corners']}/{conteo['total']} | "
+                  f"alguna estadística {conteo['alguna']}/{conteo['total']}"
               )
-
-          partidos = list(partidos_por_id.values())
-
-          carpeta = Path("datos")
-          carpeta.mkdir(parents=True, exist_ok=True)
-
-          ruta = carpeta / "partidos.json"
-
-          if partidos:
-              resultado = {
-                  "fuente": "API-Football",
-                  "actualizado_en": datetime.now(
-                      ZoneInfo("America/Bogota")
-                  ).isoformat(),
-                  "dias_consultados": len(fechas),
-                  "fechas_consultadas": [
-                      fecha.isoformat() for fecha in fechas
-                  ],
-                  "total": len(partidos),
-                  "partidos": partidos
-              }
-
-              temporal = ruta.with_suffix(".tmp")
-
-              temporal.write_text(
-                  json.dumps(
-                      resultado,
-                      ensure_ascii=False,
-                      indent=2
-                  ),
-                  encoding="utf-8"
-              )
-
-              temporal.replace(ruta)
-
-          else:
-              print(
-                  "No llegaron partidos. "
-                  "Se conserva el archivo anterior."
-              )
-
-          print("--------------------------------")
-          print("DESCARGA COMPLETADA")
-          print("FECHAS:", fechas[0], "a", fechas[-1])
-          print("PARTIDOS UNICOS:", len(partidos))
-          print("SOLICITUDES RESTANTES:", restantes)
-          print("--------------------------------")
+          print("==============================================")
           PY
-
-      - name: Acumular resultados y estadísticas históricas
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-        run: |
-          python -u recolector_historico.py
 
       - name: Ejecutar motor matemático V8
         run: |
@@ -202,7 +44,6 @@ jobs:
             echo "No hay cambios nuevos para guardar."
             exit 0
           fi
-
           git commit -m "Actualizar partidos, historial y predicciones"
 
           for i in 1 2 3; do
@@ -237,7 +78,6 @@ jobs:
 
           for nombre in archivos:
               archivo = Path(nombre)
-
               if not archivo.exists():
                   print("NO EXISTE:", nombre)
                   continue
@@ -248,7 +88,6 @@ jobs:
                   )
 
                   print("\nARCHIVO:", nombre)
-
                   if isinstance(datos, dict):
                       for campo in [
                           "total",
@@ -260,7 +99,6 @@ jobs:
                       ]:
                           if campo in datos:
                               print(campo, ":", datos[campo])
-
                   elif isinstance(datos, list):
                       print("REGISTROS:", len(datos))
 
