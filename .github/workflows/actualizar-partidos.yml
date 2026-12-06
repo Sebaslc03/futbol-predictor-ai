@@ -28,6 +28,16 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Verificar archivos principales
+        run: |
+          for archivo in descargar_partidos.py recolector_historico.py motor_predicciones.py; do
+            if [ ! -f "$archivo" ]; then
+              echo "ERROR: No existe $archivo en esta versión del repositorio."
+              exit 1
+            fi
+            echo "OK: $archivo"
+          done
+
       - name: Descargar partidos de ayer, hoy y mañana
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
@@ -37,9 +47,6 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u recolector_historico.py
-
-      - name: Diagnosticar estadísticas históricas
-        run: python -u diagnostico_estadistica.py
 
       - name: Ejecutar motor matemático V8
         run: python -u motor_predicciones.py
@@ -67,7 +74,3 @@ jobs:
           done
           echo 'ERROR: No se pudo guardar la información.'
           exit 1
-
-      - name: Mostrar resumen
-        if: always()
-        run: python -u mostrar_resume.py
