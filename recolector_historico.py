@@ -1,5 +1,19 @@
 
 
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
+"""
+VORTEX AI - RECOLECTOR HISTÓRICO PROGRESIVO
+
+- Consulta los últimos 10 partidos de cada equipo mediante API-Football.
+- Procesa un lote rotativo de equipos en cada ejecución.
+- Acumula resultados finalizados sin duplicar fixture_id.
+- Conserva estadísticas anteriores cuando la API no devuelve datos nuevos.
+- Consulta estadísticas detalladas de forma limitada para proteger la cuota.
+- Mantiene el historial y el cursor de equipos en archivos separados.
+"""
+
 import json
 import os
 import sys
@@ -9,103 +23,69 @@ from pathlib import Path
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
 
 CARPETA = Path("datos")
-
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
+ARCHIVO_ESTADO = CARPETA / "estado_recolector.json"
 
-ESTADOS_FINALIZADOS = {"FT", "AET", "PEN"}
-
-# Límites de seguridad
-MAX_PETICIONES_POR_EJECUCION = 15
-SEGUNDOS_DE_ESPERA = 6
-DIAS_ENTRE_REINTENTOS = 7
-
+ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
 CAMPOS_ESTADISTICAS = [
-    "corners",
-    "amarillas",
-    "rojas",
-    "tiros_arco",
-    "tiros_totales"
+    "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales"
 ]
+
+# Límites por ejecución. Con el plan Pro se avanza por lotes,
+# sin intentar consultar todos los equipos en una sola ejecución.
+MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "100"))
+MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "15"))
+SEGUNDOS_ENTRE_ESTADISTICAS = 1
+DIAS_ENTRE_REINTENTOS = 7
+API_BASE = "https://v3.football.api-sports.io"
 
 
 def ahora_bogota():
-    return datetime.now(
-        ZoneInfo("America/Bogota")
-    ).isoformat()
+    return datetime.now(ZoneInfo("America/Bogota"))
 
 
 def leer_json(archivo, defecto):
-    """
-    Si el archivo existe pero está dañado, detiene el programa.
-    Nunca devuelve un historial vacío ante un error de lectura.
-    """
     if not archivo.exists():
         return defecto
-
     try:
         with archivo.open("r", encoding="utf-8") as f:
             datos = json.load(f)
-
     except (json.JSONDecodeError, OSError) as e:
         raise RuntimeError(
-            f"No se puede leer {archivo}. "
-            f"Se cancela para proteger los datos. Error: {e}"
+            f"No se puede leer {archivo}. Se cancela para proteger los datos: {e}"
         )
-
     if not isinstance(datos, dict):
-        raise RuntimeError(
-            f"El archivo {archivo} no contiene un objeto JSON válido."
-        )
-
-    if not isinstance(datos.get("partidos"), list):
-        raise RuntimeError(
-            f"El archivo {archivo} no contiene una lista válida de partidos."
-        )
-
+        raise RuntimeError(f"{archivo} no contiene un objeto JSON válido.")
     return datos
 
 
 def guardar_json_seguro(archivo, datos):
-    """
-    Guarda primero en un temporal.
-    Conserva una copia de seguridad antes de reemplazar el original.
-    """
     temporal = archivo.with_suffix(archivo.suffix + ".tmp")
     respaldo = archivo.with_suffix(archivo.suffix + ".bak")
-
     try:
         with temporal.open("w", encoding="utf-8") as f:
-            json.dump(
-                datos,
-                f,
-                ensure_ascii=False,
-                indent=2
-            )
+            json.dump(datos, f, ensure_ascii=False, indent=2)
             f.flush()
             os.fsync(f.fileno())
-
         if archivo.exists():
             shutil.copy2(archivo, respaldo)
-
         temporal.replace(archivo)
-
     except Exception:
         if temporal.exists():
             temporal.unlink()
         raise
 
 
-def convertir_numero(valor):
-    if valor is None:
+def numero(valor):
+    if valor is None or isinstance(valor, bool):
         return None
-
     if isinstance(valor, str):
         valor = valor.replace("%", "").strip()
-
     try:
         return int(float(valor))
     except (ValueError, TypeError):
@@ -113,260 +93,77 @@ def convertir_numero(valor):
 
 
 def fusionar_estadisticas(anteriores, nuevas):
-    """
-    Los valores numéricos nuevos sustituyen los anteriores.
-    Los valores None nunca borran un dato numérico existente.
-    """
-    if not isinstance(anteriores, dict):
-        anteriores = {}
-
-    if not isinstance(nuevas, dict):
-        nuevas = {}
-
+    anteriores = anteriores if isinstance(anteriores, dict) else {}
+    nuevas = nuevas if isinstance(nuevas, dict) else {}
     resultado = {}
-
-    for equipo in ("local", "visitante"):
-        resultado[equipo] = {}
-
-        datos_antiguos = anteriores.get(equipo) or {}
-        datos_nuevos = nuevas.get(equipo) or {}
-
+    for lado in ("local", "visitante"):
+        resultado[lado] = {}
+        viejo = anteriores.get(lado) or {}
+        nuevo = nuevas.get(lado) or {}
         for campo in CAMPOS_ESTADISTICAS:
-            valor_nuevo = convertir_numero(
-                datos_nuevos.get(campo)
-            )
-
-            valor_anterior = convertir_numero(
-                datos_antiguos.get(campo)
-            )
-
-            if valor_nuevo is not None:
-                resultado[equipo][campo] = valor_nuevo
-            else:
-                resultado[equipo][campo] = valor_anterior
-
-    if not any(
-        valor is not None
-        for equipo in resultado.values()
-        for valor in equipo.values()
-    ):
+            v_nuevo = numero(nuevo.get(campo))
+            v_viejo = numero(viejo.get(campo))
+            resultado[lado][campo] = v_nuevo if v_nuevo is not None else v_viejo
+    if not any(v is not None for lado in resultado.values() for v in lado.values()):
         return None
-
     return resultado
 
 
 def estado_estadisticas(estadisticas):
     if not isinstance(estadisticas, dict):
         return "sin_datos"
-
     local = estadisticas.get("local") or {}
     visitante = estadisticas.get("visitante") or {}
-
-    corners_local = convertir_numero(local.get("corners"))
-    corners_visitante = convertir_numero(
-        visitante.get("corners")
-    )
-
-    if corners_local is None or corners_visitante is None:
+    if numero(local.get("corners")) is None or numero(visitante.get("corners")) is None:
         return "incompletas"
-
     return "disponibles"
 
 
-def necesita_consulta(registro, ahora):
-    estadisticas = registro.get("estadisticas")
-
-    if estado_estadisticas(estadisticas) == "disponibles":
+def necesita_consulta_estadisticas(registro, ahora):
+    if estado_estadisticas(registro.get("estadisticas")) == "disponibles":
         return False
-
-    ultimo_intento = registro.get(
-        "estadisticas_consultadas_en"
-    )
-
-    if not ultimo_intento:
+    ultimo = registro.get("estadisticas_consultadas_en")
+    if not ultimo:
         return True
-
     try:
-        fecha_intento = datetime.fromisoformat(ultimo_intento)
-        fecha_actual = datetime.fromisoformat(ahora)
-
-        if fecha_actual - fecha_intento >= timedelta(
-            days=DIAS_ENTRE_REINTENTOS
-        ):
-            return True
-
+        anterior = datetime.fromisoformat(ultimo)
+        actual = datetime.fromisoformat(ahora)
+        return actual - anterior >= timedelta(days=DIAS_ENTRE_REINTENTOS)
     except (ValueError, TypeError):
         return True
 
-    return False
-
 
 def combinar_registros(anterior, nuevo):
-    """
-    Fusiona dos registros del mismo partido.
-    Conserva datos anteriores cuando los nuevos vienen vacíos.
-    """
-    resultado = dict(anterior)
-
-    for campo, valor in nuevo.items():
-        if valor is not None:
+    resultado = dict(anterior or {})
+    for campo, valor in (nuevo or {}).items():
+        if campo not in {"estadisticas"} and valor is not None:
             resultado[campo] = valor
-        elif campo not in resultado:
-            resultado[campo] = None
-
     estadisticas = fusionar_estadisticas(
-        anterior.get("estadisticas"),
-        nuevo.get("estadisticas")
+        (anterior or {}).get("estadisticas"),
+        (nuevo or {}).get("estadisticas")
     )
-
     resultado["estadisticas"] = estadisticas
-    resultado["estadisticas_estado"] = estado_estadisticas(
-        estadisticas
-    )
-
-    if nuevo.get("estadisticas_consultadas_en"):
-        resultado["estadisticas_consultadas_en"] = (
-            nuevo["estadisticas_consultadas_en"]
-        )
-
+    resultado["estadisticas_estado"] = estado_estadisticas(estadisticas)
+    if (nuevo or {}).get("estadisticas_consultadas_en"):
+        resultado["estadisticas_consultadas_en"] = nuevo["estadisticas_consultadas_en"]
     resultado["capturado_en"] = (
-        anterior.get("capturado_en")
-        or nuevo.get("capturado_en")
+        (anterior or {}).get("capturado_en")
+        or (nuevo or {}).get("capturado_en")
     )
-
     return resultado
 
 
-def es_limite_diario(errores):
-    texto = json.dumps(
-        errores,
-        ensure_ascii=False
-    ).lower()
-
-    indicadores = [
-        "request limit",
-        "requests limit",
-        "reached the request limit",
-        "limit of requests",
-        "daily limit",
-        "quota",
-        "rate limit"
-    ]
-
-    return any(
-        indicador in texto
-        for indicador in indicadores
-    )
-
-
-def obtener_estadisticas(partido_id, clave_api):
-    url = (
-        "https://v3.football.api-sports.io/"
-        f"fixtures/statistics?fixture={partido_id}"
-    )
-
-    solicitud = Request(
-        url,
-        headers={"x-apisports-key": clave_api}
-    )
-
-    try:
-        with urlopen(solicitud, timeout=20) as respuesta:
-            datos = json.loads(
-                respuesta.read().decode("utf-8")
-            )
-
-            errores = datos.get("errors")
-
-            if errores:
-                print(
-                    f"Error API en partido {partido_id}: {errores}"
-                )
-
-                if es_limite_diario(errores):
-                    return "LIMITE_DIARIO"
-
-                return None
-
-            return datos.get("response", [])
-
-    except HTTPError as e:
-        cuerpo = ""
-
-        try:
-            cuerpo = e.read().decode(
-                "utf-8",
-                errors="replace"
-            )
-        except Exception:
-            pass
-
-        print(f"Error HTTP {e.code}: {cuerpo[:300]}")
-
-        if e.code == 429:
-            return "LIMITE_DIARIO"
-
-        return None
-
-    except Exception as e:
-        print(
-            f"Error de conexión en partido {partido_id}: {e}"
-        )
-        return None
-
-
-def extraer_estadisticas(
-    response_stats,
-    local_id,
-    visitante_id
-):
-    estadisticas = {
-        "local": {
-            campo: None for campo in CAMPOS_ESTADISTICAS
-        },
-        "visitante": {
-            campo: None for campo in CAMPOS_ESTADISTICAS
-        }
-    }
-
-    equivalencias = {
-        "Corner Kicks": "corners",
-        "Yellow Cards": "amarillas",
-        "Red Cards": "rojas",
-        "Shots on Goal": "tiros_arco",
-        "Total Shots": "tiros_totales"
-    }
-
-    equipos_encontrados = set()
-
-    for equipo_stats in response_stats:
-        team_id = (
-            equipo_stats.get("team") or {}
-        ).get("id")
-
-        if team_id == local_id:
-            destino = "local"
-        elif team_id == visitante_id:
-            destino = "visitante"
-        else:
+def construir_historial(anterior):
+    historial = {}
+    for registro in anterior.get("partidos", []):
+        if not isinstance(registro, dict) or registro.get("fixture_id") is None:
             continue
-
-        equipos_encontrados.add(destino)
-
-        for stat in equipo_stats.get("statistics", []):
-            campo = equivalencias.get(stat.get("type"))
-
-            if not campo:
-                continue
-
-            estadisticas[destino][campo] = convertir_numero(
-                stat.get("value")
-            )
-
-    if not equipos_encontrados:
-        return None
-
-    return estadisticas
+        clave = str(registro["fixture_id"])
+        historial[clave] = (
+            combinar_registros(historial[clave], registro)
+            if clave in historial else registro
+        )
+    return historial
 
 
 def crear_registro(partido, anterior, ahora):
@@ -376,29 +173,19 @@ def crear_registro(partido, anterior, ahora):
     visitante = equipos.get("away") or {}
     liga = partido.get("league") or {}
     goles = partido.get("goals") or {}
+    descanso = (partido.get("score") or {}).get("halftime") or {}
+    fid = fixture.get("id")
+    estado = ((fixture.get("status") or {}).get("short") or "").upper()
 
-    descanso = (
-        partido.get("score", {}).get("halftime") or {}
-    )
-
-    identificador = fixture.get("id")
-
-    if identificador is None:
+    if fid is None or local.get("id") is None or visitante.get("id") is None:
         return None
-
-    if local.get("id") is None or visitante.get("id") is None:
+    if estado not in ESTADOS_FINALIZADOS:
         return None
-
     if goles.get("home") is None or goles.get("away") is None:
         return None
 
-    estado = (fixture.get("status") or {}).get("short")
-
-    if estado not in ESTADOS_FINALIZADOS:
-        return None
-
     nuevo = {
-        "fixture_id": identificador,
+        "fixture_id": fid,
         "fecha": fixture.get("date"),
         "liga_id": liga.get("id"),
         "liga": liga.get("name"),
@@ -414,235 +201,267 @@ def crear_registro(partido, anterior, ahora):
         "descanso_local": descanso.get("home"),
         "descanso_visitante": descanso.get("away"),
         "estado": estado,
-        "capturado_en": (
-            (anterior or {}).get("capturado_en") or ahora
-        )
+        "capturado_en": (anterior or {}).get("capturado_en") or ahora,
+        "estadisticas": partido.get("statistics"),
     }
-
-    return combinar_registros(
-        anterior or {},
-        nuevo
-    )
+    return combinar_registros(anterior or {}, nuevo)
 
 
-def construir_historial(anterior):
-    """
-    Fusiona duplicados del historial sin descartar
-    estadísticas que existan en cualquiera de ellos.
-    """
-    historial = {}
+def llamada_api(endpoint, parametros, clave):
+    url = f"{API_BASE}/{endpoint}?{urlencode(parametros)}"
+    req = Request(url, headers={"x-apisports-key": clave})
+    try:
+        with urlopen(req, timeout=35) as respuesta:
+            cuerpo = json.loads(respuesta.read().decode("utf-8"))
+            restantes = respuesta.headers.get("x-ratelimit-requests-remaining")
+    except HTTPError as e:
+        texto = e.read().decode("utf-8", errors="replace")
+        if e.code == 429:
+            return None, "CUOTA_O_LIMITE", None
+        raise RuntimeError(f"HTTP {e.code} en {endpoint}: {texto[:500]}")
+    except URLError as e:
+        raise RuntimeError(f"Error de conexión en {endpoint}: {e.reason}")
 
-    for registro in anterior.get("partidos", []):
-        if not isinstance(registro, dict):
-            continue
+    if cuerpo.get("errors"):
+        errores = cuerpo["errors"]
+        texto = json.dumps(errores, ensure_ascii=False).lower()
+        if any(x in texto for x in ("request limit", "daily limit", "quota", "rate limit")):
+            return None, "CUOTA_O_LIMITE", restantes
+        raise RuntimeError(f"API-Football rechazó {endpoint}: {errores}")
+    return cuerpo.get("response", []), None, restantes
 
-        identificador = registro.get("fixture_id")
 
-        if identificador is None:
-            continue
-
-        clave = str(identificador)
-
-        if clave in historial:
-            historial[clave] = combinar_registros(
-                historial[clave],
-                registro
-            )
+def extraer_estadisticas(respuesta, local_id, visitante_id):
+    salida = {
+        "local": {c: None for c in CAMPOS_ESTADISTICAS},
+        "visitante": {c: None for c in CAMPOS_ESTADISTICAS},
+    }
+    equivalencias = {
+        "Corner Kicks": "corners",
+        "Yellow Cards": "amarillas",
+        "Red Cards": "rojas",
+        "Shots on Goal": "tiros_arco",
+        "Total Shots": "tiros_totales",
+    }
+    encontrados = set()
+    for bloque in respuesta or []:
+        team_id = (bloque.get("team") or {}).get("id")
+        if str(team_id) == str(local_id):
+            lado = "local"
+        elif str(team_id) == str(visitante_id):
+            lado = "visitante"
         else:
-            historial[clave] = registro
+            continue
+        encontrados.add(lado)
+        for item in bloque.get("statistics", []):
+            campo = equivalencias.get(item.get("type"))
+            if campo:
+                salida[lado][campo] = numero(item.get("value"))
+    return salida if encontrados else None
 
-    return historial
+
+def extraer_ids_equipos(partidos, historial):
+    ids = set()
+    for registro in historial.values():
+        for campo in ("local_id", "visitante_id"):
+            valor = registro.get(campo)
+            if valor is not None:
+                ids.add(str(valor))
+    for partido in partidos:
+        equipos = partido.get("teams") or {}
+        for lado in ("home", "away"):
+            valor = (equipos.get(lado) or {}).get("id")
+            if valor is not None:
+                ids.add(str(valor))
+    return sorted(ids, key=lambda x: (0, int(x)) if x.isdigit() else (1, x))
+
+
+def obtener_partidos_equipo(team_id, clave):
+    return llamada_api(
+        "fixtures",
+        {"team": team_id, "last": 10, "timezone": "America/Bogota"},
+        clave
+    )
 
 
 def main():
-    solo_local = "--solo-local" in sys.argv
+    if "--solo-local" in sys.argv:
+        print("La prueba local no consulta la API ni modifica archivos.")
+        return
 
-    ahora = ahora_bogota()
-
-    print("--------------------------------")
-    print("VORTEX AI - RECOLECTOR HISTÓRICO")
-    print("--------------------------------")
-
-    if solo_local:
-        print("MODO LOCAL: no consulta la API y no guarda cambios.")
-        clave_api = None
-    else:
-        clave_api = os.environ.get("API_FOOTBALL_KEY")
-
-        if not clave_api:
-            sys.exit(
-                "ERROR: Falta API_FOOTBALL_KEY."
-            )
+    clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+    if not clave:
+        raise SystemExit("ERROR: Falta el secreto API_FOOTBALL_KEY.")
 
     CARPETA.mkdir(parents=True, exist_ok=True)
+    datos_partidos = leer_json(ARCHIVO_PARTIDOS, {"partidos": []})
+    datos_historial = leer_json(ARCHIVO_HISTORIAL, {"partidos": []})
+    estado = leer_json(ARCHIVO_ESTADO, {"ultimo_equipo_id": None})
+    partidos_actuales = datos_partidos.get("partidos", [])
+    if not isinstance(partidos_actuales, list):
+        raise RuntimeError("datos/partidos.json no contiene una lista de partidos.")
 
-    # Ambos archivos se leen antes de modificar cualquier dato.
-    datos = leer_json(
-        ARCHIVO_PARTIDOS,
-        {"partidos": []}
-    )
+    ahora = ahora_bogota().isoformat()
+    historial = construir_historial(datos_historial)
+    ids_equipos = extraer_ids_equipos(partidos_actuales, historial)
 
-    anterior = leer_json(
-        ARCHIVO_HISTORIAL,
-        {"partidos": []}
-    )
+    if not ids_equipos:
+        raise RuntimeError("No hay IDs de equipos en el historial ni en partidos.json.")
 
-    partidos = datos["partidos"]
+    ultimo = str(estado.get("ultimo_equipo_id")) if estado.get("ultimo_equipo_id") is not None else None
+    inicio = (ids_equipos.index(ultimo) + 1) % len(ids_equipos) if ultimo in ids_equipos else 0
+    cantidad = min(max(1, MAX_EQUIPOS_POR_EJECUCION), len(ids_equipos))
+    lote = [ids_equipos[(inicio + i) % len(ids_equipos)] for i in range(cantidad)]
 
-    historial = construir_historial(anterior)
+    print("--------------------------------")
+    print("VORTEX AI - RECOLECTOR HISTÓRICO PRO")
+    print("--------------------------------")
+    print("Equipos identificados:", len(ids_equipos))
+    print("Equipos en este lote:", len(lote))
+    print("Partidos históricos existentes:", len(historial))
 
+    equipos_consultados = 0
+    partidos_recibidos = 0
     nuevos = 0
     actualizados = 0
-    revisados = 0
-    intentos = 0
-    estadisticas_nuevas = 0
-    limite_alcanzado = False
+    errores_equipo = 0
+    cuota_alcanzada = False
+    restantes = "No disponible"
 
-    for partido in partidos:
-        if not isinstance(partido, dict):
+    for team_id in lote:
+        print(f"Consultando últimos 10 partidos del equipo {team_id}...")
+        try:
+            respuesta, error, restantes_api = obtener_partidos_equipo(team_id, clave)
+        except RuntimeError as e:
+            mensaje = str(e)
+            print("Equipo no consultable:", team_id, mensaje[:250])
+            if any(x in mensaje.lower() for x in ("suspended", "unauthorized", "invalid api key", "account is suspended")):
+                raise
+            errores_equipo += 1
+            continue
+        if restantes_api is not None:
+            restantes = restantes_api
+        if error == "CUOTA_O_LIMITE":
+            cuota_alcanzada = True
+            print("API indicó límite/cuota. Se detiene el lote.")
+            break
+        if respuesta is None:
+            errores_equipo += 1
             continue
 
-        fixture = partido.get("fixture") or {}
-        identificador = fixture.get("id")
+        equipos_consultados += 1
+        partidos_recibidos += len(respuesta)
+        for partido in respuesta:
+            if not isinstance(partido, dict):
+                continue
+            fixture = partido.get("fixture") or {}
+            fid = fixture.get("id")
+            if fid is None:
+                continue
+            clave_fid = str(fid)
+            existia = clave_fid in historial
+            registro = crear_registro(partido, historial.get(clave_fid, {}), ahora)
+            if registro is None:
+                continue
+            historial[clave_fid] = combinar_registros(historial.get(clave_fid, {}), registro)
+            if existia:
+                actualizados += 1
+            else:
+                nuevos += 1
 
-        if identificador is None:
+    # Completa estadísticas de una cantidad controlada de partidos finalizados.
+    consultas_stats = 0
+    stats_recibidas = 0
+    candidatos = sorted(
+        historial.values(),
+        key=lambda x: x.get("fecha") or "",
+        reverse=True
+    )
+    for registro in candidatos:
+        if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
+            break
+        if not necesita_consulta_estadisticas(registro, ahora):
             continue
-
-        revisados += 1
-
-        clave = str(identificador)
-        existia = clave in historial
-
-        registro_anterior = historial.get(clave, {})
-
-        registro = crear_registro(
-            partido,
-            registro_anterior,
-            ahora
-        )
-
-        if registro is None:
+        fid = registro.get("fixture_id")
+        consultas_stats += 1
+        try:
+            respuesta, error, restantes_api = llamada_api(
+                "fixtures/statistics", {"fixture": fid}, clave
+            )
+        except RuntimeError as e:
+            print("No se pudieron consultar estadísticas del partido", fid, str(e)[:200])
+            if any(x in str(e).lower() for x in ("suspended", "unauthorized", "invalid api key", "account is suspended")):
+                raise
+            registro["estadisticas_consultadas_en"] = ahora
             continue
-
-        if not solo_local and not limite_alcanzado:
-            if necesita_consulta(registro, ahora):
-                if intentos < MAX_PETICIONES_POR_EJECUCION:
-                    local = partido.get("teams", {}).get("home", {})
-                    visitante = partido.get("teams", {}).get("away", {})
-
-                    print(
-                        "Consultando estadísticas:",
-                        local.get("name"),
-                        "vs",
-                        visitante.get("name")
-                    )
-
-                    intentos += 1
-
-                    respuesta = obtener_estadisticas(
-                        identificador,
-                        clave_api
-                    )
-
-                    if respuesta == "LIMITE_DIARIO":
-                        limite_alcanzado = True
-                        print("CUOTA DIARIA AGOTADA. Se detienen consultas.")
-
-                    elif respuesta is not None:
-                        nuevas = extraer_estadisticas(
-                            respuesta,
-                            local.get("id"),
-                            visitante.get("id")
-                        )
-
-                        if nuevas is not None:
-                            registro["estadisticas"] = (
-                                fusionar_estadisticas(
-                                    registro.get("estadisticas"),
-                                    nuevas
-                                )
-                            )
-
-                            registro["estadisticas_estado"] = (
-                                estado_estadisticas(
-                                    registro["estadisticas"]
-                                )
-                            )
-
-                            registro["estadisticas_consultadas_en"] = ahora
-
-                            estadisticas_nuevas += 1
-
-                        else:
-                            registro["estadisticas_consultadas_en"] = ahora
-
-                        time.sleep(SEGUNDOS_DE_ESPERA)
-
-                    else:
-                        print(
-                            "No se obtuvieron estadísticas. "
-                            "Se conserva la información anterior."
-                        )
-
-                else:
-                    print(
-                        "Se alcanzó el máximo de consultas "
-                        "de esta ejecución."
-                    )
-
-        historial[clave] = combinar_registros(
-            registro_anterior,
-            registro
-        )
-
-        if existia:
-            actualizados += 1
-        else:
-            nuevos += 1
+        if restantes_api is not None:
+            restantes = restantes_api
+        if error == "CUOTA_O_LIMITE":
+            cuota_alcanzada = True
+            print("Límite alcanzado durante estadísticas.")
+            break
+        if respuesta is not None:
+            nuevas_stats = extraer_estadisticas(
+                respuesta, registro.get("local_id"), registro.get("visitante_id")
+            )
+            if nuevas_stats is not None:
+                registro["estadisticas"] = fusionar_estadisticas(
+                    registro.get("estadisticas"), nuevas_stats
+                )
+                registro["estadisticas_estado"] = estado_estadisticas(
+                    registro.get("estadisticas")
+                )
+                stats_recibidas += 1
+            registro["estadisticas_consultadas_en"] = ahora
+        time.sleep(SEGUNDOS_ENTRE_ESTADISTICAS)
 
     resultados = sorted(
         historial.values(),
         key=lambda x: x.get("fecha") or ""
     )
-
     salida = {
         "fuente": "API-Football",
-        "metodo": "Acumulación protegida + fusión de estadísticas",
+        "metodo": "Últimos 10 por equipo + acumulación progresiva + fusión protegida",
         "actualizado_en": ahora,
         "total": len(resultados),
-        "partidos": resultados
+        "partidos": resultados,
     }
+    guardar_json_seguro(ARCHIVO_HISTORIAL, salida)
 
-    if solo_local:
-        print("--------------------------------")
-        print("PRUEBA LOCAL FINALIZADA")
-        print("--------------------------------")
-        print("Partidos revisados:", revisados)
-        print("Resultados nuevos detectados:", nuevos)
-        print("Resultados existentes:", actualizados)
-        print("Historial que se conservaría:", len(resultados))
-        print("No se consultó la API.")
-        print("No se modificó ningún archivo.")
-        return
-
+    ultimo_procesado = lote[equipos_consultados - 1] if equipos_consultados else ultimo
     guardar_json_seguro(
-        ARCHIVO_HISTORIAL,
-        salida
+        ARCHIVO_ESTADO,
+        {
+            "actualizado_en": ahora,
+            "total_equipos_identificados": len(ids_equipos),
+            "ultimo_equipo_id": ultimo_procesado,
+            "equipos_consultados_esta_ejecucion": equipos_consultados,
+            "tamano_lote_configurado": cantidad,
+        },
     )
 
     print("--------------------------------")
     print("RECOLECTOR HISTÓRICO FINALIZADO")
     print("--------------------------------")
-    print("Partidos revisados:", revisados)
+    print("Equipos consultados:", equipos_consultados)
+    print("Errores por equipo:", errores_equipo)
+    print("Partidos recibidos de API:", partidos_recibidos)
     print("Resultados nuevos:", nuevos)
-    print("Resultados actualizados:", actualizados)
+    print("Registros actualizados:", actualizados)
     print("Historial acumulado:", len(resultados))
-    print("Consultas realizadas:", intentos)
-    print("Estadísticas recibidas:", estadisticas_nuevas)
-    print("Cuota agotada:", "SÍ" if limite_alcanzado else "NO")
+    print("Consultas de estadísticas:", consultas_stats)
+    print("Partidos con estadísticas recibidas:", stats_recibidas)
+    print("Solicitudes restantes reportadas:", restantes)
+    print("Límite alcanzado:", "SÍ" if cuota_alcanzada else "NO")
+    print("Último equipo procesado:", ultimo_procesado)
     print("Copia de seguridad:", ARCHIVO_HISTORIAL.with_suffix(".json.bak"))
     print("--------------------------------")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as error:
+        print(f"ERROR FATAL DEL RECOLECTOR: {error}")
+        sys.exit(1)
+
