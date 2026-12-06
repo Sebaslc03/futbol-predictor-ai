@@ -1,50 +1,67 @@
-                  total = len(partidos)
-          print("==============================================")
-          print("VORTEX AI - DIAGNÓSTICO DE ESTADÍSTICAS")
-          print("==============================================")
-          print("Registros históricos revisados:", total)
-          print("Estado 'disponibles' (córners de ambos equipos):", estados["disponibles"])
-          print("Estado 'incompletas':", estados["incompletas"])
-          print("Estado 'sin_datos':", estados["sin_datos"])
-          print("Estados no reconocidos:", estados["otros"])
-          print("Partidos con al menos un dato estadístico:", cualquier_estadistica)
-          print("----------------------------------------------")
-          print("COBERTURA POR MERCADO (dato presente en ambos equipos)")
-          for campo, etiqueta in campos.items():
-              print(f"{etiqueta}: {por_campo[campo]} / {total}")
-          print("----------------------------------------------")
-          print("COMPETICIONES CON MAYOR COBERTURA DE CÓRNERS")
-          ordenadas = sorted(
-              por_liga.items(),
-              key=lambda item: (item[1]["corners"], item[1]["total"]),
-              reverse=True
-          )
-          for liga, conteo in ordenadas[:30]:
-              print(
-                  f"{liga}: córners {conteo['corners']}/{conteo['total']} | "
-                  f"alguna estadística {conteo['alguna']}/{conteo['total']}"
-              )
-          print("==============================================")
+                  sys.exit(f"ERROR HTTP {error.code} en {fecha_texto}: {cuerpo[:500]}")
+              except URLError as error:
+                  sys.exit(f"ERROR DE CONEXION: {error.reason}")
+
+              if datos.get("errors"):
+                  sys.exit(f"ERROR API en {fecha_texto}: {datos['errors']}")
+              resultados = datos.get("response", [])
+              if not isinstance(resultados, list):
+                  sys.exit("ERROR: Respuesta de partidos no válida.")
+              for partido in resultados:
+                  identificador = (partido.get("fixture") or {}).get("id")
+                  if identificador is not None:
+                      partidos_por_id[str(identificador)] = partido
+              print("Partidos recibidos:", len(resultados))
+
+          partidos = list(partidos_por_id.values())
+          carpeta = Path("datos")
+          carpeta.mkdir(parents=True, exist_ok=True)
+          ruta = carpeta / "partidos.json"
+          if partidos:
+              resultado = {
+                  "fuente": "API-Football",
+                  "actualizado_en": datetime.now(ZoneInfo("America/Bogota")).isoformat(),
+                  "dias_consultados": len(fechas),
+                  "fechas_consultadas": [fecha.isoformat() for fecha in fechas],
+                  "total": len(partidos),
+                  "partidos": partidos
+              }
+              temporal = ruta.with_suffix(".tmp")
+              temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
+              temporal.replace(ruta)
+          else:
+              print("No llegaron partidos. Se conserva el archivo anterior.")
+
+          print("--------------------------------")
+          print("DESCARGA COMPLETADA")
+          print("FECHAS:", fechas[0], "a", fechas[-1])
+          print("PARTIDOS UNICOS:", len(partidos))
+          print("SOLICITUDES RESTANTES:", restantes)
+          print("--------------------------------")
           PY
 
+      - name: Acumular resultados y estadísticas históricas
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u recolector_historico.py
+
+      - name: Diagnosticar estadísticas históricas
+        run: python -u diagnostico_estadisticas.py
+
       - name: Ejecutar motor matemático V8
-        run: |
-          python -u motor_predicciones.py
+        run: python -u motor_predicciones.py
 
       - name: Guardar información en GitHub
         if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           git add datos/
-
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
             exit 0
           fi
           git commit -m "Actualizar partidos, historial y predicciones"
-
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
               echo "INFORMACION GUARDADA CORRECTAMENTE."
@@ -55,7 +72,6 @@
               sleep 3
             fi
           done
-
           echo "ERROR: No se pudo guardar la información."
           exit 1
 
@@ -71,37 +87,26 @@
               "datos/historico_resultados.json",
               "datos/predicciones.json"
           ]
-
           print("VORTEX AI")
           print("===================")
-
           for nombre in archivos:
               archivo = Path(nombre)
               if not archivo.exists():
                   print("NO EXISTE:", nombre)
                   continue
-
               try:
-                  datos = json.loads(
-                      archivo.read_text(encoding="utf-8")
-                  )
-
+                  datos = json.loads(archivo.read_text(encoding="utf-8"))
                   print("\nARCHIVO:", nombre)
                   if isinstance(datos, dict):
                       for campo in [
-                          "total",
-                          "total_partidos",
-                          "total_predicciones",
-                          "partidos_historicos_utilizados",
-                          "partidos_con_modelo",
+                          "total", "total_partidos", "total_predicciones",
+                          "partidos_historicos_utilizados", "partidos_con_modelo",
                           "partidos_con_candidatos"
                       ]:
                           if campo in datos:
                               print(campo, ":", datos[campo])
                   elif isinstance(datos, list):
                       print("REGISTROS:", len(datos))
-
               except Exception as error:
                   print("ERROR LEYENDO", nombre, error)
-
           PY
