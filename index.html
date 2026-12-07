@@ -677,7 +677,7 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .barra-cobertura i{display:block;height:100%;background:linear-gradient(90deg,#35d8ff,#35e0a1);border-radius:20px}
 @media(max-width:700px){.panel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lista-oportunidades{grid-template-columns:1fr}}
 
-</style>
+.radar-cuotas-lista{display:grid;gap:10px;margin-top:12px}.radar-cuota-item{display:grid;gap:6px;padding:13px;border:1px solid var(--borde);border-radius:11px;background:#0c1726;font-size:12px}.radar-cuota-item strong{color:var(--texto);font-size:13px}.radar-cuota-item b{color:var(--verde)}.radar-cuota-item small{color:var(--suave);line-height:1.4}\n</style>
 </head>
 
 <body>
@@ -743,10 +743,10 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
   </div>
   <div class="vortex-feature vortex-radar">
     <h2>🎯 Radar de Cuotas Betano</h2>
-    <p>Próximo módulo: comparar cuotas disponibles con las probabilidades calculadas por VORTEX AI.</p>
     <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
-    <p>Detección de posibles precios anómalos y oportunidades de valor en mercados de fútbol.</p>
-    <div class="radar-note"><strong>Estado: preparación del módulo</strong><br>La conexión automática con las cuotas dependerá de una fuente de datos compatible. No se mostrarán cuotas inventadas ni oportunidades sin verificar.</div>
+    <p>Comparación automática entre las probabilidades VORTEX AI y las cuotas reales recibidas de Betano mediante API-Football.</p>
+    <div id="radarBetanoEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
+    <div id="radarBetanoResultados"></div>
   </div>
 </section>
 
@@ -945,7 +945,7 @@ const URL_PARTIDOS="./datos/partidos.json";
 const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
-const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
+const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";\nconst URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 
 
 // DATOS DEL SISTEMA
@@ -954,7 +954,7 @@ let listaPartidos=[];
 let listaEnDirecto=[];
 let listaPredicciones=[];
 let listaHistorica=[];
-let datosMotor={};
+let datosMotor={};\nlet datosCuotasBetano={};
 
 let filtroActual="todos";
 let pagina=1;
@@ -2340,6 +2340,47 @@ function mostrarResumenMotor(){
 
 
 
+// RADAR BETANO: SOLO CUOTAS REALES DEVUELTAS POR API-FOOTBALL
+function obtenerCuotaBetano(fixtureId, mercado){
+  const partido=datosCuotasBetano?.partidos?.[String(fixtureId)];
+  const dato=partido?.cuotas?.[mercado];
+  const cuota=Number(dato?.cuota);
+  return Number.isFinite(cuota)&&cuota>1?dato:null;
+}
+
+function mostrarRadarBetano(){
+  const estado=$("radarBetanoEstado");
+  const destino=$("radarBetanoResultados");
+  if(!estado||!destino)return;
+  const ahora=Date.now();
+  const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
+    .filter(o=>Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora);
+  const enlazadas=oportunidades.map(o=>{
+    const dato=obtenerCuotaBetano(o.fixture_id,o.mercado);
+    const p=Number(o.probabilidad)/100;
+    const cuota=Number(dato?.cuota);
+    return {...o,dato,cuota,ev:(Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
+  }).filter(o=>o.dato);
+  const actualizado=datosCuotasBetano.actualizado_en?fechaHora(datosCuotasBetano.actualizado_en):"Sin actualización registrada";
+  estado.innerHTML='<strong>Fuente: API-Football · Betano (ID 32)</strong><br>'+
+    'Última consulta: '+escapar(actualizado)+'<br>'+
+    'Partidos consultados: '+Number(datosCuotasBetano.total_partidos_consultados||0)+
+    ' · Partidos con cuotas: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
+  if(!enlazadas.length){
+    destino.innerHTML='<p class="sin-datos">La conexión con Betano está identificada, pero todavía no hay una cuota recibida para los mercados de las oportunidades futuras de VORTEX. No se calcula valor esperado hasta que coincidan partido y mercado.</p>';
+    return;
+  }
+  destino.innerHTML='<div class="radar-cuotas-lista">'+enlazadas.map(o=>
+    '<article class="radar-cuota-item">'+
+    '<strong>'+escapar(o.local)+' vs '+escapar(o.visitante)+'</strong>'+
+    '<span>'+escapar(o.mercado)+'</span>'+
+    '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
+    '<div>Betano real: <b>'+o.cuota.toFixed(2)+'</b> · Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>'+
+    '<small>Cuota obtenida de la fuente conectada; puede cambiar antes del inicio.</small>'+
+    '</article>'
+  ).join("")+'</div>';
+}
+
 // CENTRO DE OPORTUNIDADES: SOLO PARTIDOS FUTUROS Y CUOTAS NO CONFIRMADAS CLARAMENTE
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
@@ -2363,8 +2404,10 @@ function mostrarCentroOportunidades(){
       const p=Number(o.probabilidad);
       const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
       const fecha=fechaHora(o.fecha);
-      const cuota=Number(o.cuota_betano);
-      const cuotaVerificada=Boolean(o.valor_confirmado&&Number.isFinite(cuota)&&cuota>1);
+      const datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
+      const cuota=Number(datoCuota?.cuota);
+      const cuotaVerificada=Boolean(datoCuota&&Number.isFinite(cuota)&&cuota>1);
+      const ev=cuotaVerificada?(p/100*cuota-1)*100:null;
       return '<article class="oportunidad-pro">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
@@ -2373,7 +2416,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Probabilidad del modelo · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
-        (cuotaVerificada?'<span class="estado-neutro">Cuota confirmada: '+cuota.toFixed(2)+'</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
+        (cuotaVerificada?'<span class="estado-neutro">Betano real: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
         '</article>';
     }).join("")+'</div>'+
     '<p class="rendimiento-nota">Una probabilidad alta no significa automáticamente una apuesta de valor. No se declara ventaja sin comparar contra una cuota real, vigente y verificable.</p>';
@@ -2633,14 +2676,17 @@ async function iniciar(){
     const [
       predicciones,
       historico,
-      directo
+      directo,
+      cuotasBetano
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
 
       cargarJson(URL_HISTORIAL,false),
 
-      cargarJson(URL_EN_DIRECTO,false)
+      cargarJson(URL_EN_DIRECTO,false),
+
+      cargarJson(URL_CUOTAS_BETANO,false)
 
     ]);
 
@@ -2711,7 +2757,7 @@ async function iniciar(){
 
     mostrarResumenMotor();
 
-    mostrarCentroOportunidades();
+    mostrarRadarBetano();\n\n    mostrarCentroOportunidades();
 
     mostrarRendimientoModelo();
 
