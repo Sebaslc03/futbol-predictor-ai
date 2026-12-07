@@ -771,6 +771,8 @@ def construir_motor():
 
     partidos_finalizados_ignorados = 0
     partidos_en_directo_ignorados = 0
+    partidos_con_fecha_vencida_ignorados = 0
+    ahora_utc = datetime.now(timezone.utc)
     partidos_sin_datos_basicos = 0
     partidos_sin_referencia = 0
     partidos_con_candidatos = 0
@@ -789,6 +791,15 @@ def construir_motor():
             continue
         if estado in ESTADOS_EN_DIRECTO:
             partidos_en_directo_ignorados += 1
+            continue
+
+        # Evita mostrar encuentros antiguos que la API conserve como NS, PST o CANC.
+        fecha_fixture = convertir_fecha(fixture.get("date"))
+        if fecha_fixture is None:
+            partidos_sin_datos_basicos += 1
+            continue
+        if fecha_fixture < ahora_utc:
+            partidos_con_fecha_vencida_ignorados += 1
             continue
 
         equipos = partido.get("teams") or {}
@@ -1045,6 +1056,7 @@ def construir_motor():
         "diagnostico_historial": diagnostico,
         "partidos_finalizados_ignorados": partidos_finalizados_ignorados,
         "partidos_en_directo_ignorados": partidos_en_directo_ignorados,
+        "partidos_con_fecha_vencida_ignorados": partidos_con_fecha_vencida_ignorados,
         "partidos_sin_datos_basicos": partidos_sin_datos_basicos,
         "partidos_analizados": len(predicciones),
         "partidos_con_modelo": partidos_con_modelo,
@@ -1120,6 +1132,7 @@ def construir_motor():
     print("Competiciones destacadas:", total_destacadas)
     print("Partidos analizados:", len(predicciones))
     print("Partidos con modelo:", partidos_con_modelo)
+    print("Partidos con fecha vencida ignorados:", partidos_con_fecha_vencida_ignorados)
     print("Partidos sin referencia suficiente:", partidos_sin_referencia)
     print("Partidos con datos insuficientes:", partidos_con_datos_insuficientes)
     print("Partidos con candidatos:", partidos_con_candidatos)
