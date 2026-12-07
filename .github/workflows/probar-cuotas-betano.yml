@@ -1,0 +1,150 @@
+name: Probar conexión de cuotas Betano
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar-betano:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Comprobar si API-Football ofrece Betano
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python -u - <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              sys.exit("ERROR: No existe el secreto API_FOOTBALL_KEY.")
+
+          BASE = "https://v3.football.api-sports.io"
+          HEADERS = {"x-apisports-key": key}
+
+          def consultar(endpoint, params=None):
+              url = BASE + endpoint
+              if params:
+                  url += "?" + urlencode(params)
+              req = Request(url, headers=HEADERS)
+              try:
+                  with urlopen(req, timeout=35) as response:
+                      data = json.loads(response.read().decode("utf-8"))
+                      restantes = response.headers.get("x-ratelimit-requests-remaining", "No disponible")
+              except HTTPError as e:
+                  body = e.read().decode("utf-8", errors="replace")
+                  raise RuntimeError(f"HTTP {e.code}: {body[:900]}")
+              except URLError as e:
+                  raise RuntimeError(f"Error de conexión: {e}")
+              if data.get("errors"):
+                  raise RuntimeError("API-Football: " + json.dumps(data["errors"], ensure_ascii=False))
+              return data.get("response", []), restantes
+
+          print("=" * 58)
+          print("VORTEX AI - DIAGNÓSTICO DE CUOTAS BETANO")
+          print("=" * 58)
+
+          try:
+              bookmakers, remaining = consultar("/odds/bookmakers", {"search": "Betano"})
+          except Exception as e:
+              sys.exit("ERROR consultando casas de apuestas: " + str(e))
+
+          matches = [
+              b for b in bookmakers
+              if "betano" in str(b.get("name", "")).lower()
+          ]
+
+          print("Solicitudes restantes:", remaining)
+          print("Coincidencias Betano:", len(matches))
+
+          if not matches:
+              print("RESULTADO: API-FOOTBALL NO DEVUELVE BETANO EN SU CATÁLOGO.")
+              print("No se consultarán ni mostrarán cuotas.")
+              sys.exit(0)
+
+          for b in matches:
+              print("CASA:", b.get("name"), "| ID:", b.get("id"))
+
+          path = Path("datos/partidos.json")
+          if not path.exists():
+              sys.exit("ERROR: No existe datos/partidos.json")
+
+          data = json.loads(path.read_text(encoding="utf-8"))
+          now = datetime.now(timezone.utc)
+          upcoming = []
+
+          for match in data.get("partidos", []):
+              fixture = match.get("fixture", {})
+              status = str(fixture.get("status", {}).get("short", "")).upper()
+              kickoff = fixture.get("date")
+              if status not in {"NS", "TBD"} or not kickoff:
+                  continue
+              try:
+                  dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+              except Exception:
+                  continue
+              if now < dt <= now.replace() + __import__("datetime").timedelta(days=14):
+                  upcoming.append((dt, fixture.get("id"), match))
+
+          upcoming.sort(key=lambda x: x[0])
+          if not upcoming:
+              print("RESULTADO: BETANO EXISTE, PERO NO HAY PARTIDOS FUTUROS EN LA VENTANA DE 14 DÍAS.")
+              sys.exit(0)
+
+          found_odds = 0
+          for _, fixture_id, match in upcoming[:3]:
+              print("-" * 58)
+              print("PRUEBA PARTIDO:", match.get("teams", {}).get("home", {}).get("name"),
+                    "vs", match.get("teams", {}).get("away", {}).get("name"),
+                    "| fixture:", fixture_id)
+              for bookmaker in matches:
+                  try:
+                      odds, remaining = consultar("/odds", {
+                          "fixture": fixture_id,
+                          "bookmaker": bookmaker.get("id")
+                      })
+                  except Exception as e:
+                      print("ERROR CONSULTANDO CUOTAS:", str(e))
+                      continue
+
+                  for event in odds:
+                      for book in event.get("bookmakers", []):
+                          if str(book.get("id")) != str(bookmaker.get("id")):
+                              continue
+                          found_odds += 1
+                          print("CUOTAS ENCONTRADAS:", book.get("name"))
+                          for bet in book.get("bets", [])[:8]:
+                              values = [
+                                  str(v.get("value")) + " @ " + str(v.get("odd"))
+                                  for v in bet.get("values", [])[:6]
+                              ]
+                              print("  ", bet.get("name"), ":", " | ".join(values))
+                  print("Solicitudes restantes:", remaining)
+
+          if found_odds:
+              print("=" * 58)
+              print("RESULTADO: BETANO DISPONIBLE Y CUOTAS RECIBIDAS.")
+              print("La respuesta real debe revisarse antes de activar el radar.")
+          else:
+              print("=" * 58)
+              print("RESULTADO: BETANO APARECE EN EL CATÁLOGO, PERO NO SE RECIBIERON CUOTAS PARA LOS PARTIDOS PROBADOS.")
+              print("Puede depender de cobertura, plan o disponibilidad de esos encuentros.")
+          PY
