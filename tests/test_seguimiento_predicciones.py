@@ -97,6 +97,44 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registro['probabilidad'], 81.5)
             self.assertTrue(registro['acierto'])
 
+    def test_resumen_separa_cada_mercado_y_calcula_solo_evaluados(self):
+        registros = [
+            {"mercado": "Más de 1.5 goles", "estado": "Acertada"},
+            {"mercado": "Más de 1.5 goles", "estado": "Fallida"},
+            {"mercado": "Más de 2.5 goles", "estado": "Acertada"},
+            {"mercado": "Más de 8.5 córners", "estado": "Pendiente"},
+            {"mercado": "Más de 8.5 córners", "estado": "Aplazada"},
+        ]
+        resumen = seg.resumen_rendimiento(registros)
+        self.assertEqual(resumen["total_evaluadas"], 3)
+        self.assertEqual(resumen["por_mercado"]["Más de 1.5 goles"]["evaluadas"], 2)
+        self.assertEqual(resumen["por_mercado"]["Más de 1.5 goles"]["porcentaje_acierto"], 50.0)
+        self.assertEqual(resumen["por_mercado"]["Más de 2.5 goles"]["porcentaje_acierto"], 100.0)
+        self.assertNotIn("Más de 8.5 córners", resumen["por_mercado"])
+
+    def test_resumen_marca_muestra_provisional_y_estable(self):
+        registros = [
+            {"mercado": "Más de 1.5 goles", "estado": "Acertada"}
+            for _ in range(10)
+        ]
+        resumen = seg.resumen_rendimiento(registros)
+        self.assertEqual(resumen["general"]["nivel_muestra"], "Estable")
+        self.assertEqual(resumen["por_mercado"]["Más de 1.5 goles"]["evaluadas"], 10)
+        self.assertEqual(resumen["por_mercado"]["Más de 1.5 goles"]["nivel_muestra"], "Estable")
+        provisional = seg.resumen_rendimiento(registros[:9])
+        self.assertEqual(provisional["general"]["nivel_muestra"], "Provisional")
+
+    def test_resumen_agrupa_familias_sin_reemplazar_detalle(self):
+        registros = [
+            {"mercado": "Más de 1.5 goles", "estado": "Acertada"},
+            {"mercado": "Doble oportunidad 1X", "estado": "Fallida"},
+            {"mercado": "Más de 8.5 córners", "estado": "Acertada"},
+        ]
+        resumen = seg.resumen_rendimiento(registros)
+        self.assertEqual(resumen["por_familia"]["Goles y resultados"]["evaluadas"], 2)
+        self.assertEqual(resumen["por_familia"]["Córners"]["evaluadas"], 1)
+        self.assertEqual(len(resumen["por_mercado"]), 3)
+
     def test_registro_es_idempotente(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
