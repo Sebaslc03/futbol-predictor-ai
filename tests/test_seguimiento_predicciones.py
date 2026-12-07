@@ -172,6 +172,31 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(resumen["por_familia"]["Córners"]["evaluadas"], 1)
         self.assertEqual(len(resumen["por_mercado"]), 3)
 
+    def test_registro_guarda_cuota_betano_confirmada_en_el_momento(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, pred, cuotas = base/'auditoria.json', base/'predicciones.json', base/'cuotas.json'
+            pred.write_text(json.dumps({'generado_en': '2026-12-07T10:00:00+00:00', 'predicciones': [{'fixture_id': 889, 'fecha': '2026-12-08T15:00:00+00:00', 'local': 'Local', 'visitante': 'Visitante', 'selector_oportunidades': [{'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'confianza_modelo': 'Media', 'cuota_justa': 1.25}]}]}), encoding='utf-8')
+            cuotas.write_text(json.dumps({'casa': 'Betano', 'partidos': {'889': {'cuotas': {'Más de 1.5 goles': {'estado': 'confirmada', 'cuota': 1.91, 'confirmada_en': '2026-12-07T09:59:00+00:00', 'mercado_fuente': 'Goals Over/Under', 'seleccion': 'Over 1.5'}}}}}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PRED=pred, ARCHIVO_CUOTAS=cuotas):
+                seg.registrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['cuota_betano'], 1.91)
+            self.assertEqual(registro['cuota_betano_estado'], 'confirmada')
+            self.assertEqual(registro['cuota_betano_capturada_en'], '2026-12-07T09:59:00+00:00')
+            self.assertEqual(registro['cuota_justa'], 1.25)
+
+    def test_registro_no_inventa_cuota_si_no_esta_confirmada(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, pred, cuotas = base/'auditoria.json', base/'predicciones.json', base/'cuotas.json'
+            pred.write_text(json.dumps({'generado_en': '2026-12-07T10:00:00+00:00', 'predicciones': [{'fixture_id': 890, 'local': 'Local', 'visitante': 'Visitante', 'selector_oportunidades': [{'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'confianza_modelo': 'Media'}]}]}), encoding='utf-8')
+            cuotas.write_text(json.dumps({'partidos': {'890': {'cuotas': {'Más de 1.5 goles': {'estado': 'sin_confirmar', 'cuota': None}}}}}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PRED=pred, ARCHIVO_CUOTAS=cuotas):
+                seg.registrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertNotIn('cuota_betano', registro)
+
     def test_registro_es_idempotente(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
