@@ -677,7 +677,8 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .barra-cobertura i{display:block;height:100%;background:linear-gradient(90deg,#35d8ff,#35e0a1);border-radius:20px}
 @media(max-width:700px){.panel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lista-oportunidades{grid-template-columns:1fr}}
 
-.radar-cuotas-lista{display:grid;gap:10px;margin-top:12px}.radar-cuota-item{display:grid;gap:6px;padding:13px;border:1px solid var(--borde);border-radius:11px;background:#0c1726;font-size:12px}.radar-cuota-item strong{color:var(--texto);font-size:13px}.radar-cuota-item b{color:var(--verde)}.radar-cuota-item small{color:var(--suave);line-height:1.4}\n</style>
+.radar-cuotas-lista{display:grid;gap:10px;margin-top:12px}.radar-cuota-item{display:grid;gap:6px;padding:13px;border:1px solid var(--borde);border-radius:11px;background:#0c1726;font-size:12px}.radar-cuota-item strong{color:var(--texto);font-size:13px}.radar-cuota-item b{color:var(--verde)}.radar-cuota-item small{color:var(--suave);line-height:1.4}
+</style>
 </head>
 
 <body>
@@ -945,7 +946,8 @@ const URL_PARTIDOS="./datos/partidos.json";
 const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
-const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";\nconst URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
+const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
+const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 
 
 // DATOS DEL SISTEMA
@@ -954,7 +956,8 @@ let listaPartidos=[];
 let listaEnDirecto=[];
 let listaPredicciones=[];
 let listaHistorica=[];
-let datosMotor={};\nlet datosCuotasBetano={};
+let datosMotor={};
+let datosCuotasBetano={};
 
 let filtroActual="todos";
 let pagina=1;
@@ -2087,7 +2090,7 @@ function mostrarDetalle(id,desplazar=true){
             :"El modelo tiene confianza limitada. No utilizarlo como recomendación de apuesta."
           )
         }
-        No hay conexión automática con las cuotas de Betano; no se calcula valor esperado sin una cuota real verificable.
+        Las cuotas de Betano se consultan automáticamente cuando la fuente devuelve precios verificables; el valor esperado solo se calcula al coincidir partido, mercado y cuota real.
       </p>
 
     `;
@@ -2330,8 +2333,7 @@ function mostrarResumenMotor(){
     </p>
 
     <p class="sin-datos">
-      Las estimaciones no son garantías. No hay conexión automática
-      con las cuotas de Betano y no se calcula valor esperado sin una cuota real verificable.
+      Las estimaciones no son garantías. Las cuotas reales de Betano se enlazan cuando coinciden el partido y el mercado; no se calcula valor esperado con precios ausentes.
     </p>
 
   `;
@@ -2757,7 +2759,9 @@ async function iniciar(){
 
     mostrarResumenMotor();
 
-    mostrarRadarBetano();\n\n    mostrarCentroOportunidades();
+    mostrarRadarBetano();
+
+    mostrarCentroOportunidades();
 
     mostrarRendimientoModelo();
 
