@@ -38,6 +38,9 @@ FUERZA_AJUSTE = 4.0
 UMBRAL_INTERESANTE = 70.0
 UMBRAL_ALTA = 78.0
 UMBRAL_MUY_ALTA = 85.0
+UMBRAL_OPORTUNIDAD = 85.0
+MAX_OPORTUNIDADES_POR_PARTIDO = 1
+MAX_OPORTUNIDADES_GLOBALES = 10
 LIMITE_LIGAS_DESTACADAS = 50
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
@@ -712,25 +715,29 @@ def construir_candidatos(mercados):
 
 
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
+    """Publica solo el mejor mercado por partido y con probabilidad muy alta."""
     if confianza not in ("Media", "Alta"):
         return []
-    salida = []
-    for c in candidatos:
-        if c["probabilidad"] < UMBRAL_ALTA:
-            continue
-        salida.append({
-            **partido,
-            "mercado": c["mercado"],
-            "probabilidad": c["probabilidad"],
-            "cuota_justa": c["cuota_justa"],
-            "clasificacion": c["clasificacion"],
-            "confianza_modelo": confianza,
-            "prioridad_liga": prioridad.get("categoria", "Sin clasificación"),
-            "cuota_betano": None,
-            "valor_confirmado": False,
-            "estado": "Pendiente de cuota real de Betano",
-        })
-    return salida
+    elegibles = [
+        c for c in candidatos
+        if numero(c.get("probabilidad")) is not None
+        and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
+    ]
+    if not elegibles:
+        return []
+    mejor = max(elegibles, key=lambda c: float(c["probabilidad"]))
+    return [{
+        **partido,
+        "mercado": mejor["mercado"],
+        "probabilidad": round(float(mejor["probabilidad"]), 1),
+        "cuota_justa": mejor.get("cuota_justa"),
+        "clasificacion": mejor.get("clasificacion", clasificar_probabilidad(float(mejor["probabilidad"]))),
+        "confianza_modelo": confianza,
+        "prioridad_liga": prioridad.get("categoria", "Sin clasificación"),
+        "cuota_betano": None,
+        "valor_confirmado": False,
+        "estado": "Pendiente de cuota real de Betano",
+    }]
 
 
 # ==========================================================
@@ -972,6 +979,7 @@ def construir_motor():
         })
 
     oportunidades_globales.sort(key=lambda x: x["probabilidad"], reverse=True)
+    oportunidades_globales = oportunidades_globales[:MAX_OPORTUNIDADES_GLOBALES]
 
     total_ligas = len(prioridad_ligas)
     total_destacadas = sum(1 for x in prioridad_ligas.values() if x["destacada"])
@@ -981,8 +989,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Poisson por rol y competición V9 (goles, córners, tarjetas y tiros a puerta)",
-        "version": 9,
+        "modelo": "VORTEX AI - Selector selectivo por rol y competición V10",
+        "version": 10,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1007,6 +1015,9 @@ def construir_motor():
             "interesante_desde": UMBRAL_INTERESANTE,
             "alta_desde": UMBRAL_ALTA,
             "muy_alta_desde": UMBRAL_MUY_ALTA,
+            "umbral_oportunidad_minimo": UMBRAL_OPORTUNIDAD,
+            "maximo_por_partido": MAX_OPORTUNIDADES_POR_PARTIDO,
+            "maximo_global": MAX_OPORTUNIDADES_GLOBALES,
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "sin_mezcla_de_roles": True,
@@ -1036,7 +1047,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V9")
+    print("          VORTEX AI - MOTOR V10")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
