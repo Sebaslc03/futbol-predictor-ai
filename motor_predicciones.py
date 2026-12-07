@@ -27,7 +27,7 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 9
+VERSION = 11
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
@@ -38,9 +38,9 @@ FUERZA_AJUSTE = 4.0
 UMBRAL_INTERESANTE = 70.0
 UMBRAL_ALTA = 78.0
 UMBRAL_MUY_ALTA = 85.0
-UMBRAL_OPORTUNIDAD = 85.0
-MAX_OPORTUNIDADES_POR_PARTIDO = 1
-MAX_OPORTUNIDADES_GLOBALES = 10
+UMBRAL_OPORTUNIDAD = 75.0
+MAX_OPORTUNIDADES_POR_PARTIDO = 0  # 0 = sin límite: publica todos los mercados elegibles
+MAX_OPORTUNIDADES_GLOBALES = 0  # 0 = sin recorte global
 LIMITE_LIGAS_DESTACADAS = 50
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
@@ -715,29 +715,29 @@ def construir_candidatos(mercados):
 
 
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
-    """Publica solo el mejor mercado por partido y con probabilidad muy alta."""
+    """Publica todos los mercados que superan los criterios de calidad."""
     if confianza not in ("Media", "Alta"):
         return []
     elegibles = [
         c for c in candidatos
         if numero(c.get("probabilidad")) is not None
         and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
+        and c.get("mercado")
     ]
-    if not elegibles:
-        return []
-    mejor = max(elegibles, key=lambda c: float(c["probabilidad"]))
+    elegibles.sort(key=lambda c: float(c["probabilidad"]), reverse=True)
     return [{
         **partido,
-        "mercado": mejor["mercado"],
-        "probabilidad": round(float(mejor["probabilidad"]), 1),
-        "cuota_justa": mejor.get("cuota_justa"),
-        "clasificacion": mejor.get("clasificacion", clasificar_probabilidad(float(mejor["probabilidad"]))),
+        "mercado": c["mercado"],
+        "probabilidad": round(float(c["probabilidad"]), 1),
+        "cuota_justa": c.get("cuota_justa"),
+        "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
         "confianza_modelo": confianza,
         "prioridad_liga": prioridad.get("categoria", "Sin clasificación"),
+        "modelo_origen": c.get("modelo_origen", "Goles y resultados"),
         "cuota_betano": None,
         "valor_confirmado": False,
-        "estado": "Pendiente de cuota real de Betano",
-    }]
+        "estado": "Pendiente de comparar con cuota real de Betano",
+    } for c in elegibles]
 
 
 # ==========================================================
@@ -762,6 +762,13 @@ def construir_motor():
 
     predicciones = []
     oportunidades_globales = []
+    cobertura_modelos = {
+        "goles_resultados": {"nombre": "Goles y resultados", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "corners": {"nombre": "Córners", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "tarjetas_amarillas": {"nombre": "Tarjetas amarillas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "tarjetas_rojas": {"nombre": "Tarjetas rojas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "tiros_a_puerta": {"nombre": "Tiros a puerta", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+    }
 
     partidos_finalizados_ignorados = 0
     partidos_en_directo_ignorados = 0
@@ -924,16 +931,44 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id, "tiros_arco", "Disparos a puerta",
             *historiales_conteos["tiros_arco"], (7.5, 8.5, 9.5, 10.5, 11.5, 12.5)
         )
-        for analisis in (analisis_corners, analisis_tarjetas, analisis_rojas, analisis_tiros):
+        analisis_por_modelo = {
+            "corners": analisis_corners,
+            "tarjetas_amarillas": analisis_tarjetas,
+            "tarjetas_rojas": analisis_rojas,
+            "tiros_a_puerta": analisis_tiros,
+        }
+        for clave_modelo, analisis in analisis_por_modelo.items():
+            resumen = cobertura_modelos[clave_modelo]
+            resumen["evaluados"] += 1
             if analisis.get("disponible"):
-                for sugerencia in analisis.get("sugerencias", []):
-                    candidatos.append({
-                        **sugerencia,
-                        "requiere_cuota": True,
-                        "cuota_betano": None,
-                        "valor_confirmado": False,
-                        "estado": "Pendiente de comparar con cuota real de Betano",
-                    })
+                resumen["disponibles"] += 1
+            sugerencias_validas = [
+                s for s in analisis.get("sugerencias", [])
+                if numero(s.get("probabilidad")) is not None
+                and float(s["probabilidad"]) >= UMBRAL_OPORTUNIDAD
+            ]
+            resumen["mercados_elegibles"] += len(sugerencias_validas)
+            for sugerencia in analisis.get("sugerencias", []):
+                candidatos.append({
+                    **sugerencia,
+                    "modelo_origen": analisis.get("nombre", clave_modelo),
+                    "requiere_cuota": True,
+                    "cuota_betano": None,
+                    "valor_confirmado": False,
+                    "estado": "Pendiente de comparar con cuota real de Betano",
+                })
+
+        resumen_goles = cobertura_modelos["goles_resultados"]
+        resumen_goles["evaluados"] += 1
+        if goles_esperados is not None:
+            resumen_goles["disponibles"] += 1
+        resumen_goles["mercados_elegibles"] += sum(
+            1 for c in candidatos
+            if c.get("modelo_origen", "Goles y resultados") == "Goles y resultados"
+            and numero(c.get("probabilidad")) is not None
+            and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
+        )
+
         candidatos.sort(key=lambda x: x.get("probabilidad", 0), reverse=True)
         oportunidades = construir_oportunidades(
             datos_partido, candidatos, prioridad, confianza
@@ -979,7 +1014,12 @@ def construir_motor():
         })
 
     oportunidades_globales.sort(key=lambda x: x["probabilidad"], reverse=True)
-    oportunidades_globales = oportunidades_globales[:MAX_OPORTUNIDADES_GLOBALES]
+    for resumen in cobertura_modelos.values():
+        evaluados = resumen["evaluados"]
+        resumen["cobertura_pct"] = round(
+            resumen["disponibles"] / evaluados * 100, 1
+        ) if evaluados else 0.0
+        resumen["sin_datos"] = evaluados - resumen["disponibles"]
 
     total_ligas = len(prioridad_ligas)
     total_destacadas = sum(1 for x in prioridad_ligas.values() if x["destacada"])
@@ -989,8 +1029,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Selector selectivo por rol y competición V10",
-        "version": 10,
+        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V11",
+        "version": 11,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1016,8 +1056,10 @@ def construir_motor():
             "alta_desde": UMBRAL_ALTA,
             "muy_alta_desde": UMBRAL_MUY_ALTA,
             "umbral_oportunidad_minimo": UMBRAL_OPORTUNIDAD,
-            "maximo_por_partido": MAX_OPORTUNIDADES_POR_PARTIDO,
-            "maximo_global": MAX_OPORTUNIDADES_GLOBALES,
+            "confianza_minima": "Media",
+            "maximo_por_partido": None,
+            "maximo_global": None,
+            "seleccion": "Todos los mercados que superen los criterios de calidad",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "sin_mezcla_de_roles": True,
@@ -1026,10 +1068,23 @@ def construir_motor():
             "tarjetas_mismo_rol_y_competicion": True,
             "tiros_a_puerta_mismo_rol_y_competicion": True,
         },
+        "cobertura_progresiva": {
+            "modo": "progresivo",
+            "politica": "Cada modelo se habilita de forma independiente al cumplir sus mínimos de datos, sin respaldos globales ni mezcla de roles.",
+            "modelos": cobertura_modelos,
+        },
+        "selector_calidad": {
+            "modo": "todos_los_mercados",
+            "probabilidad_minima_pct": UMBRAL_OPORTUNIDAD,
+            "confianza_minima": "Media",
+            "limite_por_partido": None,
+            "limite_global": None,
+            "requiere_modelo_disponible": True,
+        },
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V9 aplica filtros estrictos. Solo utiliza partidos anteriores "
+             "V11 aplica cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
@@ -1047,7 +1102,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V10")
+    print("          VORTEX AI - MOTOR V11")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
@@ -1062,7 +1117,10 @@ def construir_motor():
     print("Partidos con candidatos:", partidos_con_candidatos)
     print("Modelos con respaldo global: 0")
     print("Modelos con mezcla de roles: 0")
-    print("Oportunidades pendientes de cuota:", len(oportunidades_globales))
+    print("Oportunidades que superan calidad:", len(oportunidades_globales))
+    print("Cobertura por modelo:")
+    for clave_modelo, resumen in cobertura_modelos.items():
+        print(f"  {resumen['nombre']}: {resumen['cobertura_pct']}% ({resumen['disponibles']}/{resumen['evaluados']})")
     print("Archivo generado:", ARCHIVO_SALIDA)
     print("========================================")
 
