@@ -723,6 +723,7 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         if numero(c.get("probabilidad")) is not None
         and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
         and c.get("mercado")
+        and c.get("confianza_modelo", confianza) in ("Media", "Alta")
     ]
     elegibles.sort(key=lambda c: float(c["probabilidad"]), reverse=True)
     return [{
@@ -731,7 +732,7 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "probabilidad": round(float(c["probabilidad"]), 1),
         "cuota_justa": c.get("cuota_justa"),
         "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
-        "confianza_modelo": confianza,
+        "confianza_modelo": c.get("confianza_modelo", confianza),
         "prioridad_liga": prioridad.get("categoria", "Sin clasificación"),
         "modelo_origen": c.get("modelo_origen", "Goles y resultados"),
         "cuota_betano": None,
@@ -948,9 +949,18 @@ def construir_motor():
                 and float(s["probabilidad"]) >= UMBRAL_OPORTUNIDAD
             ]
             resumen["mercados_elegibles"] += len(sugerencias_validas)
+            muestras_modelo = analisis.get("muestras", {})
+            confianza_modelo = (
+                "Alta"
+                if (muestras_modelo.get("local", 0) >= 8
+                    and muestras_modelo.get("visitante", 0) >= 8
+                    and muestras_modelo.get("referencia", 0) >= 30)
+                else "Media" if analisis.get("disponible") else "Baja"
+            )
             for sugerencia in analisis.get("sugerencias", []):
                 candidatos.append({
                     **sugerencia,
+                    "confianza_modelo": confianza_modelo,
                     "modelo_origen": analisis.get("nombre", clave_modelo),
                     "requiere_cuota": True,
                     "cuota_betano": None,
