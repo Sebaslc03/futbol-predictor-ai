@@ -65,7 +65,7 @@ def mapear_mercado(nombre, valor):
             return f"{lado} de {m.group(2)} goles"
     if n in {"both teams score", "both teams to score"}:
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
-    if "corner" in n:
+    if "corner" in n and not any(x in n for x in ("1st half", "first half", "half time", "1st period")):
         m = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
         if m:
             lado = "Más" if m.group(1) == "over" else "Menos"
