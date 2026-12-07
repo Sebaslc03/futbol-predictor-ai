@@ -50,7 +50,8 @@ jobs:
           if not clave:
               sys.exit("ERROR: Falta API_FOOTBALL_KEY.")
 
-          if "\n" in clave or "\r" in clave:
+          if "
+" in clave or "\r" in clave:
               sys.exit("ERROR: La clave contiene saltos de línea.")
 
           BASE = "https://v3.football.api-sports.io"
@@ -422,7 +423,10 @@ jobs:
           print("--------------------------------")
           PY
 
-      - name: Evaluar predicciones finalizadas\n        run: python -u seguimiento_predicciones.py cerrar\n\n      - name: Validar JSON publicados
+      - name: Evaluar predicciones finalizadas
+        run: python -u seguimiento_predicciones.py cerrar
+
+      - name: Validar JSON publicados
         run: |
           python - <<'PY'
           import json
