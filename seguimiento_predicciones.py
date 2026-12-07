@@ -141,9 +141,9 @@ def evaluar(mercado, resultado):
     return valor > linea if lado == "más de" else valor < linea
 
 def mercados_partido(p):
-    """Devuelve únicamente la oportunidad principal seleccionada por el motor."""
-    seleccionadas = p.get("selector_oportunidades") or []
-    if seleccionadas:
+    """Devuelve únicamente la oportunidad principal, nunca una lista de mercados."""
+    if "selector_oportunidades" in p:
+        seleccionadas = p.get("selector_oportunidades") or []
         mejor = max(
             (x for x in seleccionadas if x.get("mercado") and numero(x.get("probabilidad")) is not None),
             key=lambda x: float(x["probabilidad"]),
@@ -151,7 +151,9 @@ def mercados_partido(p):
         )
         return [(mejor["mercado"], mejor["probabilidad"])] if mejor else []
 
-    # Compatibilidad con archivos anteriores: elegir un solo mercado por partido.
+    # Compatibilidad con archivos antiguos: aplicar el mismo filtro estricto.
+    if p.get("confianza") not in ("Media", "Alta"):
+        return []
     salida = []
     for m in p.get("mercados", []) or []:
         if m.get("mercado") and numero(m.get("probabilidad")) is not None:
@@ -161,7 +163,8 @@ def mercados_partido(p):
         for s in analisis.get("sugerencias", []) or []:
             if s.get("mercado") and numero(s.get("probabilidad")) is not None:
                 salida.append((s["mercado"], s["probabilidad"]))
-    mejor = max(salida, key=lambda x: float(x[1]), default=None)
+    elegibles = [x for x in salida if float(x[1]) >= 85.0]
+    mejor = max(elegibles, key=lambda x: float(x[1]), default=None)
     return [mejor] if mejor else []
 
 def cargar_auditoria():
