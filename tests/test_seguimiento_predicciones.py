@@ -80,6 +80,20 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(seg.estadisticas_api(partido)["tiros_totales"], 27)
         self.assertEqual(seg.estadisticas_api(partido)["tiros_arco"], 9)
 
+    def test_ambos_marcan_si_y_no_se_evalua_con_goles_reales(self):
+        con_goles_de_ambos = {
+            "goles_local": 2, "goles_visitante": 1,
+            "estadisticas": {}
+        }
+        solo_un_equipo_marca = {
+            "goles_local": 2, "goles_visitante": 0,
+            "estadisticas": {}
+        }
+        self.assertTrue(seg.evaluar("Ambos marcan: Sí", con_goles_de_ambos))
+        self.assertFalse(seg.evaluar("Ambos marcan: No", con_goles_de_ambos))
+        self.assertFalse(seg.evaluar("Ambos marcan: Sí", solo_un_equipo_marca))
+        self.assertTrue(seg.evaluar("Ambos marcan: No", solo_un_equipo_marca))
+
     def test_no_fallar_si_falta_estadistica(self):
         r = {"goles_local": 1, "goles_visitante": 0, "estadisticas": {}}
         self.assertIsNone(seg.evaluar("Más de 8.5 córners", r))
