@@ -2456,12 +2456,18 @@ function mostrarRadarBetano(){
     return {...o,dato,cuota,ev:(Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
   }).filter(o=>o.dato);
   const actualizado=datosCuotasBetano.actualizado_en?fechaHora(datosCuotasBetano.actualizado_en):"Sin actualización registrada";
-  estado.innerHTML='<strong>Fuente: API-Football · Betano (ID 32)</strong><br>'+
+  const casaConfirmada=datosCuotasBetano.casa_confirmada_por_api||"Betano pendiente de verificación";
+  const idCasa=datosCuotasBetano.bookmaker_id??"No asignado";
+  estado.innerHTML='<strong>Fuente: API-Football · '+escapar(casaConfirmada)+' (ID '+escapar(idCasa)+')</strong><br>'+
+    'Estado: '+escapar(datosCuotasBetano.estado||"Sin estado")+'<br>'+
     'Última consulta: '+escapar(actualizado)+'<br>'+
     'Partidos consultados: '+Number(datosCuotasBetano.total_partidos_consultados||0)+
     ' · Partidos con cuotas: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
   if(!enlazadas.length){
-    destino.innerHTML='<p class="sin-datos">La conexión con Betano está identificada, pero todavía no hay una cuota recibida para los mercados de las oportunidades futuras de VORTEX. No se calcula valor esperado hasta que coincidan partido y mercado.</p>';
+    const detalleEstado=datosCuotasBetano.detalle_error
+      ? " Motivo: "+escapar(datosCuotasBetano.detalle_error)
+      : " No hay una cuota recibida y coincidente para los mercados futuros del modelo.";
+    destino.innerHTML='<p class="sin-datos">No hay cuotas reales de Betano verificadas para mostrar.'+detalleEstado+' No se calcula valor esperado con precios ausentes.</p>';
     return;
   }
   destino.innerHTML='<div class="radar-cuotas-lista">'+enlazadas.map(o=>
