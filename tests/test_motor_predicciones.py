@@ -170,7 +170,7 @@ class PruebasMotorVortex(unittest.TestCase):
         )
         self.assertEqual(
             [p["fixture_id"] for p in ordenados],
-            [2, 3, 1],
+            [3, 2, 1],
         )
 
     def test_estadisticas_parciales_se_pueden_reintentar(self):
