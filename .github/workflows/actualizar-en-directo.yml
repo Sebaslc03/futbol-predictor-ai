@@ -173,14 +173,38 @@ jobs:
 
           archivo_directo = Path("datos/en_directo.json")
           anteriores = {}
-          for ruta in (archivo_directo, archivo_partidos):
+          for ruta in (archivo_partidos, archivo_directo):
               if ruta.exists():
                   try:
                       anterior_json = json.loads(ruta.read_text(encoding="utf-8"))
                       for p_anterior in anterior_json.get("partidos", []):
                           fid = p_anterior.get("fixture", {}).get("id")
-                          if fid is not None:
-                              anteriores[str(fid)] = p_anterior
+                          if fid is None:
+                              continue
+                          clave_fid = str(fid)
+                          if clave_fid not in anteriores:
+                              anteriores[clave_fid] = p_anterior
+                              continue
+
+                          previo = anteriores[clave_fid]
+                          estado_previo = str(
+                              previo.get("fixture", {}).get("status", {}).get("short", "")
+                          ).upper()
+                          estado_actual = str(
+                              p_anterior.get("fixture", {}).get("status", {}).get("short", "")
+                          ).upper()
+                          combinado = dict(previo)
+                          if estado_actual in estados_finales or estado_previo not in estados_finales:
+                              combinado.update(p_anterior)
+                          if estado_previo in estados_finales and estado_actual not in estados_finales:
+                              combinado["fixture"] = dict(combinado.get("fixture", {}))
+                              combinado["fixture"]["status"] = previo.get("fixture", {}).get("status", {})
+                              combinado["goals"] = previo.get("goals", combinado.get("goals", {}))
+                              combinado["score"] = previo.get("score", combinado.get("score", {}))
+                          if tiene_estadisticas_reales(previo.get("estadisticas")) and not tiene_estadisticas_reales(p_anterior.get("estadisticas")):
+                              combinado["estadisticas"] = previo["estadisticas"]
+                              combinado["estadisticas_estado"] = "disponibles"
+                          anteriores[clave_fid] = combinado
                   except Exception as error:
                       print("ADVERTENCIA leyendo datos anteriores:", str(error))
 
