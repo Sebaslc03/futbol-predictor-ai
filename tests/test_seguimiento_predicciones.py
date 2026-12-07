@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 import seguimiento_predicciones as seg
 import motor_predicciones as motor
 
@@ -62,6 +66,45 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(seg.estado_terminal_sin_resultado("CANC"), "Cancelada")
         self.assertEqual(seg.estado_terminal_sin_resultado("ABD"), "Abandonada")
         self.assertIsNone(seg.estado_terminal_sin_resultado("NS"))
+
+    def test_numero_rechaza_booleanos_y_no_finitos(self):
+        self.assertIsNone(seg.numero(True))
+        self.assertIsNone(seg.numero(float('inf')))
+        self.assertIsNone(seg.numero(float('nan')))
+        self.assertEqual(seg.numero('2.5'), 2.5)
+
+    def test_json_corrupto_no_se_convierte_en_archivo_vacio(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / 'auditoria.json'
+            ruta.write_text('{ JSON roto', encoding='utf-8')
+            with self.assertRaises(RuntimeError):
+                seg.leer(ruta, {})
+            self.assertEqual(ruta.read_text(encoding='utf-8'), '{ JSON roto')
+
+    def test_cierre_evalua_y_conserva_pronostico_original(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, partidos, historial = base/'auditoria.json', base/'partidos.json', base/'historico.json'
+            audit.write_text(json.dumps({'registros': [{'fixture_id': 777, 'mercado': 'Más de 1.5 goles', 'probabilidad': 81.5, 'generada_en': '2026-12-01T10:00:00+00:00', 'estado': 'Pendiente'}]}), encoding='utf-8')
+            partidos.write_text(json.dumps({'partidos': [{'fixture': {'id': 777, 'status': {'short': 'FT'}}, 'goals': {'home': 2, 'away': 1}}]}), encoding='utf-8')
+            historial.write_text(json.dumps({'partidos': []}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                seg.cerrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['estado'], 'Acertada')
+            self.assertEqual(registro['probabilidad'], 81.5)
+            self.assertTrue(registro['acierto'])
+
+    def test_registro_es_idempotente(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, pred = base/'auditoria.json', base/'predicciones.json'
+            pred.write_text(json.dumps({'generado_en': '2026-12-07T10:00:00+00:00', 'predicciones': [{'fixture_id': 888, 'fecha': '2026-12-08T15:00:00+00:00', 'local': 'Local', 'visitante': 'Visitante', 'selector_oportunidades': [{'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'confianza_modelo': 'Media'}]}]}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PRED=pred):
+                seg.registrar()
+                seg.registrar()
+            datos = json.loads(audit.read_text(encoding='utf-8'))
+            self.assertEqual(len(datos['registros']), 1)
 
 if __name__ == "__main__":
     unittest.main()
