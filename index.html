@@ -486,6 +486,25 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 
+
+/* ESTADÍSTICAS Y EVENTOS EN DIRECTO */
+.bloque-directo{border:1px solid #2b4161;background:linear-gradient(145deg,#101f35,#0a1424);border-radius:14px;padding:15px;margin:16px 0}
+.directo-cabecera{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.directo-cabecera h3{margin:0;color:var(--verde)}
+.directo-estado{font-size:11px;color:var(--suave)}
+.tabla-estadisticas{width:100%;border-collapse:collapse;margin-top:12px;font-size:12px}
+.tabla-estadisticas th,.tabla-estadisticas td{padding:9px 7px;border-bottom:1px solid var(--borde);text-align:center}
+.tabla-estadisticas th{color:var(--suave);font-size:11px}
+.tabla-estadisticas td:first-child{text-align:left;color:#dce6f5}
+.tabla-estadisticas td strong{color:var(--verde);font-size:13px}
+.lista-eventos{display:grid;gap:8px;margin-top:12px}
+.evento-directo{display:grid;grid-template-columns:48px 24px 1fr;gap:8px;align-items:start;padding:9px;background:#14233a;border-radius:9px;font-size:12px}
+.evento-minuto{color:var(--verde);font-weight:800}
+.evento-icono{text-align:center}
+.evento-texto{color:#dce6f5;line-height:1.45}
+.evento-texto small{display:block;color:var(--suave);margin-top:2px}
+@media(max-width:450px){.tabla-estadisticas{font-size:11px}.tabla-estadisticas th,.tabla-estadisticas td{padding:8px 4px}.evento-directo{grid-template-columns:40px 20px 1fr}}
+
 /* DETALLE AVANZADO DE MERCADOS */
 .mercado-avanzado{background:#101c2e;border:1px solid #293d58;border-radius:10px;padding:12px;margin:9px 0}
 .mercado-cabecera{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -1616,6 +1635,141 @@ function mostrarFormaEquipo(equipoId,fechaReferencia){
 }
 
 
+// ESTADÍSTICAS Y EVENTOS REALES DEL PARTIDO EN DIRECTO
+function htmlEstadisticasEnDirecto(partido){
+
+  const equipos=Array.isArray(partido.estadisticas)
+    ?partido.estadisticas
+    :[];
+
+  const eventos=Array.isArray(partido.events)
+    ?partido.events
+    :[];
+
+  const estadoDatos=String(partido.estadisticas_estado||"").toLowerCase();
+  const local=partido.teams?.home||{};
+  const visitante=partido.teams?.away||{};
+
+  const estadisticasPorEquipo=equipos.map(item=>{
+    const mapa={};
+    (Array.isArray(item.statistics)?item.statistics:[]).forEach(stat=>{
+      if(stat&&stat.type)mapa[String(stat.type)]=stat.value;
+    });
+    return {id:item.team?.id,nombre:item.team?.name||"",mapa};
+  });
+
+  const mapaLocal=estadisticasPorEquipo.find(x=>String(x.id)===String(local.id))?.mapa||{};
+  const mapaVisitante=estadisticasPorEquipo.find(x=>String(x.id)===String(visitante.id))?.mapa||{};
+
+  const nombres={
+    "Ball Possession":"Posesión",
+    "Total Shots":"Tiros totales",
+    "Shots on Goal":"Tiros a puerta",
+    "Shots off Goal":"Tiros fuera",
+    "Blocked Shots":"Tiros bloqueados",
+    "Corner Kicks":"Córners",
+    "Yellow Cards":"Tarjetas amarillas",
+    "Red Cards":"Tarjetas rojas",
+    "expected_goals":"Goles esperados (xG)",
+    "Goalkeeper Saves":"Atajadas",
+    "Offsides":"Fuera de juego",
+    "Fouls":"Faltas",
+    "Total passes":"Pases totales",
+    "Passes accurate":"Pases acertados",
+    "Free Kicks":"Tiros libres",
+    "Shots insidebox":"Tiros dentro del área",
+    "Shots outsidebox":"Tiros fuera del área"
+  };
+
+  const tipos=[...new Set([
+    ...Object.keys(mapaLocal),
+    ...Object.keys(mapaVisitante)
+  ])];
+
+  const valor=(v)=>{
+    if(v===null||v===undefined||v==="")return "—";
+    return escapar(v);
+  };
+
+  let htmlTabla="";
+
+  if(tipos.length){
+    htmlTabla=`
+      <table class="tabla-estadisticas">
+        <thead>
+          <tr>
+            <th>Estadística</th>
+            <th>${escapar(local.name||"Local")}</th>
+            <th>${escapar(visitante.name||"Visitante")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${tipos.map(tipo=>`
+            <tr>
+              <td>${escapar(nombres[tipo]||tipo)}</td>
+              <td><strong>${valor(mapaLocal[tipo])}</strong></td>
+              <td><strong>${valor(mapaVisitante[tipo])}</strong></td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }else{
+    let mensaje="La API todavía no ha entregado estadísticas para este partido.";
+    if(estadoDatos==="pendientes")mensaje="Las estadísticas están pendientes de consulta.";
+    if(estadoDatos==="error")mensaje="No fue posible consultar las estadísticas en esta actualización.";
+    htmlTabla=`<p class="sin-datos">${escapar(mensaje)} No se reemplazan datos ausentes por ceros.</p>`;
+  }
+
+  const iconoEvento=(evento)=>{
+    const tipo=String(evento.type||"").toLowerCase();
+    const detalle=String(evento.detail||"").toLowerCase();
+    if(tipo==="goal")return detalle.includes("missed")?"❌":"⚽";
+    if(tipo==="card")return detalle.includes("red")?"🟥":"🟨";
+    if(tipo==="subst")return "🔄";
+    if(tipo==="var")return "📺";
+    return "•";
+  };
+
+  const htmlEventos=eventos.length
+    ?`<div class="lista-eventos">
+        ${[...eventos].sort((a,b)=>(a.time?.elapsed??0)-(b.time?.elapsed??0)).map(evento=>{
+          const minuto=evento.time?.elapsed!==null&&evento.time?.elapsed!==undefined
+            ?String(evento.time.elapsed)+(evento.time.extra?"+"+evento.time.extra:"")+"′"
+            :"—";
+          const jugador=evento.player?.name||"Jugador no informado";
+          const asistencia=evento.assist?.name;
+          const equipo=evento.team?.name||"Equipo no informado";
+          const detalle=evento.detail||evento.type||"Evento";
+          return `
+            <div class="evento-directo">
+              <span class="evento-minuto">${escapar(minuto)}</span>
+              <span class="evento-icono">${iconoEvento(evento)}</span>
+              <span class="evento-texto">
+                <strong>${escapar(detalle)}</strong> · ${escapar(jugador)}
+                <small>${escapar(equipo)}${asistencia?" · Asistencia: "+escapar(asistencia):""}</small>
+              </span>
+            </div>
+          `;
+        }).join("")}
+      </div>`
+    :'<p class="sin-datos">La API no ha registrado eventos para este encuentro.</p>';
+
+  return `
+    <section class="bloque-directo">
+      <div class="directo-cabecera">
+        <h3>📡 Estadísticas del partido</h3>
+        <span class="directo-estado">${estadoDatos==="disponibles"&&tipos.length?"Datos disponibles":"Datos parciales o pendientes"}</span>
+      </div>
+      ${htmlTabla}
+      <h3>🕒 Eventos del encuentro</h3>
+      ${htmlEventos}
+      <p class="directo-estado">Última actualización del archivo: ${escapar(datosActualizacionDirecto?fechaHora(datosActualizacionDirecto):"No disponible")}</p>
+    </section>
+  `;
+}
+
+
 // DETALLES DEL PARTIDO
 
 function mostrarDetalle(id){
@@ -1899,6 +2053,8 @@ function mostrarDetalle(id){
       </div>
 
     </div>
+
+    ${partidoEnVivo?htmlEstadisticasEnDirecto(partidoEnVivo):""}
 
     <h3>📊 Últimos partidos de ${escapar(local.name)}</h3>
 
