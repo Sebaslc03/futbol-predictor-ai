@@ -118,6 +118,53 @@ jobs:
           if not isinstance(partidos, list):
               sys.exit("ERROR: Respuesta de partidos inválida.")
 
+          # 1B. Recuperar por ID los partidos de hoy que ya estaban en
+          # partidos.json. La consulta por fecha puede omitir encuentros
+          # terminados; consultar por ID permite refrescar su marcador final.
+          archivo_partidos = Path("datos/partidos.json")
+          base_partidos = {}
+          if archivo_partidos.exists():
+              try:
+                  base_json = json.loads(archivo_partidos.read_text(encoding="utf-8"))
+                  base_partidos = {
+                      str(p.get("fixture", {}).get("id")): p
+                      for p in base_json.get("partidos", [])
+                      if p.get("fixture", {}).get("id") is not None
+                  }
+              except Exception as error:
+                  print("ADVERTENCIA leyendo partidos.json:", str(error))
+
+          ids_hoy = []
+          for p in base_partidos.values():
+              fecha = str(p.get("fixture", {}).get("date", ""))
+              if fecha[:10] == fecha_hoy:
+                  fixture_id = p.get("fixture", {}).get("id")
+                  if fixture_id is not None:
+                      ids_hoy.append(str(fixture_id))
+
+          por_id_hoy = {
+              str(p.get("fixture", {}).get("id")): p
+              for p in partidos
+              if p.get("fixture", {}).get("id") is not None
+          }
+
+          for inicio in range(0, len(ids_hoy), 20):
+              grupo = ids_hoy[inicio:inicio + 20]
+              url_ids = BASE + "/fixtures?" + urlencode({
+                  "ids": "-".join(grupo),
+                  "timezone": "America/Bogota"
+              })
+              try:
+                  actualizados, restantes = consultar(url_ids)
+                  for p in actualizados:
+                      fixture_id = p.get("fixture", {}).get("id")
+                      if fixture_id is not None:
+                          por_id_hoy[str(fixture_id)] = p
+              except Exception as error:
+                  print("ADVERTENCIA refrescando partidos por ID:", str(error))
+
+          partidos = list(por_id_hoy.values())
+
           # 2. Consultar estadísticas solo de partidos activos.
           estados_activos = {"1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT"}
 
@@ -245,6 +292,39 @@ jobs:
 
           temporal.replace(archivo)
 
+          # Sincronizar los mismos resultados en partidos.json para que
+          # la ficha nunca recupere un marcador viejo del archivo principal.
+          if archivo_partidos.exists():
+              try:
+                  base_json = json.loads(archivo_partidos.read_text(encoding="utf-8"))
+                  todos = base_json.get("partidos", [])
+                  indice = {
+                      str(p.get("fixture", {}).get("id")): i
+                      for i, p in enumerate(todos)
+                      if p.get("fixture", {}).get("id") is not None
+                  }
+                  for p in partidos:
+                      fixture_id = p.get("fixture", {}).get("id")
+                      if fixture_id is None:
+                          continue
+                      clave_id = str(fixture_id)
+                      if clave_id in indice:
+                          todos[indice[clave_id]] = p
+                      else:
+                          todos.append(p)
+                  base_json["partidos"] = todos
+                  base_json["total"] = len(todos)
+                  base_json["actualizado_en"] = ahora
+                  temp_principal = carpeta / "partidos.tmp"
+                  temp_principal.write_text(
+                      json.dumps(base_json, ensure_ascii=False, indent=2),
+                      encoding="utf-8"
+                  )
+                  temp_principal.replace(archivo_partidos)
+                  print("Partidos sincronizados en datos/partidos.json:", len(partidos))
+              except Exception as error:
+                  sys.exit("ERROR sincronizando partidos.json: " + str(error))
+
           print("--------------------------------")
           print("VORTEX AI - ACTUALIZACION EN DIRECTO")
           print("Partidos recibidos:", len(partidos))
@@ -263,7 +343,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/en_directo.json
+          git add datos/en_directo.json datos/partidos.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
