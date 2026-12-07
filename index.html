@@ -758,6 +758,67 @@ main{max-width:1720px;padding:0 18px 38px}
 @media(max-width:760px){main{padding:0 9px 25px}.topbar{flex-wrap:wrap;gap:8px;padding:10px}.brand-lockup{min-width:0;flex:1}.brand-mark{width:55px;height:55px;flex-basis:55px}.brand-copy strong{font-size:25px}.brand-copy small{font-size:7px}.topbar .nav-principal{order:3;flex-basis:100%;padding:4px 0}.topbar .nav-principal a{padding:9px 10px;font-size:11px}.connection-pill{font-size:9px;padding:8px}.stadium-hero{min-height:210px;padding:22px 17px}.stadium-copy{max-width:100%}.stadium-hero h1{font-size:clamp(25px,7vw,38px)}.stadium-hero .subtitulo{max-width:70%;font-size:12px}.hero-ball{right:2%;top:55%;width:112px;height:112px;opacity:.75}.hero-points{gap:8px;padding:9px;margin-top:18px}.hero-points span{font-size:8px;padding:0 7px}.estadisticas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.estadistica{min-height:78px;padding:12px}.numero{font-size:25px}.dashboard-grid{grid-template-columns:1fr}.league-sidebar{order:0}.league-sidebar #listaLigas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.league-item{padding:8px;font-size:10px}.match-column{order:1}.right-column{order:2;grid-column:auto;display:grid;grid-template-columns:1fr}.match-column #panelEnDirecto{margin-top:0}.partido{padding:11px}.equipo{font-size:12px}.equipo img{width:28px;height:28px}.prob strong{font-size:15px}}
 @media(max-width:420px){.brand-copy small{white-space:normal}.connection-pill{max-width:112px}.hero-points span:nth-child(n+3){display:none}.hero-ball{width:92px;height:92px}.estadistica .secundario{font-size:10px}.league-sidebar #listaLigas{grid-template-columns:1fr 1fr}}
 
+
+/* ===== AUDITORÍA VORTEX AI · PANEL PREMIUM ===== */
+#panelAuditoria{position:relative;overflow:hidden;border-color:#29446a;background:radial-gradient(ellipse at 92% 0%,rgba(35,117,221,.14),transparent 34%),linear-gradient(145deg,#0e1b30,#091323);padding:clamp(16px,2.5vw,25px)}
+#panelAuditoria>h2{font-size:clamp(17px,2vw,21px);letter-spacing:.04em}
+#panelAuditoria>h2:before{content:"";width:4px;height:20px;border-radius:4px;background:linear-gradient(#29dfff,#9a69ff);box-shadow:0 0 14px #29dfff66}
+#panelAuditoria>.secundario{max-width:820px;line-height:1.65;margin:0 0 19px}
+#auditoriaResumen{padding:0;background:transparent;border:0;margin:0;text-align:left}
+.audit-overview{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 22px;border:1px solid #29466b;border-radius:15px;background:linear-gradient(110deg,rgba(19,44,76,.9),rgba(12,25,45,.92));margin-bottom:13px}
+.audit-score{display:flex;align-items:center;gap:17px;min-width:0}
+.audit-score-ring{width:94px;height:94px;flex:0 0 94px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#29dfff var(--audit-progress),#263a55 0);position:relative;box-shadow:0 0 24px #1689d522}
+.audit-score-ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#0b192c;border:1px solid #2a4567}
+.audit-score-inner{z-index:1;display:grid;text-align:center;gap:2px}
+.audit-score-inner strong{font-size:23px;letter-spacing:-.04em;color:#f4f8ff}
+.audit-score-inner span,.audit-eyebrow{font-size:9px;letter-spacing:.16em;font-weight:900;color:#8fa8c8}
+.audit-score-copy{display:grid;gap:6px;min-width:0}
+.audit-score-copy>strong{font-size:16px;color:#eaf3ff}
+.audit-score-copy small{font-size:11px;line-height:1.5;color:#91a7c3}
+.audit-last-update{display:grid;grid-template-columns:9px 1fr;gap:4px 8px;align-items:center;color:#8fa5c0;font-size:10px;text-align:right}
+.audit-last-update strong{grid-column:2;color:#d6e5f8;font-size:11px;font-weight:700}
+.audit-live-dot{width:7px;height:7px;border-radius:50%;background:#27df9a;box-shadow:0 0 10px #27df9a}
+.audit-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:24px}
+.audit-metric{min-width:0;display:flex;align-items:center;gap:11px;padding:14px 12px;border:1px solid #263c5a;border-radius:12px;background:linear-gradient(145deg,#12243c,#0c192b)}
+.audit-metric-icon{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:10px;background:#1a3553;color:#36d9ff;font-size:17px;font-weight:900}
+.audit-metric>div{display:grid;gap:3px;min-width:0}
+.audit-metric strong{font-size:23px;line-height:1;color:#edf5ff;letter-spacing:-.04em}
+.audit-metric small{font-size:9px;line-height:1.35;color:#91a6c1}
+.audit-good{color:#36dfa2!important}.audit-bad{color:#ff7788!important}.audit-warn{color:#ffc96a!important}
+.audit-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}
+.audit-section-head h3{font-size:16px;margin:4px 0;color:#edf5ff}
+.audit-section-head p{font-size:11px;color:#8fa4bf;margin:0;line-height:1.5}
+.audit-total{white-space:nowrap;padding:7px 10px;border-radius:7px;border:1px solid #29476b;background:#112743;color:#8fcfff;font-size:9px;font-weight:900;letter-spacing:.08em}
+.audit-toolbar{display:flex;gap:9px;margin-bottom:10px}
+.audit-search-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:1px solid #29405f;background:#081426;border-radius:9px;padding:0 12px;color:#7e9ab9}
+.audit-search-wrap>span{font-size:20px}
+.audit-search-wrap input{margin:0;padding:11px 0;border:0;background:transparent;min-width:0;box-shadow:none!important;outline:none!important}
+.audit-toolbar select{width:auto;min-width:175px;margin:0;padding:10px 12px;font-size:11px}
+.audit-table-wrap{overflow-x:auto;border:1px solid #263d5b;border-radius:11px;background:#091526}
+.audit-table{width:100%;min-width:690px;border-collapse:collapse;font-size:11px}
+.audit-table th{padding:12px 13px;text-align:left;background:#12243b;color:#829bb9;font-size:9px;letter-spacing:.1em;font-weight:900;white-space:nowrap}
+.audit-table td{padding:13px;border-top:1px solid #1c304a;vertical-align:middle;color:#dce8f7}
+.audit-table tbody tr{transition:background .15s}
+.audit-table tbody tr:hover{background:#10223a}
+.audit-match{font-size:11px;font-weight:800;color:#e9f2ff;white-space:nowrap}
+.audit-match span{color:#7189a7;font-weight:500;padding:0 3px}
+.audit-competition{display:block;margin-top:5px;color:#7890ad;font-size:9px}
+.audit-market{display:inline-block;padding:5px 8px;border:1px solid #2a4261;border-radius:6px;background:#12243a;color:#bcd2ed;font-size:10px}
+.audit-prob{color:#37d9ff;font-size:12px}
+.audit-scoreline{color:#eaf2ff;font-size:12px;font-variant-numeric:tabular-nums}
+.audit-status{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
+.audit-status i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.audit-status.good{color:#35dfa1;background:#12372f}.audit-status.bad{color:#ff8190;background:#3a202c}.audit-status.pending{color:#ffcb70;background:#3a3020}.audit-status.neutral{color:#9eb0c8;background:#202e42}
+.audit-no-results{padding:24px;text-align:center;color:#91a6c1;font-size:12px}
+.audit-no-results[hidden]{display:none}
+.audit-footnote{display:flex;gap:9px;align-items:flex-start;margin-top:12px;padding:11px 13px;border:1px solid #263a55;border-radius:9px;background:rgba(12,26,44,.7);color:#7f98b7}
+.audit-footnote>span{color:#36cfff;font-size:15px}
+.audit-footnote p{font-size:10px;line-height:1.55;margin:0}
+.audit-empty{display:grid;justify-items:center;text-align:center;gap:8px;padding:35px 18px;border:1px dashed #2b4565;border-radius:13px;background:#0b192b}
+.audit-empty-icon{font-size:35px;color:#32d7ff}.audit-empty strong{font-size:15px;color:#e7f1ff}.audit-empty p{max-width:440px;margin:0;color:#8fa5c1;font-size:11px;line-height:1.6}
+@media(max-width:900px){.audit-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#panelAuditoria{padding:15px}.audit-overview{align-items:flex-start;flex-direction:column;padding:16px}.audit-score-ring{width:78px;height:78px;flex-basis:78px}.audit-score-inner strong{font-size:20px}.audit-last-update{text-align:left}.audit-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.audit-metric{padding:11px 9px;gap:8px}.audit-metric-icon{width:28px;height:28px;flex-basis:28px}.audit-metric strong{font-size:20px}.audit-section-head{align-items:flex-start}.audit-section-head p{max-width:280px}.audit-toolbar{flex-direction:column}.audit-toolbar select{width:100%}.audit-table{min-width:650px}}
+
 </style>
 </head>
 
@@ -2580,6 +2641,7 @@ function mostrarRendimientoModelo(){
 function mostrarAuditoria(datos){
   const destino=$("auditoriaResumen");
   if(!destino)return;
+
   const registros=Array.isArray(datos?.registros)?datos.registros:[];
   const cerrados=registros.filter(r=>["Acertada","Fallida"].includes(r.estado));
   const aciertos=cerrados.filter(r=>r.estado==="Acertada").length;
@@ -2587,31 +2649,99 @@ function mostrarAuditoria(datos){
   const pendientes=registros.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
   const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
-  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en)-new Date(a.generada_en)).slice(0,12);
+  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
+  const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
+  const tasaAncho=tasa===null?0:Math.max(0,Math.min(100,tasa));
+  const ultima=datos?.actualizado_en?fechaHora(datos.actualizado_en):"Sin actualización registrada";
+
   if(!registros.length){
-    destino.innerHTML='<div class="mensaje">Aún no hay predicciones archivadas. Se empezarán a registrar automáticamente en la próxima actualización diaria del motor.</div>';
+    destino.innerHTML='<div class="audit-empty"><span class="audit-empty-icon">◎</span><strong>Auditoría en preparación</strong><p>Aún no hay pronósticos archivados. Se registrarán automáticamente cuando el motor publique su siguiente análisis.</p></div>';
     return;
   }
+
   destino.innerHTML=`
-    <div class="estadisticas">
-      <div class="estadistica"><div class="numero">${registros.length}</div><div class="secundario">Pronósticos guardados</div></div>
-      <div class="estadistica"><div class="numero">${cerrados.length}</div><div class="secundario">Evaluados</div></div>
-      <div class="estadistica"><div class="numero" style="color:var(--verde)">${aciertos}</div><div class="secundario">Aciertos</div></div>
-      <div class="estadistica"><div class="numero" style="color:var(--rojo)">${fallos}</div><div class="secundario">Fallos</div></div>
+    <div class="audit-overview">
+      <div class="audit-score">
+        <div class="audit-score-ring" style="--audit-progress:${tasaAncho}%">
+          <div class="audit-score-inner"><strong>${tasaTexto}</strong><span>ACIERTO</span></div>
+        </div>
+        <div class="audit-score-copy">
+          <span class="audit-eyebrow">PRECISIÓN HISTÓRICA</span>
+          <strong>${cerrados.length?aciertos+" de "+cerrados.length+" pronósticos":"Esperando resultados"}</strong>
+          <small>${cerrados.length?"Porcentaje calculado solo con pronósticos evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
+        </div>
+      </div>
+      <div class="audit-last-update"><span class="audit-live-dot"></span><span>Última sincronización</span><strong>${escapar(ultima)}</strong></div>
     </div>
-    <p><strong>Porcentaje de acierto:</strong> ${tasa===null?"Pendiente de resultados":tasa.toFixed(1)+"%"}</p>
-    <p class="secundario">Pendientes: ${pendientes} · Sin datos estadísticos para evaluar: ${sinDatos}</p>
-    <p class="pie">La tasa solo considera predicciones evaluadas. No incluye pendientes ni mercados cuya estadística final no fue entregada por la fuente.</p>
-    <h3>Últimos pronósticos registrados</h3>
-    <div class="tabla-contenedor"><table><thead><tr><th>Partido</th><th>Mercado</th><th>Prob.</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>
-    ${recientes.map(r=>`<tr><td>${escapar(r.local)} vs ${escapar(r.visitante)}</td><td>${escapar(r.mercado)}</td><td>${porcentaje(r.probabilidad)}</td><td>${r.resultado_real?`${escapar(r.resultado_real.goles_local)}-${escapar(r.resultado_real.goles_visitante)}`:"—"}</td><td>${escapar(r.estado)}</td></tr>`).join("")}
-    </tbody></table></div>
-    <p class="pie">Última actualización: ${escapar(datos.actualizado_en||"Sin fecha")}</p>
+
+    <div class="audit-metrics">
+      <article class="audit-metric"><span class="audit-metric-icon">▤</span><div><strong>${registros.length.toLocaleString("es-CO")}</strong><small>Pronósticos guardados</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">✓</span><div><strong class="audit-good">${aciertos.toLocaleString("es-CO")}</strong><small>Pronósticos acertados</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">×</span><div><strong class="audit-bad">${fallos.toLocaleString("es-CO")}</strong><small>Pronósticos fallidos</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>${pendientes.toLocaleString("es-CO")}</strong><small>Pendientes de evaluar</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">!</span><div><strong class="audit-warn">${sinDatos.toLocaleString("es-CO")}</strong><small>Sin datos estadísticos</small></div></article>
+    </div>
+
+    <div class="audit-section-head">
+      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos</h3><p>Consulta cada mercado y su resultado real, sin modificar la probabilidad original.</p></div>
+      <span class="audit-total">${registros.length} REGISTROS</span>
+    </div>
+    <div class="audit-toolbar">
+      <label class="audit-search-wrap"><span>⌕</span><input type="search" data-audit-search placeholder="Buscar equipo o mercado..." aria-label="Buscar en auditoría"></label>
+      <select data-audit-filter aria-label="Filtrar pronósticos">
+        <option value="todos">Todos los estados</option>
+        <option value="Acertada">Acertados</option>
+        <option value="Fallida">Fallidos</option>
+        <option value="Pendiente">Pendientes</option>
+        <option value="Pendiente de estadística">Pendiente de estadística</option>
+        <option value="Sin datos para evaluar">Sin datos</option>
+      </select>
+    </div>
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead><tr><th>PARTIDO / COMPETICIÓN</th><th>MERCADO</th><th>PROBABILIDAD</th><th>MARCADOR REAL</th><th>ESTADO</th></tr></thead>
+        <tbody data-audit-rows></tbody>
+      </table>
+      <div class="audit-no-results" data-audit-empty hidden>No hay registros que coincidan con la búsqueda o el filtro.</div>
+    </div>
+    <div class="audit-footnote"><span>ⓘ</span><p>La tasa de acierto incluye únicamente pronósticos cerrados como acertados o fallidos. Los pendientes y los mercados sin estadística final no alteran el porcentaje. Esta métrica histórica no garantiza resultados futuros.</p></div>
   `;
-}
 
+  const cuerpo=destino.querySelector("[data-audit-rows]");
+  const busqueda=destino.querySelector("[data-audit-search]");
+  const filtro=destino.querySelector("[data-audit-filter]");
+  const vacio=destino.querySelector("[data-audit-empty]");
 
-// HISTORIAL GENERAL
+  function pintarRegistros(){
+    const q=normalizarTexto(busqueda.value);
+    const estado=filtro.value;
+    const filtrados=recientes.filter(r=>{
+      const texto=normalizarTexto([r.local,r.visitante,r.liga,r.mercado].join(" "));
+      const coincideTexto=!q||texto.includes(q);
+      const coincideEstado=estado==="todos"||r.estado===estado||(estado==="Pendiente"&&r.estado==="Pendiente de estadística");
+      return coincideTexto&&coincideEstado;
+    });
+
+    cuerpo.innerHTML=filtrados.map(r=>{
+      const estado=String(r.estado||"Sin estado");
+      const clase=estado==="Acertada"?"good":estado==="Fallida"?"bad":estado==="Pendiente"||estado==="Pendiente de estadística"?"pending":"neutral";
+      const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
+        ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
+        :"—";
+      return `<tr>
+        <td><div class="audit-match">${escapar(r.local||"Local")} <span>vs</span> ${escapar(r.visitante||"Visitante")}</div><small class="audit-competition">${escapar(r.liga||"Competición")} · ${escapar(fechaHora(r.fecha_partido||r.generada_en))}</small></td>
+        <td><span class="audit-market">${escapar(r.mercado||"Mercado no indicado")}</span></td>
+        <td><strong class="audit-prob">${porcentaje(r.probabilidad)}</strong></td>
+        <td><strong class="audit-scoreline">${marcador}</strong></td>
+        <td><span class="audit-status ${clase}"><i></i>${escapar(estado)}</span></td>
+      </tr>`;
+    }).join("");
+    vacio.hidden=filtrados.length>0;
+  }
+  busqueda.addEventListener("input",pintarRegistros);
+  filtro.addEventListener("change",pintarRegistros);
+  pintarRegistros();
+}// HISTORIAL GENERAL
 
 function mostrarHistorial(){
 
