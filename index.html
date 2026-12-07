@@ -1255,7 +1255,8 @@ const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
 const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
-const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";\nconst URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
+const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
+const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 
 
@@ -1267,6 +1268,7 @@ let listaPredicciones=[];
 let listaHistorica=[];
 let datosMotor={};
 let datosCuotasBetano={};
+let datosAlertasCuota={};
 
 let filtroActual="todos";
 let pagina=1;
@@ -2809,7 +2811,24 @@ function textoEstadoCuota(dato){
   return "Cuota guardada: "+valor.toFixed(2)+" · sin fecha de confirmación";
 }
 
-function mostrarAlertasErroresCuota(datos){\n  const destino=$("erroresCuotaResultados");\n  if(!destino)return;\n  const alertas=Array.isArray(datos?.alertas)?datos.alertas:[];\n  if(!alertas.length){\n    destino.innerHTML="<b>Detector de anomalías</b><br>No hay posibles anomalías detectadas en la última revisión. Esto no significa que se hayan comprobado todos los mercados.";\n    return;\n  }\n  destino.innerHTML="<b>⚠ Posibles anomalías: "+alertas.length+"</b>"+alertas.map(a=>\n    "<article class=\\"radar-cuota-item\\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+\n    "<div>"+escapar(a.mercado)+"</div><div>Betano: <b>"+Number(a.cuota_betano).toFixed(2)+"</b> · Cuota justa VORTEX: "+Number(a.cuota_justa_modelo).toFixed(2)+"</div>"+\n    "<div>Diferencia: +"+Number(a.diferencia_vs_justa_pct).toFixed(1)+"% · EV estimado: "+Number(a.valor_esperado_estimado_pct).toFixed(1)+"%</div>"+\n    "<small>Posible anomalía, no error confirmado. Comprueba el precio directamente en Betano.</small></article>"\n  ).join("");\n}\n\nfunction mostrarRadarBetano(){
+function mostrarAlertasErroresCuota(datos){
+  const destino=$("erroresCuotaResultados");
+  if(!destino)return;
+  const alertas=Array.isArray(datos?.alertas)?datos.alertas:[];
+  if(!alertas.length){
+    destino.innerHTML="<b>Detector de anomalías</b><br>No hay posibles anomalías detectadas en la última revisión. Esto no significa que se hayan comprobado todos los mercados.";
+    return;
+  }
+  destino.innerHTML="<b>⚠ Posibles anomalías: "+alertas.length+"</b>"+alertas.map(a=>
+    "<article class=\\"radar-cuota-item\\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+
+    "<div>"+escapar(a.mercado)+"</div><div>Betano: <b>"+Number(a.cuota_betano).toFixed(2)+"</b> · Cuota justa VORTEX: "+Number(a.cuota_justa_modelo).toFixed(2)+"</div>"+
+    "<div>Diferencia: +"+Number(a.diferencia_vs_justa_pct).toFixed(1)+"% · EV estimado: "+Number(a.valor_esperado_estimado_pct).toFixed(1)+"%</div>"+
+    "<small>"+escapar(a.precio_reciente_para_verificacion?"Precio consultado hace "+(a.edad_cuota_minutos??"—")+" min. Verifica ahora en Betano.":"Precio demasiado antiguo para considerarlo disponible. Vuelve a comprobarlo en Betano.")+"</small>"+
+    "<small>Posible anomalía estadística; no es un error confirmado ni garantiza aceptación.</small></article>"
+  ).join("");
+}
+
+function mostrarRadarBetano(){
   const estado=$("radarBetanoEstado");
   const destino=$("radarBetanoResultados");
   if(!estado||!destino)return;
@@ -3341,6 +3360,7 @@ async function iniciar(){
       historico,
       directo,
       cuotasBetano,
+      alertasCuota,
       auditoria
     ]=await Promise.all([
 
@@ -3351,6 +3371,8 @@ async function iniciar(){
       cargarJson(URL_EN_DIRECTO,false),
 
       cargarJson(URL_CUOTAS_BETANO,false),
+
+      cargarJson(URL_ALERTAS_CUOTA,false),
 
       cargarJson(URL_AUDITORIA,false)
 
@@ -3368,6 +3390,14 @@ async function iniciar(){
 
     datosMotor=predicciones&&typeof predicciones==="object"
       ?predicciones
+      :{};
+
+    datosCuotasBetano=cuotasBetano&&typeof cuotasBetano==="object"
+      ?cuotasBetano
+      :{};
+
+    datosAlertasCuota=alertasCuota&&typeof alertasCuota==="object"
+      ?alertasCuota
       :{};
 
     listaPredicciones=
@@ -3424,7 +3454,9 @@ async function iniciar(){
 
     mostrarResumenMotor();
 
-    mostrarRadarBetano();\n\n    mostrarAlertasErroresCuota(alertasCuota);
+    mostrarRadarBetano();
+
+    mostrarAlertasErroresCuota(datosAlertasCuota);
 
     mostrarCentroOportunidades();
 
@@ -3663,8 +3695,13 @@ async function refrescarCuotasBetano(){
 
   try{
 
-    const nuevas=await cargarJson(URL_CUOTAS_BETANO,false);
+    const [nuevas,alertas]=await Promise.all([
+      cargarJson(URL_CUOTAS_BETANO,false),
+      cargarJson(URL_ALERTAS_CUOTA,false)
+    ]);
     if(!nuevas||typeof nuevas!=="object")return;
+    datosAlertasCuota=alertas&&typeof alertas==="object"?alertas:{};
+    mostrarAlertasErroresCuota(datosAlertasCuota);
 
     const sello=nuevas.actualizado_en||null;
 
