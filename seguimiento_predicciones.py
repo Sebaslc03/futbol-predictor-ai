@@ -257,17 +257,11 @@ def registrar():
         (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
         for r in auditoria["registros"]
     }
-    # Un partido aplazado puede volver a programarse con el mismo fixture_id.
-    # Conservamos el registro antiguo, pero permitimos un nuevo pronóstico al reprogramarse.
-    partidos_ya_registrados = {
-        str(r.get("fixture_id"))
-        for r in auditoria["registros"]
-        if r.get("fixture_id") is not None and r.get("estado") != "Aplazada"
-    }
+    # Se registra cada mercado por separado para permitir auditoría multi-mercado.
     nuevas = 0
     for p in pred.get("predicciones", []) if isinstance(pred.get("predicciones"), list) else []:
         fid = p.get("fixture_id")
-        if fid is None or str(fid) in partidos_ya_registrados:
+        if fid is None:
             continue
         for mercado, prob in mercados_partido(p):
             try:
@@ -279,17 +273,34 @@ def registrar():
             clave = (str(fid), str(mercado), str(generada), str(prob))
             if clave in existentes:
                 continue
+            detalle = next(
+                (x for x in (p.get("selector_oportunidades") or [])
+                 if x.get("mercado") == mercado),
+                None,
+            )
+            if detalle is None:
+                detalle = next(
+                    (x for x in (p.get("candidatos_para_comparar_cuotas") or [])
+                     if x.get("mercado") == mercado),
+                    None,
+                )
+            cuota_justa = (detalle or {}).get("cuota_justa")
+            if cuota_justa is None:
+                cuota_justa = next(
+                    (m.get("cuota_justa") for m in p.get("mercados", [])
+                     if m.get("mercado") == mercado), None
+                )
             auditoria["registros"].append({
                 "fixture_id": fid, "fecha": p.get("fecha"),
                 "liga": p.get("liga"), "local": p.get("local"),
                 "visitante": p.get("visitante"), "mercado": mercado,
-                "probabilidad": round(prob, 1), "confianza": p.get("confianza"),
-                "cuota_justa": next((m.get("cuota_justa") for m in p.get("mercados", [])
-                                     if m.get("mercado") == mercado), None),
+                "probabilidad": round(prob, 1),
+                "confianza": (detalle or {}).get("confianza_modelo", p.get("confianza")),
+                "modelo_origen": (detalle or {}).get("modelo_origen", "Goles y resultados"),
+                "cuota_justa": cuota_justa,
                 "generada_en": generada, "estado": "Pendiente",
             })
             existentes.add(clave)
-            partidos_ya_registrados.add(str(fid))
             nuevas += 1
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
