@@ -819,6 +819,21 @@ main{max-width:1720px;padding:0 18px 38px}
 @media(max-width:900px){.audit-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#panelAuditoria{padding:15px}.audit-overview{align-items:flex-start;flex-direction:column;padding:16px}.audit-score-ring{width:78px;height:78px;flex-basis:78px}.audit-score-inner strong{font-size:20px}.audit-last-update{text-align:left}.audit-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.audit-metric{padding:11px 9px;gap:8px}.audit-metric-icon{width:28px;height:28px;flex-basis:28px}.audit-metric strong{font-size:20px}.audit-section-head{align-items:flex-start}.audit-section-head p{max-width:280px}.audit-toolbar{flex-direction:column}.audit-toolbar select{width:100%}.audit-table{min-width:650px}}
 
+
+/* PARTIDOS POPULARES */
+.popular-panel{border-color:rgba(166,108,255,.42);background:radial-gradient(ellipse at 100% 0,rgba(123,79,205,.14),transparent 42%),linear-gradient(145deg,#111d34,#0a1425)}
+.popular-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.popular-heading h2{margin-bottom:6px}
+.popular-live{white-space:nowrap;border:1px solid rgba(166,108,255,.4);border-radius:999px;padding:7px 11px;color:#c7a8ff;background:rgba(166,108,255,.1);font-size:9px;font-weight:900;letter-spacing:.1em}
+.popular-legend{display:flex;gap:8px;flex-wrap:wrap;margin:13px 0;color:#9eafc8;font-size:10px}
+.popular-legend span{background:#101d31;border:1px solid #263b5b;border-radius:999px;padding:6px 9px}
+.popular-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.popular-match{min-width:0;border:1px solid #2c3e60;border-radius:13px;background:rgba(5,12,25,.5);padding:8px}
+.popular-match .partido{margin:0;height:100%}
+.popular-rank{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 6px 9px;color:#c5a8ff;font-size:9px;font-weight:900;letter-spacing:.08em}
+.popular-rank strong{font-size:13px;color:#e6d8ff}
+.popular-footnote{font-size:10px;color:#8496b1;line-height:1.5;margin:13px 2px 0}
+@media(max-width:760px){.popular-list{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -832,6 +847,7 @@ main{max-width:1720px;padding:0 18px 38px}
   </a>
   <nav class="nav-principal" aria-label="Navegación principal">
     <a href="#centroPartidos" aria-current="page">⌂ <span>Inicio</span></a>
+    <a href="#partidosPopulares">🔥 <span>Más populares</span></a>
     <a href="#listaLigas">🏆 <span>Ligas</span></a>
     <a href="#panelRendimiento">▥ <span>Estadísticas</span></a>
     <a href="#panelEnDirecto">ϟ <span>En vivo</span></a>
@@ -892,6 +908,22 @@ main{max-width:1720px;padding:0 18px 38px}
   <div class="match-column">
 
 
+
+<!-- PARTIDOS MÁS POPULARES -->
+<section class="panel popular-panel" id="partidosPopulares">
+  <div class="popular-heading">
+    <div>
+      <h2>🔥 Partidos más populares</h2>
+      <p class="secundario">VORTEX prioriza encuentros de competiciones reconocidas, partidos en directo y próximos encuentros con datos disponibles.</p>
+    </div>
+    <span class="popular-live">PRIORIDAD DINÁMICA</span>
+  </div>
+  <div class="popular-legend"><span>🏆 Competición destacada</span><span>🔴 En directo</span><span>▥ Datos disponibles</span></div>
+  <div id="listaPartidosPopulares" class="popular-list">
+    <div class="mensaje">Calculando partidos destacados...</div>
+  </div>
+  <p class="popular-footnote">La prioridad es una clasificación interna de VORTEX AI, no una medición de apuestas, audiencia ni popularidad oficial de Betano. No implica mayor probabilidad de acierto.</p>
+</section>
 
 <!-- PARTIDOS EN DIRECTO -->
 
@@ -1705,6 +1737,81 @@ function htmlGrupos(partidos){
 
 }
 
+
+// PARTIDOS MÁS POPULARES: clasificación transparente por competición,
+ // estado, proximidad y disponibilidad de datos. No representa volumen de apuestas.
+function puntuacionPopularidadVortex(p){
+  const liga=normalizarTexto(p.league?.name||"");
+  const estado=tipoEstado(p.fixture?.status?.short);
+  const fecha=new Date(p.fixture?.date||0).getTime();
+  const ahora=Date.now();
+  const horas=(fecha-ahora)/3600000;
+  const pred=buscarPrediccion(p.fixture?.id);
+  let puntos=0;
+  const nivel1=[
+    "premier league","la liga","laliga","serie a","bundesliga","ligue 1",
+    "champions league","uefa champions","europa league","conference league",
+    "copa libertadores","libertadores","copa sudamericana","sudamericana",
+    "mundial","world cup","euro","copa america","copa del mundo",
+    "liga betplay","primera a","brasileirao","serie a brazil",
+    "liga profesional argentina","major league soccer","mls","liga mx"
+  ];
+  const nivel2=[
+    "eredivisie","primeira liga","portuguese league","scottish premiership",
+    "saudi pro league","super lig","jupiler pro league","championship",
+    "copa del rey","fa cup","coppa italia","dfb pokal","coupe de france",
+    "copa do brasil","sudamericano","amistoso internacional"
+  ];
+  if(nivel1.some(x=>liga.includes(normalizarTexto(x))))puntos+=55;
+  else if(nivel2.some(x=>liga.includes(normalizarTexto(x))))puntos+=38;
+  else puntos+=12;
+  if(estado==="vivos")puntos+=24;
+  else if(Number.isFinite(fecha)&&horas>=0&&horas<=24)puntos+=18;
+  else if(Number.isFinite(fecha)&&horas>24&&horas<=72)puntos+=12;
+  else if(Number.isFinite(fecha)&&horas>72&&horas<=168)puntos+=5;
+  if(pred&&tieneModeloCalculado(pred))puntos+=8;
+  if(pred&&tieneConfianzaEvaluable(pred))puntos+=5;
+  if(Array.isArray(p.statistics)&&p.statistics.length)puntos+=3;
+  return puntos;
+}
+
+function obtenerPartidosPopulares(){
+  const unicos=new Map();
+  [...listaPartidos,...listaEnDirecto].forEach(p=>{
+    const id=p?.fixture?.id;
+    if(id===null||id===undefined)return;
+    const estado=String(p.fixture?.status?.short||"").toUpperCase();
+    if(["FT","AET","PEN","AWD","WO","PST","CANC","ABD"].includes(estado))return;
+    const enJuego=tipoEstado(estado)==="vivos";
+    const fecha=new Date(p.fixture?.date||0).getTime();
+    if(!enJuego&&(!Number.isFinite(fecha)||fecha<Date.now()))return;
+    const anterior=unicos.get(String(id));
+    if(!anterior||enJuego||(!esPartidoEnJuego(anterior)&&p.statistics))unicos.set(String(id),p);
+  });
+  return [...unicos.values()]
+    .map(p=>({partido:p,puntos:puntuacionPopularidadVortex(p)}))
+    .sort((a,b)=>{
+      if(b.puntos!==a.puntos)return b.puntos-a.puntos;
+      return new Date(a.partido.fixture?.date||0)-new Date(b.partido.fixture?.date||0);
+    })
+    .slice(0,12);
+}
+
+function mostrarPartidosPopulares(){
+  const destino=$("listaPartidosPopulares");
+  if(!destino)return;
+  const destacados=obtenerPartidosPopulares();
+  if(!destacados.length){
+    destino.innerHTML='<div class="mensaje">No hay próximos partidos ni encuentros en directo para destacar en este momento.</div>';
+    return;
+  }
+  destino.innerHTML=destacados.map((item,i)=>{
+    const p=item.partido;
+    const estado=tipoEstado(p.fixture?.status?.short);
+    const etiqueta=estado==="vivos"?"🔴 EN DIRECTO":i<3?"★ PRIORIDAD ALTA":"COMPETICIÓN DESTACADA";
+    return '<div class="popular-match"><div class="popular-rank"><strong>#'+(i+1)+'</strong><span>'+etiqueta+'</span></div>'+tarjetaPartido(p)+'</div>';
+  }).join("");
+}
 
 // MOSTRAR PARTIDOS NORMALES
 
@@ -3091,6 +3198,8 @@ async function iniciar(){
 
     mostrarEnDirecto();
 
+    mostrarPartidosPopulares();
+
     mostrarResumenMotor();
 
     mostrarRadarBetano();
@@ -3170,6 +3279,7 @@ $("buscar").addEventListener("search",()=>{
   mostrarPartidos();
 
   mostrarEnDirecto();
+  mostrarPartidosPopulares();
 
 });
 
@@ -3183,6 +3293,7 @@ $("filtroPais").addEventListener("change",()=>{
   mostrarPartidos();
 
   mostrarEnDirecto();
+  mostrarPartidosPopulares();
 
 });
 
@@ -3193,6 +3304,7 @@ $("filtroLiga").addEventListener("change",()=>{
   mostrarPartidos();
 
   mostrarEnDirecto();
+  mostrarPartidosPopulares();
 
 });
 
@@ -3235,6 +3347,16 @@ $("partidos").addEventListener("click",evento=>{
 
 });
 
+
+// ABRIR DETALLES DESDE PARTIDOS POPULARES
+$("listaPartidosPopulares").addEventListener("click",evento=>{
+  const tarjeta=evento.target.closest(".partido[data-fixture-id]");
+  if(tarjeta)mostrarDetalle(tarjeta.dataset.fixtureId);
+});
+
+$("listaPartidosPopulares").addEventListener("keydown",evento=>{
+  activarTeclado(evento);
+});
 
 // ABRIR DETALLES DESDE PARTIDOS EN DIRECTO
 
