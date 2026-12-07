@@ -1,5 +1,6 @@
             
 
+
 name: Actualizar partidos en directo
 
 'on':
@@ -17,7 +18,7 @@ concurrency:
 jobs:
   actualizar-en-directo:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       - name: Descargar proyecto
@@ -28,7 +29,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Consultar partidos en directo
+      - name: Consultar partidos y estadísticas en directo
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: |
@@ -41,27 +42,24 @@ jobs:
           from zoneinfo import ZoneInfo
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
+          from urllib.parse import urlencode
 
           clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+
           if not clave:
-              sys.exit("ERROR: Falta la clave API en GitHub.")
+              sys.exit("ERROR: Falta API_FOOTBALL_KEY.")
 
           if "\n" in clave or "\r" in clave:
-              sys.exit("ERROR: La clave API contiene saltos de línea internos.")
+              sys.exit("ERROR: La clave contiene saltos de línea.")
 
-          url = (
-              "https://v3.football.api-sports.io/fixtures"
-              "?live=all&timezone=America%2FBogota"
-          )
+          BASE = "https://v3.football.api-sports.io"
+          CABECERAS = {"x-apisports-key": clave}
 
-          solicitud = Request(
-              url,
-              headers={"x-apisports-key": clave}
-          )
+          def consultar(url):
+              solicitud = Request(url, headers=CABECERAS)
 
-          try:
-              with urlopen(solicitud, timeout=40) as respuesta:
-                  datos = json.loads(
+              with urlopen(solicitud, timeout=45) as respuesta:
+                  contenido = json.loads(
                       respuesta.read().decode("utf-8")
                   )
                   restantes = respuesta.headers.get(
@@ -69,54 +67,127 @@ jobs:
                       "No disponible"
                   )
 
-          except HTTPError as error:
-              cuerpo = error.read().decode(
-                  "utf-8",
-                  errors="replace"
-              )
+              if contenido.get("errors"):
+                  raise RuntimeError(str(contenido["errors"]))
 
-              if error.code == 429:
-                  sys.exit("ERROR HTTP 429: Límite de solicitudes alcanzado.")
+              return contenido.get("response", []), restantes
 
-              if error.code in (401, 403):
-                  sys.exit(
-                      "ERROR: API rechazó la clave. "
-                      "Verifica la cuenta y la clave."
-                  )
+          # 1. Obtener todos los partidos en directo.
+          url_live = (
+              BASE + "/fixtures?" +
+              urlencode({
+                  "live": "all",
+                  "timezone": "America/Bogota"
+              })
+          )
 
-              sys.exit(
-                  f"ERROR HTTP {error.code}: {cuerpo[:400]}"
-              )
-
-          except URLError as error:
-              sys.exit(
-                  f"ERROR DE CONEXION: {error.reason}"
-              )
-
+          try:
+              partidos, restantes = consultar(url_live)
           except Exception as error:
               sys.exit(
-                  f"ERROR INESPERADO: {error}"
+                  "ERROR consultando partidos en directo: " + str(error)
               )
-
-          if datos.get("errors"):
-              sys.exit(
-                  "ERROR API: " + str(datos["errors"])
-              )
-
-          partidos = datos.get("response", [])
 
           if not isinstance(partidos, list):
-              sys.exit(
-                  "ERROR: Respuesta de partidos en directo inválida."
+              sys.exit("ERROR: Respuesta de partidos inválida.")
+
+          # 2. Preparar estadísticas sin inventar valores.
+          for partido in partidos:
+              partido["estadisticas"] = []
+              partido["estadisticas_estado"] = "pendientes"
+
+          # 3. Consultar estadísticas en grupos de hasta 20 partidos.
+          ids = [
+              str(p.get("fixture", {}).get("id"))
+              for p in partidos
+              if p.get("fixture", {}).get("id") is not None
+          ]
+
+          estadisticas_recibidas = 0
+          consultas_estadisticas = 0
+
+          for inicio in range(0, len(ids), 20):
+              grupo = ids[inicio:inicio + 20]
+
+              if not grupo:
+                  continue
+
+              url_stats = (
+                  BASE + "/fixtures?" +
+                  urlencode({
+                      "ids": "-".join(grupo),
+                      "timezone": "America/Bogota"
+                  })
               )
+
+              try:
+                  detallados, restantes = consultar(url_stats)
+                  consultas_estadisticas += 1
+
+                  por_id = {
+                      str(p.get("fixture", {}).get("id")): p
+                      for p in detallados
+                      if p.get("fixture", {}).get("id") is not None
+                  }
+
+                  for partido in partidos:
+                      fixture_id = str(
+                          partido.get("fixture", {}).get("id")
+                      )
+
+                      detalle = por_id.get(fixture_id)
+
+                      if not detalle:
+                          continue
+
+                      estadisticas = detalle.get("statistics")
+
+                      if isinstance(estadisticas, list) and estadisticas:
+                          partido["estadisticas"] = estadisticas
+                          partido["estadisticas_estado"] = "disponibles"
+                          estadisticas_recibidas += 1
+                      else:
+                          partido["estadisticas_estado"] = "sin_datos_api"
+
+              except HTTPError as error:
+                  cuerpo = error.read().decode(
+                      "utf-8",
+                      errors="replace"
+                  )
+
+                  print(
+                      "ADVERTENCIA: No se pudieron consultar "
+                      "estadísticas del grupo:",
+                      grupo
+                  )
+                  print("HTTP:", error.code, cuerpo[:300])
+
+                  if error.code == 429:
+                      print(
+                          "Límite API alcanzado. "
+                          "Se conservan los marcadores recibidos."
+                      )
+                      break
+
+              except Exception as error:
+                  print(
+                      "ADVERTENCIA en estadísticas:",
+                      str(error)
+                  )
+
+          # 4. Guardar el resultado.
+          ahora = datetime.now(
+              ZoneInfo("America/Bogota")
+          ).isoformat()
 
           resultado = {
               "fuente": "API-Football",
-              "actualizado_en": datetime.now(
-                  ZoneInfo("America/Bogota")
-              ).isoformat(),
-              "tipo_consulta": "live=all",
+              "actualizado_en": ahora,
+              "estadisticas_actualizadas_en": ahora,
+              "tipo_consulta": "live=all + fixtures?ids",
               "total": len(partidos),
+              "consultas_estadisticas": consultas_estadisticas,
+              "partidos_con_estadisticas": estadisticas_recibidas,
               "partidos": partidos
           }
 
@@ -124,7 +195,7 @@ jobs:
           carpeta.mkdir(parents=True, exist_ok=True)
 
           archivo = carpeta / "en_directo.json"
-          temporal = archivo.with_suffix(".tmp")
+          temporal = carpeta / "en_directo.tmp"
 
           temporal.write_text(
               json.dumps(
@@ -138,14 +209,16 @@ jobs:
           temporal.replace(archivo)
 
           print("--------------------------------")
-          print("ACTUALIZACION EN DIRECTO")
-          print("PARTIDOS EN JUEGO:", len(partidos))
-          print("SOLICITUDES RESTANTES:", restantes)
-          print("ARCHIVO:", archivo)
+          print("VORTEX AI - ACTUALIZACION EN DIRECTO")
+          print("Partidos recibidos:", len(partidos))
+          print("Consultas de estadísticas:", consultas_estadisticas)
+          print("Partidos con estadísticas:", estadisticas_recibidas)
+          print("Solicitudes restantes:", restantes)
+          print("Archivo:", archivo)
           print("--------------------------------")
           PY
 
-      - name: Guardar partidos en directo
+      - name: Guardar partidos y estadísticas
         if: success()
         run: |
           git config user.name "github-actions[bot]"
@@ -158,18 +231,18 @@ jobs:
             exit 0
           fi
 
-          git commit -m "Actualizar partidos en directo"
+          git commit -m "Actualizar partidos y estadísticas en directo"
 
           for i in 1 2 3; do
             if git push origin HEAD:${{ github.ref_name }}; then
-              echo "DATOS GUARDADOS CORRECTAMENTE."
+              echo "DATOS EN DIRECTO GUARDADOS CORRECTAMENTE."
               exit 0
             else
-              echo "Push fallido. Sincronizando intento $i..."
+              echo "Push fallido. Intento $i."
               git pull --rebase origin ${{ github.ref_name }} || exit 1
               sleep 3
             fi
           done
 
-          echo "ERROR: No se pudo guardar después de 3 intentos."
+          echo "ERROR: No se pudo guardar la información."
           exit 1
