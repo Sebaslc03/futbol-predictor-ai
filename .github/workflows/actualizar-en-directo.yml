@@ -422,6 +422,25 @@ jobs:
           print("--------------------------------")
           PY
 
+      - name: Validar JSON publicados
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          requeridos = [
+              Path("datos/en_directo.json"),
+              Path("datos/en_directo_estado.json"),
+              Path("datos/partidos.json"),
+          ]
+          for archivo in requeridos:
+              if not archivo.exists():
+                  raise SystemExit(f"ERROR: Falta {archivo}")
+              with archivo.open(encoding="utf-8") as f:
+                  json.load(f)
+              print("JSON OK:", archivo)
+          PY
+
       - name: Guardar partidos y estadísticas
         if: success()
         run: |
