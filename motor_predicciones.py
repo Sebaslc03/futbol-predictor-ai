@@ -901,14 +901,6 @@ def construir_motor():
             "visitante": visitante.get("name"),
         }
 
-        oportunidades = construir_oportunidades(
-            datos_partido, candidatos, prioridad, confianza
-        )
-        oportunidades_globales.extend(oportunidades)
-
-        if candidatos:
-            partidos_con_candidatos += 1
-
         analisis_corners = analizar_corners(
             local_id, visitante_id, fecha, liga_id,
             corners_equipos, corners_ligas
@@ -925,6 +917,23 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id, "tiros_arco", "Disparos a puerta",
             *historiales_conteos["tiros_arco"], (7.5, 8.5, 9.5, 10.5, 11.5, 12.5)
         )
+        for analisis in (analisis_corners, analisis_tarjetas, analisis_rojas, analisis_tiros):
+            if analisis.get("disponible"):
+                for sugerencia in analisis.get("sugerencias", []):
+                    candidatos.append({
+                        **sugerencia,
+                        "requiere_cuota": True,
+                        "cuota_betano": None,
+                        "valor_confirmado": False,
+                        "estado": "Pendiente de comparar con cuota real de Betano",
+                    })
+        candidatos.sort(key=lambda x: x.get("probabilidad", 0), reverse=True)
+        oportunidades = construir_oportunidades(
+            datos_partido, candidatos, prioridad, confianza
+        )
+        oportunidades_globales.extend(oportunidades)
+        if candidatos:
+            partidos_con_candidatos += 1
 
         predicciones.append({
             "fixture_id": fixture.get("id"),
@@ -1027,7 +1036,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V8")
+    print("          VORTEX AI - MOTOR V9")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
