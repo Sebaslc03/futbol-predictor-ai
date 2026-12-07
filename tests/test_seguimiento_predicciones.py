@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 import unittest
 import seguimiento_predicciones as seg
+import motor_predicciones as motor
 
 class PruebasAuditoria(unittest.TestCase):
     def setUp(self):
@@ -23,6 +24,33 @@ class PruebasAuditoria(unittest.TestCase):
     def test_corners_y_tarjetas(self):
         self.assertTrue(seg.evaluar("Más de 8.5 córners", self.resultado))
         self.assertFalse(seg.evaluar("Más de 4.5 tarjetas amarillas", self.resultado))
+
+    def test_solo_un_mejor_mercado_por_partido(self):
+        partido = {"fixture_id": 123}
+        candidatos = [
+            {"mercado": "Más de 1.5 goles", "probabilidad": 88.2, "cuota_justa": 1.13},
+            {"mercado": "Doble oportunidad 1X", "probabilidad": 86.1, "cuota_justa": 1.16},
+            {"mercado": "Más de 2.5 goles", "probabilidad": 81.0, "cuota_justa": 1.23},
+        ]
+        resultado = motor.construir_oportunidades(partido, candidatos, {}, "Media")
+        self.assertEqual(len(resultado), 1)
+        self.assertEqual(resultado[0]["mercado"], "Más de 1.5 goles")
+
+    def test_no_publicar_probabilidad_menor_a_85(self):
+        resultado = motor.construir_oportunidades(
+            {"fixture_id": 124},
+            [{"mercado": "Más de 1.5 goles", "probabilidad": 84.9}],
+            {}, "Alta"
+        )
+        self.assertEqual(resultado, [])
+
+    def test_no_publicar_con_confianza_baja(self):
+        resultado = motor.construir_oportunidades(
+            {"fixture_id": 125},
+            [{"mercado": "Más de 1.5 goles", "probabilidad": 95.0}],
+            {}, "Baja"
+        )
+        self.assertEqual(resultado, [])
 
     def test_no_fallar_si_falta_estadistica(self):
         r = {"goles_local": 1, "goles_visitante": 0, "estadisticas": {}}
