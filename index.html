@@ -2482,6 +2482,9 @@ function mostrarDetalle(id,desplazar=true){
       <h3>🎯 Análisis de disparos a puerta</h3>
       ${renderAnalisisConteo("Disparos a puerta",pred.analisis_tiros)}
 
+      <h3>📊 Análisis de tiros totales</h3>
+      ${renderAnalisisConteo("Tiros totales",pred.analisis_tiros_totales)}
+
       <p class="sin-datos">
         ${!modeloCalculado
           ?"V8 no calculó probabilidades por falta de antecedentes verificables. No hay recomendación para este encuentro."
