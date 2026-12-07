@@ -27,7 +27,7 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 8
+VERSION = 9
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
@@ -506,6 +506,99 @@ def media_ajustada(registros, campo, referencia):
 # CÓRNERS: MISMA COMPETICIÓN Y MISMO ROL
 # ==========================================================
 
+def construir_historial_conteos(partidos, campo):
+    """Historial independiente por estadística; no exige que existan córners."""
+    equipos, ligas = {}, {}
+    for p in partidos:
+        est = p.get("estadisticas") or {}
+        loc = numero((est.get("local") or {}).get(campo))
+        vis = numero((est.get("visitante") or {}).get(campo))
+        if loc is None or vis is None:
+            continue
+        lid = str(p.get("liga_id")) if p.get("liga_id") is not None else None
+        fecha = p["fecha"]
+        equipos.setdefault(str(p["local_id"]), []).append({
+            "fecha": fecha, "rol": "local", "favor": loc, "contra": vis, "liga_id": lid
+        })
+        equipos.setdefault(str(p["visitante_id"]), []).append({
+            "fecha": fecha, "rol": "visitante", "favor": vis, "contra": loc, "liga_id": lid
+        })
+        if lid is not None:
+            ligas.setdefault(lid, []).append({
+                "fecha": fecha, "local": loc, "visitante": vis, "total": loc + vis
+            })
+    return equipos, ligas
+
+
+def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
+                    nombre, equipos_hist, ligas_hist, lineas):
+    """Modelo Poisson de conteos con muestras previas, mismo rol y competición."""
+    salida = {
+        "disponible": False, "nombre": nombre, "campo": campo,
+        "media_esperada": None,
+        "muestras": {"local": 0, "visitante": 0, "referencia": 0},
+        "mercados": [],
+        "sugerencias": [],
+        "motivo": f"No hay suficientes datos verificables de {nombre.lower()} en esta competición y rol."
+    }
+    local, _ = muestra_rol(equipos_hist, local_id, fecha, "local", liga_id)
+    visitante, _ = muestra_rol(equipos_hist, visitante_id, fecha, "visitante", liga_id)
+    ref = referencia_competicion(ligas_hist, liga_id, fecha)
+    salida["muestras"] = {
+        "local": len(local), "visitante": len(visitante), "referencia": len(ref)
+    }
+    if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
+            or len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
+            or len(ref) < MIN_PARTIDOS_CORNERS_REFERENCIA):
+        return salida
+
+    base_local = promedio([r["local"] for r in ref])
+    base_visitante = promedio([r["visitante"] for r in ref])
+    if base_local is None or base_visitante is None:
+        return salida
+    ataque_local = media_ajustada(local, "favor", base_local)
+    defensa_visitante = media_ajustada(visitante, "contra", base_local)
+    ataque_visitante = media_ajustada(visitante, "favor", base_visitante)
+    defensa_local = media_ajustada(local, "contra", base_visitante)
+    if any(v is None for v in (ataque_local, defensa_visitante, ataque_visitante, defensa_local)):
+        return salida
+
+    lambda_local = max(0.03, min((ataque_local + defensa_visitante) / 2.0, 15.0))
+    lambda_visitante = max(0.03, min((ataque_visitante + defensa_local) / 2.0, 15.0))
+    media_total = lambda_local + lambda_visitante
+    dist = poisson(media_total, 60)
+    salida.update({
+        "disponible": True,
+        "media_esperada": round(media_total, 2),
+        "media_local": round(lambda_local, 2),
+        "media_visitante": round(lambda_visitante, 2),
+        "motivo": f"Estimación Poisson con {len(local)} muestras del local en casa, "
+                  f"{len(visitante)} del visitante fuera y {len(ref)} referencias "
+                  f"previas de la misma competición."
+    })
+    for linea in lineas:
+        under = sum(dist[:int(linea) + 1])
+        over = max(0.0, 1.0 - under)
+        mercado = {
+            "linea": linea,
+            "prob_over": round(over * 100, 1),
+            "prob_under": round(under * 100, 1),
+            "cuota_justa_over": cuota_justa(over),
+            "cuota_justa_under": cuota_justa(under)
+        }
+        salida["mercados"].append(mercado)
+        for lado, prob in (("Más de", over), ("Menos de", under)):
+            if prob * 100 >= UMBRAL_INTERESANTE:
+                salida["sugerencias"].append({
+                    "mercado": f"{lado} {linea} {nombre.lower()}",
+                    "probabilidad": round(prob * 100, 1),
+                    "cuota_justa": cuota_justa(prob),
+                    "clasificacion": clasificar_probabilidad(prob * 100),
+                    "requiere_comparar_cuota_real": True
+                })
+    return salida
+
+
 def analizar_corners(local_id, visitante_id, fecha, liga_id,
                      corners_equipos, corners_ligas):
     salida = {
@@ -653,6 +746,11 @@ def construir_motor():
 
     partidos, diagnostico = combinar_historiales(historicos, guardados)
     historial_equipos, historial_ligas, corners_equipos, corners_ligas = construir_historial(partidos)
+    historiales_conteos = {
+        "amarillas": construir_historial_conteos(partidos, "amarillas"),
+        "rojas": construir_historial_conteos(partidos, "rojas"),
+        "tiros_arco": construir_historial_conteos(partidos, "tiros_arco"),
+    }
     prioridad_ligas = construir_prioridad_ligas(historial_ligas)
 
     predicciones = []
@@ -815,6 +913,18 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id,
             corners_equipos, corners_ligas
         )
+        analisis_tarjetas = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "amarillas", "Tarjetas amarillas",
+            *historiales_conteos["amarillas"], (3.5, 4.5, 5.5, 6.5, 7.5)
+        )
+        analisis_rojas = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "rojas", "Tarjetas rojas",
+            *historiales_conteos["rojas"], (0.5, 1.5, 2.5)
+        )
+        analisis_tiros = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "tiros_arco", "Disparos a puerta",
+            *historiales_conteos["tiros_arco"], (7.5, 8.5, 9.5, 10.5, 11.5, 12.5)
+        )
 
         predicciones.append({
             "fixture_id": fixture.get("id"),
@@ -843,14 +953,9 @@ def construir_motor():
             "candidatos_para_comparar_cuotas": candidatos,
             "selector_oportunidades": oportunidades,
             "analisis_corners": analisis_corners,
-            "analisis_tarjetas": {
-                "disponible": False,
-                "motivo": "No se publica análisis de tarjetas sin muestras verificables suficientes y específicas.",
-            },
-            "analisis_tiros": {
-                "disponible": False,
-                "motivo": "No se publica análisis de tiros sin muestras verificables suficientes y específicas.",
-            },
+            "analisis_tarjetas": analisis_tarjetas,
+            "analisis_tarjetas_rojas": analisis_rojas,
+            "analisis_tiros": analisis_tiros,
             "analisis_faltas": {
                 "disponible": False,
                 "motivo": "No se publica análisis de faltas sin muestras verificables suficientes y específicas.",
@@ -867,8 +972,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Poisson estricto por rol + referencia de competición V8",
-        "version": VERSION,
+        "modelo": "VORTEX AI - Poisson por rol y competición V9 (goles, córners, tarjetas y tiros a puerta)",
+        "version": 9,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -898,11 +1003,13 @@ def construir_motor():
             "sin_mezcla_de_roles": True,
             "corners_misma_competicion": True,
             "corners_mismo_rol": True,
+            "tarjetas_mismo_rol_y_competicion": True,
+            "tiros_a_puerta_mismo_rol_y_competicion": True,
         },
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-            "V8 aplica filtros estrictos. Solo utiliza partidos anteriores "
+             "V9 aplica filtros estrictos. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
