@@ -2527,6 +2527,28 @@ function obtenerCuotaBetano(fixtureId, mercado){
   return Number.isFinite(cuota)&&cuota>1?dato:null;
 }
 
+// Solo se calcula valor esperado con una cuota recibida y confirmada
+// en una ejecución reciente. La memoria histórica se muestra, pero no
+// se presenta como precio vigente si no hubo reconfirmación.
+function cuotaBetanoVigente(dato){
+  if(!dato||dato.estado!=="confirmada"||!dato.confirmada_en)return false;
+  const t=Date.parse(dato.confirmada_en);
+  return Number.isFinite(t)&&(Date.now()-t)<=90*60*1000;
+}
+
+function textoEstadoCuota(dato){
+  if(!dato)return "Pendiente de cuota Betano";
+  const valor=Number(dato.cuota);
+  const sello=dato.confirmada_en||dato.actualizada_en;
+  if(cuotaBetanoVigente(dato)){
+    return "Betano confirmada: "+valor.toFixed(2)+" · "+fechaHora(sello);
+  }
+  if(sello){
+    return "Última cuota guardada: "+valor.toFixed(2)+" · esperando reconfirmación ("+fechaHora(sello)+")";
+  }
+  return "Cuota guardada: "+valor.toFixed(2)+" · sin fecha de confirmación";
+}
+
 function mostrarRadarBetano(){
   const estado=$("radarBetanoEstado");
   const destino=$("radarBetanoResultados");
@@ -2538,7 +2560,8 @@ function mostrarRadarBetano(){
     const dato=obtenerCuotaBetano(o.fixture_id,o.mercado);
     const p=Number(o.probabilidad)/100;
     const cuota=Number(dato?.cuota);
-    return {...o,dato,cuota,ev:(Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
+    const vigente=cuotaBetanoVigente(dato);
+    return {...o,dato,cuota,vigente,ev:(vigente&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
   }).filter(o=>o.dato);
   const actualizado=datosCuotasBetano.actualizado_en?fechaHora(datosCuotasBetano.actualizado_en):"Sin actualización registrada";
   const casaConfirmada=datosCuotasBetano.casa_confirmada_por_api||"Betano pendiente de verificación";
@@ -2547,12 +2570,12 @@ function mostrarRadarBetano(){
     'Estado: '+escapar(datosCuotasBetano.estado||"Sin estado")+'<br>'+
     'Última consulta: '+escapar(actualizado)+'<br>'+
     'Partidos consultados: '+Number(datosCuotasBetano.total_partidos_consultados||0)+
-    ' · Partidos con cuotas: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
+    ' · Partidos con cuotas guardadas: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
   if(!enlazadas.length){
     const detalleEstado=datosCuotasBetano.detalle_error
       ? " Motivo: "+escapar(datosCuotasBetano.detalle_error)
-      : " No hay una cuota recibida y coincidente para los mercados futuros del modelo.";
-    destino.innerHTML='<p class="sin-datos">No hay cuotas reales de Betano verificadas para mostrar.'+detalleEstado+' No se calcula valor esperado con precios ausentes.</p>';
+      : " Todavía no existe una cuota guardada que coincida con los mercados futuros del modelo.";
+    destino.innerHTML='<p class="sin-datos">No hay cuotas Betano guardadas para mostrar.'+detalleEstado+'</p>';
     return;
   }
   destino.innerHTML='<div class="radar-cuotas-lista">'+enlazadas.map(o=>
@@ -2560,13 +2583,13 @@ function mostrarRadarBetano(){
     '<strong>'+escapar(o.local)+' vs '+escapar(o.visitante)+'</strong>'+
     '<span>'+escapar(o.mercado)+'</span>'+
     '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
-    '<div>Betano real: <b>'+o.cuota.toFixed(2)+'</b> · Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>'+
-    '<small>Cuota obtenida de la fuente conectada; puede cambiar antes del inicio.</small>'+
+    '<div>'+escapar(textoEstadoCuota(o.dato))+'</div>'+
+    (o.vigente?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':'<small>El precio se conserva como historial; no se calcula valor esperado hasta reconfirmarlo.</small>')+
     '</article>'
   ).join("")+'</div>';
 }
 
-// CENTRO DE OPORTUNIDADES: SOLO PARTIDOS FUTUROS Y CUOTAS NO CONFIRMADAS CLARAMENTE
+// CENTRO DE OPORTUNIDADES: conserva el último precio y distingue su vigencia.
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
   if(!destino)return;
@@ -2580,19 +2603,26 @@ function mostrarCentroOportunidades(){
     return;
   }
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
+  const confirmadas=vigentes.filter(o=>cuotaBetanoVigente(obtenerCuotaBetano(o.fixture_id,o.mercado))).length;
+  const guardadas=vigentes.filter(o=>obtenerCuotaBetano(o.fixture_id,o.mercado)).length;
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mercados que superan calidad</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos con oportunidades</span></div>'+
-    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>{const d=obtenerCuotaBetano(o.fixture_id,o.mercado);return Boolean(d&&Number(d.cuota)>1)}).length+'</strong><span>Cuotas verificadas</span></div>'+
-    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>!obtenerCuotaBetano(o.fixture_id,o.mercado)).length+'</strong><span>Pendientes de cuota</span></div>'+
+    '<div class="kpi-pro"><strong>'+confirmadas+'</strong><span>Cuotas reconfirmadas</span></div>'+
+    '<div class="kpi-pro"><strong>'+guardadas+'</strong><span>Cuotas guardadas en memoria</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
       const p=Number(o.probabilidad);
       const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
       const fecha=fechaHora(o.fecha);
       const datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
       const cuota=Number(datoCuota?.cuota);
-      const cuotaVerificada=Boolean(datoCuota&&Number.isFinite(cuota)&&cuota>1);
-      const ev=cuotaVerificada?(p/100*cuota-1)*100:null;
+      const confirmada=cuotaBetanoVigente(datoCuota);
+      const ev=confirmada?(p/100*cuota-1)*100:null;
+      const estadoCuota=confirmada
+        ?'<span class="estado-neutro">Betano confirmada: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>'
+        :datoCuota
+          ?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>'
+          :'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
       return '<article class="oportunidad-pro">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
@@ -2601,10 +2631,10 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
-        (cuotaVerificada?'<span class="estado-neutro">Betano real: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
+        estadoCuota+
         '</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Se muestran todos los mercados elegibles, no solo el mejor por partido. Los mercados relacionados pueden estar correlacionados. Una probabilidad alta no demuestra valor: este solo se evalúa con una cuota real, vigente y verificada.</p>';
+    '<p class="rendimiento-nota">Las cuotas confirmadas se conservan como historial aunque la consulta posterior no devuelva datos. El valor esperado solo se calcula con una confirmación reciente; una cuota guardada no se considera vigente automáticamente.</p>';
 }
 
 // INDICADORES DE RENDIMIENTO SIN INVENTAR PORCENTAJES DE ACIERTO
