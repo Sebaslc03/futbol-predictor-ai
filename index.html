@@ -3233,7 +3233,7 @@ function actualizarEstadoConexion(partidos,directo,predicciones,cuotas){
     edadMinutos(partidos?.actualizado_en),
     edadMinutos(directo?.actualizado_en)
   ].filter(x=>x!==null);
-  const edadMasReciente=edades.length?Math.min(...edades):null;
+  const edadMasReciente=edades.length?Math.max(...edades):null;
   const estado=$("estadoSistema");
   if(!estado)return;
 
