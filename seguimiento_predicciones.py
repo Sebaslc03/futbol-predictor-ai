@@ -336,7 +336,66 @@ def registrar():
     guardar(auditoria)
     print(f"Auditoría: {nuevas} nuevas predicciones registradas; {len(auditoria['registros'])} registros totales.")
 
+def familia_mercado(mercado):
+    """Agrupa mercados por estadística sin mezclar mercados distintos."""
+    nombre = str(mercado or "").strip().lower()
+    if "gol" in nombre or "marcan" in nombre or "victoria" in nombre or "empate" in nombre or "doble oportunidad" in nombre:
+        return "Goles y resultados"
+    if "córner" in nombre or "corner" in nombre:
+        return "Córners"
+    if "amarilla" in nombre or "tarjeta" in nombre and "roja" not in nombre:
+        return "Tarjetas amarillas"
+    if "roja" in nombre:
+        return "Tarjetas rojas"
+    if "tiro" in nombre or "disparo" in nombre:
+        return "Tiros"
+    return "Otros"
+
+
+def resumen_rendimiento(registros, minimo_muestra=10):
+    """Métricas solo con registros evaluados; conserva cada mercado por separado."""
+    evaluados = [
+        r for r in registros
+        if isinstance(r, dict) and r.get("estado") in ("Acertada", "Fallida")
+    ]
+
+    def agregar(grupo):
+        aciertos = sum(1 for r in grupo if r.get("estado") == "Acertada")
+        total = len(grupo)
+        return {
+            "evaluadas": total,
+            "aciertos": aciertos,
+            "fallos": total - aciertos,
+            "porcentaje_acierto": round(aciertos / total * 100, 1) if total else None,
+            "nivel_muestra": "Estable" if total >= minimo_muestra else "Provisional",
+        }
+
+    mercados = {}
+    familias = {}
+    por_mercado = {}
+    por_familia = {}
+    for registro in evaluados:
+        mercado = str(registro.get("mercado") or "Mercado sin nombre").strip()
+        familia = familia_mercado(mercado)
+        por_mercado.setdefault(mercado, []).append(registro)
+        por_familia.setdefault(familia, []).append(registro)
+
+    for nombre, grupo in sorted(por_mercado.items()):
+        mercados[nombre] = agregar(grupo)
+    for nombre, grupo in sorted(por_familia.items()):
+        familias[nombre] = agregar(grupo)
+
+    return {
+        "minimo_muestra_estable": minimo_muestra,
+        "total_evaluadas": len(evaluados),
+        "general": agregar(evaluados),
+        "por_mercado": mercados,
+        "por_familia": familias,
+    }
+
+
 def guardar(datos):
+    datos["resumen_rendimiento"] = resumen_rendimiento(datos.get("registros", []))
     """Escritura atómica: evita dejar el histórico truncado si una ejecución se interrumpe."""
     DATA.mkdir(parents=True, exist_ok=True)
     temporal = ARCHIVO_AUDITORIA.with_suffix(ARCHIVO_AUDITORIA.suffix + ".tmp")
