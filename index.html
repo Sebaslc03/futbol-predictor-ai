@@ -2486,6 +2486,57 @@ let detalleActualId=null;
 let actualizandoDirecto=false;
 
 
+// FUSIONAR EL ESTADO RECIENTE CON LA LISTA PRINCIPAL
+// Evita que la pestaña "Partidos" conserve estados viejos
+// después de que la consulta en directo ya recibió el resultado final.
+function sincronizarPartidosEnMemoria(){
+
+  if(!Array.isArray(listaPartidos)||!Array.isArray(listaEnDirecto))return;
+
+  const recientes=new Map(
+    listaEnDirecto
+      .filter(p=>p?.fixture?.id!==null&&p?.fixture?.id!==undefined)
+      .map(p=>[String(p.fixture.id),p])
+  );
+
+  listaPartidos=listaPartidos.map(base=>{
+
+    const id=base?.fixture?.id;
+    if(id===null||id===undefined)return base;
+
+    const nuevo=recientes.get(String(id));
+    if(!nuevo)return base;
+
+    return {
+      ...base,
+      ...nuevo,
+      fixture:{
+        ...(base.fixture||{}),
+        ...(nuevo.fixture||{}),
+        status:{
+          ...(base.fixture?.status||{}),
+          ...(nuevo.fixture?.status||{})
+        }
+      },
+      teams:{
+        ...(base.teams||{}),
+        ...(nuevo.teams||{}),
+        home:{...(base.teams?.home||{}),...(nuevo.teams?.home||{})},
+        away:{...(base.teams?.away||{}),...(nuevo.teams?.away||{})}
+      },
+      goals:nuevo.goals??base.goals,
+      score:nuevo.score??base.score,
+      events:nuevo.events??base.events,
+      statistics:nuevo.statistics??base.statistics,
+      estadisticas:nuevo.estadisticas??base.estadisticas,
+      estadisticas_estado:nuevo.estadisticas_estado??base.estadisticas_estado
+    };
+
+  });
+
+}
+
+
 // LEER PARTIDOS EN DIRECTO
 
 async function refrescarEnDirecto(){
@@ -2507,12 +2558,16 @@ async function refrescarEnDirecto(){
 
     listaEnDirecto=nuevos;
 
+    // Actualizar también la fuente usada por la pestaña "Partidos".
+    sincronizarPartidosEnMemoria();
+
     datosActualizacionDirecto=
       datos.actualizado_en||null;
     datosActualizacionEstadisticasDirecto=
       datos.estadisticas_actualizadas_en||null;
 
     mostrarEnDirecto();
+    mostrarPartidos();
 
     if(detalleActualId!==null){
       mostrarDetalle(detalleActualId,false);
