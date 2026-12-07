@@ -176,15 +176,52 @@ def cargar_auditoria():
     datos.setdefault("registros", [])
     return datos
 
+def construir_estados_partidos():
+    """Lee estados actuales para no dejar aplazados/cancelados como pendientes."""
+    datos = leer(ARCHIVO_PARTIDOS, {})
+    partidos = datos.get("partidos", []) if isinstance(datos, dict) else []
+    estados = {}
+    for partido in partidos if isinstance(partidos, list) else []:
+        fixture = partido.get("fixture") or {}
+        fid = fixture.get("id")
+        estado = str((fixture.get("status") or {}).get("short") or "").upper()
+        if fid is not None and estado:
+            estados[str(fid)] = {
+                "estado": estado,
+                "fecha": fixture.get("date"),
+                "marcador": partido.get("goals") or {},
+            }
+    return estados
+
+
+def estado_terminal_sin_resultado(estado):
+    """Estados que ya no deben figurar como pronósticos pendientes."""
+    return {
+        "PST": "Aplazada",
+        "CANC": "Cancelada",
+        "ABD": "Abandonada",
+    }.get(str(estado or "").upper())
+
+
 def cerrar():
     auditoria = cargar_auditoria()
     resultados = construir_resultados()
+    estados_partidos = construir_estados_partidos()
     cerrados = 0
+    clasificados = 0
     for r in auditoria["registros"]:
         if r.get("estado") not in ("Pendiente", "Pendiente de estadística"):
             continue
-        resultado = resultados.get(str(r.get("fixture_id")))
+        fid = str(r.get("fixture_id"))
+        resultado = resultados.get(fid)
         if not resultado:
+            estado_actual = estados_partidos.get(fid, {}).get("estado")
+            estado_terminal = estado_terminal_sin_resultado(estado_actual)
+            if estado_terminal:
+                r["estado"] = estado_terminal
+                r["estado_fuente"] = estado_actual
+                r["actualizado_en"] = ahora()
+                clasificados += 1
             continue
         acierto = evaluar(r.get("mercado"), resultado)
         if acierto is None:
@@ -206,7 +243,11 @@ def cerrar():
         cerrados += 1
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
-    print(f"Auditoría: {cerrados} predicciones evaluadas; {len(auditoria['registros'])} registros totales.")
+    print(
+        f"Auditoría: {cerrados} predicciones evaluadas; "
+        f"{clasificados} aplazadas/canceladas clasificadas; "
+        f"{len(auditoria['registros'])} registros totales."
+    )
 
 def registrar():
     auditoria = cargar_auditoria()
@@ -216,7 +257,13 @@ def registrar():
         (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
         for r in auditoria["registros"]
     }
-    partidos_ya_registrados = {str(r.get("fixture_id")) for r in auditoria["registros"] if r.get("fixture_id") is not None}
+    # Un partido aplazado puede volver a programarse con el mismo fixture_id.
+    # Conservamos el registro antiguo, pero permitimos un nuevo pronóstico al reprogramarse.
+    partidos_ya_registrados = {
+        str(r.get("fixture_id"))
+        for r in auditoria["registros"]
+        if r.get("fixture_id") is not None and r.get("estado") != "Aplazada"
+    }
     nuevas = 0
     for p in pred.get("predicciones", []) if isinstance(pred.get("predicciones"), list) else []:
         fid = p.get("fixture_id")
