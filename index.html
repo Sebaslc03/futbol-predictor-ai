@@ -971,6 +971,12 @@ main{max-width:1720px;padding:0 18px 38px}
   <div id="panelRendimientoDatos" class="mensaje">Calculando indicadores...</div>
 </section>
 
+<section class="panel" id="panelAuditoria">
+  <h2>🧾 AUDITORÍA VORTEX AI</h2>
+  <p class="secundario">Seguimiento retrospectivo: cada pronóstico conserva su probabilidad original y se compara con el resultado final verificado.</p>
+  <div id="auditoriaResumen" class="mensaje">Cargando auditoría de predicciones...</div>
+</section>
+
 <!-- HISTORIAL -->
 
 <section class="panel" id="panelHistorial">
@@ -1023,7 +1029,7 @@ const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
 const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
-const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
+const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";\nconst URL_AUDITORIA="./datos/auditoria_predicciones.json";
 
 
 // DATOS DEL SISTEMA
@@ -2569,7 +2575,41 @@ function mostrarRendimientoModelo(){
 }
 
 
-// HISTORIAL GENERAL
+
+function mostrarAuditoria(datos){
+  const destino=$("auditoriaResumen");
+  if(!destino)return;
+  const registros=Array.isArray(datos?.registros)?datos.registros:[];
+  const cerrados=registros.filter(r=>["Acertada","Fallida"].includes(r.estado));
+  const aciertos=cerrados.filter(r=>r.estado==="Acertada").length;
+  const fallos=cerrados.length-aciertos;
+  const pendientes=registros.filter(r=>r.estado==="Pendiente").length;
+  const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
+  const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
+  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en)-new Date(a.generada_en)).slice(0,12);
+  if(!registros.length){
+    destino.innerHTML='<div class="mensaje">Aún no hay predicciones archivadas. Se empezarán a registrar automáticamente en la próxima actualización diaria del motor.</div>';
+    return;
+  }
+  destino.innerHTML=`
+    <div class="estadisticas">
+      <div class="estadistica"><div class="numero">${registros.length}</div><div class="secundario">Pronósticos guardados</div></div>
+      <div class="estadistica"><div class="numero">${cerrados.length}</div><div class="secundario">Evaluados</div></div>
+      <div class="estadistica"><div class="numero" style="color:var(--verde)">${aciertos}</div><div class="secundario">Aciertos</div></div>
+      <div class="estadistica"><div class="numero" style="color:var(--rojo)">${fallos}</div><div class="secundario">Fallos</div></div>
+    </div>
+    <p><strong>Porcentaje de acierto:</strong> ${tasa===null?"Pendiente de resultados":tasa.toFixed(1)+"%"}</p>
+    <p class="secundario">Pendientes: ${pendientes} · Sin datos estadísticos para evaluar: ${sinDatos}</p>
+    <p class="pie">La tasa solo considera predicciones evaluadas. No incluye pendientes ni mercados cuya estadística final no fue entregada por la fuente.</p>
+    <h3>Últimos pronósticos registrados</h3>
+    <div class="tabla-contenedor"><table><thead><tr><th>Partido</th><th>Mercado</th><th>Prob.</th><th>Resultado</th><th>Estado</th></tr></thead><tbody>
+    ${recientes.map(r=>`<tr><td>${escapar(r.local)} vs ${escapar(r.visitante)}</td><td>${escapar(r.mercado)}</td><td>${porcentaje(r.probabilidad)}</td><td>${r.resultado_real?`${escapar(r.resultado_real.goles_local)}-${escapar(r.resultado_real.goles_visitante)}`:"—"}</td><td>${escapar(r.estado)}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="pie">Última actualización: ${escapar(datos.actualizado_en||"Sin fecha")}</p>
+  `;
+}
+
+\n// HISTORIAL GENERAL
 
 function mostrarHistorial(){
 
@@ -2880,7 +2920,7 @@ async function iniciar(){
 
     mostrarRendimientoModelo();
 
-    mostrarHistorial();
+    mostrarHistorial();\n\n    mostrarAuditoria(auditoria);
 
 
   }catch(error){
