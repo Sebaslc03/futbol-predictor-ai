@@ -48,6 +48,9 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u recolector_historico.py
 
+      - name: Diagnosticar cobertura estadística histórica
+        run: python -u diagnostico_estadisticas.py
+
       - name: Ejecutar motor matemático V8
         run: python -u motor_predicciones.py
 
