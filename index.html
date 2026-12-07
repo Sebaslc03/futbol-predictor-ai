@@ -1022,7 +1022,7 @@ main{max-width:1720px;padding:0 18px 38px}
 
 <section class="panel" id="panelOportunidades">
   <h2>🎯 Centro de oportunidades</h2>
-  <p class="secundario">Solo se muestran hasta 10 partidos destacados, con un único mercado principal por encuentro y probabilidad mínima del 85%. La cuota real debe verificarse antes de considerar valor.</p>
+  <p class="secundario">Se muestran todos los mercados que superan los filtros de calidad: probabilidad mínima del 75%, confianza del modelo media o alta y datos específicos suficientes. Cada modelo se habilita de forma independiente; la cuota real debe verificarse antes de considerar valor.</p>
   <div id="centroOportunidades" class="mensaje">Cargando oportunidades verificables...</div>
 </section>
 
@@ -2572,27 +2572,19 @@ function mostrarCentroOportunidades(){
   if(!destino)return;
   const ahora=Date.now();
   const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
-  const porPartido=new Map();
-  oportunidades.filter(o=>{
-    const fecha=Date.parse(o.fecha||"");
-    return Number.isFinite(fecha)&&fecha>ahora;
-  }).forEach(o=>{
-    const id=String(o.fixture_id);
-    const anterior=porPartido.get(id);
-    if(!anterior||Number(o.probabilidad)>Number(anterior.probabilidad))porPartido.set(id,o);
-  });
-  const vigentes=[...porPartido.values()]
-    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
-    .slice(0,10);
+  const vigentes=oportunidades
+    .filter(o=>Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
+    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad));
   if(!vigentes.length){
-    destino.innerHTML='<div class="mensaje">No hay oportunidades futuras vigentes en los datos actuales. El sistema no recicla partidos vencidos ni inventa cuotas.</div>';
+    destino.innerHTML='<div class="mensaje">No hay mercados futuros que superen actualmente todos los criterios. Los modelos siguen evaluando los datos disponibles.</div>';
     return;
   }
+  const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mejores partidos seleccionados</span></div>'+
-    '<div class="kpi-pro"><strong>'+new Set(vigentes.map(o=>o.fixture_id)).size+'</strong><span>Partidos únicos</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mercados que superan calidad</span></div>'+
+    '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos con oportunidades</span></div>'+
     '<div class="kpi-pro"><strong>'+vigentes.filter(o=>{const d=obtenerCuotaBetano(o.fixture_id,o.mercado);return Boolean(d&&Number(d.cuota)>1)}).length+'</strong><span>Cuotas verificadas</span></div>'+
-    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>{const d=obtenerCuotaBetano(o.fixture_id,o.mercado);return !d||!(Number(d.cuota)>1)}).length+'</strong><span>Pendientes de cuota</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>!obtenerCuotaBetano(o.fixture_id,o.mercado)).length+'</strong><span>Pendientes de cuota</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
       const p=Number(o.probabilidad);
       const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
@@ -2601,26 +2593,18 @@ function mostrarCentroOportunidades(){
       const cuota=Number(datoCuota?.cuota);
       const cuotaVerificada=Boolean(datoCuota&&Number.isFinite(cuota)&&cuota>1);
       const ev=cuotaVerificada?(p/100*cuota-1)*100:null;
-      const analisisPartido=listaPredicciones.find(x=>String(x.fixture_id)===String(o.fixture_id));
-      const alternativos=(analisisPartido?.candidatos_para_comparar_cuotas||[])
-        .filter(x=>x.mercado&&x.mercado!==o.mercado)
-        .slice(0,2);
-      const htmlAlternativos=alternativos.length
-        ?'<div class="meta"><strong>Otros mercados analizados:</strong> '+alternativos.map(x=>escapar(x.mercado)+' ('+porcentaje(x.probabilidad)+')').join(' · ')+'</div>'
-        :'<div class="meta">No hay otro mercado que supere el umbral estadístico con los datos actuales.</div>';
       return '<article class="oportunidad-pro">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
         '<div class="probabilidad">'+prob+'</div>'+
-        '<div class="meta">Pronóstico principal · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
-        htmlAlternativos+
+        '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
         (cuotaVerificada?'<span class="estado-neutro">Betano real: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
         '</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Una probabilidad alta no significa automáticamente una apuesta de valor. No se declara ventaja sin comparar contra una cuota real, vigente y verificable.</p>';
+    '<p class="rendimiento-nota">Se muestran todos los mercados elegibles, no solo el mejor por partido. Los mercados relacionados pueden estar correlacionados. Una probabilidad alta no demuestra valor: este solo se evalúa con una cuota real, vigente y verificada.</p>';
 }
 
 // INDICADORES DE RENDIMIENTO SIN INVENTAR PORCENTAJES DE ACIERTO
@@ -2635,6 +2619,7 @@ function mostrarRendimientoModelo(){
   const historico=Number(datosMotor.partidos_historicos_utilizados??diag.historico_validos??0);
   const competiciones=Number(datosMotor.total_competiciones_con_historial??0);
   const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades.length:0;
+  const cobertura=datosMotor.cobertura_progresiva?.modelos||{};
   const live=listaEnDirecto.length;
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+total.toLocaleString("es-CO")+'</strong><span>Partidos evaluados</span></div>'+
@@ -2642,7 +2627,9 @@ function mostrarRendimientoModelo(){
     '<div class="kpi-pro"><strong>'+historico.toLocaleString("es-CO")+'</strong><span>Partidos históricos usados</span></div>'+
     '<div class="kpi-pro"><strong>'+competiciones.toLocaleString("es-CO")+'</strong><span>Competiciones con historial</span></div>'+
     '</div>'+
-    '<div class="dato"><div class="encabezado"><strong>Cobertura de modelos calculados</strong><strong>'+pct.toFixed(1)+'%</strong></div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>'+
+    '<div class="dato"><div class="encabezado"><strong>Cobertura general del modelo de goles</strong><strong>'+pct.toFixed(1)+'%</strong></div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>'+
+    '<h3 style="margin:18px 0 8px">Cobertura progresiva por modelo</h3>'+
+    '<div class="lista-oportunidades">'+Object.entries(cobertura).map(([id,m])=>'<article class="oportunidad-pro"><strong>'+escapar(m.nombre||id)+'</strong><div class="probabilidad">'+Number(m.cobertura_pct||0).toFixed(1)+'%</div><div class="meta">'+Number(m.disponibles||0)+' de '+Number(m.evaluados||0)+' partidos con datos suficientes</div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,Number(m.cobertura_pct||0)))+'%"></i></div><div class="meta">'+Number(m.mercados_elegibles||0)+' mercados por encima del umbral</div></article>').join("")+'</div>'+
     '<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+insuficientes.toLocaleString("es-CO")+'</strong><span>Sin muestra suficiente</span></div>'+
     '<div class="kpi-pro"><strong>'+oportunidades+'</strong><span>Oportunidades pendientes de validar</span></div>'+
