@@ -110,12 +110,19 @@ def fusionar_estadisticas(anteriores, nuevas):
 
 
 def estado_estadisticas(estadisticas):
+    """Solo marca el registro completo cuando están los cinco mercados en ambos lados.
+
+    Los datos parciales siguen siendo utilizables por los modelos que sí tengan
+    muestras, pero se vuelven a consultar tras el periodo de espera para intentar
+    completar los campos que faltan.
+    """
     if not isinstance(estadisticas, dict):
         return "sin_datos"
     local = estadisticas.get("local") or {}
     visitante = estadisticas.get("visitante") or {}
-    if numero(local.get("corners")) is None or numero(visitante.get("corners")) is None:
-        return "incompletas"
+    for campo in CAMPOS_ESTADISTICAS:
+        if numero(local.get(campo)) is None or numero(visitante.get(campo)) is None:
+            return "incompletas"
     return "disponibles"
 
 
