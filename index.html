@@ -3546,13 +3546,13 @@ async function iniciar(){
 
     mostrarAlertasErroresCuota(datosAlertasCuota);
 
+    listaAuditoria=Array.isArray(auditoria?.registros)?auditoria.registros:(Array.isArray(auditoria)?auditoria:[]);
+
     mostrarCentroOportunidades();
 
     mostrarRendimientoModelo();
 
     mostrarHistorial();
-
-    listaAuditoria=Array.isArray(auditoria?.registros)?auditoria.registros:(Array.isArray(auditoria)?auditoria:[]);
 
     mostrarAuditoria(auditoria);
 
