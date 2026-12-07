@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Consulta cuotas de Betano verificando primero su identidad en API-Football.
+"""Consulta cuotas Betano y precios de referencia de otras casas en una sola petición por partido.
 
-No presupone un ID de bookmaker: busca Betano por nombre y solo usa el
-identificador devuelto por la API. Si el plan no permite consultar cuotas,
-lo deja registrado sin inventar precios.
+API-Football es el proveedor de datos. Las casas de apuestas se tratan como
+precios de referencia independientes entre sí; no son proveedores de datos
+independientes. Nunca se afirma que Betano haya cometido un error confirmado.
 """
 import json
 import os
@@ -28,42 +28,32 @@ def consultar(endpoint, params, key):
     try:
         with urlopen(req, timeout=35) as response:
             payload = json.loads(response.read().decode("utf-8"))
-            remaining = response.headers.get(
-                "x-ratelimit-requests-remaining", "No disponible"
-            )
+            remaining = response.headers.get("x-ratelimit-requests-remaining", "No disponible")
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"HTTP {exc.code}: {body[:500]}")
     except URLError as exc:
         raise RuntimeError(f"Error de conexión: {exc}")
     if payload.get("errors"):
-        raise RuntimeError(
-            "API-Football: " + json.dumps(payload["errors"], ensure_ascii=False)
-        )
+        raise RuntimeError("API-Football: " + json.dumps(payload["errors"], ensure_ascii=False))
     return payload.get("response", []), remaining
 
 
 def descubrir_betano(key):
-    """Devuelve el ID solo si la API confirma el nombre de Betano."""
-    bookmakers, restantes = consultar(
-        "/odds/bookmakers", {"search": NOMBRE_CASA}, key
-    )
+    bookmakers, restantes = consultar("/odds/bookmakers", {"search": NOMBRE_CASA}, key)
     coincidencias = [
         item for item in bookmakers
         if isinstance(item, dict)
         and NOMBRE_CASA.casefold() in str(item.get("name", "")).casefold()
         and item.get("id") is not None
     ]
-    if not coincidencias:
-        raise RuntimeError(
-            "La API no devolvió un bookmaker identificado como Betano. "
-            "No se consultarán cuotas de otra casa."
-        )
     exactas = [
         item for item in coincidencias
         if str(item.get("name", "")).strip().casefold() == NOMBRE_CASA.casefold()
     ]
-    elegido = exactas[0] if exactas else coincidencias[0]
+    if not exactas:
+        raise RuntimeError("La API no confirmó un bookmaker cuyo nombre sea exactamente Betano.")
+    elegido = exactas[0]
     return elegido["id"], elegido.get("name", NOMBRE_CASA), restantes
 
 
@@ -81,19 +71,12 @@ def mapear_mercado(nombre, valor):
     vl = v.lower()
 
     if n in {"match winner", "fulltime result", "1x2"}:
-        return {
-            "home": "Victoria local",
-            "draw": "Empate",
-            "away": "Victoria visitante",
-        }.get(vl)
+        return {"home": "Victoria local", "draw": "Empate", "away": "Victoria visitante"}.get(vl)
     if n == "double chance":
         return {
-            "home/draw": "Doble oportunidad 1X",
-            "draw/home": "Doble oportunidad 1X",
-            "draw/away": "Doble oportunidad X2",
-            "away/draw": "Doble oportunidad X2",
-            "home/away": "Doble oportunidad 12",
-            "away/home": "Doble oportunidad 12",
+            "home/draw": "Doble oportunidad 1X", "draw/home": "Doble oportunidad 1X",
+            "draw/away": "Doble oportunidad X2", "away/draw": "Doble oportunidad X2",
+            "home/away": "Doble oportunidad 12", "away/home": "Doble oportunidad 12",
         }.get(vl)
     if n in {"goals over/under", "over/under", "total goals"}:
         match = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
@@ -102,27 +85,23 @@ def mapear_mercado(nombre, valor):
             return f"{lado} de {match.group(2)} goles"
     if n in {"both teams score", "both teams to score"}:
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
-    if "corner" in n and not any(
-        x in n for x in ("1st half", "first half", "half time", "1st period")
-    ):
+    if "corner" in n and not any(x in n for x in ("1st half", "first half", "half time", "1st period")):
         match = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
         if match:
             lado = "Más" if match.group(1) == "over" else "Menos"
-            return f"{lado} de {match.group(2)} córners"
+            equipo = " local" if "home corners" in n else (" visitante" if "away corners" in n else "")
+            return f"{lado} de {match.group(2)} córners{equipo}"
     return None
 
 
 def guardar(resultado):
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
     temporal = SALIDA.with_suffix(".tmp")
-    temporal.write_text(
-        json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(SALIDA)
 
 
 def cargar_anterior():
-    """Carga el último estado publicado sin perder cuotas históricas."""
     if not SALIDA.exists():
         return {}
     try:
@@ -133,19 +112,12 @@ def cargar_anterior():
         return {}
 
 
-def copiar_cuotas_previas(anterior, fid):
-    partido = (anterior.get("partidos") or {}).get(str(fid), {})
-    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
-    return dict(cuotas) if isinstance(cuotas, dict) else {}
-
-
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
         sys.exit("ERROR: Falta el secreto API_FOOTBALL_KEY.")
     if not ENTRADA.exists():
         sys.exit("ERROR: No existe datos/predicciones.json.")
-
     try:
         motor = json.loads(ENTRADA.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -155,24 +127,18 @@ def main():
     partidos_anteriores = anterior.get("partidos", {})
     if not isinstance(partidos_anteriores, dict):
         partidos_anteriores = {}
-
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
-    oportunidades = motor.get("oportunidades", [])
     fixtures = {}
-    for item in oportunidades:
+    for item in motor.get("oportunidades", []):
         try:
-            fecha = datetime.fromisoformat(
-                str(item.get("fecha", "")).replace("Z", "+00:00")
-            )
+            fecha = datetime.fromisoformat(str(item.get("fecha", "")).replace("Z", "+00:00"))
             fid = item.get("fixture_id")
             if fid is not None and fecha > ahora:
                 clave = str(fid)
                 meta = fixtures.setdefault(clave, {
-                    "fixture_id": fid,
-                    "fecha": item.get("fecha"),
-                    "local": item.get("local"),
-                    "visitante": item.get("visitante"),
+                    "fixture_id": fid, "fecha": item.get("fecha"),
+                    "local": item.get("local"), "visitante": item.get("visitante"),
                     "mercados_solicitados": [],
                 })
                 mercado = item.get("mercado")
@@ -181,27 +147,19 @@ def main():
         except (TypeError, ValueError, AttributeError):
             continue
 
-    # Partimos SIEMPRE de la memoria anterior. Una ejecución vacía nunca borra cuotas.
     resultado = dict(anterior)
     resultado.update({
-        "fuente": "API-Football",
-        "casa": NOMBRE_CASA,
-        "actualizado_en": sello,
-        "ultima_ejecucion_en": sello,
-        "estado": "sin_oportunidades_futuras",
-        "total_partidos_consultados": 0,
-        "total_partidos_con_cuotas": sum(
-            1 for p in partidos_anteriores.values()
-            if isinstance(p, dict) and p.get("cuotas")
-        ),
+        "fuente": "API-Football", "casa": NOMBRE_CASA,
+        "actualizado_en": sello, "ultima_ejecucion_en": sello,
+        "estado": "sin_oportunidades_futuras", "total_partidos_consultados": 0,
+        "total_partidos_con_cuotas": sum(1 for p in partidos_anteriores.values() if isinstance(p, dict) and p.get("cuotas")),
         "partidos": dict(partidos_anteriores),
-        "nota": "Las cuotas confirmadas se conservan. Una cuota guardada no se considera vigente hasta recibir una nueva confirmación de la fuente.",
+        "nota": "Betano y otras casas se consultan en la misma respuesta. Las referencias sirven para comparar precios; no confirman un error ni garantizan disponibilidad.",
     })
-
     if not fixtures:
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar(resultado)
-        print("No hay oportunidades futuras. Se conservaron las cuotas guardadas.")
+        print("No hay oportunidades futuras. Se conservaron cuotas y referencias.")
         return
 
     try:
@@ -215,37 +173,41 @@ def main():
 
     resultado["bookmaker_id"] = bookmaker_id
     resultado["casa_confirmada_por_api"] = bookmaker_name
-    errores = 0
-    confirmados = 0
+    errores = confirmados = referencias_nuevas = 0
 
     for fid, meta in fixtures.items():
-        print(f"Consultando {bookmaker_name}: {meta['local']} vs {meta['visitante']} ({fid})")
-        cuotas_previas = copiar_cuotas_previas(anterior, fid)
-        partido_previo = partidos_anteriores.get(str(fid), {})
+        print(f"Consultando cuotas multi-casa: {meta['local']} vs {meta['visitante']} ({fid})")
+        previo = partidos_anteriores.get(fid, {})
+        if not isinstance(previo, dict):
+            previo = {}
         try:
-            response, restantes = consultar(
-                "/odds", {"fixture": fid, "bookmaker": bookmaker_id}, key
-            )
+            # Sin parámetro bookmaker: una llamada recupera todas las casas disponibles
+            # para el partido y evita multiplicar el consumo por número de casas.
+            response, restantes = consultar("/odds", {"fixture": fid}, key)
         except Exception as exc:
             errores += 1
             resultado["partidos"][fid] = {
-                **(partido_previo if isinstance(partido_previo, dict) else {}),
-                **meta,
-                "estado": "cuotas_guardadas_sin_reconfirmar" if cuotas_previas else "error_consulta",
+                **previo, **meta,
+                "estado": "cuotas_guardadas_sin_reconfirmar" if previo.get("cuotas") else "error_consulta",
                 "ultima_consulta_en": sello,
-                "cuotas": cuotas_previas,
-                "detalle": (partido_previo.get("detalle", []) if isinstance(partido_previo, dict) else []),
+                "cuotas": dict(previo.get("cuotas", {})),
+                "referencias_mercado": dict(previo.get("referencias_mercado", {})),
                 "error_ultima_consulta": str(exc),
             }
-            print("ADVERTENCIA; se conservan cuotas previas:", str(exc))
+            print("ADVERTENCIA; se conservan datos anteriores:", str(exc))
             continue
 
-        nuevas = {}
+        nuevas_betano = {}
+        referencias = {}
+        nombres_referencia = set()
         detalle = []
         for event in response:
             for bookmaker in event.get("bookmakers", []):
-                if str(bookmaker.get("id")) != str(bookmaker_id):
+                bid = bookmaker.get("id")
+                bname = str(bookmaker.get("name") or "").strip()
+                if not bname:
                     continue
+                es_betano = str(bid) == str(bookmaker_id) or bname.casefold() == NOMBRE_CASA.casefold()
                 for bet in bookmaker.get("bets", []):
                     for selection in bet.get("values", []):
                         odd = numero_cuota(selection.get("odd"))
@@ -253,59 +215,54 @@ def main():
                             continue
                         market = mapear_mercado(bet.get("name"), selection.get("value"))
                         detalle.append({
-                            "mercado_fuente": bet.get("name"),
-                            "seleccion": selection.get("value"),
-                            "cuota": odd,
+                            "casa": bname, "mercado_fuente": bet.get("name"),
+                            "seleccion": selection.get("value"), "cuota": odd,
                             "mercado_vortex": market,
                         })
-                        if market:
-                            nuevas[market] = {
-                                "cuota": odd,
-                                "mercado_fuente": bet.get("name"),
-                                "seleccion": selection.get("value"),
-                                "estado": "confirmada",
-                                "confirmada_en": sello,
-                                "actualizada_en": sello,
-                                "bookmaker_id": bookmaker_id,
-                                "fixture_id": fid,
+                        if not market:
+                            continue
+                        if es_betano:
+                            nuevas_betano[market] = {
+                                "cuota": odd, "mercado_fuente": bet.get("name"),
+                                "seleccion": selection.get("value"), "estado": "confirmada",
+                                "confirmada_en": sello, "actualizada_en": sello,
+                                "bookmaker_id": bookmaker_id, "fixture_id": fid,
                             }
+                        else:
+                            referencias.setdefault(market, []).append({
+                                "casa": bname, "bookmaker_id": bid, "cuota": odd,
+                                "actualizada_en": sello, "mercado_fuente": bet.get("name"),
+                                "seleccion": selection.get("value"),
+                            })
+                            nombres_referencia.add(bname)
 
-        if nuevas:
-            # Fusión por mercado: solo reemplaza los precios que llegaron confirmados.
-            fusionadas = dict(cuotas_previas)
-            fusionadas.update(nuevas)
-            confirmados += len(nuevas)
-            estado_partido = "cuotas_confirmadas"
-        else:
-            # Respuesta vacía no es una orden para borrar los precios confirmados anteriormente.
-            fusionadas = dict(cuotas_previas)
-            estado_partido = (
-                "cuotas_guardadas_sin_reconfirmar" if fusionadas
-                else "sin_cuotas_para_mercados_mapeados"
-            )
-
+        fusionadas = dict(previo.get("cuotas", {}))
+        fusionadas.update(nuevas_betano)
+        if nuevas_betano:
+            confirmados += len(nuevas_betano)
+        referencias_nuevas += sum(len(v) for v in referencias.values())
+        estado_partido = "cuotas_confirmadas" if nuevas_betano else (
+            "cuotas_guardadas_sin_reconfirmar" if fusionadas else "sin_cuotas_para_mercados_mapeados"
+        )
         resultado["partidos"][fid] = {
-            **(partido_previo if isinstance(partido_previo, dict) else {}),
-            **meta,
-            "estado": estado_partido,
-            "ultima_consulta_en": sello,
+            **previo, **meta, "estado": estado_partido, "ultima_consulta_en": sello,
             "cuotas": fusionadas,
-            "detalle": detalle if detalle else (
-                partido_previo.get("detalle", []) if isinstance(partido_previo, dict) else []
-            ),
+            "referencias_mercado": referencias,
+            "casas_referencia_consultadas": sorted(nombres_referencia),
+            "detalle": detalle,
         }
-        print("Cuotas nuevas confirmadas:", len(nuevas),
-              "| cuotas conservadas:", len(fusionadas))
+        print("Cuotas Betano nuevas:", len(nuevas_betano),
+              "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
 
     resultado["total_partidos_consultados"] = len(fixtures)
     resultado["total_partidos_con_cuotas"] = sum(
-        1 for partido in resultado["partidos"].values()
-        if isinstance(partido, dict) and partido.get("cuotas")
+        1 for p in resultado["partidos"].values() if isinstance(p, dict) and p.get("cuotas")
     )
     resultado["total_cuotas_confirmadas_en_ejecucion"] = confirmados
+    resultado["total_precios_referencia_en_ejecucion"] = referencias_nuevas
     resultado["solicitudes_restantes"] = restantes
     resultado["estado"] = (
-        "cuotas_actualizadas_y_memoria_conservada" if confirmados
+        "cuotas_y_referencias_actualizadas" if confirmados or referencias_nuevas
         else "sin_nuevas_cuotas_memoria_conservada"
     )
     if errores:
@@ -315,13 +272,12 @@ def main():
         resultado.pop("errores_consulta", None)
     guardar(resultado)
     print("==============================================")
-    print("VORTEX AI - RADAR BETANO")
+    print("VORTEX AI - RADAR BETANO MULTI-CASA")
     print("Bookmaker verificado:", bookmaker_name, "| ID:", bookmaker_id)
-    print("Partidos futuros consultados:", len(fixtures))
-    print("Cuotas nuevas confirmadas:", confirmados)
-    print("Partidos que conservan cuotas:", resultado["total_partidos_con_cuotas"])
+    print("Partidos consultados:", len(fixtures))
+    print("Cuotas Betano nuevas:", confirmados)
+    print("Precios de referencia de otras casas:", referencias_nuevas)
     print("Solicitudes restantes:", restantes)
-    print("Archivo:", SALIDA)
     print("==============================================")
 
 
