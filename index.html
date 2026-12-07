@@ -3023,6 +3023,27 @@ function mostrarAuditoria(datos){
   if(!destino)return;
 
   const registros=Array.isArray(datos?.registros)?datos.registros:[];
+  // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
+  const mapaDestacadas=new Map();
+  for(const r of registros.filter(x=>Number(x.probabilidad)>=75)){
+    const partido=r.fixture_id!=null?String(r.fixture_id):[normalizarTexto(r.local),normalizarTexto(r.visitante),String(r.fecha||"").slice(0,10)].join("|");
+    const clave=partido+"|"+normalizarTexto(r.mercado||"");
+    const anterior=mapaDestacadas.get(clave);
+    if(!anterior){mapaDestacadas.set(clave,{...r,_ultima:r});continue;}
+    const fechaNueva=new Date(r.actualizado_en||r.generada_en||0).getTime();
+    const fechaAnterior=new Date(anterior._ultima.actualizado_en||anterior._ultima.generada_en||0).getTime();
+    if(fechaNueva>=fechaAnterior)anterior._ultima=r;
+    if(Number(r.probabilidad)>Number(anterior.probabilidad)){
+      const ultima=anterior._ultima;
+      Object.assign(anterior,r,{estado:ultima.estado||r.estado,resultado_real:ultima.resultado_real||r.resultado_real,estado_fuente:ultima.estado_fuente||r.estado_fuente,actualizado_en:ultima.actualizado_en||r.actualizado_en,_ultima:ultima});
+    }else{
+      anterior.estado=anterior._ultima.estado||anterior.estado;
+      anterior.resultado_real=anterior._ultima.resultado_real||anterior.resultado_real;
+      anterior.estado_fuente=anterior._ultima.estado_fuente||anterior.estado_fuente;
+      anterior.actualizado_en=anterior._ultima.actualizado_en||anterior.actualizado_en;
+    }
+  }
+  const oportunidadesDestacadas=[...mapaDestacadas.values()].sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad)||new Date(b.generada_en||0)-new Date(a.generada_en||0));
   const idsPartidos=new Set(registros.map(r=>String(r.fixture_id??[r.local,r.visitante,r.fecha].join("|"))));
   const partidosUnicos=[...idsPartidos];
   // La precisión general cuenta cada pronóstico/mercado evaluado, no solo uno por partido.
@@ -3104,13 +3125,13 @@ function mostrarAuditoria(datos){
 
     <div class="audit-section-head">
       <div><span class="audit-eyebrow">ARCHIVO PERMANENTE</span><h3>Oportunidades destacadas · 75% o más</h3><p>Conserva las oportunidades de alta probabilidad aunque el partido ya haya comenzado o terminado. La probabilidad original no se modifica.</p></div>
-      <span class="audit-total">${registros.filter(r=>Number(r.probabilidad)>=75).length} OPORTUNIDADES</span>
+      <span class="audit-total">${oportunidadesDestacadas.length} OPORTUNIDADES</span>
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
         <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
         <tbody>
-          ${registros.filter(r=>Number(r.probabilidad)>=75).sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad)||new Date(b.generada_en||0)-new Date(a.generada_en||0)).map(r=>{
+          ${oportunidadesDestacadas.map(r=>{
             const estado=String(r.estado||"Sin estado");
             const clase=estado==="Acertada"?"good":estado==="Fallida"?"bad":estado==="Pendiente"||estado==="Pendiente de estadística"?"pending":"neutral";
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
