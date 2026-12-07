@@ -2400,8 +2400,8 @@ function mostrarCentroOportunidades(){
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mercados futuros detectados</span></div>'+
     '<div class="kpi-pro"><strong>'+new Set(vigentes.map(o=>o.fixture_id)).size+'</strong><span>Partidos distintos</span></div>'+
-    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>o.cuota_betano&&o.valor_confirmado).length+'</strong><span>Cuotas verificadas</span></div>'+
-    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>!o.cuota_betano||!o.valor_confirmado).length+'</strong><span>Pendientes de cuota</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>{const d=obtenerCuotaBetano(o.fixture_id,o.mercado);return Boolean(d&&Number(d.cuota)>1)}).length+'</strong><span>Cuotas verificadas</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>{const d=obtenerCuotaBetano(o.fixture_id,o.mercado);return !d||!(Number(d.cuota)>1)}).length+'</strong><span>Pendientes de cuota</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
       const p=Number(o.probabilidad);
       const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
