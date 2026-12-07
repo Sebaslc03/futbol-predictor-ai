@@ -277,7 +277,9 @@ jobs:
               if p.get("fixture", {}).get("id") is not None
           }
 
+          ids_consultados = set()
           for fixture_id in ids_a_consultar:
+              ids_consultados.add(str(fixture_id))
               partido = indice_partidos.get(str(fixture_id))
               if partido is None:
                   continue
@@ -324,7 +326,6 @@ jobs:
 
           # Los partidos activos fuera del lote quedan pendientes de turno,
           # no se etiquetan como si la API hubiera confirmado ausencia de datos.
-          ids_consultados = {str(x) for x in ids_a_consultar[:consultas_estadisticas]}
           for fixture_id in ids:
               if str(fixture_id) not in ids_consultados:
                   partido = indice_partidos.get(str(fixture_id))
