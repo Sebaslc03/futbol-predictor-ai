@@ -37,7 +37,12 @@ jobs:
       - name: Ejecutar motor VORTEX AI
         run: python -u motor_predicciones.py
 
-      - name: Archivar permanentemente las nuevas oportunidades
+      - name: Capturar cuotas actuales de Betano para los nuevos pronósticos
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u actualizar_cuotas_betano.py
+
+      - name: Archivar permanentemente las nuevas oportunidades con su cuota
         run: python -u seguimiento_predicciones.py registrar
 
       - name: Validar seguimiento y archivos
