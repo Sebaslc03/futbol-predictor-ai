@@ -121,6 +121,24 @@ def guardar(resultado):
     temporal.replace(SALIDA)
 
 
+def cargar_anterior():
+    """Carga el último estado publicado sin perder cuotas históricas."""
+    if not SALIDA.exists():
+        return {}
+    try:
+        data = json.loads(SALIDA.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        print("ADVERTENCIA: el archivo previo no se pudo leer; se inicia estructura nueva.")
+        return {}
+
+
+def copiar_cuotas_previas(anterior, fid):
+    partido = (anterior.get("partidos") or {}).get(str(fid), {})
+    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
+    return dict(cuotas) if isinstance(cuotas, dict) else {}
+
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -133,7 +151,13 @@ def main():
     except (OSError, json.JSONDecodeError) as exc:
         sys.exit("ERROR leyendo predicciones: " + str(exc))
 
+    anterior = cargar_anterior()
+    partidos_anteriores = anterior.get("partidos", {})
+    if not isinstance(partidos_anteriores, dict):
+        partidos_anteriores = {}
+
     ahora = datetime.now(timezone.utc)
+    sello = ahora.isoformat()
     oportunidades = motor.get("oportunidades", [])
     fixtures = {}
     for item in oportunidades:
@@ -154,55 +178,69 @@ def main():
                 mercado = item.get("mercado")
                 if mercado and mercado not in meta["mercados_solicitados"]:
                     meta["mercados_solicitados"].append(mercado)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, AttributeError):
             continue
 
-    resultado = {
+    # Partimos SIEMPRE de la memoria anterior. Una ejecución vacía nunca borra cuotas.
+    resultado = dict(anterior)
+    resultado.update({
         "fuente": "API-Football",
         "casa": NOMBRE_CASA,
-        "bookmaker_id": None,
-        "actualizado_en": datetime.now(timezone.utc).isoformat(),
+        "actualizado_en": sello,
+        "ultima_ejecucion_en": sello,
         "estado": "sin_oportunidades_futuras",
         "total_partidos_consultados": 0,
-        "total_partidos_con_cuotas": 0,
-        "partidos": {},
-        "nota": "Solo se guardan cuotas devueltas por la API para Betano. "
-                "La ausencia de cuotas no equivale a cuota cero.",
-    }
+        "total_partidos_con_cuotas": sum(
+            1 for p in partidos_anteriores.values()
+            if isinstance(p, dict) and p.get("cuotas")
+        ),
+        "partidos": dict(partidos_anteriores),
+        "nota": "Las cuotas confirmadas se conservan. Una cuota guardada no se considera vigente hasta recibir una nueva confirmación de la fuente.",
+    })
+
     if not fixtures:
+        resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar(resultado)
-        print("No hay oportunidades futuras que consultar.")
+        print("No hay oportunidades futuras. Se conservaron las cuotas guardadas.")
         return
 
     try:
         bookmaker_id, bookmaker_name, restantes = descubrir_betano(key)
     except Exception as exc:
-        resultado["estado"] = "betano_no_verificado_o_no_disponible"
+        resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
         resultado["detalle_error"] = str(exc)
         guardar(resultado)
-        print("RADAR BETANO SIN VERIFICAR:", str(exc))
+        print("RADAR BETANO: consulta fallida; cuotas anteriores conservadas:", str(exc))
         return
 
     resultado["bookmaker_id"] = bookmaker_id
     resultado["casa_confirmada_por_api"] = bookmaker_name
+    errores = 0
+    confirmados = 0
+
     for fid, meta in fixtures.items():
-        print(
-            f"Consultando {bookmaker_name}: "
-            f"{meta['local']} vs {meta['visitante']} ({fid})"
-        )
+        print(f"Consultando {bookmaker_name}: {meta['local']} vs {meta['visitante']} ({fid})")
+        cuotas_previas = copiar_cuotas_previas(anterior, fid)
+        partido_previo = partidos_anteriores.get(str(fid), {})
         try:
             response, restantes = consultar(
                 "/odds", {"fixture": fid, "bookmaker": bookmaker_id}, key
             )
         except Exception as exc:
+            errores += 1
             resultado["partidos"][fid] = {
-                **meta, "estado": "error_consulta", "cuotas": {},
-                "detalle": [], "error": str(exc),
+                **(partido_previo if isinstance(partido_previo, dict) else {}),
+                **meta,
+                "estado": "cuotas_guardadas_sin_reconfirmar" if cuotas_previas else "error_consulta",
+                "ultima_consulta_en": sello,
+                "cuotas": cuotas_previas,
+                "detalle": (partido_previo.get("detalle", []) if isinstance(partido_previo, dict) else []),
+                "error_ultima_consulta": str(exc),
             }
-            print("ADVERTENCIA:", str(exc))
+            print("ADVERTENCIA; se conservan cuotas previas:", str(exc))
             continue
 
-        cuotas = {}
+        nuevas = {}
         detalle = []
         for event in response:
             for bookmaker in event.get("bookmakers", []):
@@ -213,9 +251,7 @@ def main():
                         odd = numero_cuota(selection.get("odd"))
                         if odd is None:
                             continue
-                        market = mapear_mercado(
-                            bet.get("name"), selection.get("value")
-                        )
+                        market = mapear_mercado(bet.get("name"), selection.get("value"))
                         detalle.append({
                             "mercado_fuente": bet.get("name"),
                             "seleccion": selection.get("value"),
@@ -223,42 +259,67 @@ def main():
                             "mercado_vortex": market,
                         })
                         if market:
-                            cuotas[market] = {
+                            nuevas[market] = {
                                 "cuota": odd,
                                 "mercado_fuente": bet.get("name"),
                                 "seleccion": selection.get("value"),
+                                "estado": "confirmada",
+                                "confirmada_en": sello,
+                                "actualizada_en": sello,
+                                "bookmaker_id": bookmaker_id,
+                                "fixture_id": fid,
                             }
-        resultado["partidos"][fid] = {
-            **meta,
-            "estado": (
-                "cuotas_recibidas" if cuotas
+
+        if nuevas:
+            # Fusión por mercado: solo reemplaza los precios que llegaron confirmados.
+            fusionadas = dict(cuotas_previas)
+            fusionadas.update(nuevas)
+            confirmados += len(nuevas)
+            estado_partido = "cuotas_confirmadas"
+        else:
+            # Respuesta vacía no es una orden para borrar los precios confirmados anteriormente.
+            fusionadas = dict(cuotas_previas)
+            estado_partido = (
+                "cuotas_guardadas_sin_reconfirmar" if fusionadas
                 else "sin_cuotas_para_mercados_mapeados"
+            )
+
+        resultado["partidos"][fid] = {
+            **(partido_previo if isinstance(partido_previo, dict) else {}),
+            **meta,
+            "estado": estado_partido,
+            "ultima_consulta_en": sello,
+            "cuotas": fusionadas,
+            "detalle": detalle if detalle else (
+                partido_previo.get("detalle", []) if isinstance(partido_previo, dict) else []
             ),
-            "cuotas": cuotas,
-            "detalle": detalle,
         }
-        print(
-            "Mercados recibidos:", len(detalle),
-            "| mercados VORTEX enlazados:", len(cuotas)
-        )
+        print("Cuotas nuevas confirmadas:", len(nuevas),
+              "| cuotas conservadas:", len(fusionadas))
 
     resultado["total_partidos_consultados"] = len(fixtures)
     resultado["total_partidos_con_cuotas"] = sum(
         1 for partido in resultado["partidos"].values()
-        if partido.get("cuotas")
+        if isinstance(partido, dict) and partido.get("cuotas")
     )
-    resultado["estado"] = (
-        "cuotas_disponibles"
-        if resultado["total_partidos_con_cuotas"]
-        else "sin_cuotas_disponibles"
-    )
+    resultado["total_cuotas_confirmadas_en_ejecucion"] = confirmados
     resultado["solicitudes_restantes"] = restantes
+    resultado["estado"] = (
+        "cuotas_actualizadas_y_memoria_conservada" if confirmados
+        else "sin_nuevas_cuotas_memoria_conservada"
+    )
+    if errores:
+        resultado["errores_consulta"] = errores
+    else:
+        resultado.pop("detalle_error", None)
+        resultado.pop("errores_consulta", None)
     guardar(resultado)
     print("==============================================")
     print("VORTEX AI - RADAR BETANO")
     print("Bookmaker verificado:", bookmaker_name, "| ID:", bookmaker_id)
-    print("Partidos futuros:", len(fixtures))
-    print("Partidos con cuotas:", resultado["total_partidos_con_cuotas"])
+    print("Partidos futuros consultados:", len(fixtures))
+    print("Cuotas nuevas confirmadas:", confirmados)
+    print("Partidos que conservan cuotas:", resultado["total_partidos_con_cuotas"])
     print("Solicitudes restantes:", restantes)
     print("Archivo:", SALIDA)
     print("==============================================")
