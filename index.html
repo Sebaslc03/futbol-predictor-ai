@@ -834,6 +834,85 @@ main{max-width:1720px;padding:0 18px 38px}
 .popular-rank strong{font-size:13px;color:#e6d8ff}
 .popular-footnote{font-size:10px;color:#8496b1;line-height:1.5;margin:13px 2px 0}
 @media(max-width:760px){.popular-list{grid-template-columns:1fr}}
+
+/* ===== VORTEX AI · LIMPIEZA VISUAL Y JERARQUÍA ===== */
+.topbar{gap:14px;padding:10px 16px}
+.brand-lockup{min-width:245px}
+.brand-mark{width:58px;height:58px;flex-basis:58px}
+.brand-copy strong{font-size:clamp(23px,2.4vw,32px)}
+.topbar .nav-principal{gap:3px}
+.topbar .nav-principal a{padding:10px 9px;font-size:11px}
+.connection-pill{font-size:10px;padding:8px 10px}
+.stadium-hero{min-height:155px;padding:22px 28px;margin-bottom:12px}
+.stadium-hero h1{font-size:clamp(26px,3vw,40px)}
+.stadium-hero .subtitulo{font-size:13px}
+.hero-points{margin-top:13px;padding:8px 11px}
+.hero-points span{font-size:9px;padding:0 9px}
+.hero-ball{width:135px;height:135px;right:12%}
+.hero-slogan{font-size:16px}
+.estadisticas{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:12px}
+.estadistica{min-height:76px;padding:12px 14px}
+.numero{font-size:25px}
+.update-stat{grid-column:1/-1;min-height:auto;display:grid;grid-template-columns:24px auto 1fr auto;align-items:center;gap:8px}
+.update-stat .update-icon{font-size:19px}
+.update-stat .update-label{font-size:10px}
+.update-stat #ultimaActualizacion{font-size:10px}
+.dashboard-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.league-sidebar{margin:0 0 2px}
+.league-sidebar h2{padding:12px 14px}
+.league-sidebar .side-hint{margin:7px 14px}
+.league-sidebar #listaLigas{display:flex;gap:7px;overflow-x:auto;padding:0 10px 10px;scrollbar-width:thin}
+.league-sidebar .league-item{flex:0 0 auto;max-width:210px;border:1px solid #1b3a5d;border-radius:9px;padding:8px 10px}
+.league-sidebar .league-item img{width:19px;height:19px;flex-basis:19px}
+.match-column{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.match-column>.panel{margin:0}
+#partidosPopulares{padding:16px}
+.popular-legend{margin:8px 0}
+.popular-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.popular-match{padding:6px}
+.popular-match .partido{padding:10px}
+#panelEnDirecto{padding:13px}
+#centroPartidos{padding:14px}
+.right-column{grid-column:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.right-column .side-panel{margin:0}
+.prediction-card{padding-bottom:14px}
+.target-art{font-size:48px;margin:9px auto 2px}
+.prediction-card h3{font-size:14px}
+.prediction-card p{margin:7px 0}
+.cta-analysis{margin-top:10px}
+#panelDetalle,#panelMotor,#panelOportunidades,#panelRendimiento,#panelAuditoria,#panelHistorial{margin-top:11px;padding:17px}
+#panelMotor .secundario,#panelOportunidades .secundario,#panelRendimiento .secundario,#panelAuditoria .secundario,#panelHistorial .secundario{font-size:11px;line-height:1.5}
+.panel h2{font-size:16px;margin-bottom:7px}
+.panel h2:after{opacity:.55}
+footer{padding:18px 8px}
+@media(max-width:760px){
+ main{padding:0 8px 24px}
+ .topbar{padding:9px;gap:7px}
+ .brand-lockup{min-width:0}
+ .brand-mark{width:46px;height:46px;flex-basis:46px}
+ .brand-copy strong{font-size:23px}
+ .topbar .nav-principal{gap:4px}
+ .topbar .nav-principal a{font-size:10px;padding:9px 10px}
+ .stadium-hero{min-height:145px;padding:18px 15px}
+ .stadium-copy{max-width:100%}
+ .stadium-hero .subtitulo{max-width:78%}
+ .hero-ball{width:92px;height:92px;right:1%;opacity:.45}
+ .hero-slogan{display:none}
+ .hero-points span:nth-child(n+3){display:none}
+ .estadisticas{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .update-stat{grid-column:1/-1;grid-template-columns:20px auto;gap:4px 8px}
+ .update-stat #ultimaActualizacion{grid-column:2}
+ .right-column{grid-template-columns:1fr}
+ .popular-list{grid-template-columns:1fr}
+ .league-sidebar #listaLigas{display:flex}
+}
+@media(max-width:420px){
+ .connection-pill{max-width:none;font-size:8px;padding:7px}
+ .brand-copy small{font-size:6px}
+ .estadistica{min-height:70px}
+ .hero-points{max-width:85%}
+}
+
 </style>
 </head>
 
@@ -851,6 +930,8 @@ main{max-width:1720px;padding:0 18px 38px}
     <a href="#listaLigas">🏆 <span>Ligas</span></a>
     <a href="#panelRendimiento">▥ <span>Estadísticas</span></a>
     <a href="#panelEnDirecto">ϟ <span>En vivo</span></a>
+    <a href="#panelOportunidades">🎯 <span>Oportunidades</span></a>
+    <a href="#radarBetanoResultados">฿ <span>Betano</span></a>
     <a href="#panelHistorial">★ <span>Historial</span></a>
     <a href="#panelMotor">⚙ <span>Motor AI</span></a>
   </nav>
