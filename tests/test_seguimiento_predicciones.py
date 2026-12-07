@@ -66,6 +66,8 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(seg.estado_terminal_sin_resultado("CANC"), "Cancelada")
         self.assertEqual(seg.estado_terminal_sin_resultado("ABD"), "Abandonada")
         self.assertIsNone(seg.estado_terminal_sin_resultado("NS"))
+        self.assertEqual(seg.estado_terminal_sin_resultado("FT"), "Sin datos para evaluar")
+        self.assertEqual(seg.estado_terminal_sin_resultado("AWD"), "Sin datos para evaluar")
 
     def test_numero_rechaza_booleanos_y_no_finitos(self):
         self.assertIsNone(seg.numero(True))
