@@ -6,6 +6,7 @@ import unittest
 from datetime import datetime, timezone
 
 import motor_predicciones as motor
+import recolector_historico as recolector
 
 
 class PruebasMotorVortex(unittest.TestCase):
@@ -139,6 +140,33 @@ class PruebasMotorVortex(unittest.TestCase):
         )
         self.assertEqual(len(oportunidades), 1)
         self.assertEqual(oportunidades[0]["modelo_origen"], "Disparos a puerta")
+
+
+
+    def test_estadisticas_solo_completas_con_todos_los_mercados(self):
+        completos = {
+            "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 9},
+            "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 2, "tiros_totales": 7},
+        }
+        self.assertEqual(recolector.estado_estadisticas(completos), "disponibles")
+
+        parciales = {
+            "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4},
+            "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 2},
+        }
+        self.assertEqual(recolector.estado_estadisticas(parciales), "incompletas")
+
+    def test_estadisticas_parciales_se_pueden_reintentar(self):
+        parcial = {
+            "local": {"corners": 0, "amarillas": 1},
+            "visitante": {"corners": 2, "amarillas": 0},
+        }
+        self.assertTrue(
+            recolector.necesita_consulta_estadisticas(
+                {**parcial, "estadisticas_consultadas_en": "2026-11-20T00:00:00+00:00"},
+                "2026-12-07T00:00:00+00:00"
+            )
+        )
 
 
 if __name__ == "__main__":
