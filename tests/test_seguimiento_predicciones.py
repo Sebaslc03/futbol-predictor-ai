@@ -25,7 +25,7 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertTrue(seg.evaluar("Más de 8.5 córners", self.resultado))
         self.assertFalse(seg.evaluar("Más de 4.5 tarjetas amarillas", self.resultado))
 
-    def test_solo_un_mejor_mercado_por_partido(self):
+    def test_publica_todos_los_mercados_elegibles_por_partido(self):
         partido = {"fixture_id": 123}
         candidatos = [
             {"mercado": "Más de 1.5 goles", "probabilidad": 88.2, "cuota_justa": 1.13},
@@ -33,13 +33,13 @@ class PruebasAuditoria(unittest.TestCase):
             {"mercado": "Más de 2.5 goles", "probabilidad": 81.0, "cuota_justa": 1.23},
         ]
         resultado = motor.construir_oportunidades(partido, candidatos, {}, "Media")
-        self.assertEqual(len(resultado), 1)
+        self.assertEqual(len(resultado), 3)
         self.assertEqual(resultado[0]["mercado"], "Más de 1.5 goles")
 
-    def test_no_publicar_probabilidad_menor_a_85(self):
+    def test_publicar_probabilidad_que_supera_el_75(self):
         resultado = motor.construir_oportunidades(
             {"fixture_id": 124},
-            [{"mercado": "Más de 1.5 goles", "probabilidad": 84.9}],
+            [{"mercado": "Más de 1.5 goles", "probabilidad": 75.0}],
             {}, "Alta"
         )
         self.assertEqual(resultado, [])
