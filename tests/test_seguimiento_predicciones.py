@@ -57,6 +57,29 @@ class PruebasAuditoria(unittest.TestCase):
         )
         self.assertEqual(resultado, [])
 
+    def test_tiros_totales_se_evalua_con_estadistica_correcta(self):
+        resultado = {
+            "goles_local": 1, "goles_visitante": 0,
+            "estadisticas": {"tiros_arco": 5, "tiros_totales": 27}
+        }
+        self.assertTrue(seg.evaluar("Más de 24.5 tiros totales", resultado))
+        self.assertFalse(seg.evaluar("Más de 28.5 tiros totales", resultado))
+        self.assertTrue(seg.evaluar("Más de 4.5 tiros a puerta", resultado))
+
+    def test_estadisticas_api_extrae_tiros_totales(self):
+        partido = {"statistics": [
+            {"team": {"name": "Local"}, "statistics": [
+                {"type": "Total Shots", "value": 15},
+                {"type": "Shots on Goal", "value": 5},
+            ]},
+            {"team": {"name": "Visitante"}, "statistics": [
+                {"type": "Total Shots", "value": 12},
+                {"type": "Shots on Goal", "value": 4},
+            ]},
+        ]}
+        self.assertEqual(seg.estadisticas_api(partido)["tiros_totales"], 27)
+        self.assertEqual(seg.estadisticas_api(partido)["tiros_arco"], 9)
+
     def test_no_fallar_si_falta_estadistica(self):
         r = {"goles_local": 1, "goles_visitante": 0, "estadisticas": {}}
         self.assertIsNone(seg.evaluar("Más de 8.5 córners", r))
