@@ -49,7 +49,7 @@ def numero(v):
         return None
 
 def estadisticas_api(partido):
-    salida = {"corners": None, "amarillas": None, "rojas": None, "tiros_arco": None}
+    salida = {"corners": None, "amarillas": None, "rojas": None, "tiros_arco": None, "tiros_totales": None}
     bloques = partido.get("statistics") or partido.get("estadisticas")
     if isinstance(bloques, dict):
         loc = bloques.get("local") or bloques.get("home") or {}
@@ -59,6 +59,7 @@ def estadisticas_api(partido):
             "amarillas": ("amarillas", "yellow cards", "yellow card"),
             "rojas": ("rojas", "red cards", "red card"),
             "tiros_arco": ("tiros_arco", "shots on goal", "shots on target", "tiros a puerta"),
+            "tiros_totales": ("tiros_totales", "total shots", "shots total", "tiros totales"),
         }
         for campo, nombres in alias.items():
             a = next((numero(loc.get(k)) for k in nombres if numero(loc.get(k)) is not None), None)
@@ -72,6 +73,7 @@ def estadisticas_api(partido):
             "amarillas": {"yellow cards", "yellow card"},
             "rojas": {"red cards", "red card"},
             "tiros_arco": {"shots on goal", "shots on target"},
+            "tiros_totales": {"total shots", "shots total", "tiros totales"},
         }
         for equipo in bloques:
             for stat in equipo.get("statistics", []) if isinstance(equipo, dict) else []:
@@ -144,8 +146,10 @@ def evaluar(mercado, resultado):
         valor = resultado.get("estadisticas", {}).get("amarillas")
     elif "roja" in categoria:
         valor = resultado.get("estadisticas", {}).get("rojas")
-    elif "disparo" in categoria or "tiro" in categoria:
+    elif "a puerta" in categoria or "al arco" in categoria or "shots on" in categoria:
         valor = resultado.get("estadisticas", {}).get("tiros_arco")
+    elif "tiros" in categoria or "disparos" in categoria or "total shots" in categoria:
+        valor = resultado.get("estadisticas", {}).get("tiros_totales")
     else:
         return None
     if valor is None:
@@ -395,8 +399,8 @@ def resumen_rendimiento(registros, minimo_muestra=10):
 
 
 def guardar(datos):
-    datos["resumen_rendimiento"] = resumen_rendimiento(datos.get("registros", []))
     """Escritura atómica: evita dejar el histórico truncado si una ejecución se interrumpe."""
+    datos["resumen_rendimiento"] = resumen_rendimiento(datos.get("registros", []))
     DATA.mkdir(parents=True, exist_ok=True)
     temporal = ARCHIVO_AUDITORIA.with_suffix(ARCHIVO_AUDITORIA.suffix + ".tmp")
     temporal.write_text(
