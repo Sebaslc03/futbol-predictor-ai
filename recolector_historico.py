@@ -39,7 +39,7 @@ CAMPOS_ESTADISTICAS = [
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
 # sin intentar consultar todos los equipos en una sola ejecución.
 MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "100"))
-MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "15"))
+MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "100"))
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
 DIAS_ENTRE_REINTENTOS = 7
 API_BASE = "https://v3.football.api-sports.io"
