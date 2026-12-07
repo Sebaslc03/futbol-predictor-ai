@@ -60,6 +60,31 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
 
+      - name: Validar código y archivos JSON
+        run: |
+          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          archivos = sorted(Path("datos").glob("*.json"))
+          if not archivos:
+              raise SystemExit("ERROR: No hay archivos JSON en datos/.")
+
+          errores = []
+          for archivo in archivos:
+              try:
+                  with archivo.open(encoding="utf-8") as f:
+                      json.load(f)
+                  print("JSON OK:", archivo)
+              except Exception as exc:
+                  errores.append(f"{archivo}: {exc}")
+
+          if errores:
+              raise SystemExit("\n".join(errores))
+          print("VALIDACIÓN COMPLETA:", len(archivos), "archivos JSON")
+          PY
+
       - name: Guardar información en GitHub
         if: success()
         run: |
