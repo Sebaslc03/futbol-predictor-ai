@@ -28,7 +28,7 @@ jobs:
           import os
           import sys
           from pathlib import Path
-          from datetime import datetime, timezone
+          from datetime import datetime, timezone, timedelta
           from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
@@ -101,7 +101,7 @@ jobs:
                   dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
               except Exception:
                   continue
-              if now < dt <= now.replace() + __import__("datetime").timedelta(days=14):
+              if now < dt <= now + timedelta(days=14):
                   upcoming.append((dt, fixture.get("id"), match))
 
           upcoming.sort(key=lambda x: x[0])
