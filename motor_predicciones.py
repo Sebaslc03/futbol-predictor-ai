@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 """
-VORTEX AI - MOTOR DE PREDICCIONES V8
+VORTEX AI - MOTOR DE PREDICCIONES V12
 
 Motor local, sin llamadas a API-Football.
 - Combina historico_resultados.json con partidos finalizados de partidos.json.
@@ -27,7 +27,7 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 11
+VERSION = 12
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
@@ -756,6 +756,7 @@ def construir_motor():
         "amarillas": construir_historial_conteos(partidos, "amarillas"),
         "rojas": construir_historial_conteos(partidos, "rojas"),
         "tiros_arco": construir_historial_conteos(partidos, "tiros_arco"),
+        "tiros_totales": construir_historial_conteos(partidos, "tiros_totales"),
     }
     prioridad_ligas = construir_prioridad_ligas(historial_ligas)
 
@@ -767,6 +768,7 @@ def construir_motor():
         "tarjetas_amarillas": {"nombre": "Tarjetas amarillas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "tarjetas_rojas": {"nombre": "Tarjetas rojas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "tiros_a_puerta": {"nombre": "Tiros a puerta", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "tiros_totales": {"nombre": "Tiros totales", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
     }
 
     partidos_finalizados_ignorados = 0
@@ -941,11 +943,16 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id, "tiros_arco", "Disparos a puerta",
             *historiales_conteos["tiros_arco"], (7.5, 8.5, 9.5, 10.5, 11.5, 12.5)
         )
+        analisis_tiros_totales = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "tiros_totales", "Tiros totales",
+            *historiales_conteos["tiros_totales"], (18.5, 20.5, 22.5, 24.5, 26.5, 28.5)
+        )
         analisis_por_modelo = {
             "corners": analisis_corners,
             "tarjetas_amarillas": analisis_tarjetas,
             "tarjetas_rojas": analisis_rojas,
             "tiros_a_puerta": analisis_tiros,
+            "tiros_totales": analisis_tiros_totales,
         }
         for clave_modelo, analisis in analisis_por_modelo.items():
             resumen = cobertura_modelos[clave_modelo]
@@ -1026,6 +1033,7 @@ def construir_motor():
             "analisis_tarjetas": analisis_tarjetas,
             "analisis_tarjetas_rojas": analisis_rojas,
             "analisis_tiros": analisis_tiros,
+            "analisis_tiros_totales": analisis_tiros_totales,
             "analisis_faltas": {
                 "disponible": False,
                 "motivo": "No se publica análisis de faltas sin muestras verificables suficientes y específicas.",
@@ -1048,8 +1056,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V11",
-        "version": 11,
+        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V12",
+        "version": 12,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1104,7 +1112,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V11 aplica cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
+             "V12 incorpora un modelo independiente de tiros totales y aplica cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
@@ -1122,7 +1130,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V11")
+    print("          VORTEX AI - MOTOR V12")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
