@@ -189,13 +189,24 @@ def obtener_cuota_betano(fixture_id, mercado):
     if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
         return {}
     cuota = numero(dato.get("cuota"))
-    if cuota is None or cuota <= 1:
+    sello = dato.get("confirmada_en") or dato.get("actualizada_en")
+    if cuota is None or cuota <= 1 or not sello:
+        return {}
+    try:
+        fecha_cuota = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+        if fecha_cuota.tzinfo is None:
+            fecha_cuota = fecha_cuota.replace(tzinfo=timezone.utc)
+        edad_minutos = (datetime.now(timezone.utc) - fecha_cuota.astimezone(timezone.utc)).total_seconds() / 60
+    except (TypeError, ValueError, OverflowError):
+        return {}
+    # Evita archivar como vigente un precio viejo si la consulta de Betano falló.
+    if edad_minutos < -2 or edad_minutos > 20:
         return {}
     return {
         "cuota_betano": round(cuota, 3),
         "cuota_betano_casa": str(datos.get("casa") or "Betano"),
         "cuota_betano_estado": "confirmada",
-        "cuota_betano_capturada_en": dato.get("confirmada_en") or dato.get("actualizada_en"),
+        "cuota_betano_capturada_en": sello,
         "cuota_betano_mercado_fuente": dato.get("mercado_fuente"),
         "cuota_betano_seleccion": dato.get("seleccion"),
     }
