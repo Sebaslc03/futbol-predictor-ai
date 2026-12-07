@@ -54,6 +54,12 @@ jobs:
       - name: Ejecutar motor matemático V8
         run: python -u motor_predicciones.py
 
+      - name: Sincronizar cuotas reales de Betano
+        continue-on-error: true
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u actualizar_cuotas_betano.py
+
       - name: Guardar información en GitHub
         if: success()
         run: |
