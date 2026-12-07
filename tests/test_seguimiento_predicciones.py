@@ -42,7 +42,8 @@ class PruebasAuditoria(unittest.TestCase):
             [{"mercado": "Más de 1.5 goles", "probabilidad": 75.0}],
             {}, "Alta"
         )
-        self.assertEqual(resultado, [])
+        self.assertEqual(len(resultado), 1)
+        self.assertEqual(resultado[0]["probabilidad"], 75.0)
 
     def test_no_publicar_con_confianza_baja(self):
         resultado = motor.construir_oportunidades(
