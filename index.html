@@ -935,6 +935,11 @@ footer{padding:18px 8px}
  .drawer-action{font-size:10px}
 }
 
+
+.connection-pill.retrasado{border-color:#d69b35;color:#ffe0a0}
+.connection-pill.retrasado b{background:#f2b84b;box-shadow:0 0 9px #f2b84b}
+.connection-pill.obsoleto{border-color:#e36b6b;color:#ffc0c0}
+.connection-pill.obsoleto b{background:#ff7777;box-shadow:0 0 9px #ff7777}
 </style>
 </head>
 
@@ -3219,6 +3224,43 @@ async function refrescarEnDirecto(){
 
 // CARGAR DATOS PRINCIPALES
 
+function actualizarEstadoConexion(partidos,directo,predicciones,cuotas){
+  const edadMinutos=fecha=>{
+    const t=Date.parse(fecha||"");
+    return Number.isFinite(t)?Math.max(0,(Date.now()-t)/60000):null;
+  };
+  const edades=[
+    edadMinutos(partidos?.actualizado_en),
+    edadMinutos(directo?.actualizado_en)
+  ].filter(x=>x!==null);
+  const edadMasReciente=edades.length?Math.min(...edades):null;
+  const estado=$("estadoSistema");
+  if(!estado)return;
+
+  let texto="Datos conectados";
+  let clase="connection-pill";
+  if(edadMasReciente===null){
+    texto="Actualización sin verificar";
+    clase+=" retrasado";
+  }else if(edadMasReciente>180){
+    texto="Datos desactualizados";
+    clase+=" obsoleto";
+  }else if(edadMasReciente>45){
+    texto="Actualización retrasada";
+    clase+=" retrasado";
+  }
+
+  const detalle=[
+    "Partidos: "+(partidos?.actualizado_en||"sin fecha"),
+    "En directo: "+(directo?.actualizado_en||"sin fecha"),
+    "Predicciones: "+(predicciones?.generado_en||"sin fecha"),
+    "Cuotas: "+(cuotas?.actualizado_en||"sin fecha")
+  ].join(" | ");
+  estado.className=clase;
+  estado.title=detalle;
+  estado.innerHTML="<b></b> "+texto;
+}
+
 async function iniciar(){
 
   try{
@@ -3300,8 +3342,7 @@ async function iniciar(){
       "Última descarga de partidos: "+
       fechaHora(partidos.actualizado_en);
 
-    $("estadoSistema").innerHTML=
-      "<b></b> Datos conectados";
+    actualizarEstadoConexion(partidos,directo,datosMotor,cuotasBetano);
 
 
     cargarSelectores();
