@@ -35,6 +35,7 @@ jobs:
           VORTEX_ALERTA_MIN_PROBABILIDAD: '75'
           VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
           VORTEX_ALERTA_MAX_POR_EJECUCION: '10'
+          VORTEX_TELEGRAM_TEST: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: python -u alertas_telegram.py
 
       - name: Guardar control de alertas enviadas
