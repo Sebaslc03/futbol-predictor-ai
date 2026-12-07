@@ -1442,6 +1442,21 @@ function tieneModeloCalculado(pred){
     Number.isFinite(Number(visitante));
 }
 
+function tieneModeloEstadistico(pred){
+  if(!pred) return false;
+  return [
+    pred.analisis_corners,
+    pred.analisis_tarjetas,
+    pred.analisis_tarjetas_rojas,
+    pred.analisis_tiros,
+    pred.analisis_tiros_totales
+  ].some(modelo=>modelo && modelo.disponible===true);
+}
+
+function tieneAlgunModelo(pred){
+  return tieneModeloCalculado(pred) || tieneModeloEstadistico(pred);
+}
+
 function tieneConfianzaEvaluable(pred){
   return !!pred && ["Media","Alta"].includes(
     String(pred.confianza||"").trim()
@@ -2487,7 +2502,9 @@ function mostrarDetalle(id,desplazar=true){
 
       <p class="sin-datos">
         ${!modeloCalculado
-          ?"V8 no calculó probabilidades por falta de antecedentes verificables. No hay recomendación para este encuentro."
+          ?(tieneModeloEstadistico(pred)
+            ?"El modelo de goles no está disponible por falta de antecedentes verificables. Se muestran los modelos estadísticos independientes que sí cumplen sus criterios."
+            :"No hay modelos con antecedentes verificables suficientes. No existe recomendación para este encuentro.")
           :(suficiente
             ?"Estimaciones estadísticas experimentales, no garantías. La cuota justa no es una cuota ofrecida por una casa de apuestas."
             :"El modelo tiene confianza limitada. No utilizarlo como recomendación de apuesta."
@@ -2661,12 +2678,12 @@ function mostrarResumenMotor(){
   );
 
   const modelosIndividuales=Number(
-    datosMotor.modelos_individuales??listaPredicciones.filter(tieneModeloCalculado).length
+    datosMotor.modelos_individuales??listaPredicciones.filter(tieneAlgunModelo).length
   );
 
   const insuficientes=Number(
     datosMotor.partidos_con_datos_insuficientes??
-    listaPredicciones.filter(p=>!tieneModeloCalculado(p)).length
+    listaPredicciones.filter(p=>!tieneAlgunModelo(p)).length
   );
 
   const candidatos=Number(
@@ -2695,7 +2712,7 @@ function mostrarResumenMotor(){
       </div>
 
       <div class="dato">
-        Modelos individuales
+        Partidos con algún modelo
         <strong>${modelosIndividuales}</strong>
       </div>
 
