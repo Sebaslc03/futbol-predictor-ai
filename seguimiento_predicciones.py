@@ -10,6 +10,7 @@ Las predicciones guardadas son inmutables: se conserva la probabilidad original
 y solo se añade el resultado cuando la fuente registra el partido como finalizado.
 """
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -23,21 +24,28 @@ ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 
 def leer(ruta, defecto):
+    """Lee JSON sin ocultar corrupción: nunca reemplaza una auditoría dañada por vacío."""
     if not ruta.exists():
         return defecto
     try:
         return json.loads(ruta.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return defecto
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(
+            f"El archivo {ruta} contiene JSON inválido. Se detiene para proteger los datos: {exc}"
+        ) from exc
+    except OSError as exc:
+        raise RuntimeError(f"No se pudo leer {ruta}: {exc}") from exc
 
 def ahora():
     return datetime.now(timezone.utc).isoformat()
 
 def numero(v):
+    if v is None or isinstance(v, bool):
+        return None
     try:
         n = float(v)
-        return n if n >= 0 else None
-    except (TypeError, ValueError):
+        return n if math.isfinite(n) and n >= 0 else None
+    except (TypeError, ValueError, OverflowError):
         return None
 
 def estadisticas_api(partido):
@@ -80,6 +88,8 @@ def construir_resultados():
     mapa = {}
     partidos = leer(ARCHIVO_PARTIDOS, {}).get("partidos", [])
     for p in partidos if isinstance(partidos, list) else []:
+        if not isinstance(p, dict):
+            continue
         f = p.get("fixture") or {}
         estado = str((f.get("status") or {}).get("short") or "").upper()
         if estado not in FINALES:
@@ -96,6 +106,8 @@ def construir_resultados():
     historico = leer(ARCHIVO_HIST, {})
     lista = historico if isinstance(historico, list) else historico.get("partidos", [])
     for p in lista if isinstance(lista, list) else []:
+        if not isinstance(p, dict):
+            continue
         fid = p.get("fixture_id")
         gl, gv = numero(p.get("goles_local")), numero(p.get("goles_visitante"))
         if fid is not None and gl is not None and gv is not None:
@@ -142,12 +154,15 @@ def evaluar(mercado, resultado):
 
 def mercados_partido(p):
     """Devuelve todos los mercados que el motor declaró elegibles."""
+    if not isinstance(p, dict):
+        return []
     if "selector_oportunidades" in p:
         seleccionadas = p.get("selector_oportunidades") or []
         return [
             (x["mercado"], x["probabilidad"])
             for x in seleccionadas
-            if x.get("mercado")
+            if isinstance(x, dict)
+            and x.get("mercado")
             and numero(x.get("probabilidad")) is not None
             and float(x["probabilidad"]) >= 75.0
             and x.get("confianza_modelo", "Media") in ("Media", "Alta")
@@ -163,17 +178,19 @@ def mercados_partido(p):
     for clave in ("analisis_corners", "analisis_tarjetas", "analisis_tarjetas_rojas", "analisis_tiros"):
         analisis = p.get(clave) or {}
         for s in analisis.get("sugerencias", []) or []:
-            if s.get("mercado") and numero(s.get("probabilidad")) is not None:
+            if isinstance(s, dict) and s.get("mercado") and numero(s.get("probabilidad")) is not None:
                 salida.append((s["mercado"], s["probabilidad"]))
     return [x for x in salida if float(x[1]) >= 75.0]
 
 def cargar_auditoria():
     datos = leer(ARCHIVO_AUDITORIA, {})
     if not isinstance(datos, dict):
-        datos = {}
+        raise RuntimeError("La auditoría no contiene un objeto JSON válido; se protege el archivo.")
+    registros = datos.setdefault("registros", [])
+    if not isinstance(registros, list) or any(not isinstance(x, dict) for x in registros):
+        raise RuntimeError("La lista de registros de auditoría está dañada; no se sobrescribirá.")
     datos.setdefault("version", 1)
     datos.setdefault("actualizado_en", None)
-    datos.setdefault("registros", [])
     return datos
 
 def construir_estados_partidos():
@@ -252,6 +269,11 @@ def cerrar():
 def registrar():
     auditoria = cargar_auditoria()
     pred = leer(ARCHIVO_PRED, {})
+    if not isinstance(pred, dict):
+        raise RuntimeError("datos/predicciones.json no contiene un objeto JSON válido.")
+    lista_predicciones = pred.get("predicciones", [])
+    if not isinstance(lista_predicciones, list):
+        raise RuntimeError("datos/predicciones.json no contiene una lista de predicciones.")
     generada = pred.get("generado_en") or ahora()
     existentes = {
         (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
@@ -259,7 +281,9 @@ def registrar():
     }
     # Se registra cada mercado por separado para permitir auditoría multi-mercado.
     nuevas = 0
-    for p in pred.get("predicciones", []) if isinstance(pred.get("predicciones"), list) else []:
+    for p in lista_predicciones:
+        if not isinstance(p, dict):
+            continue
         fid = p.get("fixture_id")
         if fid is None:
             continue
@@ -307,8 +331,14 @@ def registrar():
     print(f"Auditoría: {nuevas} nuevas predicciones registradas; {len(auditoria['registros'])} registros totales.")
 
 def guardar(datos):
+    """Escritura atómica: evita dejar el histórico truncado si una ejecución se interrumpe."""
     DATA.mkdir(parents=True, exist_ok=True)
-    ARCHIVO_AUDITORIA.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporal = ARCHIVO_AUDITORIA.with_suffix(ARCHIVO_AUDITORIA.suffix + ".tmp")
+    temporal.write_text(
+        json.dumps(datos, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    temporal.replace(ARCHIVO_AUDITORIA)
 
 def main():
     modo = sys.argv[1] if len(sys.argv) > 1 else ""
