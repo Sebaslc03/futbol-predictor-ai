@@ -2820,21 +2820,32 @@ function mostrarAlertasErroresCuota(datos){
     return;
   }
   const corroboradas=alertas.filter(a=>a.estado==="anomalia_corroborrada_por_mercado").length;
-  destino.innerHTML="<b>⚠ Anomalías detectadas: "+alertas.length+"</b> · Respaldadas por otras casas: "+corroboradas+
-    alertas.map(a=>{
-      const respaldada=a.estado==="anomalia_corroborrada_por_mercado";
-      const casas=Array.isArray(a.casas_referencia)?a.casas_referencia:[];
-      const detalleCasas=casas.map(c=>escapar(c.casa)+" "+Number(c.cuota).toFixed(2)).join(" · ");
-      return "<article class=\"radar-cuota-item\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+
-        "<div>"+escapar(a.mercado)+"</div>"+
-        "<div>Betano: <b>"+Number(a.cuota_betano).toFixed(2)+"</b> · Cuota justa VORTEX: "+Number(a.cuota_justa_modelo).toFixed(2)+"</div>"+
-        (a.cuota_referencia_mediana?("<div>Referencia de mercado: "+Number(a.cuota_referencia_mediana).toFixed(2)+" · Diferencia: +"+Number(a.diferencia_vs_referencia_pct).toFixed(1)+"%</div>"):"")+
-        (detalleCasas?("<small>Otras casas: "+detalleCasas+"</small>"):"<small>Sin dos casas de referencia recientes para corroborar.</small>")+
-        "<div>Diferencia frente al modelo: +"+Number(a.diferencia_vs_justa_pct).toFixed(1)+"% · EV estimado: "+Number(a.valor_esperado_estimado_pct).toFixed(1)+"%</div>"+
-        "<small>"+escapar(a.precio_reciente_para_verificacion?"Precio consultado hace "+(a.edad_cuota_minutos??"—")+" min. Comprueba que siga disponible en Betano.":"Precio antiguo: no lo consideres disponible sin una nueva consulta.")+"</small>"+
-        "<small>"+(respaldada?"Anomalía respaldada por al menos dos casas de referencia. ":"Discrepancia frente al modelo, sin corroboración suficiente. ")+
-        "No es un error técnico confirmado ni garantiza aceptación de la apuesta.</small></article>";
-    }).join("");
+  const tarjetas=alertas.map(a=>{
+    const respaldada=a.estado==="anomalia_corroborrada_por_mercado";
+    const casas=Array.isArray(a.casas_referencia)?a.casas_referencia:[];
+    const detalleCasas=casas.map(c=>escapar(c.casa)+" "+Number(c.cuota).toFixed(2)).join(" · ");
+    const referencia=a.cuota_referencia_mediana
+      ? `<div>Referencia de mercado: ${Number(a.cuota_referencia_mediana).toFixed(2)} · Diferencia: +${Number(a.diferencia_vs_referencia_pct).toFixed(1)}%</div>`
+      : "";
+    const precio= a.precio_reciente_para_verificacion
+      ? `Precio consultado hace ${Number(a.edad_cuota_minutos||0).toFixed(1)} min. Comprueba que siga disponible en Betano.`
+      : "Precio antiguo: no lo consideres disponible sin una nueva consulta.";
+    const estado=respaldada
+      ? "Anomalía respaldada por al menos dos casas de referencia."
+      : "Discrepancia frente al modelo, sin corroboración suficiente.";
+    return `
+      <article class="radar-cuota-item">
+        <strong>${escapar(a.local||"Local")} vs ${escapar(a.visitante||"Visitante")}</strong>
+        <div>${escapar(a.mercado||"Mercado no identificado")}</div>
+        <div>Betano: <b>${Number(a.cuota_betano).toFixed(2)}</b> · Cuota justa VORTEX: ${Number(a.cuota_justa_modelo).toFixed(2)}</div>
+        ${referencia}
+        <small>${detalleCasas ? "Otras casas: "+detalleCasas : "Sin dos casas de referencia recientes para corroborar."}</small>
+        <div>Diferencia frente al modelo: +${Number(a.diferencia_vs_justa_pct).toFixed(1)}% · EV estimado: ${Number(a.valor_esperado_estimado_pct).toFixed(1)}%</div>
+        <small>${escapar(precio)}</small>
+        <small>${escapar(estado)} No es un error técnico confirmado ni garantiza aceptación de la apuesta.</small>
+      </article>`;
+  }).join("");
+  destino.innerHTML=`<b>⚠ Anomalías detectadas: ${alertas.length}</b> · Respaldadas por otras casas: ${corroboradas}<div class="radar-cuotas-lista">${tarjetas}</div>`;
 }
 function mostrarRadarBetano(){
   const estado=$("radarBetanoEstado");
