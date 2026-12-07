@@ -3064,6 +3064,65 @@ setInterval(()=>{
 },120000);
 
 
+// REFRESCAR CUOTAS PUBLICADAS
+// Lee el archivo de cuotas sin caché y sin consultar directamente a Betano.
+// La frecuencia de consulta a la API la controla GitHub Actions.
+
+let actualizacionCuotasVista=datosCuotasBetano.actualizado_en||null;
+let actualizandoCuotasBetano=false;
+
+async function refrescarCuotasBetano(){
+
+  if(actualizandoCuotasBetano)return;
+
+  actualizandoCuotasBetano=true;
+
+  try{
+
+    const nuevas=await cargarJson(URL_CUOTAS_BETANO,false);
+    if(!nuevas||typeof nuevas!=="object")return;
+
+    const sello=nuevas.actualizado_en||null;
+
+    if(sello && sello===actualizacionCuotasVista)return;
+
+    datosCuotasBetano=nuevas;
+    actualizacionCuotasVista=sello;
+
+    mostrarRadarBetano();
+    mostrarCentroOportunidades();
+
+    console.log(
+      "Radar Betano actualizado:",
+      sello||"sin fecha",
+      "Estado:",
+      nuevas.estado||"no indicado"
+    );
+
+  }catch(error){
+
+    console.error("Error actualizando cuotas publicadas:",error);
+
+  }finally{
+
+    actualizandoCuotasBetano=false;
+
+  }
+
+}
+
+// Comprueba el JSON cada cinco minutos; no genera llamadas a la casa.
+// Si GitHub publica cuotas nuevas, la interfaz las incorpora.
+
+setInterval(()=>{
+
+  if(document.visibilityState==="visible"){
+    refrescarCuotasBetano();
+  }
+
+},300000);
+
+
 // ACTUALIZAR AL VOLVER A LA PESTAÑA
 
 document.addEventListener(
@@ -3073,6 +3132,7 @@ document.addEventListener(
     if(document.visibilityState==="visible"){
 
       refrescarEnDirecto();
+      refrescarCuotasBetano();
 
     }
 
