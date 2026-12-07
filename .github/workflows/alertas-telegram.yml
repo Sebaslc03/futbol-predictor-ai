@@ -25,10 +25,13 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Validar filtros de alertas
+        run: python -m unittest discover -s tests -p 'test_alertas_telegram.py' -v
+
       - name: Enviar oportunidades nuevas
         env:
-          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           VORTEX_ALERTA_MIN_PROBABILIDAD: '75'
           VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
           VORTEX_ALERTA_MAX_POR_EJECUCION: '10'
