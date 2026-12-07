@@ -170,7 +170,7 @@ def cerrar():
     resultados = construir_resultados()
     cerrados = 0
     for r in auditoria["registros"]:
-        if r.get("estado") != "Pendiente":
+        if r.get("estado") not in ("Pendiente", "Pendiente de estadística"):
             continue
         resultado = resultados.get(str(r.get("fixture_id")))
         if not resultado:
@@ -178,7 +178,7 @@ def cerrar():
         acierto = evaluar(r.get("mercado"), resultado)
         if acierto is None:
             # No marcar como fallo cuando falta la estadística necesaria.
-            r["estado"] = "Sin datos para evaluar"
+            r["estado"] = "Pendiente de estadística"
             r["resultado_real"] = {
                 "goles_local": resultado["goles_local"],
                 "goles_visitante": resultado["goles_visitante"],
