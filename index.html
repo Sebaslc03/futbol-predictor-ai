@@ -2601,12 +2601,20 @@ function mostrarCentroOportunidades(){
       const cuota=Number(datoCuota?.cuota);
       const cuotaVerificada=Boolean(datoCuota&&Number.isFinite(cuota)&&cuota>1);
       const ev=cuotaVerificada?(p/100*cuota-1)*100:null;
+      const analisisPartido=listaPredicciones.find(x=>String(x.fixture_id)===String(o.fixture_id));
+      const alternativos=(analisisPartido?.candidatos_para_comparar_cuotas||[])
+        .filter(x=>x.mercado&&x.mercado!==o.mercado)
+        .slice(0,2);
+      const htmlAlternativos=alternativos.length
+        ?'<div class="meta"><strong>Otros mercados analizados:</strong> '+alternativos.map(x=>escapar(x.mercado)+' ('+porcentaje(x.probabilidad)+')').join(' · ')+'</div>'
+        :'<div class="meta">No hay otro mercado que supere el umbral estadístico con los datos actuales.</div>';
       return '<article class="oportunidad-pro">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
         '<div class="probabilidad">'+prob+'</div>'+
-        '<div class="meta">Probabilidad del modelo · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
+        '<div class="meta">Pronóstico principal · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
+        htmlAlternativos+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
         (cuotaVerificada?'<span class="estado-neutro">Betano real: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
