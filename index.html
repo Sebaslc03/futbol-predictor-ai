@@ -759,6 +759,23 @@ main{max-width:1720px;padding:0 18px 38px}
 @media(max-width:420px){.brand-copy small{white-space:normal}.connection-pill{max-width:112px}.hero-points span:nth-child(n+3){display:none}.hero-ball{width:92px;height:92px}.estadistica .secundario{font-size:10px}.league-sidebar #listaLigas{grid-template-columns:1fr 1fr}}
 
 
+/* ===== RENDIMIENTO POR MERCADO ===== */
+.audit-performance{margin:0 0 24px;padding:17px;border:1px solid #29415f;border-radius:13px;background:rgba(7,18,33,.62)}
+.audit-performance-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:9px}
+.audit-market-performance{min-width:0;padding:12px;border:1px solid #263d5b;border-radius:10px;background:linear-gradient(145deg,#12243c,#0c192b)}
+.audit-market-performance-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.audit-market-performance-top strong{font-size:11px;line-height:1.4;color:#e5efff}
+.audit-sample{flex:0 0 auto;padding:4px 6px;border-radius:5px;font-size:8px;font-weight:900;letter-spacing:.05em}
+.audit-sample.provisional{color:#ffcf79;background:#4a351b;border:1px solid #74552a}
+.audit-sample.stable{color:#72e5bd;background:#123c36;border:1px solid #236b5b}
+.audit-market-performance-pct{margin:10px 0 2px;font-size:25px;font-weight:900;letter-spacing:-.04em;color:#f2f7ff}
+.audit-market-performance-meta{font-size:9px;color:#8fa6c3}
+.audit-performance-bar{height:5px;margin-top:9px;border-radius:8px;background:#253951;overflow:hidden}
+.audit-performance-bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#29dfff,#8e78ff)}
+.audit-family-title{margin:18px 0 9px;font-size:12px;color:#b9cbe2}
+.audit-performance .audit-section-head{margin-bottom:12px}
+@media(max-width:600px){.audit-performance{padding:12px}.audit-performance-grid{grid-template-columns:1fr 1fr}.audit-market-performance{padding:10px}.audit-market-performance-top{display:grid}.audit-sample{width:max-content}}
+
 /* ===== AUDITORÍA VORTEX AI · PANEL PREMIUM ===== */
 #panelAuditoria{position:relative;overflow:hidden;border-color:#29446a;background:radial-gradient(ellipse at 92% 0%,rgba(35,117,221,.14),transparent 34%),linear-gradient(145deg,#0e1b30,#091323);padding:clamp(16px,2.5vw,25px)}
 #panelAuditoria>h2{font-size:clamp(17px,2vw,21px);letter-spacing:.04em}
@@ -2940,6 +2957,41 @@ function mostrarAuditoria(datos){
   const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
   const tasaAncho=tasa===null?0:Math.max(0,Math.min(100,tasa));
   const ultima=datos?.actualizado_en?fechaHora(datos.actualizado_en):"Sin actualización registrada";
+  const evaluadosMercado=registros.filter(r=>["Acertada","Fallida"].includes(r.estado));
+  const clasificarFamilia=mercado=>{
+    const m=normalizarTexto(mercado);
+    if(m.includes("gol")||m.includes("marcan")||m.includes("victoria")||m.includes("empate")||m.includes("doble oportunidad"))return "Goles y resultados";
+    if(m.includes("corner")||m.includes("corner"))return "Córners";
+    if(m.includes("roja"))return "Tarjetas rojas";
+    if(m.includes("amarilla")||m.includes("tarjeta"))return "Tarjetas amarillas";
+    if(m.includes("tiro")||m.includes("disparo"))return "Tiros";
+    return "Otros";
+  };
+  const resumirGrupo=grupo=>{
+    const aciertosGrupo=grupo.filter(r=>r.estado==="Acertada").length;
+    const totalGrupo=grupo.length;
+    return {total:totalGrupo,aciertos:aciertosGrupo,fallos:totalGrupo-aciertosGrupo,pct:totalGrupo?aciertosGrupo/totalGrupo*100:null};
+  };
+  const mapaMercados=new Map();
+  const mapaFamilias=new Map();
+  for(const r of evaluadosMercado){
+    const mercado=String(r.mercado||"Mercado sin nombre").trim();
+    const familia=clasificarFamilia(mercado);
+    if(!mapaMercados.has(mercado))mapaMercados.set(mercado,[]);
+    if(!mapaFamilias.has(familia))mapaFamilias.set(familia,[]);
+    mapaMercados.get(mercado).push(r);
+    mapaFamilias.get(familia).push(r);
+  }
+  const minimoMuestra=10;
+  const pintarRendimiento=(nombre,grupo)=> {
+    const m=resumirGrupo(grupo);
+    const provisional=m.total<minimoMuestra;
+    const pct=m.pct===null?"—":m.pct.toFixed(1)+"%";
+    return '<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+escapar(nombre)+'</strong><span class="audit-sample '+(provisional?'provisional':'stable')+'">'+(provisional?'PROVISIONAL':'MUESTRA ESTABLE')+'</span></div><div class="audit-market-performance-pct">'+pct+'</div><div class="audit-market-performance-meta">'+m.aciertos+' aciertos · '+m.fallos+' fallos · '+m.total+' evaluadas</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div></article>';
+  };
+  const panelRendimiento='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">PRECISIÓN POR TIPO DE PRONÓSTICO</span><h3>Rendimiento por mercado</h3><p>Cada mercado se calcula por separado. Solo cuentan pronósticos evaluados con resultado verificable.</p></div><span class="audit-total">'+evaluadosMercado.length+' EVALUADAS</span></div>'+
+    (evaluadosMercado.length?'<div class="audit-performance-grid">'+[...mapaMercados.entries()].sort((a,b)=>b[1].length-a[1].length).map(([n,g])=>pintarRendimiento(n,g)).join("")+'</div><h4 class="audit-family-title">Resumen por familia</h4><div class="audit-performance-grid">'+[...mapaFamilias.entries()].sort((a,b)=>b[1].length-a[1].length).map(([n,g])=>pintarRendimiento(n,g)).join("")+'</div>':'<div class="audit-empty"><strong>Aún no hay mercados evaluados</strong><p>Las métricas aparecerán cuando existan resultados finales y estadísticas verificables.</p></div>')+
+    '<p class="audit-footnote"><span>ⓘ</span><span>Una muestra inferior a '+minimoMuestra+' pronósticos se marca como provisional. No se mezclan mercados diferentes ni se calcula rentabilidad sin cuotas históricas verificadas.</span></p></section>';
 
   if(!registros.length){
     destino.innerHTML='<div class="audit-empty"><span class="audit-empty-icon">◎</span><strong>Auditoría en preparación</strong><p>Aún no hay pronósticos archivados. Se registrarán automáticamente cuando el motor publique su siguiente análisis.</p></div>';
@@ -2968,6 +3020,8 @@ function mostrarAuditoria(datos){
       <article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>${pendientes.toLocaleString("es-CO")}</strong><small>Pendientes de evaluar</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">!</span><div><strong class="audit-warn">${sinDatos.toLocaleString("es-CO")}</strong><small>Sin datos estadísticos</small></div></article>
     </div>
+
+    ${panelRendimiento}
 
     <div class="audit-section-head">
       <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos</h3><p>Se muestra un solo pronóstico destacado por partido. El historial original de mercados se conserva para no perder auditorías anteriores.</p></div>
