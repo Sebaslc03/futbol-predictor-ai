@@ -1029,7 +1029,8 @@ const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
 const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
-const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";\nconst URL_AUDITORIA="./datos/auditoria_predicciones.json";
+const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
+const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 
 
 // DATOS DEL SISTEMA
@@ -2609,7 +2610,8 @@ function mostrarAuditoria(datos){
   `;
 }
 
-\n// HISTORIAL GENERAL
+
+// HISTORIAL GENERAL
 
 function mostrarHistorial(){
 
@@ -2923,7 +2925,9 @@ async function iniciar(){
 
     mostrarRendimientoModelo();
 
-    mostrarHistorial();\n\n    mostrarAuditoria(auditoria);
+    mostrarHistorial();
+
+    mostrarAuditoria(auditoria);
 
 
   }catch(error){
