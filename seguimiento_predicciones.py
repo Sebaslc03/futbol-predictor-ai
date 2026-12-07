@@ -141,6 +141,17 @@ def evaluar(mercado, resultado):
     return valor > linea if lado == "más de" else valor < linea
 
 def mercados_partido(p):
+    """Devuelve únicamente la oportunidad principal seleccionada por el motor."""
+    seleccionadas = p.get("selector_oportunidades") or []
+    if seleccionadas:
+        mejor = max(
+            (x for x in seleccionadas if x.get("mercado") and numero(x.get("probabilidad")) is not None),
+            key=lambda x: float(x["probabilidad"]),
+            default=None,
+        )
+        return [(mejor["mercado"], mejor["probabilidad"])] if mejor else []
+
+    # Compatibilidad con archivos anteriores: elegir un solo mercado por partido.
     salida = []
     for m in p.get("mercados", []) or []:
         if m.get("mercado") and numero(m.get("probabilidad")) is not None:
@@ -150,11 +161,8 @@ def mercados_partido(p):
         for s in analisis.get("sugerencias", []) or []:
             if s.get("mercado") and numero(s.get("probabilidad")) is not None:
                 salida.append((s["mercado"], s["probabilidad"]))
-    # Un solo registro por nombre de mercado dentro del mismo pronóstico.
-    unicos = {}
-    for nombre, prob in salida:
-        unicos[nombre] = prob
-    return list(unicos.items())
+    mejor = max(salida, key=lambda x: float(x[1]), default=None)
+    return [mejor] if mejor else []
 
 def cargar_auditoria():
     datos = leer(ARCHIVO_AUDITORIA, {})
@@ -205,10 +213,11 @@ def registrar():
         (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
         for r in auditoria["registros"]
     }
+    partidos_ya_registrados = {str(r.get("fixture_id")) for r in auditoria["registros"] if r.get("fixture_id") is not None}
     nuevas = 0
     for p in pred.get("predicciones", []) if isinstance(pred.get("predicciones"), list) else []:
         fid = p.get("fixture_id")
-        if fid is None:
+        if fid is None or str(fid) in partidos_ya_registrados:
             continue
         for mercado, prob in mercados_partido(p):
             try:
@@ -230,6 +239,7 @@ def registrar():
                 "generada_en": generada, "estado": "Pendiente",
             })
             existentes.add(clave)
+            partidos_ya_registrados.add(str(fid))
             nuevas += 1
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
