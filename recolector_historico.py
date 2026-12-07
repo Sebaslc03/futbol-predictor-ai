@@ -38,8 +38,8 @@ CAMPOS_ESTADISTICAS = [
 
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
 # sin intentar consultar todos los equipos en una sola ejecución.
-MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "100"))
-MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "100"))
+MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "200"))
+MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "200"))
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
 DIAS_ENTRE_REINTENTOS = 7
 API_BASE = "https://v3.football.api-sports.io"
@@ -308,15 +308,35 @@ def main():
     if not ids_equipos:
         raise RuntimeError("No hay IDs de equipos en el historial ni en partidos.json.")
 
+    # Prioriza los equipos de partidos próximos para completar primero sus
+    # últimos 10 encuentros y habilitar mercados adicionales con datos reales.
+    equipos_proximos = set()
+    for partido in partidos_actuales:
+        fixture = partido.get("fixture") or {}
+        estado_partido = str((fixture.get("status") or {}).get("short") or "").upper()
+        if estado_partido not in {"NS", "TBD"}:
+            continue
+        equipos = partido.get("teams") or {}
+        for lado in ("home", "away"):
+            team_id = (equipos.get(lado) or {}).get("id")
+            if team_id is not None:
+                equipos_proximos.add(str(team_id))
+
+    ids_ordenados = (
+        sorted(equipos_proximos, key=lambda x: (0, int(x)) if x.isdigit() else (1, x))
+        + [x for x in ids_equipos if x not in equipos_proximos]
+    )
+
     ultimo = str(estado.get("ultimo_equipo_id")) if estado.get("ultimo_equipo_id") is not None else None
-    inicio = (ids_equipos.index(ultimo) + 1) % len(ids_equipos) if ultimo in ids_equipos else 0
-    cantidad = min(max(1, MAX_EQUIPOS_POR_EJECUCION), len(ids_equipos))
-    lote = [ids_equipos[(inicio + i) % len(ids_equipos)] for i in range(cantidad)]
+    inicio = (ids_ordenados.index(ultimo) + 1) % len(ids_ordenados) if ultimo in ids_ordenados else 0
+    cantidad = min(max(1, MAX_EQUIPOS_POR_EJECUCION), len(ids_ordenados))
+    lote = [ids_ordenados[(inicio + i) % len(ids_ordenados)] for i in range(cantidad)]
 
     print("--------------------------------")
     print("VORTEX AI - RECOLECTOR HISTÓRICO PRO")
     print("--------------------------------")
     print("Equipos identificados:", len(ids_equipos))
+    print("Equipos próximos priorizados:", len(equipos_proximos))
     print("Equipos en este lote:", len(lote))
     print("Partidos históricos existentes:", len(historial))
 
