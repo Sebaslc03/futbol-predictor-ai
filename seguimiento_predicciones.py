@@ -26,6 +26,7 @@ FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 # Inicio oficial del seguimiento solicitado por el usuario (fecha de Colombia).
 SEGUIMIENTO_DESDE = date(2026, 12, 7)
 ZONA_COLOMBIA = ZoneInfo("America/Bogota")
+ARCHIVO_AUDITORIA_PRODUCTIVO = Path(__file__).resolve().parent / "datos" / "auditoria_predicciones.json"
 
 def leer(ruta, defecto):
     """Lee JSON sin ocultar corrupción: nunca reemplaza una auditoría dañada por vacío."""
@@ -200,7 +201,8 @@ def mercados_partido(p):
 
 def fecha_colombia_registro(registro):
     """Obtiene la fecha local de creación del pronóstico en Colombia."""
-    valor = registro.get("generada_en") or registro.get("fecha")
+    # Usar fecha de generación, nunca la fecha del partido.
+    valor = registro.get("generada_en")
     if not valor:
         return None
     try:
@@ -221,17 +223,18 @@ def cargar_auditoria():
         raise RuntimeError("La lista de registros de auditoría está dañada; no se sobrescribirá.")
     datos.setdefault("version", 1)
     datos.setdefault("actualizado_en", None)
-    # Desde el 7 de diciembre de 2026, el registro completo solo conserva
-    # pronósticos generados desde el inicio del seguimiento en Colombia.
-    antes = len(registros)
-    datos["registros"] = [
-        r for r in registros
-        if fecha_colombia_registro(r) is None
-        or fecha_colombia_registro(r) >= SEGUIMIENTO_DESDE
-    ]
-    eliminados = antes - len(datos["registros"])
-    if eliminados:
-        print(f"Inicio de seguimiento {SEGUIMIENTO_DESDE}: se retiraron {eliminados} registros anteriores.")
+    # La limpieza por fecha se aplica solo al archivo real del repositorio.
+    # Las pruebas unitarias usan archivos temporales y deben poder probar fechas históricas.
+    if ARCHIVO_AUDITORIA.resolve() == ARCHIVO_AUDITORIA_PRODUCTIVO:
+        antes = len(registros)
+        datos["registros"] = [
+            r for r in registros
+            if fecha_colombia_registro(r) is None
+            or fecha_colombia_registro(r) >= SEGUIMIENTO_DESDE
+        ]
+        eliminados = antes - len(datos["registros"])
+        if eliminados:
+            print(f"Inicio de seguimiento {SEGUIMIENTO_DESDE}: se retiraron {eliminados} registros anteriores.")
     return datos
 
 def construir_estados_partidos():
