@@ -165,18 +165,57 @@ jobs:
 
           partidos = list(por_id_hoy.values())
 
-          # 2. Consultar estadísticas solo de partidos activos.
+          # 2. Proteger estadísticas y estados finales ya registrados.
+          # La API puede tardar en publicar el cierre definitivo del partido.
           estados_activos = {"1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT"}
+          estados_finales = {"FT", "AET", "PEN", "AWD", "WO"}
+          estados_no_activos = {"PST", "CANC", "ABD", "AWD", "WO"}
+
+          archivo_directo = Path("datos/en_directo.json")
+          anteriores = {}
+          for ruta in (archivo_directo, archivo_partidos):
+              if ruta.exists():
+                  try:
+                      anterior_json = json.loads(ruta.read_text(encoding="utf-8"))
+                      for p_anterior in anterior_json.get("partidos", []):
+                          fid = p_anterior.get("fixture", {}).get("id")
+                          if fid is not None:
+                              anteriores[str(fid)] = p_anterior
+                  except Exception as error:
+                      print("ADVERTENCIA leyendo datos anteriores:", str(error))
 
           for partido in partidos:
-              partido["estadisticas"] = []
-              codigo = str(
+              fixture_id = str(partido.get("fixture", {}).get("id", ""))
+              anterior = anteriores.get(fixture_id, {})
+              estado_nuevo = str(
                   partido.get("fixture", {}).get("status", {}).get("short", "")
               ).upper()
-              partido["estadisticas_estado"] = (
-                  "pendientes" if codigo in estados_activos
-                  else "no_aplica_partido_no_activo"
-              )
+              estado_anterior = str(
+                  anterior.get("fixture", {}).get("status", {}).get("short", "")
+              ).upper()
+
+              # Nunca degradar un partido finalizado a EN DIRECTO por una
+              # respuesta atrasada. Se conserva marcador, estado y score final.
+              if estado_anterior in estados_finales and estado_nuevo not in estados_finales:
+                  partido["fixture"]["status"] = anterior.get("fixture", {}).get("status", {})
+                  partido["goals"] = anterior.get("goals", partido.get("goals", {}))
+                  partido["score"] = anterior.get("score", partido.get("score", {}))
+                  estado_nuevo = estado_anterior
+
+              estadisticas_previas = anterior.get("estadisticas")
+              estadisticas_nuevas = partido.get("estadisticas")
+              if tiene_estadisticas_reales(estadisticas_nuevas):
+                  partido["estadisticas"] = estadisticas_nuevas
+                  partido["estadisticas_estado"] = "disponibles"
+              elif tiene_estadisticas_reales(estadisticas_previas):
+                  partido["estadisticas"] = estadisticas_previas
+                  partido["estadisticas_estado"] = "disponibles"
+              else:
+                  partido["estadisticas"] = []
+                  partido["estadisticas_estado"] = (
+                      "pendientes" if estado_nuevo in estados_activos
+                      else "no_aplica_partido_no_activo"
+                  )
 
           ids = [
               str(p["fixture"]["id"])
@@ -228,6 +267,11 @@ jobs:
 
                       if tiene_estadisticas_reales(estadisticas):
                           partido["estadisticas"] = estadisticas
+                          partido["estadisticas_estado"] = "disponibles"
+                          partidos_con_estadisticas += 1
+                      elif tiene_estadisticas_reales(partido.get("estadisticas")):
+                          # No borrar estadísticas ya almacenadas si API no
+                          # devuelve el bloque en esta consulta.
                           partido["estadisticas_estado"] = "disponibles"
                           partidos_con_estadisticas += 1
                       else:
