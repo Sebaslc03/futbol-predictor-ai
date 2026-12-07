@@ -1,6 +1,7 @@
             
 
 
+
 name: Actualizar partidos en directo
 
 'on':
@@ -72,60 +73,77 @@ jobs:
 
               return contenido.get("response", []), restantes
 
-          # 1. Obtener todos los partidos en directo.
-          url_live = (
-              BASE + "/fixtures?" +
-              urlencode({
-                  "live": "all",
-                  "timezone": "America/Bogota"
-              })
-          )
+          def tiene_estadisticas_reales(estadisticas):
+              if not isinstance(estadisticas, list):
+                  return False
+
+              for equipo in estadisticas:
+                  if not isinstance(equipo, dict):
+                      continue
+
+                  valores = equipo.get("statistics")
+
+                  if not isinstance(valores, list):
+                      continue
+
+                  for dato in valores:
+                      if not isinstance(dato, dict):
+                          continue
+
+                      valor = dato.get("value")
+
+                      if valor is not None and valor != "":
+                          return True
+
+              return False
+
+          # 1. Consultar partidos en directo.
+          url_live = BASE + "/fixtures?" + urlencode({
+              "live": "all",
+              "timezone": "America/Bogota"
+          })
 
           try:
               partidos, restantes = consultar(url_live)
           except Exception as error:
               sys.exit(
-                  "ERROR consultando partidos en directo: " + str(error)
+                  "ERROR consultando partidos: " + str(error)
               )
 
           if not isinstance(partidos, list):
               sys.exit("ERROR: Respuesta de partidos inválida.")
 
-          # 2. Preparar estadísticas sin inventar valores.
+          # 2. Inicializar estadísticas.
           for partido in partidos:
               partido["estadisticas"] = []
               partido["estadisticas_estado"] = "pendientes"
 
-          # 3. Consultar estadísticas en grupos de hasta 20 partidos.
           ids = [
-              str(p.get("fixture", {}).get("id"))
+              str(p["fixture"]["id"])
               for p in partidos
               if p.get("fixture", {}).get("id") is not None
           ]
 
-          estadisticas_recibidas = 0
           consultas_estadisticas = 0
+          partidos_con_estadisticas = 0
+          partidos_sin_estadisticas = 0
+          errores_estadisticas = 0
 
+          # 3. Consultar grupos de hasta 20 partidos.
           for inicio in range(0, len(ids), 20):
               grupo = ids[inicio:inicio + 20]
 
-              if not grupo:
-                  continue
-
-              url_stats = (
-                  BASE + "/fixtures?" +
-                  urlencode({
-                      "ids": "-".join(grupo),
-                      "timezone": "America/Bogota"
-                  })
-              )
+              url_stats = BASE + "/fixtures?" + urlencode({
+                  "ids": "-".join(grupo),
+                  "timezone": "America/Bogota"
+              })
 
               try:
                   detallados, restantes = consultar(url_stats)
                   consultas_estadisticas += 1
 
                   por_id = {
-                      str(p.get("fixture", {}).get("id")): p
+                      str(p["fixture"]["id"]): p
                       for p in detallados
                       if p.get("fixture", {}).get("id") is not None
                   }
@@ -135,47 +153,53 @@ jobs:
                           partido.get("fixture", {}).get("id")
                       )
 
+                      if fixture_id not in grupo:
+                          continue
+
                       detalle = por_id.get(fixture_id)
 
                       if not detalle:
+                          partido["estadisticas_estado"] = "sin_respuesta_api"
+                          partidos_sin_estadisticas += 1
                           continue
 
-                      estadisticas = detalle.get("statistics")
+                      estadisticas = detalle.get("statistics", [])
 
-                      if isinstance(estadisticas, list) and estadisticas:
+                      if tiene_estadisticas_reales(estadisticas):
                           partido["estadisticas"] = estadisticas
                           partido["estadisticas_estado"] = "disponibles"
-                          estadisticas_recibidas += 1
+                          partidos_con_estadisticas += 1
                       else:
                           partido["estadisticas_estado"] = "sin_datos_api"
+                          partidos_sin_estadisticas += 1
 
               except HTTPError as error:
                   cuerpo = error.read().decode(
-                      "utf-8",
-                      errors="replace"
+                      "utf-8", errors="replace"
                   )
 
-                  print(
-                      "ADVERTENCIA: No se pudieron consultar "
-                      "estadísticas del grupo:",
-                      grupo
-                  )
-                  print("HTTP:", error.code, cuerpo[:300])
+                  errores_estadisticas += len(grupo)
+
+                  for partido in partidos:
+                      if str(partido.get("fixture", {}).get("id")) in grupo:
+                          partido["estadisticas_estado"] = "error_consulta"
+
+                  print("ADVERTENCIA HTTP:", error.code, cuerpo[:300])
 
                   if error.code == 429:
-                      print(
-                          "Límite API alcanzado. "
-                          "Se conservan los marcadores recibidos."
-                      )
+                      print("Límite API alcanzado.")
                       break
 
               except Exception as error:
-                  print(
-                      "ADVERTENCIA en estadísticas:",
-                      str(error)
-                  )
+                  errores_estadisticas += len(grupo)
 
-          # 4. Guardar el resultado.
+                  for partido in partidos:
+                      if str(partido.get("fixture", {}).get("id")) in grupo:
+                          partido["estadisticas_estado"] = "error_consulta"
+
+                  print("ADVERTENCIA:", str(error))
+
+          # 4. Preparar archivo.
           ahora = datetime.now(
               ZoneInfo("America/Bogota")
           ).isoformat()
@@ -187,7 +211,9 @@ jobs:
               "tipo_consulta": "live=all + fixtures?ids",
               "total": len(partidos),
               "consultas_estadisticas": consultas_estadisticas,
-              "partidos_con_estadisticas": estadisticas_recibidas,
+              "partidos_con_estadisticas": partidos_con_estadisticas,
+              "partidos_sin_estadisticas": partidos_sin_estadisticas,
+              "errores_estadisticas": errores_estadisticas,
               "partidos": partidos
           }
 
@@ -198,11 +224,7 @@ jobs:
           temporal = carpeta / "en_directo.tmp"
 
           temporal.write_text(
-              json.dumps(
-                  resultado,
-                  ensure_ascii=False,
-                  indent=2
-              ),
+              json.dumps(resultado, ensure_ascii=False, indent=2),
               encoding="utf-8"
           )
 
@@ -212,7 +234,9 @@ jobs:
           print("VORTEX AI - ACTUALIZACION EN DIRECTO")
           print("Partidos recibidos:", len(partidos))
           print("Consultas de estadísticas:", consultas_estadisticas)
-          print("Partidos con estadísticas:", estadisticas_recibidas)
+          print("Partidos con estadísticas reales:", partidos_con_estadisticas)
+          print("Partidos sin estadísticas:", partidos_sin_estadisticas)
+          print("Errores de estadísticas:", errores_estadisticas)
           print("Solicitudes restantes:", restantes)
           print("Archivo:", archivo)
           print("--------------------------------")
