@@ -1,0 +1,47 @@
+name: Alertas VORTEX AI por Telegram
+
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alertas-telegram-vortex
+  cancel-in-progress: false
+
+jobs:
+  enviar-alertas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Enviar oportunidades nuevas
+        env:
+          TELEGRAM_BOT_TOKEN: \${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: \${{ secrets.TELEGRAM_CHAT_ID }}
+          VORTEX_ALERTA_MIN_PROBABILIDAD: '75'
+          VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
+          VORTEX_ALERTA_MAX_POR_EJECUCION: '10'
+        run: python -u alertas_telegram.py
+
+      - name: Guardar control de alertas enviadas
+        run: |
+          if git diff --quiet -- datos/alertas_telegram_enviadas.json; then
+            echo "No hay cambios en el registro de alertas."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/alertas_telegram_enviadas.json
+          git commit -m "Actualizar registro de alertas Telegram"
+          git push
