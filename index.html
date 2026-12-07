@@ -1717,6 +1717,9 @@ function htmlEstadisticasEnDirecto(partido){
   }else{
     let mensaje="La API todavía no ha entregado estadísticas para este partido.";
     if(estadoDatos==="pendientes")mensaje="Las estadísticas están pendientes de consulta.";
+    if(estadoDatos==="sin_datos_api")mensaje="La API respondió, pero todavía no publicó estadísticas para este encuentro.";
+    if(estadoDatos==="sin_respuesta_api")mensaje="La API no devolvió el detalle estadístico de este partido.";
+    if(estadoDatos==="error_consulta")mensaje="Falló la consulta de estadísticas en esta actualización.";
     if(estadoDatos==="error")mensaje="No fue posible consultar las estadísticas en esta actualización.";
     htmlTabla=`<p class="sin-datos">${escapar(mensaje)} No se reemplazan datos ausentes por ceros.</p>`;
   }
@@ -1759,12 +1762,13 @@ function htmlEstadisticasEnDirecto(partido){
     <section class="bloque-directo">
       <div class="directo-cabecera">
         <h3>📡 Estadísticas del partido</h3>
-        <span class="directo-estado">${estadoDatos==="disponibles"&&tipos.length?"Datos disponibles":"Datos parciales o pendientes"}</span>
+        <span class="directo-estado">${estadoDatos==="disponibles"&&tipos.length?"Datos disponibles":(estadoDatos==="sin_datos_api"?"API sin estadísticas":(estadoDatos==="sin_respuesta_api"?"Sin respuesta de detalle":(estadoDatos==="error_consulta"?"Error de consulta":"Datos pendientes")))}</span>
       </div>
       ${htmlTabla}
       <h3>🕒 Eventos del encuentro</h3>
       ${htmlEventos}
-      <p class="directo-estado">Última actualización del archivo: ${escapar(datosActualizacionDirecto?fechaHora(datosActualizacionDirecto):"No disponible")}</p>
+      <p class="directo-estado">Partidos en directo: ${escapar(datosActualizacionDirecto?fechaHora(datosActualizacionDirecto):"No disponible")}</p>
+      <p class="directo-estado">Estadísticas: ${escapar(datosActualizacionEstadisticasDirecto?fechaHora(datosActualizacionEstadisticasDirecto):"No disponible")}</p>
     </section>
   `;
 }
@@ -1772,7 +1776,9 @@ function htmlEstadisticasEnDirecto(partido){
 
 // DETALLES DEL PARTIDO
 
-function mostrarDetalle(id){
+function mostrarDetalle(id,desplazar=true){
+
+  detalleActualId=String(id);
 
   // Buscar primero en los partidos en directo.
   const partidoEnVivo=listaEnDirecto.find(
@@ -2072,12 +2078,16 @@ function mostrarDetalle(id){
 
   `;
 
-  $("detalle").scrollIntoView({
-    behavior:"smooth",
-    block:"start"
-  });
+  if(desplazar){
+    $("detalle").scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+    });
+  }
 
   $("cerrarDetalle").addEventListener("click",()=>{
+
+    detalleActualId=null;
 
     $("detalle").innerHTML=
       '<div class="mensaje">Selecciona otro partido para consultar sus detalles.</div>';
@@ -2253,7 +2263,8 @@ async function cargarJson(url,obligatorio=true){
 // VARIABLES DE ACTUALIZACIÓN
 
 let datosActualizacionDirecto=null;
-
+let datosActualizacionEstadisticasDirecto=null;
+let detalleActualId=null;
 let actualizandoDirecto=false;
 
 
@@ -2280,8 +2291,14 @@ async function refrescarEnDirecto(){
 
     datosActualizacionDirecto=
       datos.actualizado_en||null;
+    datosActualizacionEstadisticasDirecto=
+      datos.estadisticas_actualizadas_en||null;
 
     mostrarEnDirecto();
+
+    if(detalleActualId!==null){
+      mostrarDetalle(detalleActualId,false);
+    }
 
     // Actualizar opciones de país y liga si aparecen
     // competiciones nuevas en el archivo de directo.
@@ -2361,6 +2378,8 @@ async function iniciar(){
 
     datosActualizacionDirecto=
       directo.actualizado_en||null;
+    datosActualizacionEstadisticasDirecto=
+      directo.estadisticas_actualizadas_en||null;
 
 
     $("total").textContent=
