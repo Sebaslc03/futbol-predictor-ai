@@ -670,6 +670,13 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .oportunidad-pro .meta{font-size:12px;color:#91a5c1;line-height:1.6}
 .oportunidad-pro .probabilidad{font-size:26px;font-weight:900;color:#48dfb0;font-variant-numeric:tabular-nums}
 .oportunidad-pro .mercado{font-weight:800;color:#dceaff;margin:12px 0}
+.oportunidad-pro.oportunidad-ganada{border:2px solid #16c784;background:linear-gradient(145deg,rgba(12,74,52,.96),rgba(7,37,31,.98));box-shadow:0 0 22px rgba(22,199,132,.16)}
+.oportunidad-pro.oportunidad-perdida{border:2px solid #ff657a;background:linear-gradient(145deg,rgba(91,28,43,.96),rgba(42,13,27,.98));box-shadow:0 0 22px rgba(255,101,122,.14)}
+.oportunidad-pro .oportunidad-resultado{display:inline-block;margin-top:9px;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:900;letter-spacing:.08em;background:#16a34a;color:#fff}
+.oportunidad-pro.oportunidad-perdida .oportunidad-resultado{background:#dc2626;color:#fff}
+.boton-cerrar-oportunidad{width:100%;margin-top:14px;background:rgba(4,10,20,.55);border:1px solid currentColor;color:#fff;font-weight:900;letter-spacing:.04em}
+.oportunidad-pro.oportunidad-ganada .boton-cerrar-oportunidad{border-color:#61e6ad}
+.oportunidad-pro.oportunidad-perdida .boton-cerrar-oportunidad{border-color:#ff9aa7}
 .estado-pendiente{display:inline-block;border:1px solid rgba(255,190,90,.3);color:#ffc875;background:rgba(255,190,90,.08);border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
 .estado-neutro{display:inline-block;border:1px solid var(--vortex-line);color:#a8bad1;border-radius:20px;padding:5px 9px;font-size:10px}
 .rendimiento-nota{border-left:3px solid var(--vortex-cyan);padding:10px 13px;background:rgba(54,215,255,.06);color:#a9bbd3;font-size:12px;line-height:1.6;margin-top:14px}
@@ -2892,96 +2899,93 @@ function mostrarRadarBetano(){
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
   if(!destino)return;
-
   const ahora=Date.now();
   const oportunidadesMotor=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
-  const enVivoPorId=new Map(
-    listaEnDirecto.map(p=>[String(p.fixture?.id??p.fixture_id??""),p])
-  );
-
-  // Las oportunidades futuras vienen del motor. Cuando el partido comienza,
-  // recuperamos su pronóstico original desde la auditoría para que no desaparezca.
+  const todosPartidos=[...(Array.isArray(listaPartidos)?listaPartidos:[]),...(Array.isArray(listaEnDirecto)?listaEnDirecto:[])];
+  const partidosPorId=new Map(todosPartidos.map(p=>[String(p.fixture?.id??p.fixture_id??""),p]));
+  const claveOportunidad=o=>String(o.fixture_id??"")+"|"+normalizarTexto(o.mercado||"");
+  let ocultas={};
+  try{ocultas=JSON.parse(localStorage.getItem("vortex_oportunidades_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
+  const auditoriaPorClave=new Map();
+  (Array.isArray(listaAuditoria)?listaAuditoria:[]).filter(r=>Number(r.probabilidad)>=75).forEach(r=>{
+    const clave=claveOportunidad(r),anterior=auditoriaPorClave.get(clave);
+    if(!anterior){auditoriaPorClave.set(clave,{...r,_ultima:r});return;}
+    const fechaNueva=new Date(r.evaluado_en||r.actualizado_en||r.generada_en||0).getTime();
+    const fechaAnterior=new Date(anterior._ultima.evaluado_en||anterior._ultima.actualizado_en||anterior._ultima.generada_en||0).getTime();
+    if(fechaNueva>=fechaAnterior)anterior._ultima=r;
+    if(Number(r.probabilidad)>Number(anterior.probabilidad)){
+      const ultima=anterior._ultima;
+      Object.assign(anterior,r,{estado:ultima.estado||r.estado,resultado_real:ultima.resultado_real||r.resultado_real,estado_fuente:ultima.estado_fuente||r.estado_fuente,evaluado_en:ultima.evaluado_en||r.evaluado_en,actualizado_en:ultima.actualizado_en||r.actualizado_en,_ultima:ultima});
+    }else{
+      anterior.estado=anterior._ultima.estado||anterior.estado;
+      anterior.resultado_real=anterior._ultima.resultado_real||anterior.resultado_real;
+      anterior.estado_fuente=anterior._ultima.estado_fuente||anterior.estado_fuente;
+      anterior.evaluado_en=anterior._ultima.evaluado_en||anterior.evaluado_en;
+      anterior.actualizado_en=anterior._ultima.actualizado_en||anterior.actualizado_en;
+    }
+  });
   const mapa=new Map();
   oportunidadesMotor.forEach(o=>{
     const fecha=Date.parse(o.fecha||"");
     if(!Number.isFinite(fecha))return;
-    const id=String(o.fixture_id);
-    const vivo=enVivoPorId.get(id);
-    if(fecha>ahora||vivo){
-      const clave=id+"|"+normalizarTexto(o.mercado);
-      mapa.set(clave,{...o,_enVivo:!!vivo,_estadoPartido:vivo?.fixture?.status?.short||""});
+    const id=String(o.fixture_id),partido=partidosPorId.get(id);
+    const codigo=String(partido?.fixture?.status?.short||"").toUpperCase();
+    const enVivo=tipoEstado(codigo)==="vivos";
+    if(fecha>ahora||enVivo){
+      const clave=claveOportunidad(o),auditoria=auditoriaPorClave.get(clave);
+      mapa.set(clave,{...o,...(auditoria||{}),_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
-
-  (Array.isArray(listaAuditoria)?listaAuditoria:[])
-    .filter(r=>Number(r.probabilidad)>=75)
-    .forEach(r=>{
-      const id=String(r.fixture_id);
-      const vivo=enVivoPorId.get(id);
-      if(!vivo)return;
-      const clave=id+"|"+normalizarTexto(r.mercado);
-      const anterior=mapa.get(clave);
-      if(!anterior||Number(r.probabilidad)>Number(anterior.probabilidad)){
-        mapa.set(clave,{
-          ...r,
-          pais:r.pais||vivo.league?.country||"",
-          _enVivo:true,
-          _estadoPartido:vivo.fixture?.status?.short||r.estado_fuente||"LIVE"
-        });
-      }else{
-        anterior._enVivo=true;
-        anterior._estadoPartido=vivo.fixture?.status?.short||"LIVE";
-      }
-    });
-
-  const vigentes=[...mapa.values()].sort((a,b)=>{
+  auditoriaPorClave.forEach((r,clave)=>{
+    const partido=partidosPorId.get(String(r.fixture_id));
+    const codigo=String(partido?.fixture?.status?.short||r.estado_fuente||"").toUpperCase();
+    const enVivo=tipoEstado(codigo)==="vivos";
+    const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
+    if(enVivo||finalizado)mapa.set(clave,{...r,_enVivo:enVivo,_codigoEstado:codigo});
+  });
+  const vigentes=[...mapa.entries()].filter(([clave])=>!ocultas[clave]).map(([,o])=>o).sort((a,b)=>{
+    const ac=["Acertada","Fallida"].includes(a.estado),bc=["Acertada","Fallida"].includes(b.estado);
+    if(ac!==bc)return ac?-1:1;
     if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
     return Number(b.probabilidad)-Number(a.probabilidad);
   });
-
-  if(!vigentes.length){
-    destino.innerHTML='<div class="mensaje">No hay oportunidades próximas o en directo que superen los criterios de calidad. Los pronósticos se conservarán cuando el partido comience.</div>';
-    return;
-  }
-
+  if(!vigentes.length){destino.innerHTML='<div class="mensaje">No hay oportunidades pendientes, en directo o finalizadas por revisar. Los próximos pronósticos aparecerán aquí automáticamente.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
-  const confirmadas=vigentes.filter(o=>cuotaBetanoVigente(obtenerCuotaBetano(o.fixture_id,o.mercado))).length;
-  const guardadas=vigentes.filter(o=>obtenerCuotaBetano(o.fixture_id,o.mercado)).length;
-
+  const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
-    '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos con oportunidades</span></div>'+
-    '<div class="kpi-pro"><strong>'+confirmadas+'</strong><span>Cuotas reconfirmadas</span></div>'+
-    '<div class="kpi-pro"><strong>'+guardadas+'</strong><span>Cuotas guardadas en memoria</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Tarjetas visibles</span></div>'+
+    '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
+    '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
+    '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
-      const p=Number(o.probabilidad);
-      const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
-      const fecha=fechaHora(o.fecha);
-      const datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
-      const cuota=Number(datoCuota?.cuota);
-      const confirmada=cuotaBetanoVigente(datoCuota);
-      const ev=confirmada?(p/100*cuota-1)*100:null;
-      const estadoCuota=confirmada
-        ?'<span class="estado-neutro">Betano confirmada: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>'
-        :datoCuota
-          ?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>'
-          :'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
-      const estadoPartido=o._enVivo
-        ?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(o._estadoPartido,"EN DIRECTO"))+'</span>'
-        :'<span class="estado-neutro">PRÓXIMO</span>';
-      return '<article class="oportunidad-pro">'+
+      const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
+      const fecha=fechaHora(o.fecha),datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(datoCuota?.cuota);
+      const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
+      const estadoCuota=confirmada?'<span class="estado-neutro">Betano confirmada: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':datoCuota?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>':'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
+      const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida",terminado=ganado||perdido,codigo=String(o._codigoEstado||"").toUpperCase();
+      const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':o._enVivo?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigo,"EN DIRECTO"))+'</span>':tipoEstado(codigo)==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
+      const marcador=o.resultado_real&&o.resultado_real.goles_local!==undefined?'<div class="meta">Marcador final: <strong>'+escapar(o.resultado_real.goles_local)+' - '+escapar(o.resultado_real.goles_visitante)+'</strong></div>':"";
+      const clave=claveOportunidad(o),botonCerrar=terminado?'<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">CERRAR · QUITAR DE LA VISTA</button>':"";
+      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
-        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
-        estadoPartido+
+        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
         '<div class="probabilidad">'+prob+'</div>'+
         '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||o.confianza||"No indicada")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
-        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
-        estadoCuota+
-        '</article>';
+        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">El pronóstico original permanece visible durante el partido, con su probabilidad original. Las cuotas históricas se conservan, pero solo se consideran vigentes si fueron reconfirmadas recientemente.</p>';
+    '<p class="rendimiento-nota">Los resultados se actualizan automáticamente con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
+  destino.onclick=event=>{
+    const boton=event.target.closest("button[data-ocultar-oportunidad]");
+    if(!boton)return;
+    const clave=boton.getAttribute("data-ocultar-oportunidad");
+    try{
+      const actuales=JSON.parse(localStorage.getItem("vortex_oportunidades_ocultas_v1")||"{}")||{};
+      actuales[clave]=true;localStorage.setItem("vortex_oportunidades_ocultas_v1",JSON.stringify(actuales));
+      mostrarCentroOportunidades();
+    }catch(error){alert("No se pudo ocultar la tarjeta en este navegador. Revisa el espacio disponible o la configuración de privacidad.");}
+  };
 }
 
 // INDICADORES DE RENDIMIENTO SIN INVENTAR PORCENTAJES DE ACIERTO
@@ -3022,16 +3026,7 @@ function mostrarAuditoria(datos){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
-  const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
-  // Los cierres manuales se conservan en este navegador y prevalecen sobre el estado automático.
-  let cierresManuales={};
-  try{cierresManuales=JSON.parse(localStorage.getItem("vortex_cierres_manuales_v1")||"{}")||{};}catch(_){cierresManuales={};}
-  const registros=registrosBase.map(r=>{
-    const partido=r.fixture_id!=null?String(r.fixture_id):[normalizarTexto(r.local),normalizarTexto(r.visitante),String(r.fecha||"").slice(0,10)].join("|");
-    const clave=partido+"|"+normalizarTexto(r.mercado||"");
-    const cierre=cierresManuales[clave];
-    return cierre==="ganada"?{...r,estado:"Acertada",cierre_manual:true}:cierre==="perdida"?{...r,estado:"Fallida",cierre_manual:true}:r;
-  });
+  const registros=Array.isArray(datos?.registros)?datos.registros:[];
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
   for(const r of registros.filter(x=>Number(x.probabilidad)>=75)){
@@ -3138,7 +3133,7 @@ function mostrarAuditoria(datos){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th><th>CERRAR RESULTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
         <tbody>
           ${oportunidadesDestacadas.map(r=>{
             const estado=String(r.estado||"Sin estado");
@@ -3146,11 +3141,8 @@ function mostrarAuditoria(datos){
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
               ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
               :"—";
-            const cierreId=String(r.fixture_id??[normalizarTexto(r.local),normalizarTexto(r.visitante),String(r.fecha||"").slice(0,10)].join("|"))+"|"+normalizarTexto(r.mercado||"");
-            const textoEstado=r.cierre_manual?(estado==="Acertada"?"GANADA":"PERDIDA"):estado;
-            const botones='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-cierre-id="'+escapar(cierreId)+'" data-cierre="ganada" aria-label="Marcar como ganada" style="border:1px solid '+(r.cierre_manual&&estado==="Acertada"?'#16a34a':'#64748b')+';background:'+(r.cierre_manual&&estado==="Acertada"?'#16a34a':'transparent')+';color:'+(r.cierre_manual&&estado==="Acertada"?'#fff':'inherit')+';border-radius:7px;padding:6px 9px;font-weight:700">GANADA</button><button type="button" data-cierre-id="'+escapar(cierreId)+'" data-cierre="perdida" aria-label="Marcar como perdida" style="border:1px solid '+(r.cierre_manual&&estado==="Fallida"?'#dc2626':'#64748b')+';background:'+(r.cierre_manual&&estado==="Fallida"?'#dc2626':'transparent')+';color:'+(r.cierre_manual&&estado==="Fallida"?'#fff':'inherit')+';border-radius:7px;padding:6px 9px;font-weight:700">PERDIDA</button></div>';
-            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(textoEstado)+'</span></td><td>'+botones+'</td></tr>';
-          }).join("")||'<tr><td colspan="6">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(textoEstado)+'</span></tr>';
+          }).join("")||'<tr><td colspan="5">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -3217,20 +3209,6 @@ function mostrarAuditoria(datos){
   busqueda.addEventListener("input",pintarRegistros);
   filtro.addEventListener("change",pintarRegistros);
   pintarRegistros();
-  destino.onclick=event=>{
-    const boton=event.target.closest("button[data-cierre-id][data-cierre]");
-    if(!boton)return;
-    const clave=boton.getAttribute("data-cierre-id");
-    const valor=boton.getAttribute("data-cierre");
-    try{
-      const actuales=JSON.parse(localStorage.getItem("vortex_cierres_manuales_v1")||"{}")||{};
-      actuales[clave]=valor;
-      localStorage.setItem("vortex_cierres_manuales_v1",JSON.stringify(actuales));
-      mostrarAuditoria(datos);
-    }catch(error){
-      alert("No se pudo guardar el cierre manual en este navegador. Revisa el espacio disponible o la configuración de privacidad.");
-    }
-  };
 }// HISTORIAL GENERAL
 
 function mostrarHistorial(){
