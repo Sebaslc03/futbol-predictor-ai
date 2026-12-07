@@ -678,31 +678,111 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 @media(max-width:700px){.panel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lista-oportunidades{grid-template-columns:1fr}}
 
 .radar-cuotas-lista{display:grid;gap:10px;margin-top:12px}.radar-cuota-item{display:grid;gap:6px;padding:13px;border:1px solid var(--borde);border-radius:11px;background:#0c1726;font-size:12px}.radar-cuota-item strong{color:var(--texto);font-size:13px}.radar-cuota-item b{color:var(--verde)}.radar-cuota-item small{color:var(--suave);line-height:1.4}
+
+/* ===== VORTEX AI · DASHBOARD PREMIUM REFERENCIA ===== */
+:root{--vortex-cyan:#12cfff;--vortex-blue:#087bff;--vortex-deep:#050b17;--vortex-line:#174b78}
+body{background:radial-gradient(ellipse at 50% -20%,#12365e 0,transparent 42%),linear-gradient(180deg,#030916,#071226 55%,#040a15);font-family:Inter,Arial,sans-serif}
+main{max-width:1720px;padding:0 18px 38px}
+.topbar{display:flex;align-items:center;gap:24px;padding:12px 20px;background:linear-gradient(100deg,#030914,#0a1930 55%,#030914);border:0;border-bottom:2px solid #087bff;border-radius:0;box-shadow:0 8px 28px #0009;position:relative;z-index:5}
+.brand-lockup{display:flex;align-items:center;gap:12px;min-width:310px;text-decoration:none;color:white}
+.brand-mark{width:78px;height:78px;display:block;flex:0 0 78px;filter:drop-shadow(0 0 13px #078cff)}
+.brand-mark img{width:100%;height:100%;object-fit:contain}
+.brand-copy strong{display:block;font-size:clamp(25px,3vw,39px);font-weight:950;letter-spacing:-.055em;font-style:italic;white-space:nowrap}
+.brand-copy strong i{color:#08cfff;font-style:italic}
+.brand-copy small{display:block;color:#b7c9df;font-size:8px;font-weight:800;letter-spacing:.11em;white-space:nowrap}
+.topbar .nav-principal{position:static;display:flex;gap:5px;overflow-x:auto;margin:0;padding:0;flex:1;background:transparent;border:0;backdrop-filter:none}
+.topbar .nav-principal a{border:0;border-radius:10px;background:transparent;padding:12px 11px;color:#d0dced;font-size:13px;gap:7px}
+.topbar .nav-principal a[aria-current=page],.topbar .nav-principal a:hover{background:linear-gradient(120deg,#087bff,#0754bd);color:white;box-shadow:0 0 18px #087bff55}
+.connection-pill{white-space:nowrap;border:1px solid #00c878;border-radius:22px;padding:10px 13px;color:#b8ffda;font-size:11px;font-weight:800}
+.connection-pill b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#00e88c;box-shadow:0 0 10px #00e88c;margin-right:6px}
+.stadium-hero{min-height:235px;display:flex;align-items:center;position:relative;overflow:hidden;padding:28px 38px;margin:0 0 16px;border-bottom:2px solid #087bff;background:radial-gradient(ellipse at 78% 45%,#0755a8 0,transparent 26%),radial-gradient(ellipse at 50% 115%,#0b8eea88 0,transparent 42%),linear-gradient(100deg,#061329 0%,#0b2b52 48%,#030a19 100%)}
+.stadium-hero:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(165deg,transparent 0 35px,#5ecfff0b 36px 38px),radial-gradient(ellipse at 10% 0%,#e3faff88 0 1px,transparent 5px),radial-gradient(ellipse at 90% 0%,#e3faff88 0 1px,transparent 5px);pointer-events:none}
+.stadium-copy{position:relative;z-index:2;max-width:67%}
+.eyebrow{font-size:10px;letter-spacing:.24em;color:#5ee9ff;font-weight:900;margin-bottom:10px}
+.stadium-hero h1{font-size:clamp(30px,4.2vw,58px);font-weight:950;font-style:italic;letter-spacing:-.055em;text-shadow:0 4px 18px #000b;margin:0 0 5px;color:white}
+.stadium-hero h1 span{color:#06cfff}
+.stadium-hero .subtitulo{font-size:clamp(13px,1.5vw,19px);color:#e2f0ff;margin:0}
+.hero-points{display:flex;flex-wrap:wrap;gap:0;margin-top:24px;border:1px solid #168dce;border-radius:14px;background:#031225d9;width:max-content;max-width:100%;padding:12px 15px}
+.hero-points span{font-size:10px;color:#e5f6ff;font-weight:800;padding:0 14px;border-right:1px solid #315b7e}
+.hero-points span:last-child{border:0}
+.hero-ball{position:absolute;right:21%;top:50%;transform:translateY(-50%);width:210px;height:210px;filter:drop-shadow(0 0 24px #00aaff)}
+.hero-ball img{width:100%;height:100%;object-fit:contain}
+.hero-slogan{position:absolute;right:3%;top:50%;transform:translateY(-50%);font-size:clamp(16px,2vw,25px);font-weight:950;font-style:italic;text-align:center;text-shadow:0 3px 12px #000}
+.hero-slogan strong{color:#13d9ff}
+.estadisticas{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 15px}
+.estadistica{min-height:96px;display:flex;justify-content:center;padding:16px 18px;border:1px solid #1168a5;border-radius:13px;background:linear-gradient(140deg,#0b1e38,#071326);box-shadow:0 8px 22px #0007}
+.numero{font-size:31px;color:#f4f8ff}
+.estadistica .secundario{color:#c4d6eb;font-size:12px;text-transform:none;letter-spacing:0}
+.dashboard-grid{display:grid;grid-template-columns:minmax(205px,250px) minmax(0,1fr) minmax(220px,255px);gap:13px;align-items:start}
+.side-panel{border:1px solid #087fca;border-radius:15px;background:linear-gradient(155deg,#0b1a30,#050e1e);box-shadow:0 12px 30px #0008;overflow:hidden;margin-bottom:14px}
+.side-panel h2{font-size:16px;padding:15px 16px;margin:0;border-bottom:1px solid #17436b;color:#f0f7ff}
+.side-hint{font-size:11px;color:#93aac6;padding:0 15px;margin:12px 0}
+.league-item{display:flex;align-items:center;gap:9px;padding:10px 13px;border-bottom:1px solid #142b45;color:#dbe9fa;font-size:12px;cursor:pointer;transition:.2s}
+.league-item:hover,.league-item.active{background:#0d3760;color:#50e3ff}
+.league-item img{width:24px;height:24px;object-fit:contain;flex:0 0 24px}
+.league-item .league-count{margin-left:auto;color:#8ba8c7;font-size:10px}
+.match-column{min-width:0}
+.match-column>.panel{margin-bottom:13px}
+#centroPartidos{padding:15px;background:linear-gradient(155deg,#08172b,#050d1b)}
+#centroPartidos>h2{display:none}
+#centroPartidos>.secundario{display:none}
+#buscar{margin:0 0 10px;min-height:43px;border-radius:24px}
+#centroPartidos .filtros{display:none}
+#centroPartidos .controles{width:100%;display:flex;flex-wrap:wrap;margin:0 0 12px;background:transparent;border:0;padding:0}
+#centroPartidos .controles button{border:1px solid #1d3858;border-radius:22px;padding:10px 17px;background:#101f37;color:#d8e6f7}
+#centroPartidos .controles button.activo{background:#087bff;border-color:#139cff;color:white}
+#contador{font-size:12px;color:#a9c1db;border-bottom:1px solid #1b3552;padding:0 0 10px}
+#partidos{margin-top:0}
+.grupo-liga{margin-top:10px}
+.cabecera-liga{padding:11px 14px;background:#0e2440}
+.contenido-liga{grid-template-columns:1fr;gap:7px;padding:8px}
+.partido{padding:12px 14px;border-radius:11px;background:linear-gradient(100deg,#101e33,#081529);border-color:#1a3b5e}
+.equipos{margin:12px 0}
+.equipo img{width:34px;height:34px}
+.probabilidades{max-width:520px;margin:10px auto 0}
+#panelEnDirecto{padding:14px;border-color:#174f79}
+#panelEnDirecto>h2{font-size:15px;color:#f1f7ff}
+#listaEnDirecto{grid-template-columns:1fr}
+.prediction-card{text-align:center;padding-bottom:20px}
+.prediction-card h2{text-align:left}
+.target-art{font-size:76px;color:#1cd9ff;text-shadow:0 0 22px #008dff;margin:18px auto 6px}
+.prediction-card h3{font-size:16px;line-height:1.45;font-style:italic;color:#e5f3ff;margin:5px 12px 10px}
+.prediction-card p{font-size:11px;color:#91a9c4;line-height:1.55;padding:0 14px}
+.cta-analysis{display:block;margin:18px 12px 0;padding:13px 9px;border-radius:13px;background:linear-gradient(110deg,#00d66d,#00f09a);color:#032016;text-decoration:none;font-size:12px;font-weight:900;box-shadow:0 0 22px #00d66d55}
+.cta-analysis strong{font-size:17px;font-style:italic}
+.radar-side .radar-brand{margin:13px 14px;width:auto}
+.radar-side .radar-note{margin:10px 12px}
+.radar-side #radarBetanoResultados{padding:0 12px 12px}
+#panelDetalle,#panelMotor,#panelOportunidades,#panelRendimiento,#panelHistorial{margin-top:15px}
+@media(max-width:1120px){.dashboard-grid{grid-template-columns:210px minmax(0,1fr)}.right-column{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.hero-ball{right:18%;width:170px;height:170px}.hero-slogan{display:none}}
+@media(max-width:760px){main{padding:0 9px 25px}.topbar{flex-wrap:wrap;gap:8px;padding:10px}.brand-lockup{min-width:0;flex:1}.brand-mark{width:55px;height:55px;flex-basis:55px}.brand-copy strong{font-size:25px}.brand-copy small{font-size:7px}.topbar .nav-principal{order:3;flex-basis:100%;padding:4px 0}.topbar .nav-principal a{padding:9px 10px;font-size:11px}.connection-pill{font-size:9px;padding:8px}.stadium-hero{min-height:210px;padding:22px 17px}.stadium-copy{max-width:100%}.stadium-hero h1{font-size:clamp(25px,7vw,38px)}.stadium-hero .subtitulo{max-width:70%;font-size:12px}.hero-ball{right:2%;top:55%;width:112px;height:112px;opacity:.75}.hero-points{gap:8px;padding:9px;margin-top:18px}.hero-points span{font-size:8px;padding:0 7px}.estadisticas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.estadistica{min-height:78px;padding:12px}.numero{font-size:25px}.dashboard-grid{grid-template-columns:1fr}.league-sidebar{order:0}.league-sidebar #listaLigas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.league-item{padding:8px;font-size:10px}.match-column{order:1}.right-column{order:2;grid-column:auto;display:grid;grid-template-columns:1fr}.match-column #panelEnDirecto{margin-top:0}.partido{padding:11px}.equipo{font-size:12px}.equipo img{width:28px;height:28px}.prob strong{font-size:15px}}
+@media(max-width:420px){.brand-copy small{white-space:normal}.connection-pill{max-width:112px}.hero-points span:nth-child(n+3){display:none}.hero-ball{width:92px;height:92px}.estadistica .secundario{font-size:10px}.league-sidebar #listaLigas{grid-template-columns:1fr 1fr}}
+
 </style>
 </head>
 
 <body>
 <main>
 
-<header class="hero">
-  <div class="hero-top">
-    <div class="marca">
-      <div class="marca-icono"><img src="./assets/vortex-ai-logo.svg" alt="Emblema VORTEX AI" width="76" height="76"></div>
-      <div>
-        <div class="marca-sobrelinea">FOOTBALL INTELLIGENCE PLATFORM</div>
-        <h1>VORTEX <span>AI</span></h1>
-        <p class="subtitulo">La inteligencia detrás de cada predicción.</p>
-      </div>
-    </div>
-    <div class="hero-status">
-      <p class="estado" id="estadoSistema">● Conectando...</p>
-      <p class="pie" id="ultimaActualizacion">Comprobando actualización...</p>
-    </div>
-  </div>
-  <div class="hero-bottom">
-    <span>ANÁLISIS PREPARTIDO</span><span>SEGUIMIENTO EN DIRECTO</span><span>ESTADÍSTICAS Y MERCADOS</span>
-  </div>
+<header class="topbar">
+  <a class="brand-lockup" href="#" aria-label="VORTEX AI inicio">
+    <span class="brand-mark"><img src="./assets/vortex-ai-logo.svg" alt=""></span>
+    <span class="brand-copy"><strong>VORTEX <i>AI</i></strong><small>PREDICCIÓN INTELIGENTE · ANÁLISIS AVANZADO</small></span>
+  </a>
+  </nav>
+  <div class="connection-pill" id="estadoSistema"><b></b> Conectando...</div>
 </header>
+
+<section class="stadium-hero">
+  <div class="stadium-copy">
+    <div class="eyebrow">PLATAFORMA DE INTELIGENCIA DEPORTIVA</div>
+    <h1>FÚTBOL PREDICTOR <span>AI</span></h1>
+    <p class="subtitulo">Análisis avanzado, predicciones precisas y mejores oportunidades.</p>
+    <div class="hero-points"><span>♧ IA AVANZADA</span><span>▥ ESTADÍSTICAS EN TIEMPO REAL</span><span>◎ PROBABILIDADES CALCULADAS</span><span>♜ ANÁLISIS DE MERCADOS</span></div>
+  </div>
+  <div class="hero-ball" aria-hidden="true"><img src="./assets/vortex-ai-logo.svg" alt=""></div>
+  <div class="hero-slogan">JUEGA INTELIGENTE<br>CON <strong>VORTEX AI</strong></div>
+</section></header>
 
 <nav class="nav-principal" aria-label="Navegación principal">
   <a href="#panelEnDirecto">En directo</a>
@@ -713,43 +793,6 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
   <a href="#panelRendimiento">Rendimiento</a>
   <a href="#panelHistorial">Historial</a>
 </nav>
-
-<!-- PANEL VISUAL PRINCIPAL VORTEX AI -->
-<section class="vortex-overview" aria-label="Centro de inteligencia VORTEX AI">
-  <div class="vortex-feature">
-    <h2>⚡ Centro de inteligencia</h2>
-    <p>Una vista central para consultar partidos, estadísticas y análisis deportivos.</p>
-    <div class="vortex-modules">
-      <a class="vortex-module" href="#panelEnDirecto" style="text-decoration:none;color:inherit">
-        <div class="module-icon">🔴</div><strong>Partidos en directo</strong>
-        <span>Seguimiento de encuentros y consulta de estadísticas disponibles.</span>
-        <small class="module-state">Consultar módulo →</small>
-      </a>
-      <a class="vortex-module" href="#centroPartidos" style="text-decoration:none;color:inherit">
-        <div class="module-icon">⚽</div><strong>Centro de partidos</strong>
-        <span>Busca equipos, países y competiciones de la base de datos.</span>
-        <small class="module-state">Consultar módulo →</small>
-      </a>
-      <a class="vortex-module" href="#panelMotor" style="text-decoration:none;color:inherit">
-        <div class="module-icon">🧠</div><strong>Análisis estadístico</strong>
-        <span>Consulta las predicciones que genera el motor actual.</span>
-        <small class="module-state">Consultar módulo →</small>
-      </a>
-      <a class="vortex-module" href="#panelHistorial" style="text-decoration:none;color:inherit">
-        <div class="module-icon">📊</div><strong>Historial y rendimiento</strong>
-        <span>Revisa los resultados históricos disponibles.</span>
-        <small class="module-state">Consultar módulo →</small>
-      </a>
-    </div>
-  </div>
-  <div class="vortex-feature vortex-radar">
-    <h2>🎯 Radar de Cuotas Betano</h2>
-    <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
-    <p>Comparación automática entre las probabilidades VORTEX AI y las cuotas reales recibidas de Betano mediante API-Football.</p>
-    <div id="radarBetanoEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
-    <div id="radarBetanoResultados"></div>
-  </div>
-</section>
 
 <section class="estadisticas">
 
@@ -774,6 +817,14 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
   </div>
 
 </section>
+<div class="dashboard-grid">
+  <aside class="side-panel league-sidebar">
+    <h2>🌐 Ligas principales</h2>
+    <p class="side-hint">Competiciones disponibles</p>
+    <div id="listaLigas"><div class="mensaje">Cargando ligas...</div></div>
+  </aside>
+  <div class="match-column">
+
 
 
 <!-- PARTIDOS EN DIRECTO -->
@@ -851,6 +902,26 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 
 </section>
 
+
+
+  </div>
+  <aside class="right-column">
+    <section class="side-panel prediction-card">
+      <h2>⭐ Tu predicción</h2>
+      <div class="target-art">◎</div>
+      <h3>La IA encuentra<br>las mejores oportunidades</h3>
+      <p>Consulta probabilidades calculadas y revisa los datos antes de tomar decisiones.</p>
+      <a href="#panelOportunidades" class="cta-analysis">▥ Analiza con<br><strong>VORTEX AI</strong></a>
+    </section>
+    <section class="side-panel radar-side">
+      <h2>🎯 Radar de cuotas</h2>
+      <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
+      <p class="side-hint">Comparación con cuotas reales disponibles.</p>
+      <div id="radarBetanoEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
+      <div id="radarBetanoResultados"></div>
+    </section>
+  </aside>
+</div>
 
 <!-- DETALLES -->
 
@@ -1230,9 +1301,25 @@ function cargarSelectores(){
   if(ligas.has(ligaActual)){
     $("filtroLiga").value=ligaActual;
   }
+  renderizarLigasSidebar();
 
 }
 
+
+
+function renderizarLigasSidebar(){
+  const destino=$("listaLigas");
+  if(!destino)return;
+  const mapa=new Map();
+  [...listaPartidos,...listaEnDirecto].forEach(p=>{
+    const k=claveLiga(p), l=p.league||{};
+    if(!mapa.has(k))mapa.set(k,{nombre:l.name||"Competición",logo:l.logo||"",pais:l.country||"",total:0});
+    mapa.get(k).total++;
+  });
+  const items=[...mapa.entries()].sort((a,b)=>a[1].nombre.localeCompare(b[1].nombre,"es")).slice(0,35);
+  if(!items.length){destino.innerHTML='<p class="side-hint">No hay competiciones cargadas.</p>';return;}
+  destino.innerHTML=items.map(([id,l])=>'<button type="button" class="league-item '+(String($("filtroLiga")?.value||"")===String(id)?"active":"")+'" data-liga-sidebar="'+escapar(id)+'">'+(l.logo?'<img src="'+escapar(l.logo)+'" alt="" loading="lazy">':'<span>🏆</span>')+'<span>'+escapar(l.nombre)+'</span><small class="league-count">'+l.total+'</small></button>').join("");
+}
 
 // FILTRAR PARTIDOS
 
@@ -2747,8 +2834,8 @@ async function iniciar(){
       "Última descarga de partidos: "+
       fechaHora(partidos.actualizado_en);
 
-    $("estadoSistema").textContent=
-      "● Datos conectados correctamente";
+    $("estadoSistema").innerHTML=
+      "<b></b> Datos conectados";
 
 
     cargarSelectores();
@@ -2860,6 +2947,17 @@ $("filtroLiga").addEventListener("change",()=>{
 
 });
 
+
+
+$("listaLigas").addEventListener("click",evento=>{
+  const boton=evento.target.closest("[data-liga-sidebar]");
+  if(!boton)return;
+  $("filtroLiga").value=boton.dataset.ligaSidebar;
+  pagina=1;
+  renderizarLigasSidebar();
+  mostrarPartidos();
+  $("centroPartidos").scrollIntoView({behavior:"smooth",block:"start"});
+});
 
 // VER MÁS PARTIDOS
 
