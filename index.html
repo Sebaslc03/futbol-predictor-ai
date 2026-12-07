@@ -3022,7 +3022,16 @@ function mostrarAuditoria(datos){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
-  const registros=Array.isArray(datos?.registros)?datos.registros:[];
+  const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
+  // Los cierres manuales se conservan en este navegador y prevalecen sobre el estado automático.
+  let cierresManuales={};
+  try{cierresManuales=JSON.parse(localStorage.getItem("vortex_cierres_manuales_v1")||"{}")||{};}catch(_){cierresManuales={};}
+  const registros=registrosBase.map(r=>{
+    const partido=r.fixture_id!=null?String(r.fixture_id):[normalizarTexto(r.local),normalizarTexto(r.visitante),String(r.fecha||"").slice(0,10)].join("|");
+    const clave=partido+"|"+normalizarTexto(r.mercado||"");
+    const cierre=cierresManuales[clave];
+    return cierre==="ganada"?{...r,estado:"Acertada",cierre_manual:true}:cierre==="perdida"?{...r,estado:"Fallida",cierre_manual:true}:r;
+  });
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
   for(const r of registros.filter(x=>Number(x.probabilidad)>=75)){
@@ -3129,7 +3138,7 @@ function mostrarAuditoria(datos){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th><th>CERRAR RESULTADO</th></tr></thead>
         <tbody>
           ${oportunidadesDestacadas.map(r=>{
             const estado=String(r.estado||"Sin estado");
@@ -3137,7 +3146,10 @@ function mostrarAuditoria(datos){
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
               ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
               :"—";
-            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></td></tr>';
+            const cierreId=String(r.fixture_id??[normalizarTexto(r.local),normalizarTexto(r.visitante),String(r.fecha||"").slice(0,10)].join("|"))+"|"+normalizarTexto(r.mercado||"");
+            const textoEstado=r.cierre_manual?(estado==="Acertada"?"GANADA":"PERDIDA"):estado;
+            const botones='<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-cierre-id="'+escapar(cierreId)+'" data-cierre="ganada" aria-label="Marcar como ganada" style="border:1px solid '+(r.cierre_manual&&estado==="Acertada"?'#16a34a':'#64748b')+';background:'+(r.cierre_manual&&estado==="Acertada"?'#16a34a':'transparent')+';color:'+(r.cierre_manual&&estado==="Acertada"?'#fff':'inherit')+';border-radius:7px;padding:6px 9px;font-weight:700">GANADA</button><button type="button" data-cierre-id="'+escapar(cierreId)+'" data-cierre="perdida" aria-label="Marcar como perdida" style="border:1px solid '+(r.cierre_manual&&estado==="Fallida"?'#dc2626':'#64748b')+';background:'+(r.cierre_manual&&estado==="Fallida"?'#dc2626':'transparent')+';color:'+(r.cierre_manual&&estado==="Fallida"?'#fff':'inherit')+';border-radius:7px;padding:6px 9px;font-weight:700">PERDIDA</button></div>';
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(textoEstado)+'</span></td><td>'+botones+'</td></tr>';
           }).join("")||'<tr><td colspan="5">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
         </tbody>
       </table>
@@ -3205,6 +3217,20 @@ function mostrarAuditoria(datos){
   busqueda.addEventListener("input",pintarRegistros);
   filtro.addEventListener("change",pintarRegistros);
   pintarRegistros();
+  destino.onclick=event=>{
+    const boton=event.target.closest("button[data-cierre-id][data-cierre]");
+    if(!boton)return;
+    const clave=boton.getAttribute("data-cierre-id");
+    const valor=boton.getAttribute("data-cierre");
+    try{
+      const actuales=JSON.parse(localStorage.getItem("vortex_cierres_manuales_v1")||"{}")||{};
+      actuales[clave]=valor;
+      localStorage.setItem("vortex_cierres_manuales_v1",JSON.stringify(actuales));
+      mostrarAuditoria(datos);
+    }catch(error){
+      alert("No se pudo guardar el cierre manual en este navegador. Revisa el espacio disponible o la configuración de privacidad.");
+    }
+  };
 }// HISTORIAL GENERAL
 
 function mostrarHistorial(){
