@@ -2583,7 +2583,7 @@ function mostrarAuditoria(datos){
   const cerrados=registros.filter(r=>["Acertada","Fallida"].includes(r.estado));
   const aciertos=cerrados.filter(r=>r.estado==="Acertada").length;
   const fallos=cerrados.length-aciertos;
-  const pendientes=registros.filter(r=>r.estado==="Pendiente").length;
+  const pendientes=registros.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
   const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
   const recientes=[...registros].sort((a,b)=>new Date(b.generada_en)-new Date(a.generada_en)).slice(0,12);
