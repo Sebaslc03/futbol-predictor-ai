@@ -360,6 +360,23 @@ jobs:
 
           temporal.replace(archivo)
 
+          # Publicar un manifiesto pequeño para que la web pueda comprobar
+          # si hay datos nuevos sin descargar todo en_directo.json cada vez.
+          estado_directo = {
+              "actualizado_en": ahora,
+              "estadisticas_actualizadas_en": ahora,
+              "total": len(partidos),
+              "archivo": "en_directo.json"
+          }
+
+          archivo_estado = carpeta / "en_directo_estado.json"
+          temporal_estado = carpeta / "en_directo_estado.tmp"
+          temporal_estado.write_text(
+              json.dumps(estado_directo, ensure_ascii=False, separators=(",", ":")),
+              encoding="utf-8"
+          )
+          temporal_estado.replace(archivo_estado)
+
           # Sincronizar los mismos resultados en partidos.json para que
           # la ficha nunca recupere un marcador viejo del archivo principal.
           if archivo_partidos.exists():
@@ -411,7 +428,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/en_directo.json datos/partidos.json
+          git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
