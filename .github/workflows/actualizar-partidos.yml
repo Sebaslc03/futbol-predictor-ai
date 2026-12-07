@@ -89,7 +89,23 @@ jobs:
 
           if errores:
               raise SystemExit("\n".join(errores))
-          print("VALIDACIÓN COMPLETA:", len(archivos), "archivos JSON")
+          esquemas = {
+              'partidos.json': ('partidos', list),
+              'historico_resultados.json': ('partidos', list),
+              'predicciones.json': ('predicciones', list),
+              'cuotas_betano.json': ('partidos', dict),
+              'auditoria_predicciones.json': ('registros', list),
+              'en_directo.json': ('partidos', list),
+          }
+          for nombre, (campo, tipo) in esquemas.items():
+              ruta = Path('datos') / nombre
+              if not ruta.exists():
+                  raise SystemExit(f'ERROR: Falta el archivo obligatorio {ruta}')
+              datos = json.loads(ruta.read_text(encoding='utf-8'))
+              if not isinstance(datos, dict) or not isinstance(datos.get(campo), tipo):
+                  raise SystemExit(f'ERROR: {ruta} debe contener {campo} como {tipo.__name__}.')
+              print('ESTRUCTURA OK:', ruta)
+          print('VALIDACIÓN COMPLETA:', len(archivos), 'archivos JSON y estructuras principales')
           PY
 
       - name: Guardar información en GitHub
