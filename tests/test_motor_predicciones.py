@@ -178,7 +178,7 @@ class PruebasMotorVortex(unittest.TestCase):
                 })
         resultado = motor.analizar_conteo(
             "1", "2", fecha_objetivo, "39", "tiros_totales", "Tiros totales",
-            (equipos, liga), (18.5, 20.5, 22.5)
+            equipos, liga, (18.5, 20.5, 22.5)
         )
         self.assertTrue(resultado["disponible"])
         self.assertEqual(resultado["muestras"], {
@@ -203,7 +203,7 @@ class PruebasMotorVortex(unittest.TestCase):
         ]}
         resultado = motor.analizar_conteo(
             "1", "2", fecha_objetivo, "39", "tiros_totales", "Tiros totales",
-            (equipos, liga), (18.5, 20.5)
+            equipos, liga, (18.5, 20.5)
         )
         self.assertFalse(resultado["disponible"])
         self.assertEqual(resultado["muestras"]["local"], 4)
