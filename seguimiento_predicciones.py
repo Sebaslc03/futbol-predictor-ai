@@ -134,6 +134,14 @@ def evaluar(mercado, resultado):
         if nombre == "doble oportunidad x2": return gv >= gl
         return gl != gv
 
+    if "ambos" in nombre and "marcan" in nombre:
+        ambos_marcan = gl > 0 and gv > 0
+        if any(x in nombre for x in (" no", ": no", "no marcan")):
+            return not ambos_marcan
+        if any(x in nombre for x in (" sí", ": sí", " si", ": si", "yes")):
+            return ambos_marcan
+        return None
+
     m = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)\s*(.*)", nombre)
     if not m:
         return None
