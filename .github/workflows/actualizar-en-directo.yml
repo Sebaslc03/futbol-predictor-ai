@@ -50,8 +50,7 @@ jobs:
           if not clave:
               sys.exit("ERROR: Falta API_FOOTBALL_KEY.")
 
-          if "
-" in clave or "\r" in clave:
+          if "\n" in clave or "\r" in clave:
               sys.exit("ERROR: La clave contiene saltos de línea.")
 
           BASE = "https://v3.football.api-sports.io"
