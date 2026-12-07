@@ -249,80 +249,87 @@ jobs:
           partidos_sin_estadisticas = 0
           errores_estadisticas = 0
 
-          # 3. Consultar grupos de hasta 20 partidos.
-          for inicio in range(0, len(ids), 20):
-              grupo = ids[inicio:inicio + 20]
+          # 3. Consultar estadísticas por el endpoint correcto.
+          # /fixtures?ids= devuelve datos del partido, no el bloque statistics.
+          # /fixtures/statistics?fixture=ID es la fuente real de estadísticas.
+          # Se procesan hasta 10 encuentros por ejecución y se rota el lote
+          # cada 15 minutos para no consultar siempre los mismos partidos.
+          limite_stats = 10
+          consultas_estadisticas = 0
+          partidos_con_estadisticas = 0
+          partidos_sin_estadisticas = 0
+          errores_estadisticas = 0
 
-              url_stats = BASE + "/fixtures?" + urlencode({
-                  "ids": "-".join(grupo),
-                  "timezone": "America/Bogota"
+          if ids:
+              slot = int(datetime.now().timestamp() // 900)
+              inicio_rotativo = (slot * limite_stats) % len(ids)
+              cantidad = min(limite_stats, len(ids))
+              ids_a_consultar = [
+                  ids[(inicio_rotativo + i) % len(ids)]
+                  for i in range(cantidad)
+              ]
+          else:
+              ids_a_consultar = []
+
+          indice_partidos = {
+              str(p.get("fixture", {}).get("id")): p
+              for p in partidos
+              if p.get("fixture", {}).get("id") is not None
+          }
+
+          for fixture_id in ids_a_consultar:
+              partido = indice_partidos.get(str(fixture_id))
+              if partido is None:
+                  continue
+
+              url_stats = BASE + "/fixtures/statistics?" + urlencode({
+                  "fixture": fixture_id
               })
 
               try:
-                  detallados, restantes = consultar(url_stats)
+                  estadisticas, restantes = consultar(url_stats)
                   consultas_estadisticas += 1
 
-                  por_id = {
-                      str(p["fixture"]["id"]): p
-                      for p in detallados
-                      if p.get("fixture", {}).get("id") is not None
-                  }
-
-                  for partido in partidos:
-                      fixture_id = str(
-                          partido.get("fixture", {}).get("id")
-                      )
-
-                      if fixture_id not in grupo:
-                          continue
-
-                      detalle = por_id.get(fixture_id)
-
-                      if not detalle:
-                          partido["estadisticas_estado"] = "sin_respuesta_api"
-                          partidos_sin_estadisticas += 1
-                          continue
-
-                      estadisticas = detalle.get("statistics", [])
-
-                      if tiene_estadisticas_reales(estadisticas):
-                          partido["estadisticas"] = estadisticas
-                          partido["estadisticas_estado"] = "disponibles"
-                          partidos_con_estadisticas += 1
-                      elif tiene_estadisticas_reales(partido.get("estadisticas")):
-                          # No borrar estadísticas ya almacenadas si API no
-                          # devuelve el bloque en esta consulta.
-                          partido["estadisticas_estado"] = "disponibles"
-                          partidos_con_estadisticas += 1
-                      else:
-                          partido["estadisticas_estado"] = "sin_datos_api"
-                          partidos_sin_estadisticas += 1
+                  if tiene_estadisticas_reales(estadisticas):
+                      partido["estadisticas"] = estadisticas
+                      partido["estadisticas_estado"] = "disponibles"
+                      partidos_con_estadisticas += 1
+                  elif tiene_estadisticas_reales(partido.get("estadisticas")):
+                      # No borrar estadísticas guardadas si la API devuelve vacío.
+                      partido["estadisticas_estado"] = "disponibles"
+                      partidos_con_estadisticas += 1
+                  else:
+                      partido["estadisticas_estado"] = "sin_datos_api"
+                      partidos_sin_estadisticas += 1
 
               except HTTPError as error:
-                  cuerpo = error.read().decode(
-                      "utf-8", errors="replace"
+                  cuerpo = error.read().decode("utf-8", errors="replace")
+                  errores_estadisticas += 1
+                  partido["estadisticas_estado"] = (
+                      "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
+                      else "error_consulta"
                   )
-
-                  errores_estadisticas += len(grupo)
-
-                  for partido in partidos:
-                      if str(partido.get("fixture", {}).get("id")) in grupo:
-                          partido["estadisticas_estado"] = "error_consulta"
-
-                  print("ADVERTENCIA HTTP:", error.code, cuerpo[:300])
-
+                  print("ADVERTENCIA HTTP estadísticas:", error.code, cuerpo[:300])
                   if error.code == 429:
-                      print("Límite API alcanzado.")
+                      print("Límite API alcanzado; se detiene el lote.")
                       break
 
               except Exception as error:
-                  errores_estadisticas += len(grupo)
+                  errores_estadisticas += 1
+                  partido["estadisticas_estado"] = (
+                      "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
+                      else "error_consulta"
+                  )
+                  print("ADVERTENCIA estadísticas:", str(error)[:300])
 
-                  for partido in partidos:
-                      if str(partido.get("fixture", {}).get("id")) in grupo:
-                          partido["estadisticas_estado"] = "error_consulta"
-
-                  print("ADVERTENCIA:", str(error))
+          # Los partidos activos fuera del lote quedan pendientes de turno,
+          # no se etiquetan como si la API hubiera confirmado ausencia de datos.
+          ids_consultados = {str(x) for x in ids_a_consultar[:consultas_estadisticas]}
+          for fixture_id in ids:
+              if str(fixture_id) not in ids_consultados:
+                  partido = indice_partidos.get(str(fixture_id))
+                  if partido and not tiene_estadisticas_reales(partido.get("estadisticas")):
+                      partido["estadisticas_estado"] = "pendientes_cupo_consulta"
 
           # 4. Preparar archivo.
           ahora = datetime.now(
