@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Auditoría retrospectiva de predicciones VORTEX AI.
+
+Uso:
+  python seguimiento_predicciones.py cerrar
+  python seguimiento_predicciones.py registrar
+
+Las predicciones guardadas son inmutables: se conserva la probabilidad original
+y solo se añade el resultado cuando la fuente registra el partido como finalizado.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+from datetime import datetime, timezone
+
+DATA = Path("datos")
+ARCHIVO_PRED = DATA / "predicciones.json"
+ARCHIVO_PARTIDOS = DATA / "partidos.json"
+ARCHIVO_HIST = DATA / "historico_resultados.json"
+ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
+FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
+
+def leer(ruta, defecto):
+    if not ruta.exists():
+        return defecto
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return defecto
+
+def ahora():
+    return datetime.now(timezone.utc).isoformat()
+
+def numero(v):
+    try:
+        n = float(v)
+        return n if n >= 0 else None
+    except (TypeError, ValueError):
+        return None
+
+def estadisticas_api(partido):
+    salida = {"corners": None, "amarillas": None, "rojas": None, "tiros_arco": None}
+    bloques = partido.get("statistics") or partido.get("estadisticas")
+    if isinstance(bloques, dict):
+        loc = bloques.get("local") or bloques.get("home") or {}
+        vis = bloques.get("visitante") or bloques.get("away") or {}
+        alias = {
+            "corners": ("corners", "corner kicks", "corner"),
+            "amarillas": ("amarillas", "yellow cards", "yellow card"),
+            "rojas": ("rojas", "red cards", "red card"),
+            "tiros_arco": ("tiros_arco", "shots on goal", "shots on target", "tiros a puerta"),
+        }
+        for campo, nombres in alias.items():
+            a = next((numero(loc.get(k)) for k in nombres if numero(loc.get(k)) is not None), None)
+            b = next((numero(vis.get(k)) for k in nombres if numero(vis.get(k)) is not None), None)
+            if a is not None and b is not None:
+                salida[campo] = a + b
+    elif isinstance(bloques, list):
+        totales = {k: [] for k in salida}
+        alias = {
+            "corners": {"corner kicks", "corners", "corner"},
+            "amarillas": {"yellow cards", "yellow card"},
+            "rojas": {"red cards", "red card"},
+            "tiros_arco": {"shots on goal", "shots on target"},
+        }
+        for equipo in bloques:
+            for stat in equipo.get("statistics", []) if isinstance(equipo, dict) else []:
+                tipo = str(stat.get("type", "")).strip().lower()
+                for campo, nombres in alias.items():
+                    if tipo in nombres and numero(stat.get("value")) is not None:
+                        totales[campo].append(numero(stat["value"]))
+        for campo, valores in totales.items():
+            if len(valores) >= 2:
+                salida[campo] = sum(valores)
+    return salida
+
+def construir_resultados():
+    mapa = {}
+    partidos = leer(ARCHIVO_PARTIDOS, {}).get("partidos", [])
+    for p in partidos if isinstance(partidos, list) else []:
+        f = p.get("fixture") or {}
+        estado = str((f.get("status") or {}).get("short") or "").upper()
+        if estado not in FINALES:
+            continue
+        g = p.get("goals") or {}
+        gl, gv = numero(g.get("home")), numero(g.get("away"))
+        fid = f.get("id")
+        if fid is not None and gl is not None and gv is not None:
+            mapa[str(fid)] = {
+                "fixture_id": fid, "goles_local": gl, "goles_visitante": gv,
+                "estado": estado, "finalizado_en": ahora(),
+                "estadisticas": estadisticas_api(p),
+            }
+    historico = leer(ARCHIVO_HIST, {})
+    lista = historico if isinstance(historico, list) else historico.get("partidos", [])
+    for p in lista if isinstance(lista, list) else []:
+        fid = p.get("fixture_id")
+        gl, gv = numero(p.get("goles_local")), numero(p.get("goles_visitante"))
+        if fid is not None and gl is not None and gv is not None:
+            anterior = mapa.get(str(fid), {})
+            mapa[str(fid)] = {
+                **anterior, "fixture_id": fid, "goles_local": gl,
+                "goles_visitante": gv, "estadisticas": anterior.get("estadisticas") or estadisticas_api(p),
+                "estado": anterior.get("estado", "FT"),
+            }
+    return mapa
+
+def evaluar(mercado, resultado):
+    nombre = str(mercado or "").strip().lower()
+    gl, gv = resultado["goles_local"], resultado["goles_visitante"]
+    total_goles = gl + gv
+    if nombre in {"victoria local", "empate", "victoria visitante",
+                  "doble oportunidad 1x", "doble oportunidad x2", "doble oportunidad 12"}:
+        if nombre == "victoria local": return gl > gv
+        if nombre == "empate": return gl == gv
+        if nombre == "victoria visitante": return gl < gv
+        if nombre == "doble oportunidad 1x": return gl >= gv
+        if nombre == "doble oportunidad x2": return gv >= gl
+        return gl != gv
+
+    m = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)\s*(.*)", nombre)
+    if not m:
+        return None
+    lado, linea, categoria = m.group(1), float(m.group(2)), m.group(3)
+    if "gol" in categoria:
+        valor = total_goles
+    elif "córner" in categoria or "corner" in categoria:
+        valor = resultado.get("estadisticas", {}).get("corners")
+    elif "amarilla" in categoria:
+        valor = resultado.get("estadisticas", {}).get("amarillas")
+    elif "roja" in categoria:
+        valor = resultado.get("estadisticas", {}).get("rojas")
+    elif "disparo" in categoria or "tiro" in categoria:
+        valor = resultado.get("estadisticas", {}).get("tiros_arco")
+    else:
+        return None
+    if valor is None:
+        return None
+    return valor > linea if lado == "más de" else valor < linea
+
+def mercados_partido(p):
+    salida = []
+    for m in p.get("mercados", []) or []:
+        if m.get("mercado") and numero(m.get("probabilidad")) is not None:
+            salida.append((m["mercado"], m["probabilidad"]))
+    for clave in ("analisis_corners", "analisis_tarjetas", "analisis_tarjetas_rojas", "analisis_tiros"):
+        analisis = p.get(clave) or {}
+        for s in analisis.get("sugerencias", []) or []:
+            if s.get("mercado") and numero(s.get("probabilidad")) is not None:
+                salida.append((s["mercado"], s["probabilidad"]))
+    # Un solo registro por nombre de mercado dentro del mismo pronóstico.
+    unicos = {}
+    for nombre, prob in salida:
+        unicos[nombre] = prob
+    return list(unicos.items())
+
+def cargar_auditoria():
+    datos = leer(ARCHIVO_AUDITORIA, {})
+    if not isinstance(datos, dict):
+        datos = {}
+    datos.setdefault("version", 1)
+    datos.setdefault("actualizado_en", None)
+    datos.setdefault("registros", [])
+    return datos
+
+def cerrar():
+    auditoria = cargar_auditoria()
+    resultados = construir_resultados()
+    cerrados = 0
+    for r in auditoria["registros"]:
+        if r.get("estado") != "Pendiente":
+            continue
+        resultado = resultados.get(str(r.get("fixture_id")))
+        if not resultado:
+            continue
+        acierto = evaluar(r.get("mercado"), resultado)
+        if acierto is None:
+            # No marcar como fallo cuando falta la estadística necesaria.
+            r["estado"] = "Sin datos para evaluar"
+            r["resultado_real"] = {
+                "goles_local": resultado["goles_local"],
+                "goles_visitante": resultado["goles_visitante"],
+            }
+            continue
+        r["estado"] = "Acertada" if acierto else "Fallida"
+        r["acierto"] = bool(acierto)
+        r["resultado_real"] = {
+            "goles_local": resultado["goles_local"],
+            "goles_visitante": resultado["goles_visitante"],
+            "estadisticas": resultado.get("estadisticas", {}),
+        }
+        r["evaluado_en"] = ahora()
+        cerrados += 1
+    auditoria["actualizado_en"] = ahora()
+    guardar(auditoria)
+    print(f"Auditoría: {cerrados} predicciones evaluadas; {len(auditoria['registros'])} registros totales.")
+
+def registrar():
+    auditoria = cargar_auditoria()
+    pred = leer(ARCHIVO_PRED, {})
+    generada = pred.get("generado_en") or ahora()
+    existentes = {
+        (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
+        for r in auditoria["registros"]
+    }
+    nuevas = 0
+    for p in pred.get("predicciones", []) if isinstance(pred.get("predicciones"), list) else []:
+        fid = p.get("fixture_id")
+        if fid is None:
+            continue
+        for mercado, prob in mercados_partido(p):
+            try:
+                prob = float(prob)
+            except (TypeError, ValueError):
+                continue
+            if not 0 < prob < 100:
+                continue
+            clave = (str(fid), str(mercado), str(generada), str(prob))
+            if clave in existentes:
+                continue
+            auditoria["registros"].append({
+                "fixture_id": fid, "fecha": p.get("fecha"),
+                "liga": p.get("liga"), "local": p.get("local"),
+                "visitante": p.get("visitante"), "mercado": mercado,
+                "probabilidad": round(prob, 1), "confianza": p.get("confianza"),
+                "cuota_justa": next((m.get("cuota_justa") for m in p.get("mercados", [])
+                                     if m.get("mercado") == mercado), None),
+                "generada_en": generada, "estado": "Pendiente",
+            })
+            existentes.add(clave)
+            nuevas += 1
+    auditoria["actualizado_en"] = ahora()
+    guardar(auditoria)
+    print(f"Auditoría: {nuevas} nuevas predicciones registradas; {len(auditoria['registros'])} registros totales.")
+
+def guardar(datos):
+    DATA.mkdir(parents=True, exist_ok=True)
+    ARCHIVO_AUDITORIA.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+
+def main():
+    modo = sys.argv[1] if len(sys.argv) > 1 else ""
+    if modo == "cerrar":
+        cerrar()
+    elif modo == "registrar":
+        registrar()
+    else:
+        raise SystemExit("Uso: python seguimiento_predicciones.py [cerrar|registrar]")
+
+if __name__ == "__main__":
+    main()
