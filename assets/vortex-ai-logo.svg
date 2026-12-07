@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">VORTEX AI</title><desc id="desc">Balón de fútbol rodeado por un vórtice azul eléctrico y circuitos de inteligencia artificial.</desc>
+<defs>
+ <radialGradient id="bg" cx="50%" cy="42%" r="65%"><stop offset="0" stop-color="#142d55"/><stop offset=".72" stop-color="#071326"/><stop offset="1" stop-color="#030814"/></radialGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72f5ff"/><stop offset=".35" stop-color="#08aaff"/><stop offset=".72" stop-color="#064dff"/><stop offset="1" stop-color="#8a4dff"/></linearGradient>
+ <linearGradient id="ball" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#cbd9ee"/><stop offset="1" stop-color="#627b9e"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <clipPath id="clip"><circle cx="256" cy="252" r="126"/></clipPath>
+</defs>
+<circle cx="256" cy="256" r="250" fill="url(#bg)"/>
+<g fill="none" stroke="url(#blue)" stroke-linecap="round" filter="url(#glow)">
+ <path d="M53 284C55 115 192 30 328 56c108 21 161 112 126 194-32 76-127 103-203 68" stroke-width="13"/>
+ <path d="M72 333C105 437 240 476 352 420c83-42 123-130 91-202" stroke-width="8"/>
+ <path d="M115 115C180 51 294 31 383 81" stroke-width="5" opacity=".9"/>
+ <path d="M91 384c78 84 215 93 314 18" stroke-width="5" opacity=".8"/>
+</g>
+<g stroke="#35eaff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+ <path d="M327 91h75v28h37"/><circle cx="439" cy="119" r="8" fill="#35eaff"/>
+ <path d="M349 125h48v27h35"/><circle cx="440" cy="152" r="7" fill="#35eaff"/>
+ <path d="M87 342h44v-28h25"/><circle cx="164" cy="314" r="7" fill="#35eaff"/>
+ <path d="M117 385h53v-25h29"/><circle cx="207" cy="360" r="7" fill="#35eaff"/>
+</g>
+<g clip-path="url(#clip)">
+ <circle cx="256" cy="252" r="126" fill="url(#ball)" stroke="#e9f6ff" stroke-width="8"/>
+ <path d="M256 174l48 35-18 57h-60l-18-57z" fill="#08172c" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M208 209l-58-8-34 50 25 56 67-41 18-57" fill="#f8fbff" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M304 209l58-8 34 50-25 56-67-41-18-57" fill="#f8fbff" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M226 266l60 0 35 55-22 65h-86l-22-65z" fill="#0a1b32" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M141 307l67-41 18 55-35 65-62-24-13-47" fill="#f8fbff" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+ <path d="M371 307l-67-41-18 55 35 65 62-24 13-47" fill="#f8fbff" stroke="#263e5d" stroke-width="8" stroke-linejoin="round"/>
+</g>
+<circle cx="256" cy="252" r="130" fill="none" stroke="#72f5ff" stroke-width="5" opacity=".8" filter="url(#glow)"/>
+<path d="M75 294c42 91 130 142 226 120" fill="none" stroke="#8af7ff" stroke-width="5" opacity=".85"/>
+</svg>
