@@ -108,5 +108,17 @@ class PruebasAuditoria(unittest.TestCase):
             datos = json.loads(audit.read_text(encoding='utf-8'))
             self.assertEqual(len(datos['registros']), 1)
 
+    def test_finalizado_sin_marcador_no_permanece_pendiente(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, partidos, historial = base/'auditoria.json', base/'partidos.json', base/'historico.json'
+            audit.write_text(json.dumps({'registros': [{'fixture_id': 779, 'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'estado': 'Pendiente'}]}), encoding='utf-8')
+            partidos.write_text(json.dumps({'partidos': [{'fixture': {'id': 779, 'status': {'short': 'FT'}}, 'goals': {'home': None, 'away': None}}]}), encoding='utf-8')
+            historial.write_text(json.dumps({'partidos': []}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                seg.cerrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['estado'], 'Sin datos para evaluar')
+
 if __name__ == "__main__":
     unittest.main()
