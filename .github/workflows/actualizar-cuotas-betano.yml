@@ -30,12 +30,15 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
 
-      - name: Guardar cuotas en el repositorio
+      - name: Detectar posibles anomalías de precio
+        run: python -u detectar_errores_cuota.py
+
+      - name: Guardar cuotas y alertas en el repositorio
         if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/cuotas_betano.json
+          git add datos/cuotas_betano.json datos/alertas_errores_cuota.json
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las cuotas."
             exit 0
