@@ -59,14 +59,14 @@ def mapear_mercado(nombre, valor):
             "away/home": "Doble oportunidad 12",
         }.get(vl)
     if n in {"goals over/under", "over/under", "total goals"}:
-        m = re.search(r"(over|under)\\s*(\\d+(?:\\.\\d+)?)", vl)
+        m = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
         if m:
             lado = "Más" if m.group(1) == "over" else "Menos"
             return f"{lado} de {m.group(2)} goles"
     if n in {"both teams score", "both teams to score"}:
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
     if "corner" in n:
-        m = re.search(r"(over|under)\\s*(\\d+(?:\\.\\d+)?)", vl)
+        m = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
         if m:
             lado = "Más" if m.group(1) == "over" else "Menos"
             return f"{lado} de {m.group(2)} córners"
