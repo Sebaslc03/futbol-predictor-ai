@@ -2936,24 +2936,16 @@ function mostrarAuditoria(datos){
   if(!destino)return;
 
   const registros=Array.isArray(datos?.registros)?datos.registros:[];
-  const porPartido=new Map();
-  for(const r of registros){
-    const id=String(r.fixture_id??[r.local,r.visitante,r.fecha].join("|"));
-    const anterior=porPartido.get(id);
-    const evaluado=["Acertada","Fallida"].includes(r.estado);
-    const anteriorEvaluado=anterior&&["Acertada","Fallida"].includes(anterior.estado);
-    if(!anterior||(evaluado&&!anteriorEvaluado)||((evaluado===anteriorEvaluado)&&Number(r.probabilidad)>Number(anterior.probabilidad))){
-      porPartido.set(id,r);
-    }
-  }
-  const partidosUnicos=[...porPartido.values()];
-  const cerrados=partidosUnicos.filter(r=>["Acertada","Fallida"].includes(r.estado));
+  const idsPartidos=new Set(registros.map(r=>String(r.fixture_id??[r.local,r.visitante,r.fecha].join("|"))));
+  const partidosUnicos=[...idsPartidos];
+  // La precisión general cuenta cada pronóstico/mercado evaluado, no solo uno por partido.
+  const cerrados=registros.filter(r=>["Acertada","Fallida"].includes(r.estado));
   const aciertos=cerrados.filter(r=>r.estado==="Acertada").length;
   const fallos=cerrados.length-aciertos;
-  const pendientes=partidosUnicos.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
-  const sinDatos=partidosUnicos.filter(r=>r.estado==="Sin datos para evaluar").length;
+  const pendientes=registros.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
+  const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
-  const recientes=[...partidosUnicos].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
+  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
   const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
   const tasaAncho=tasa===null?0:Math.max(0,Math.min(100,tasa));
   const ultima=datos?.actualizado_en?fechaHora(datos.actualizado_en):"Sin actualización registrada";
@@ -3006,8 +2998,8 @@ function mostrarAuditoria(datos){
         </div>
         <div class="audit-score-copy">
           <span class="audit-eyebrow">PRECISIÓN HISTÓRICA</span>
-          <strong>${cerrados.length?aciertos+" de "+cerrados.length+" partidos":"Esperando resultados"}</strong>
-          <small>${cerrados.length?"Porcentaje calculado solo con partidos evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
+          <strong>${cerrados.length?aciertos+" de "+cerrados.length+" pronósticos":"Esperando resultados"}</strong>
+          <small>${cerrados.length?"Porcentaje calculado sobre mercados evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
         </div>
       </div>
       <div class="audit-last-update"><span class="audit-live-dot"></span><span>Última sincronización</span><strong>${escapar(ultima)}</strong></div>
@@ -3015,8 +3007,8 @@ function mostrarAuditoria(datos){
 
     <div class="audit-metrics">
       <article class="audit-metric"><span class="audit-metric-icon">▤</span><div><strong>${partidosUnicos.length.toLocaleString("es-CO")}</strong><small>Partidos registrados</small></div></article>
-      <article class="audit-metric"><span class="audit-metric-icon">✓</span><div><strong class="audit-good">${aciertos.toLocaleString("es-CO")}</strong><small>Pronósticos acertados</small></div></article>
-      <article class="audit-metric"><span class="audit-metric-icon">×</span><div><strong class="audit-bad">${fallos.toLocaleString("es-CO")}</strong><small>Pronósticos fallidos</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">✓</span><div><strong class="audit-good">${aciertos.toLocaleString("es-CO")}</strong><small>Mercados acertados</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">×</span><div><strong class="audit-bad">${fallos.toLocaleString("es-CO")}</strong><small>Mercados fallidos</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>${pendientes.toLocaleString("es-CO")}</strong><small>Pendientes de evaluar</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">!</span><div><strong class="audit-warn">${sinDatos.toLocaleString("es-CO")}</strong><small>Sin datos estadísticos</small></div></article>
     </div>
@@ -3024,8 +3016,8 @@ function mostrarAuditoria(datos){
     ${panelRendimiento}
 
     <div class="audit-section-head">
-      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos</h3><p>Se muestra un solo pronóstico destacado por partido. El historial original de mercados se conserva para no perder auditorías anteriores.</p></div>
-      <span class="audit-total">${partidosUnicos.length} PARTIDOS</span>
+      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos</h3><p>Se muestran todos los mercados registrados, incluso cuando un partido tiene más de un pronóstico.</p></div>
+      <span class="audit-total">${registros.length} PRONÓSTICOS</span>
     </div>
     <div class="audit-toolbar">
       <label class="audit-search-wrap"><span>⌕</span><input type="search" data-audit-search placeholder="Buscar equipo o mercado..." aria-label="Buscar en auditoría"></label>
@@ -3036,6 +3028,9 @@ function mostrarAuditoria(datos){
         <option value="Pendiente">Pendientes</option>
         <option value="Pendiente de estadística">Pendiente de estadística</option>
         <option value="Sin datos para evaluar">Sin datos</option>
+        <option value="Aplazada">Aplazados</option>
+        <option value="Cancelada">Cancelados</option>
+        <option value="Abandonada">Abandonados</option>
       </select>
     </div>
     <div class="audit-table-wrap">
