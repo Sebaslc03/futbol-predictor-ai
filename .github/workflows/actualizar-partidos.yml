@@ -57,14 +57,14 @@ jobs:
       - name: Ejecutar motor matemático V11
         run: python -u motor_predicciones.py
 
-      - name: Registrar nuevas predicciones inmutables
-        run: python -u seguimiento_predicciones.py registrar
-
-      - name: Sincronizar cuotas reales de Betano
+      - name: Sincronizar cuotas reales de Betano antes de archivar pronósticos
         continue-on-error: true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
+
+      - name: Registrar nuevas predicciones inmutables con snapshot de cuota
+        run: python -u seguimiento_predicciones.py registrar
 
       - name: Validar código y archivos JSON
         run: |
