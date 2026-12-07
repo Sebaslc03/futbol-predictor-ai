@@ -51,8 +51,14 @@ jobs:
       - name: Diagnosticar cobertura estadística histórica
         run: python -u diagnostico_estadisticas.py
 
-      - name: Ejecutar motor matemático V8
+      - name: Evaluar predicciones anteriores con resultados finales
+        run: python -u seguimiento_predicciones.py cerrar
+
+      - name: Ejecutar motor matemático V9
         run: python -u motor_predicciones.py
+
+      - name: Registrar nuevas predicciones inmutables
+        run: python -u seguimiento_predicciones.py registrar
 
       - name: Sincronizar cuotas reales de Betano
         continue-on-error: true
@@ -62,7 +68,7 @@ jobs:
 
       - name: Validar código y archivos JSON
         run: |
-          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py seguimiento_predicciones.py
+          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py seguimiento_predicciones.py seguimiento_predicciones.py
           python -m unittest discover -s tests -v
           python - <<'PY'
           import json
