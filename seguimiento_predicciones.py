@@ -212,12 +212,18 @@ def construir_estados_partidos():
 
 
 def estado_terminal_sin_resultado(estado):
-    """Estados que ya no deben figurar como pronósticos pendientes."""
-    return {
+    """Clasifica estados terminales sin inventar un resultado deportivo."""
+    codigo = str(estado or "").upper()
+    clasificacion = {
         "PST": "Aplazada",
         "CANC": "Cancelada",
         "ABD": "Abandonada",
-    }.get(str(estado or "").upper())
+    }
+    if codigo in clasificacion:
+        return clasificacion[codigo]
+    if codigo in FINALES:
+        return "Sin datos para evaluar"
+    return None
 
 
 def cerrar():
