@@ -3075,6 +3075,7 @@ async function refrescarEnDirecto(){
 
     mostrarEnDirecto();
     mostrarPartidos();
+    mostrarPartidosPopulares();
 
     if(detalleActualId!==null){
       mostrarDetalle(detalleActualId,false);
@@ -3254,6 +3255,7 @@ document.querySelectorAll("[data-filtro]").forEach(b=>{
     mostrarPartidos();
 
     mostrarEnDirecto();
+    mostrarPartidosPopulares();
 
   });
 
@@ -3269,6 +3271,7 @@ $("buscar").addEventListener("input",()=>{
   mostrarPartidos();
 
   mostrarEnDirecto();
+    mostrarPartidosPopulares();
 
 });
 
