@@ -655,6 +655,28 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
   .partido,.vortex-module,.nav-principal a{transition:none!important}
 }
 
+
+/* CENTRO PRO: oportunidades, rendimiento y navegación */
+.nav-principal{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
+.nav-principal a{white-space:nowrap}
+.nav-principal a[aria-current="page"]{background:rgba(54,215,255,.14);color:#6fe3ff}
+.panel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.kpi-pro{background:linear-gradient(145deg,#142641,#0a1729);border:1px solid var(--vortex-line);border-radius:13px;padding:14px;min-width:0}
+.kpi-pro strong{display:block;font-size:clamp(20px,3vw,28px);font-variant-numeric:tabular-nums;color:#f2f7ff}
+.kpi-pro span{display:block;color:#91a5c1;font-size:11px;margin-top:5px}
+.lista-oportunidades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.oportunidad-pro{border:1px solid var(--vortex-line);border-radius:14px;background:linear-gradient(145deg,#14243b,#0b1627);padding:16px;min-width:0}
+.oportunidad-pro h3{margin:0 0 7px;font-size:15px}
+.oportunidad-pro .meta{font-size:12px;color:#91a5c1;line-height:1.6}
+.oportunidad-pro .probabilidad{font-size:26px;font-weight:900;color:#48dfb0;font-variant-numeric:tabular-nums}
+.oportunidad-pro .mercado{font-weight:800;color:#dceaff;margin:12px 0}
+.estado-pendiente{display:inline-block;border:1px solid rgba(255,190,90,.3);color:#ffc875;background:rgba(255,190,90,.08);border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
+.estado-neutro{display:inline-block;border:1px solid var(--vortex-line);color:#a8bad1;border-radius:20px;padding:5px 9px;font-size:10px}
+.rendimiento-nota{border-left:3px solid var(--vortex-cyan);padding:10px 13px;background:rgba(54,215,255,.06);color:#a9bbd3;font-size:12px;line-height:1.6;margin-top:14px}
+.barra-cobertura{height:8px;background:#1c2b41;border-radius:20px;overflow:hidden;margin-top:7px}
+.barra-cobertura i{display:block;height:100%;background:linear-gradient(90deg,#35d8ff,#35e0a1);border-radius:20px}
+@media(max-width:700px){.panel-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.lista-oportunidades{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -686,6 +708,8 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
   <a href="#centroPartidos">Partidos</a>
   <a href="#panelDetalle">Análisis</a>
   <a href="#panelMotor">Motor AI</a>
+  <a href="#panelOportunidades">Oportunidades</a>
+  <a href="#panelRendimiento">Rendimiento</a>
   <a href="#panelHistorial">Historial</a>
 </nav>
 
@@ -856,6 +880,19 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 
 </section>
 
+
+
+<section class="panel" id="panelOportunidades">
+  <h2>🎯 Centro de oportunidades</h2>
+  <p class="secundario">Mercados calculados por VORTEX AI que requieren cuota real para comprobar si existe valor. Las opciones vencidas o sin datos suficientes no se presentan como recomendaciones.</p>
+  <div id="centroOportunidades" class="mensaje">Cargando oportunidades verificables...</div>
+</section>
+
+<section class="panel" id="panelRendimiento">
+  <h2>📈 Rendimiento y salud del modelo</h2>
+  <p class="secundario">Cobertura, volumen de análisis y calidad de datos disponibles. No equivale a porcentaje de acierto: para medir precisión se necesita una evaluación histórica validada.</p>
+  <div id="panelRendimientoDatos" class="mensaje">Calculando indicadores...</div>
+</section>
 
 <!-- HISTORIAL -->
 
@@ -2301,6 +2338,76 @@ function mostrarResumenMotor(){
 }
 
 
+
+// CENTRO DE OPORTUNIDADES: SOLO PARTIDOS FUTUROS Y CUOTAS NO CONFIRMADAS CLARAMENTE
+function mostrarCentroOportunidades(){
+  const destino=$("centroOportunidades");
+  if(!destino)return;
+  const ahora=Date.now();
+  const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
+  const vigentes=oportunidades.filter(o=>{
+    const fecha=Date.parse(o.fecha||"");
+    return Number.isFinite(fecha)&&fecha>ahora;
+  }).sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha));
+  if(!vigentes.length){
+    destino.innerHTML='<div class="mensaje">No hay oportunidades futuras vigentes en los datos actuales. El sistema no recicla partidos vencidos ni inventa cuotas.</div>';
+    return;
+  }
+  destino.innerHTML='<div class="panel-kpis">'+
+    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mercados futuros detectados</span></div>'+
+    '<div class="kpi-pro"><strong>'+new Set(vigentes.map(o=>o.fixture_id)).size+'</strong><span>Partidos distintos</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>o.cuota_betano&&o.valor_confirmado).length+'</strong><span>Cuotas verificadas</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.filter(o=>!o.cuota_betano||!o.valor_confirmado).length+'</strong><span>Pendientes de cuota</span></div>'+
+    '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
+      const p=Number(o.probabilidad);
+      const prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
+      const fecha=fechaHora(o.fecha);
+      const cuota=Number(o.cuota_betano);
+      const cuotaVerificada=Boolean(o.valor_confirmado&&Number.isFinite(cuota)&&cuota>1);
+      return '<article class="oportunidad-pro">'+
+        '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
+        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
+        '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
+        '<div class="probabilidad">'+prob+'</div>'+
+        '<div class="meta">Probabilidad del modelo · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
+        '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
+        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
+        (cuotaVerificada?'<span class="estado-neutro">Cuota confirmada: '+cuota.toFixed(2)+'</span>':'<span class="estado-pendiente">Pendiente de cuota real · Sin valor confirmado</span>')+
+        '</article>';
+    }).join("")+'</div>'+
+    '<p class="rendimiento-nota">Una probabilidad alta no significa automáticamente una apuesta de valor. No se declara ventaja sin comparar contra una cuota real, vigente y verificable.</p>';
+}
+
+// INDICADORES DE RENDIMIENTO SIN INVENTAR PORCENTAJES DE ACIERTO
+function mostrarRendimientoModelo(){
+  const destino=$("panelRendimientoDatos");
+  if(!destino)return;
+  const total=listaPredicciones.length;
+  const calculados=listaPredicciones.filter(tieneModeloCalculado).length;
+  const insuficientes=total-calculados;
+  const pct=total?calculados/total*100:0;
+  const diag=datosMotor.diagnostico_historial||{};
+  const historico=Number(datosMotor.partidos_historicos_utilizados??diag.historico_validos??0);
+  const competiciones=Number(datosMotor.total_competiciones_con_historial??0);
+  const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades.length:0;
+  const live=listaEnDirecto.length;
+  destino.innerHTML='<div class="panel-kpis">'+
+    '<div class="kpi-pro"><strong>'+total.toLocaleString("es-CO")+'</strong><span>Partidos evaluados</span></div>'+
+    '<div class="kpi-pro"><strong>'+calculados.toLocaleString("es-CO")+'</strong><span>Modelos calculados</span></div>'+
+    '<div class="kpi-pro"><strong>'+historico.toLocaleString("es-CO")+'</strong><span>Partidos históricos usados</span></div>'+
+    '<div class="kpi-pro"><strong>'+competiciones.toLocaleString("es-CO")+'</strong><span>Competiciones con historial</span></div>'+
+    '</div>'+
+    '<div class="dato"><div class="encabezado"><strong>Cobertura de modelos calculados</strong><strong>'+pct.toFixed(1)+'%</strong></div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>'+
+    '<div class="panel-kpis">'+
+    '<div class="kpi-pro"><strong>'+insuficientes.toLocaleString("es-CO")+'</strong><span>Sin muestra suficiente</span></div>'+
+    '<div class="kpi-pro"><strong>'+oportunidades+'</strong><span>Oportunidades pendientes de validar</span></div>'+
+    '<div class="kpi-pro"><strong>'+live+'</strong><span>Partidos en feed directo</span></div>'+
+    '<div class="kpi-pro"><strong>'+Number(datosMotor.partidos_con_datos_de_corners??0).toLocaleString("es-CO")+'</strong><span>Partidos con datos de córners en el diagnóstico</span></div>'+
+    '</div>'+
+    '<p class="rendimiento-nota">Este panel mide cobertura y disponibilidad, no precisión predictiva. No se calcula tasa de acierto porque el archivo actual no contiene una evaluación retrospectiva validada de cada pronóstico contra su resultado final.</p>';
+}
+
+
 // HISTORIAL GENERAL
 
 function mostrarHistorial(){
@@ -2523,6 +2630,10 @@ async function iniciar(){
     mostrarEnDirecto();
 
     mostrarResumenMotor();
+
+    mostrarCentroOportunidades();
+
+    mostrarRendimientoModelo();
 
     mostrarHistorial();
 
