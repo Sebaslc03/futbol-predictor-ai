@@ -158,6 +158,56 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(equipos["2"][0]["favor"], 8)
         self.assertEqual(ligas["39"][0]["total"], 20)
 
+    def test_modelo_tiros_totales_exige_muestras_y_genera_mercados(self):
+        fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        equipos = {"1": [], "2": []}
+        liga = {"39": []}
+        for i in range(15):
+            fecha = datetime(2026, 11, 1 + i, tzinfo=timezone.utc)
+            liga["39"].append({
+                "fecha": fecha, "local": 11.0, "visitante": 9.0, "total": 20.0
+            })
+            if i < 5:
+                equipos["1"].append({
+                    "fecha": fecha, "rol": "local", "favor": 12.0,
+                    "contra": 8.0, "liga_id": "39"
+                })
+                equipos["2"].append({
+                    "fecha": fecha, "rol": "visitante", "favor": 9.0,
+                    "contra": 11.0, "liga_id": "39"
+                })
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha_objetivo, "39", "tiros_totales", "Tiros totales",
+            (equipos, liga), (18.5, 20.5, 22.5)
+        )
+        self.assertTrue(resultado["disponible"])
+        self.assertEqual(resultado["muestras"], {
+            "local": 5, "visitante": 5, "referencia": 15
+        })
+        self.assertEqual(len(resultado["mercados"]), 3)
+        self.assertTrue(all("prob_over" in m and "prob_under" in m
+                            for m in resultado["mercados"]))
+
+    def test_modelo_tiros_totales_no_se_habilita_con_muestra_insuficiente(self):
+        fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        equipos = {
+            "1": [{"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc),
+                   "rol": "local", "favor": 12, "contra": 8, "liga_id": "39"}] * 4,
+            "2": [{"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc),
+                   "rol": "visitante", "favor": 9, "contra": 11, "liga_id": "39"}] * 5,
+        }
+        liga = {"39": [
+            {"fecha": datetime(2026, 11, 1 + i, tzinfo=timezone.utc),
+             "local": 11, "visitante": 9, "total": 20}
+            for i in range(15)
+        ]}
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha_objetivo, "39", "tiros_totales", "Tiros totales",
+            (equipos, liga), (18.5, 20.5)
+        )
+        self.assertFalse(resultado["disponible"])
+        self.assertEqual(resultado["muestras"]["local"], 4)
+
     def test_estadisticas_solo_completas_con_todos_los_mercados(self):
         completos = {
             "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 9},
