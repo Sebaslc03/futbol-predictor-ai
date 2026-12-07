@@ -143,6 +143,21 @@ class PruebasMotorVortex(unittest.TestCase):
 
 
 
+    def test_historial_independiente_de_tiros_totales(self):
+        fecha = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        partidos = [{
+            "fecha": fecha, "liga_id": "39", "local_id": "1", "visitante_id": "2",
+            "goles_local": 1, "goles_visitante": 0,
+            "estadisticas": {
+                "local": {"tiros_totales": 12},
+                "visitante": {"tiros_totales": 8},
+            },
+        }]
+        equipos, ligas = motor.construir_historial_conteos(partidos, "tiros_totales")
+        self.assertEqual(equipos["1"][0]["favor"], 12)
+        self.assertEqual(equipos["2"][0]["favor"], 8)
+        self.assertEqual(ligas["39"][0]["total"], 20)
+
     def test_estadisticas_solo_completas_con_todos_los_mercados(self):
         completos = {
             "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 9},
