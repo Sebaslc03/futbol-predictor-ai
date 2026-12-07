@@ -1136,7 +1136,7 @@ footer{padding:18px 8px}
       <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
       <p class="side-hint">Comparación con cuotas reales disponibles.</p>
       <div id="radarBetanoEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
-      <div id="radarBetanoResultados"></div>
+      <div id="radarBetanoResultados"></div><div class="radar-note" id="erroresCuotaResultados"><b>Detector de anomalías</b><br>Esperando el primer análisis automático.</div>
     </section>
   </aside>
 </div>
@@ -1255,7 +1255,7 @@ const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
 const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
-const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
+const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";\nconst URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 
 
@@ -2809,7 +2809,7 @@ function textoEstadoCuota(dato){
   return "Cuota guardada: "+valor.toFixed(2)+" · sin fecha de confirmación";
 }
 
-function mostrarRadarBetano(){
+function mostrarAlertasErroresCuota(datos){\n  const destino=$("erroresCuotaResultados");\n  if(!destino)return;\n  const alertas=Array.isArray(datos?.alertas)?datos.alertas:[];\n  if(!alertas.length){\n    destino.innerHTML="<b>Detector de anomalías</b><br>No hay posibles anomalías detectadas en la última revisión. Esto no significa que se hayan comprobado todos los mercados.";\n    return;\n  }\n  destino.innerHTML="<b>⚠ Posibles anomalías: "+alertas.length+"</b>"+alertas.map(a=>\n    "<article class=\\"radar-cuota-item\\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+\n    "<div>"+escapar(a.mercado)+"</div><div>Betano: <b>"+Number(a.cuota_betano).toFixed(2)+"</b> · Cuota justa VORTEX: "+Number(a.cuota_justa_modelo).toFixed(2)+"</div>"+\n    "<div>Diferencia: +"+Number(a.diferencia_vs_justa_pct).toFixed(1)+"% · EV estimado: "+Number(a.valor_esperado_estimado_pct).toFixed(1)+"%</div>"+\n    "<small>Posible anomalía, no error confirmado. Comprueba el precio directamente en Betano.</small></article>"\n  ).join("");\n}\n\nfunction mostrarRadarBetano(){
   const estado=$("radarBetanoEstado");
   const destino=$("radarBetanoResultados");
   if(!estado||!destino)return;
@@ -3424,7 +3424,7 @@ async function iniciar(){
 
     mostrarResumenMotor();
 
-    mostrarRadarBetano();
+    mostrarRadarBetano();\n\n    mostrarAlertasErroresCuota(alertasCuota);
 
     mostrarCentroOportunidades();
 
