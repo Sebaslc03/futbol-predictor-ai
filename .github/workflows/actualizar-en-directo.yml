@@ -429,6 +429,9 @@ jobs:
       - name: Evaluar predicciones finalizadas
         run: python -u seguimiento_predicciones.py cerrar
 
+      - name: Registrar nuevos pronósticos publicados
+        run: python -u seguimiento_predicciones.py registrar
+
       - name: Validar JSON publicados
         run: |
           python - <<'PY'
