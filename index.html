@@ -2665,8 +2665,8 @@ function mostrarAuditoria(datos){
   const cerrados=partidosUnicos.filter(r=>["Acertada","Fallida"].includes(r.estado));
   const aciertos=cerrados.filter(r=>r.estado==="Acertada").length;
   const fallos=cerrados.length-aciertos;
-  const pendientes=registros.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
-  const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
+  const pendientes=partidosUnicos.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
+  const sinDatos=partidosUnicos.filter(r=>r.estado==="Sin datos para evaluar").length;
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
   const recientes=[...partidosUnicos].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
   const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
@@ -2686,15 +2686,15 @@ function mostrarAuditoria(datos){
         </div>
         <div class="audit-score-copy">
           <span class="audit-eyebrow">PRECISIÓN HISTÓRICA</span>
-          <strong>${cerrados.length?aciertos+" de "+cerrados.length+" pronósticos":"Esperando resultados"}</strong>
-          <small>${cerrados.length?"Porcentaje calculado solo con pronósticos evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
+          <strong>${cerrados.length?aciertos+" de "+cerrados.length+" partidos":"Esperando resultados"}</strong>
+          <small>${cerrados.length?"Porcentaje calculado solo con partidos evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
         </div>
       </div>
       <div class="audit-last-update"><span class="audit-live-dot"></span><span>Última sincronización</span><strong>${escapar(ultima)}</strong></div>
     </div>
 
     <div class="audit-metrics">
-      <article class="audit-metric"><span class="audit-metric-icon">▤</span><div><strong>${registros.length.toLocaleString("es-CO")}</strong><small>Partidos registrados</small></div></article>
+      <article class="audit-metric"><span class="audit-metric-icon">▤</span><div><strong>${partidosUnicos.length.toLocaleString("es-CO")}</strong><small>Partidos registrados</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">✓</span><div><strong class="audit-good">${aciertos.toLocaleString("es-CO")}</strong><small>Pronósticos acertados</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">×</span><div><strong class="audit-bad">${fallos.toLocaleString("es-CO")}</strong><small>Pronósticos fallidos</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>${pendientes.toLocaleString("es-CO")}</strong><small>Pendientes de evaluar</small></div></article>
