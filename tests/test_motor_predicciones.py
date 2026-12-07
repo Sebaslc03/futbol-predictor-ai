@@ -156,6 +156,23 @@ class PruebasMotorVortex(unittest.TestCase):
         }
         self.assertEqual(recolector.estado_estadisticas(parciales), "incompletas")
 
+    def test_recolector_prioriza_estadisticas_de_equipos_proximos(self):
+        candidatos = [
+            {"fixture_id": 1, "fecha": "2026-12-07T12:00:00Z",
+             "local_id": 10, "visitante_id": 20},
+            {"fixture_id": 2, "fecha": "2026-12-06T12:00:00Z",
+             "local_id": 30, "visitante_id": 40},
+            {"fixture_id": 3, "fecha": "2026-12-07T13:00:00Z",
+             "local_id": 50, "visitante_id": 60},
+        ]
+        ordenados = recolector.ordenar_candidatos_estadisticas(
+            candidatos, {"40", "50"}
+        )
+        self.assertEqual(
+            [p["fixture_id"] for p in ordenados],
+            [2, 3, 1],
+        )
+
     def test_estadisticas_parciales_se_pueden_reintentar(self):
         parcial = {
             "local": {"corners": 0, "amarillas": 1},
