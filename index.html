@@ -3054,7 +3054,27 @@ function mostrarAuditoria(datos){
     ${panelRendimiento}
 
     <div class="audit-section-head">
-      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos</h3><p>Se muestran todos los mercados registrados, incluso cuando un partido tiene más de un pronóstico.</p></div>
+      <div><span class="audit-eyebrow">ARCHIVO PERMANENTE</span><h3>Oportunidades destacadas · 75% o más</h3><p>Conserva las oportunidades de alta probabilidad aunque el partido ya haya comenzado o terminado. La probabilidad original no se modifica.</p></div>
+      <span class="audit-total">${registros.filter(r=>Number(r.probabilidad)>=75).length} OPORTUNIDADES</span>
+    </div>
+    <div class="audit-table-wrap">
+      <table class="audit-table">
+        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
+        <tbody>
+          ${registros.filter(r=>Number(r.probabilidad)>=75).sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad)||new Date(b.generada_en||0)-new Date(a.generada_en||0)).map(r=>{
+            const estado=String(r.estado||"Sin estado");
+            const clase=estado==="Acertada"?"good":estado==="Fallida"?"bad":estado==="Pendiente"||estado==="Pendiente de estadística"?"pending":"neutral";
+            const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
+              ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
+              :"—";
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></td></tr>';
+          }).join("")||'<tr><td colspan="5">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="audit-section-head">
+      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro completo de pronósticos</h3><p>Se conservan todos los mercados registrados, incluso cuando un partido tiene más de un pronóstico.</p></div>
       <span class="audit-total">${registros.length} PRONÓSTICOS</span>
     </div>
     <div class="audit-toolbar">
