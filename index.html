@@ -2834,7 +2834,8 @@ async function iniciar(){
       predicciones,
       historico,
       directo,
-      cuotasBetano
+      cuotasBetano,
+      auditoria
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
@@ -2843,7 +2844,9 @@ async function iniciar(){
 
       cargarJson(URL_EN_DIRECTO,false),
 
-      cargarJson(URL_CUOTAS_BETANO,false)
+      cargarJson(URL_CUOTAS_BETANO,false),
+
+      cargarJson(URL_AUDITORIA,false)
 
     ]);
 
