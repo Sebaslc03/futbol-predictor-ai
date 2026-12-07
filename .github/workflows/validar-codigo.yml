@@ -6,6 +6,7 @@ name: Validar código VORTEX AI
       - main
     paths:
       - '**.py'
+      - 'index.html'
       - 'tests/**'
       - '.github/workflows/validar-codigo.yml'
   pull_request:
@@ -32,6 +33,41 @@ jobs:
       - name: Validar sintaxis Python
         run: |
           python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py seguimiento_predicciones.py
+
+
+      - name: Validar JavaScript de la página
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class Extractor(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.activo = False
+                  self.partes = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script" and not dict(attrs).get("src"):
+                      self.activo = True
+
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.activo = False
+
+              def handle_data(self, data):
+                  if self.activo:
+                      self.partes.append(data)
+
+          parser = Extractor()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          codigo = "\\n".join(parser.partes)
+          if not codigo.strip():
+              raise SystemExit("No se encontró JavaScript inline para validar.")
+          Path("/tmp/vortex-inline.js").write_text(codigo, encoding="utf-8")
+          print("JavaScript extraído para validación.")
+          PY
+          node --check /tmp/vortex-inline.js
 
       - name: Ejecutar pruebas del motor
         run: python -m unittest discover -s tests -v
