@@ -3133,7 +3133,7 @@ function mostrarAuditoria(datos){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>CUOTA BETANO</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
         <tbody>
           ${oportunidadesDestacadas.map(r=>{
             const estado=String(r.estado||"Sin estado");
@@ -3141,8 +3141,8 @@ function mostrarAuditoria(datos){
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
               ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
               :"—";
-            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
-          }).join("")||'<tr><td colspan="5">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-prob">'+(r.cuota_betano?'@ '+Number(r.cuota_betano).toFixed(2):'No registrada')+'</strong>'+(r.cuota_betano_capturada_en?'<small class="audit-competition">'+escapar(fechaHora(r.cuota_betano_capturada_en))+'</small>':'')+'</td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
+          }).join("")||'<tr><td colspan="6">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -3167,12 +3167,12 @@ function mostrarAuditoria(datos){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / COMPETICIÓN</th><th>MERCADO</th><th>PROBABILIDAD</th><th>MARCADOR REAL</th><th>ESTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / COMPETICIÓN</th><th>MERCADO</th><th>PROBABILIDAD</th><th>CUOTA BETANO</th><th>MARCADOR REAL</th><th>ESTADO</th></tr></thead>
         <tbody data-audit-rows></tbody>
       </table>
       <div class="audit-no-results" data-audit-empty hidden>No hay registros que coincidan con la búsqueda o el filtro.</div>
     </div>
-    <div class="audit-footnote"><span>ⓘ</span><p>La tasa de acierto incluye únicamente pronósticos cerrados como acertados o fallidos. Los pendientes y los mercados sin estadística final no alteran el porcentaje. Esta métrica histórica no garantiza resultados futuros.</p></div>
+    <div class="audit-footnote"><span>ⓘ</span><p>La cuota Betano es el precio confirmado capturado al archivar el pronóstico. Si aparece “No registrada”, no se inventa ni se reconstruye una cuota pasada. La cuota justa es una estimación del modelo. La tasa de acierto incluye únicamente pronósticos cerrados como acertados o fallidos. Los pendientes y los mercados sin estadística final no alteran el porcentaje. Esta métrica histórica no garantiza resultados futuros.</p></div>
   `;
 
   const cuerpo=destino.querySelector("[data-audit-rows]");
@@ -3200,6 +3200,7 @@ function mostrarAuditoria(datos){
         <td><div class="audit-match">${escapar(r.local||"Local")} <span>vs</span> ${escapar(r.visitante||"Visitante")}</div><small class="audit-competition">${escapar(r.liga||"Competición")} · ${escapar(fechaHora(r.fecha_partido||r.generada_en))}</small></td>
         <td><span class="audit-market">${escapar(r.mercado||"Mercado no indicado")}</span></td>
         <td><strong class="audit-prob">${porcentaje(r.probabilidad)}</strong></td>
+        <td><strong class="audit-prob">${r.cuota_betano ? "@ " + Number(r.cuota_betano).toFixed(2) : "No registrada"}</strong>${r.cuota_betano_capturada_en ? '<small class="audit-competition">' + escapar(fechaHora(r.cuota_betano_capturada_en)) + '</small>' : ""}</td>
         <td><strong class="audit-scoreline">${marcador}</strong></td>
         <td><span class="audit-status ${clase}"><i></i>${escapar(estado)}</span></td>
       </tr>`;
