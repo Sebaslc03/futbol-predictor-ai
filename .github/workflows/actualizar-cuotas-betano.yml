@@ -1,0 +1,44 @@
+name: Actualizar cuotas reales Betano
+
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '12 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-cuotas-betano
+  cancel-in-progress: false
+
+jobs:
+  actualizar-cuotas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Consultar cuotas reales Betano
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u actualizar_cuotas_betano.py
+
+      - name: Guardar cuotas en el repositorio
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/cuotas_betano.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos en las cuotas."
+            exit 0
+          fi
+          git commit -m "Actualizar cuotas reales Betano"
+          git push
