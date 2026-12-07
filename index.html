@@ -1265,6 +1265,7 @@ const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 let listaPartidos=[];
 let listaEnDirecto=[];
 let listaPredicciones=[];
+let listaAuditoria=[];
 let listaHistorica=[];
 let datosMotor={};
 let datosCuotasBetano={};
@@ -2891,20 +2892,64 @@ function mostrarRadarBetano(){
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
   if(!destino)return;
+
   const ahora=Date.now();
-  const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
-  const vigentes=oportunidades
-    .filter(o=>Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
-    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad));
+  const oportunidadesMotor=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
+  const enVivoPorId=new Map(
+    listaEnDirecto.map(p=>[String(p.fixture?.id??p.fixture_id??""),p])
+  );
+
+  // Las oportunidades futuras vienen del motor. Cuando el partido comienza,
+  // recuperamos su pronóstico original desde la auditoría para que no desaparezca.
+  const mapa=new Map();
+  oportunidadesMotor.forEach(o=>{
+    const fecha=Date.parse(o.fecha||"");
+    if(!Number.isFinite(fecha))return;
+    const id=String(o.fixture_id);
+    const vivo=enVivoPorId.get(id);
+    if(fecha>ahora||vivo){
+      const clave=id+"|"+normalizarTexto(o.mercado);
+      mapa.set(clave,{...o,_enVivo:!!vivo,_estadoPartido:vivo?.fixture?.status?.short||""});
+    }
+  });
+
+  (Array.isArray(listaAuditoria)?listaAuditoria:[])
+    .filter(r=>Number(r.probabilidad)>=75)
+    .forEach(r=>{
+      const id=String(r.fixture_id);
+      const vivo=enVivoPorId.get(id);
+      if(!vivo)return;
+      const clave=id+"|"+normalizarTexto(r.mercado);
+      const anterior=mapa.get(clave);
+      if(!anterior||Number(r.probabilidad)>Number(anterior.probabilidad)){
+        mapa.set(clave,{
+          ...r,
+          pais:r.pais||vivo.league?.country||"",
+          _enVivo:true,
+          _estadoPartido:vivo.fixture?.status?.short||r.estado_fuente||"LIVE"
+        });
+      }else{
+        anterior._enVivo=true;
+        anterior._estadoPartido=vivo.fixture?.status?.short||"LIVE";
+      }
+    });
+
+  const vigentes=[...mapa.values()].sort((a,b)=>{
+    if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
+    return Number(b.probabilidad)-Number(a.probabilidad);
+  });
+
   if(!vigentes.length){
-    destino.innerHTML='<div class="mensaje">No hay mercados futuros que superen actualmente todos los criterios. Los modelos siguen evaluando los datos disponibles.</div>';
+    destino.innerHTML='<div class="mensaje">No hay oportunidades próximas o en directo que superen los criterios de calidad. Los pronósticos se conservarán cuando el partido comience.</div>';
     return;
   }
+
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const confirmadas=vigentes.filter(o=>cuotaBetanoVigente(obtenerCuotaBetano(o.fixture_id,o.mercado))).length;
   const guardadas=vigentes.filter(o=>obtenerCuotaBetano(o.fixture_id,o.mercado)).length;
+
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Mercados que superan calidad</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos con oportunidades</span></div>'+
     '<div class="kpi-pro"><strong>'+confirmadas+'</strong><span>Cuotas reconfirmadas</span></div>'+
     '<div class="kpi-pro"><strong>'+guardadas+'</strong><span>Cuotas guardadas en memoria</span></div>'+
@@ -2921,18 +2966,22 @@ function mostrarCentroOportunidades(){
         :datoCuota
           ?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>'
           :'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
+      const estadoPartido=o._enVivo
+        ?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(o._estadoPartido,"EN DIRECTO"))+'</span>'
+        :'<span class="estado-neutro">PRÓXIMO</span>';
       return '<article class="oportunidad-pro">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+
+        estadoPartido+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
         '<div class="probabilidad">'+prob+'</div>'+
-        '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||"No indicada")+'</div>'+
+        '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||o.confianza||"No indicada")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+
         estadoCuota+
         '</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Las cuotas confirmadas se conservan como historial aunque la consulta posterior no devuelva datos. El valor esperado solo se calcula con una confirmación reciente; una cuota guardada no se considera vigente automáticamente.</p>';
+    '<p class="rendimiento-nota">El pronóstico original permanece visible durante el partido, con su probabilidad original. Las cuotas históricas se conservan, pero solo se consideran vigentes si fueron reconfirmadas recientemente.</p>';
 }
 
 // INDICADORES DE RENDIMIENTO SIN INVENTAR PORCENTAJES DE ACIERTO
@@ -3502,6 +3551,8 @@ async function iniciar(){
     mostrarRendimientoModelo();
 
     mostrarHistorial();
+
+    listaAuditoria=Array.isArray(auditoria?.registros)?auditoria.registros:(Array.isArray(auditoria)?auditoria:[]);
 
     mostrarAuditoria(auditoria);
 
