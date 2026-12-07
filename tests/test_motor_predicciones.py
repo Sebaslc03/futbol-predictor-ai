@@ -126,6 +126,20 @@ class PruebasMotorVortex(unittest.TestCase):
         )
         self.assertEqual(oportunidades, [])
 
+    def test_modelo_independiente_puede_publicar_con_goles_no_disponibles(self):
+        oportunidades = motor.construir_oportunidades(
+            {"fixture_id": 123},
+            [{
+                "mercado": "Más de 8.5 tiros a puerta",
+                "probabilidad": 78.0,
+                "confianza_modelo": "Media",
+                "modelo_origen": "Disparos a puerta",
+            }],
+            {}, "Baja"
+        )
+        self.assertEqual(len(oportunidades), 1)
+        self.assertEqual(oportunidades[0]["modelo_origen"], "Disparos a puerta")
+
 
 if __name__ == "__main__":
     unittest.main()
