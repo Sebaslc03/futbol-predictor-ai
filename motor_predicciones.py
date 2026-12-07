@@ -716,8 +716,6 @@ def construir_candidatos(mercados):
 
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
     """Publica todos los mercados que superan los criterios de calidad."""
-    if confianza not in ("Media", "Alta"):
-        return []
     elegibles = [
         c for c in candidatos
         if numero(c.get("probabilidad")) is not None
