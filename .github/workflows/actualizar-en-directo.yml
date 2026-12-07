@@ -97,31 +97,45 @@ jobs:
 
               return False
 
-          # 1. Consultar partidos en directo.
-          url_live = BASE + "/fixtures?" + urlencode({
-              "live": "all",
+          # 1. Consultar TODOS los partidos de hoy en Colombia.
+          # Esto actualiza también los encuentros que ya terminaron.
+          fecha_hoy = datetime.now(
+              ZoneInfo("America/Bogota")
+          ).date().isoformat()
+
+          url_fecha = BASE + "/fixtures?" + urlencode({
+              "date": fecha_hoy,
               "timezone": "America/Bogota"
           })
 
           try:
-              partidos, restantes = consultar(url_live)
+              partidos, restantes = consultar(url_fecha)
           except Exception as error:
               sys.exit(
-                  "ERROR consultando partidos: " + str(error)
+                  "ERROR consultando partidos del día: " + str(error)
               )
 
           if not isinstance(partidos, list):
               sys.exit("ERROR: Respuesta de partidos inválida.")
 
-          # 2. Inicializar estadísticas.
+          # 2. Consultar estadísticas solo de partidos activos.
+          estados_activos = {"1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT"}
+
           for partido in partidos:
               partido["estadisticas"] = []
-              partido["estadisticas_estado"] = "pendientes"
+              codigo = str(
+                  partido.get("fixture", {}).get("status", {}).get("short", "")
+              ).upper()
+              partido["estadisticas_estado"] = (
+                  "pendientes" if codigo in estados_activos
+                  else "no_aplica_partido_no_activo"
+              )
 
           ids = [
               str(p["fixture"]["id"])
               for p in partidos
               if p.get("fixture", {}).get("id") is not None
+              and str(p.get("fixture", {}).get("status", {}).get("short", "")).upper() in estados_activos
           ]
 
           consultas_estadisticas = 0
@@ -208,7 +222,8 @@ jobs:
               "fuente": "API-Football",
               "actualizado_en": ahora,
               "estadisticas_actualizadas_en": ahora,
-              "tipo_consulta": "live=all + fixtures?ids",
+              "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
+              "fecha_consultada": fecha_hoy,
               "total": len(partidos),
               "consultas_estadisticas": consultas_estadisticas,
               "partidos_con_estadisticas": partidos_con_estadisticas,
