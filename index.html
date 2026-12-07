@@ -945,6 +945,7 @@ const URL_PARTIDOS="./datos/partidos.json";
 const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
+const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
 
 
 // DATOS DEL SISTEMA
@@ -2482,6 +2483,7 @@ async function cargarJson(url,obligatorio=true){
 
 let datosActualizacionDirecto=null;
 let datosActualizacionEstadisticasDirecto=null;
+let selloDirectoDescargado=null;
 let detalleActualId=null;
 let actualizandoDirecto=false;
 
@@ -2547,24 +2549,46 @@ async function refrescarEnDirecto(){
 
   try{
 
-    const datos=await cargarJson(
-      URL_EN_DIRECTO,
-      false
-    );
+    // Consultar primero un manifiesto pequeño. El JSON completo puede
+    // contener cientos de partidos, eventos y estadísticas.
+    // Solo se descarga cuando GitHub Actions publica una versión nueva.
+    let estado=null;
 
-    const nuevos=Array.isArray(datos.partidos)
-      ?datos.partidos
-      :[];
+    try{
+      estado=await cargarJson(URL_ESTADO_DIRECTO,false);
+    }catch(error){
+      console.warn("No se pudo consultar el estado ligero:",error);
+    }
 
-    listaEnDirecto=nuevos;
+    const selloNuevo=estado?.actualizado_en||null;
 
-    // Actualizar también la fuente usada por la pestaña "Partidos".
+    // Si el manifiesto confirma que no hay cambios, no descargar
+    // nuevamente el archivo grande ni volver a renderizar toda la página.
+    if(selloNuevo && selloNuevo===selloDirectoDescargado){
+      return;
+    }
+
+    // Compatibilidad con versiones antiguas del repositorio sin manifiesto.
+    // Si existe manifiesto pero aún no se ha descargado la primera versión,
+    // se continúa y se obtiene el JSON completo.
+    const datos=await cargarJson(URL_EN_DIRECTO,false);
+
+    if(!Array.isArray(datos.partidos)){
+      throw new Error("El archivo en_directo.json no contiene una lista válida.");
+    }
+
+    const selloArchivo=datos.actualizado_en||selloNuevo;
+
+    listaEnDirecto=datos.partidos;
+
+    // Fusionar estados recientes con el centro general de partidos.
     sincronizarPartidosEnMemoria();
 
-    datosActualizacionDirecto=
-      datos.actualizado_en||null;
+    datosActualizacionDirecto=datos.actualizado_en||null;
     datosActualizacionEstadisticasDirecto=
       datos.estadisticas_actualizadas_en||null;
+
+    selloDirectoDescargado=selloArchivo||null;
 
     mostrarEnDirecto();
     mostrarPartidos();
@@ -2573,13 +2597,13 @@ async function refrescarEnDirecto(){
       mostrarDetalle(detalleActualId,false);
     }
 
-    // Actualizar opciones de país y liga si aparecen
-    // competiciones nuevas en el archivo de directo.
     cargarSelectores();
 
     console.log(
-      "Partidos en directo cargados:",
-      listaEnDirecto.length
+      "Partidos en directo actualizados:",
+      listaEnDirecto.length,
+      "Versión:",
+      selloDirectoDescargado
     );
 
   }catch(error){
@@ -2653,6 +2677,7 @@ async function iniciar(){
       directo.actualizado_en||null;
     datosActualizacionEstadisticasDirecto=
       directo.estadisticas_actualizadas_en||null;
+    selloDirectoDescargado=directo.actualizado_en||null;
 
 
     $("total").textContent=
