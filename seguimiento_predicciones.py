@@ -13,6 +13,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from datetime import datetime, timezone, date
 from zoneinfo import ZoneInfo
@@ -22,6 +23,7 @@ ARCHIVO_PRED = DATA / "predicciones.json"
 ARCHIVO_PARTIDOS = DATA / "partidos.json"
 ARCHIVO_HIST = DATA / "historico_resultados.json"
 ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
+ARCHIVO_CUOTAS = DATA / "cuotas_betano.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 # Inicio oficial del seguimiento solicitado por el usuario (fecha de Colombia).
 SEGUIMIENTO_DESDE = date(2026, 12, 7)
@@ -168,6 +170,36 @@ def evaluar(mercado, resultado):
     if valor is None:
         return None
     return valor > linea if lado == "más de" else valor < linea
+
+def normalizar_mercado(valor):
+    texto = unicodedata.normalize("NFKD", str(valor or "").strip().casefold())
+    return "".join(c for c in texto if not unicodedata.combining(c))
+
+
+def obtener_cuota_betano(fixture_id, mercado):
+    """Devuelve solo una cuota Betano confirmada y su hora real de captura."""
+    datos = leer(ARCHIVO_CUOTAS, {})
+    partidos = datos.get("partidos", {}) if isinstance(datos, dict) else {}
+    partido = partidos.get(str(fixture_id), {}) if isinstance(partidos, dict) else {}
+    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
+    if not isinstance(cuotas, dict):
+        return {}
+    clave = next((k for k in cuotas if normalizar_mercado(k) == normalizar_mercado(mercado)), None)
+    dato = cuotas.get(clave, {}) if clave is not None else {}
+    if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        return {}
+    cuota = numero(dato.get("cuota"))
+    if cuota is None or cuota <= 1:
+        return {}
+    return {
+        "cuota_betano": round(cuota, 3),
+        "cuota_betano_casa": str(datos.get("casa") or "Betano"),
+        "cuota_betano_estado": "confirmada",
+        "cuota_betano_capturada_en": dato.get("confirmada_en") or dato.get("actualizada_en"),
+        "cuota_betano_mercado_fuente": dato.get("mercado_fuente"),
+        "cuota_betano_seleccion": dato.get("seleccion"),
+    }
+
 
 def mercados_partido(p):
     """Devuelve todos los mercados que el motor declaró elegibles."""
@@ -372,6 +404,7 @@ def registrar():
                 "confianza": (detalle or {}).get("confianza_modelo", p.get("confianza")),
                 "modelo_origen": (detalle or {}).get("modelo_origen", "Goles y resultados"),
                 "cuota_justa": cuota_justa,
+                **obtener_cuota_betano(fid, mercado),
                 "generada_en": generada, "estado": "Pendiente",
             })
             existentes.add(clave)
