@@ -155,6 +155,18 @@ def main():
     if not token or not chat_id:
         print("Telegram no configurado. Añade TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en GitHub Secrets.")
         return 0
+    # Una ejecución manual de Actions envía un diagnóstico real de Telegram.
+    # Las ejecuciones programadas siguen enviando únicamente oportunidades válidas.
+    if os.getenv("VORTEX_TELEGRAM_TEST", "0").strip() == "1":
+        prueba = (
+            "✅ <b>VORTEX AI | CONEXIÓN TELEGRAM CONFIRMADA</b>\\n\\n"
+            "El bot pudo enviar este mensaje y GitHub recibió confirmación de Telegram.\\n"
+            "🔔 Las alertas automáticas están configuradas para revisar oportunidades cada 15 minutos.\\n\\n"
+            "Este es un mensaje técnico de prueba; no representa una apuesta ni una predicción."
+        )
+        enviar_telegram(token, chat_id, prueba)
+        print("Telegram confirmó el envío del mensaje de prueba.")
+        return 0
     if not ARCHIVO_PRED.exists():
         raise RuntimeError("No existe datos/predicciones.json.")
     datos = leer_json(ARCHIVO_PRED, {})
