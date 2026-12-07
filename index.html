@@ -2097,6 +2097,14 @@ function mostrarDetalle(id,desplazar=true){
         </div>`
       :`<div class="bloque-corners"><strong>Córners: análisis no disponible</strong><p class="sin-datos">${escapar(corners.motivo||"No hay suficientes estadísticas históricas verificables de córners.")}</p><p class="sin-datos">Muestras — Local: ${escapar(corners.muestras?.local??0)} · Visitante: ${escapar(corners.muestras?.visitante??0)} · Global: ${escapar(corners.muestras?.global??0)}</p></div>`;
 
+    const renderAnalisisConteo=(titulo, analisis)=>{
+      const a=analisis||{};
+      const muestras=a.muestras||{};
+      if(!a.disponible) return `<div class="bloque-corners"><strong>${escapar(titulo)}: análisis no disponible</strong><p class="sin-datos">${escapar(a.motivo||"Faltan estadísticas verificables.")}</p><p class="sin-datos">Muestras — Local: ${escapar(muestras.local??0)} · Visitante: ${escapar(muestras.visitante??0)} · Competición: ${escapar(muestras.referencia??0)}</p></div>`;
+      const filas=(a.mercados||[]).map(m=>`<div class="fila-corner"><span>${escapar(m.linea)}</span><span><strong>${porcentaje(m.prob_over)}</strong><br>Cuota ${m.cuota_justa_over??"—"}</span><span><strong>${porcentaje(m.prob_under)}</strong><br>Cuota ${m.cuota_justa_under??"—"}</span></div>`).join("");
+      return `<div class="bloque-corners"><p><strong>Media total esperada:</strong> ${escapar(a.media_esperada)} · Local: ${escapar(a.media_local)} · Visitante: ${escapar(a.media_visitante)}</p><p class="sin-datos">${escapar(a.motivo||"Modelo estadístico.")}</p><div class="fila-corner"><strong>Línea</strong><strong>Más de</strong><strong>Menos de</strong></div>${filas}<p class="sin-datos">Probabilidades experimentales y cuotas justas estimadas; no son precios reales de una casa.</p></div>`;
+    };
+
     const htmlCandidatos=Array.isArray(pred.candidatos_para_comparar_cuotas)&&pred.candidatos_para_comparar_cuotas.length
       ?`<ul>${pred.candidatos_para_comparar_cuotas.map(c=>`<li>${escapar(c.mercado)} — ${porcentaje(c.probabilidad)} · Cuota justa: ${c.cuota_justa??"—"}</li>`).join("")}</ul>`
       :"<p class=\"sin-datos\">No hay mercados que superen el umbral estadístico configurado.</p>";
@@ -2171,8 +2179,17 @@ function mostrarDetalle(id,desplazar=true){
       <h3>Mercados que merecen comparar</h3>
       ${htmlCandidatos}
 
-      <h3>⚽ Análisis de córners</h3>
+      <h3>🚩 Análisis de córners</h3>
       ${htmlCorners}
+
+      <h3>🟨 Análisis de tarjetas amarillas</h3>
+      ${renderAnalisisConteo("Tarjetas amarillas",pred.analisis_tarjetas)}
+
+      <h3>🟥 Análisis de tarjetas rojas</h3>
+      ${renderAnalisisConteo("Tarjetas rojas",pred.analisis_tarjetas_rojas)}
+
+      <h3>🎯 Análisis de disparos a puerta</h3>
+      ${renderAnalisisConteo("Disparos a puerta",pred.analisis_tiros)}
 
       <p class="sin-datos">
         ${!modeloCalculado
