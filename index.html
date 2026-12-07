@@ -2820,7 +2820,7 @@ function mostrarAlertasErroresCuota(datos){
     return;
   }
   destino.innerHTML="<b>⚠ Posibles anomalías: "+alertas.length+"</b>"+alertas.map(a=>
-    "<article class=\\"radar-cuota-item\\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+
+    "<article class=\"radar-cuota-item\"><strong>"+escapar(a.local||"Local")+" vs "+escapar(a.visitante||"Visitante")+"</strong>"+
     "<div>"+escapar(a.mercado)+"</div><div>Betano: <b>"+Number(a.cuota_betano).toFixed(2)+"</b> · Cuota justa VORTEX: "+Number(a.cuota_justa_modelo).toFixed(2)+"</div>"+
     "<div>Diferencia: +"+Number(a.diferencia_vs_justa_pct).toFixed(1)+"% · EV estimado: "+Number(a.valor_esperado_estimado_pct).toFixed(1)+"%</div>"+
     "<small>"+escapar(a.precio_reciente_para_verificacion?"Precio consultado hace "+(a.edad_cuota_minutos??"—")+" min. Verifica ahora en Betano.":"Precio demasiado antiguo para considerarlo disponible. Vuelve a comprobarlo en Betano.")+"</small>"+
