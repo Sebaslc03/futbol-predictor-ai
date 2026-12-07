@@ -1,0 +1,37 @@
+name: Validar código VORTEX AI
+
+'on':
+  push:
+    branches:
+      - main
+    paths:
+      - '**.py'
+      - 'tests/**'
+      - '.github/workflows/validar-codigo.yml'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar sintaxis Python
+        run: |
+          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py
+
+      - name: Ejecutar pruebas del motor
+        run: python -m unittest discover -s tests -v
