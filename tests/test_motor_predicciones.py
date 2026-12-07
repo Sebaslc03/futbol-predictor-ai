@@ -103,5 +103,29 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(resultado["muestras"]["local"], 1)
 
 
+    def test_selector_publica_todos_los_mercados_elegibles(self):
+        partido = {"fixture_id": 123}
+        candidatos = [
+            {"mercado": "Más de 1.5 goles", "probabilidad": 86.0, "cuota_justa": 1.16},
+            {"mercado": "Doble oportunidad 1X", "probabilidad": 78.0, "cuota_justa": 1.28},
+            {"mercado": "Menos de 3.5 goles", "probabilidad": 74.9, "cuota_justa": 1.34},
+        ]
+        oportunidades = motor.construir_oportunidades(
+            partido, candidatos, {"categoria": "En observación"}, "Media"
+        )
+        self.assertEqual(
+            [o["mercado"] for o in oportunidades],
+            ["Más de 1.5 goles", "Doble oportunidad 1X"],
+        )
+
+    def test_selector_exige_confianza_minima(self):
+        oportunidades = motor.construir_oportunidades(
+            {"fixture_id": 123},
+            [{"mercado": "Más de 1.5 goles", "probabilidad": 90.0}],
+            {}, "Baja"
+        )
+        self.assertEqual(oportunidades, [])
+
+
 if __name__ == "__main__":
     unittest.main()
