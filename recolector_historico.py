@@ -291,6 +291,29 @@ def obtener_partidos_equipo(team_id, clave):
     )
 
 
+def ordenar_candidatos_estadisticas(candidatos, equipos_prioritarios):
+    """Prioriza estadísticas de partidos que involucraron a equipos próximos.
+
+    Mantiene la fecha más reciente como segundo criterio y no descarta
+    estadísticas de equipos que no estén en el calendario inmediato.
+    """
+    prioritarios = {str(x) for x in (equipos_prioritarios or set())}
+    recientes = sorted(
+        candidatos,
+        key=lambda x: str(x.get("fecha") or ""),
+        reverse=True
+    )
+
+    def coincidencias(registro):
+        ids = {
+            str(registro.get("local_id")),
+            str(registro.get("visitante_id")),
+        }
+        return len((ids - {"None", ""}) & prioritarios)
+
+    return sorted(recientes, key=coincidencias, reverse=True)
+
+
 def main():
     if "--solo-local" in sys.argv:
         print("La prueba local no consulta la API ni modifica archivos.")
@@ -355,6 +378,10 @@ def main():
     cuota_alcanzada = False
     restantes = "No disponible"
 
+    # El cursor representa el último equipo realmente recorrido, no el número
+    # de respuestas exitosas. Así los errores individuales no desincronizan
+    # la rotación. Si se alcanza la cuota, el equipo bloqueado se reintenta.
+    ultimo_equipo_completado = ultimo
     for team_id in lote:
         print(f"Consultando últimos 10 partidos del equipo {team_id}...")
         try:
@@ -365,6 +392,7 @@ def main():
             if any(x in mensaje.lower() for x in ("suspended", "unauthorized", "invalid api key", "account is suspended")):
                 raise
             errores_equipo += 1
+            ultimo_equipo_completado = team_id
             continue
         if restantes_api is not None:
             restantes = restantes_api
@@ -374,8 +402,10 @@ def main():
             break
         if respuesta is None:
             errores_equipo += 1
+            ultimo_equipo_completado = team_id
             continue
 
+        ultimo_equipo_completado = team_id
         equipos_consultados += 1
         partidos_recibidos += len(respuesta)
         for partido in respuesta:
@@ -399,10 +429,8 @@ def main():
     # Completa estadísticas de una cantidad controlada de partidos finalizados.
     consultas_stats = 0
     stats_recibidas = 0
-    candidatos = sorted(
-        historial.values(),
-        key=lambda x: x.get("fecha") or "",
-        reverse=True
+    candidatos = ordenar_candidatos_estadisticas(
+        historial.values(), equipos_proximos
     )
     for registro in candidatos:
         if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
@@ -419,7 +447,8 @@ def main():
             print("No se pudieron consultar estadísticas del partido", fid, str(e)[:200])
             if any(x in str(e).lower() for x in ("suspended", "unauthorized", "invalid api key", "account is suspended")):
                 raise
-            registro["estadisticas_consultadas_en"] = ahora
+            # No marcar como consultado ante un fallo transitorio: debe poder
+            # reintentarse en la siguiente ejecución sin esperar siete días.
             continue
         if restantes_api is not None:
             restantes = restantes_api
@@ -455,7 +484,7 @@ def main():
     }
     guardar_json_seguro(ARCHIVO_HISTORIAL, salida)
 
-    ultimo_procesado = lote[equipos_consultados - 1] if equipos_consultados else ultimo
+    ultimo_procesado = ultimo_equipo_completado
     guardar_json_seguro(
         ARCHIVO_ESTADO,
         {
