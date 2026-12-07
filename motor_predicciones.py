@@ -1095,6 +1095,7 @@ def construir_motor():
             "corners_mismo_rol": True,
             "tarjetas_mismo_rol_y_competicion": True,
             "tiros_a_puerta_mismo_rol_y_competicion": True,
+            "tiros_totales_mismo_rol_y_competicion": True,
         },
         "cobertura_progresiva": {
             "modo": "progresivo",
