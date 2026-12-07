@@ -70,6 +70,38 @@ class PruebasMotorVortex(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     motor.poisson(valor)
 
+    def test_historial_conteos_no_depende_de_corners(self):
+        fecha = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        partidos = [{
+            "fecha": fecha, "liga_id": "39", "local_id": "1", "visitante_id": "2",
+            "goles_local": 1, "goles_visitante": 0,
+            "estadisticas": {
+                "local": {"amarillas": 2, "rojas": 0, "tiros_arco": 5},
+                "visitante": {"amarillas": 1, "rojas": 0, "tiros_arco": 3}
+            }
+        }]
+        equipos, ligas = motor.construir_historial_conteos(partidos, "amarillas")
+        self.assertEqual(len(equipos["1"]), 1)
+        self.assertEqual(len(ligas["39"]), 1)
+        self.assertEqual(equipos["1"][0]["favor"], 2)
+
+    def test_conteos_excluyen_partidos_futuros_y_exigen_muestras(self):
+        fecha = datetime(2026, 12, 10, tzinfo=timezone.utc)
+        historial = {"1": [
+            {"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc), "rol": "local",
+             "favor": 2, "contra": 1, "liga_id": "39"},
+            {"fecha": datetime(2026, 12, 11, tzinfo=timezone.utc), "rol": "local",
+             "favor": 8, "contra": 0, "liga_id": "39"},
+        ]}
+        liga = {"39": [{"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc),
+                        "local": 2, "visitante": 1, "total": 3}]}
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha, "39", "amarillas", "Tarjetas amarillas",
+            historial, liga, (2.5, 3.5)
+        )
+        self.assertFalse(resultado["disponible"])
+        self.assertEqual(resultado["muestras"]["local"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
