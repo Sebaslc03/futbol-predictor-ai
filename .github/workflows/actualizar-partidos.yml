@@ -4,6 +4,8 @@ name: Actualizar partidos, historial y predicciones
 
 'on':
   workflow_dispatch:
+  schedule:
+    - cron: '0 1,7,13,19 * * *'
 
 permissions:
   contents: write
@@ -41,9 +43,11 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u descargar_partidos.py
 
-      - name: Acumular resultados y estadísticas históricas
+      - name: Acumular resultados y estadísticas históricas de ligas prioritarias
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_EQUIPOS_POR_EJECUCION: "35"
+          VORTEX_ESTADISTICAS_POR_EJECUCION: "35"
         run: python -u recolector_historico.py
 
       - name: Diagnosticar cobertura estadística histórica
