@@ -297,7 +297,7 @@ jobs:
           # /fixtures?ids= devuelve datos del partido, no el bloque statistics.
           # /fixtures/statistics?fixture=ID es la fuente real de estadísticas.
           # Se procesan hasta 10 encuentros por ejecución y se rota el lote
-          # cada 15 minutos para no consultar siempre los mismos partidos.
+          # cada 5 minutos para no consultar siempre los mismos partidos.
           limite_stats = 10
           consultas_estadisticas = 0
           partidos_con_estadisticas = 0
@@ -305,7 +305,7 @@ jobs:
           errores_estadisticas = 0
 
           if ids:
-              slot = int(datetime.now().timestamp() // 900)
+              slot = int(datetime.now().timestamp() // 300)
               inicio_rotativo = (slot * limite_stats) % len(ids)
               cantidad = min(limite_stats, len(ids))
               ids_a_consultar = [
