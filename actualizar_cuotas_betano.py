@@ -66,9 +66,47 @@ def numero_cuota(value):
 
 
 def mapear_mercado(nombre, valor):
+    """Traduce solo mercados inequívocos al nombre canónico de VORTEX.
+
+    No convierte mercados de jugador en estadísticas de equipo ni mezcla
+    tarjetas genéricas con tarjetas amarillas.
+    """
     n = str(nombre or "").strip().lower()
     v = str(valor or "").strip()
     vl = v.lower()
+
+    match = re.search(r"\\b(over|under)\\s*(\\d+(?:\\.\\d+)?)\\b", vl)
+    if match:
+        lado = "Más" if match.group(1) == "over" else "Menos"
+        linea = match.group(2)
+
+        # Resultado y goles
+        if n in {"match winner", "fulltime result", "1x2"}:
+            return None
+        if n in {"goals over/under", "over/under", "total goals"}:
+            return f"{lado} de {linea} goles"
+
+        # Córners: distinguir total, local y visitante.
+        if "corner" in n and not any(
+            x in n for x in ("1st half", "first half", "half time", "1st period", "between 0 and 10")
+        ):
+            if "home corners" in n:
+                sufijo = " del local"
+            elif "away corners" in n:
+                sufijo = " del visitante"
+            else:
+                sufijo = ""
+            return f"{lado} de {linea} córners{sufijo}"
+
+        # Tiros totales y tiros a puerta: únicamente mercados de partido.
+        if n in {"total shots", "total shots (over/under)", "shots total"}:
+            return f"{lado} de {linea} tiros totales"
+        if n in {"total shotongoal", "total shots on target", "total shots on goal"}:
+            return f"{lado} de {linea} disparos a puerta"
+
+        # No mapear Cards Over/Under ni Team Total Cards a amarillas:
+        # la fuente no distingue necesariamente amarillas de rojas.
+        return None
 
     if n in {"match winner", "fulltime result", "1x2"}:
         return {"home": "Victoria local", "draw": "Empate", "away": "Victoria visitante"}.get(vl)
@@ -78,21 +116,9 @@ def mapear_mercado(nombre, valor):
             "draw/away": "Doble oportunidad X2", "away/draw": "Doble oportunidad X2",
             "home/away": "Doble oportunidad 12", "away/home": "Doble oportunidad 12",
         }.get(vl)
-    if n in {"goals over/under", "over/under", "total goals"}:
-        match = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
-        if match:
-            lado = "Más" if match.group(1) == "over" else "Menos"
-            return f"{lado} de {match.group(2)} goles"
     if n in {"both teams score", "both teams to score"}:
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
-    if "corner" in n and not any(x in n for x in ("1st half", "first half", "half time", "1st period")):
-        match = re.search(r"(over|under)\s*(\d+(?:\.\d+)?)", vl)
-        if match:
-            lado = "Más" if match.group(1) == "over" else "Menos"
-            equipo = " local" if "home corners" in n else (" visitante" if "away corners" in n else "")
-            return f"{lado} de {match.group(2)} córners{equipo}"
     return None
-
 
 def guardar(resultado):
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
