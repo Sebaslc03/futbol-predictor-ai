@@ -2056,20 +2056,27 @@ function tarjetaPartido(p){
         </p>
       `:""}
       ${mercadosStats.length?`
-        <h4>Mercados estadísticos en directo</h4>
-        <div class="fila-corner"><strong>Mercado / línea</strong><strong>Más de</strong><strong>Menos de</strong></div>
-        ${mercadosStats.map(m=>`
-          <div class="fila-corner">
-            <span>${escapar(nombresStats[m.campo]||m.mercado)} ${escapar(m.linea)}</span>
-            <span><strong>${porcentaje(m.mas_de)}</strong></span>
-            <span><strong>${porcentaje(m.menos_de)}</strong></span>
+        <details class="advanced-drawer stats-live-drawer">
+          <summary>
+            <span><strong>📊 Mercados estadísticos en directo</strong><small>${mercadosStats.length} líneas disponibles · Probabilidades y proyecciones</small></span>
+            <span class="drawer-action">Ver mercados <b>＋</b></span>
+          </summary>
+          <div class="advanced-content">
+            <div class="fila-corner"><strong>Mercado / línea</strong><strong>Más de</strong><strong>Menos de</strong></div>
+            ${mercadosStats.map(m=>`
+              <div class="fila-corner">
+                <span>${escapar(nombresStats[m.campo]||m.mercado)} ${escapar(m.linea)}</span>
+                <span><strong>${porcentaje(m.mas_de)}</strong></span>
+                <span><strong>${porcentaje(m.menos_de)}</strong></span>
+              </div>
+              <p class="sin-datos">Actual: ${escapar(m.actual)} · Proyección final: ${escapar(m.proyeccion_final)} · Muestra: ${escapar(m.muestra_competicion)} partidos · Confianza: ${escapar(m.confianza)}</p>
+            `).join("")}
+            <p class="sin-datos">
+              📊 Probabilidades estimadas con muestra histórica de la competición.
+              Actualización hace ${escapar(analisisDirecto.estadisticas_live?.edad_minutos??"—")} min.
+            </p>
           </div>
-          <p class="sin-datos">Actual: ${escapar(m.actual)} · Proyección final: ${escapar(m.proyeccion_final)} · Muestra: ${escapar(m.muestra_competicion)} partidos · Confianza: ${escapar(m.confianza)}</p>
-        `).join("")}
-        <p class="sin-datos">
-          📊 Probabilidades estimadas con muestra histórica de la competición.
-          Actualización hace ${escapar(analisisDirecto.estadisticas_live?.edad_minutos??"—")} min.
-        </p>
+        </details>
       `:`
         <p class="sin-datos">
           📊 ${escapar(analisisDirecto.estadisticas_live?.motivo||"Sin muestra histórica suficiente para pronosticar estos mercados.")}
