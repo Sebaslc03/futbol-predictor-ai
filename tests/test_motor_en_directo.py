@@ -79,12 +79,14 @@ class PruebasMotorEnDirecto(unittest.TestCase):
                 {"type": "Yellow Cards", "value": 1},
                 {"type": "Total Shots", "value": 10},
                 {"type": "Shots on Goal", "value": 3},
+                {"type": "Fouls", "value": 12},
             ]},
             {"team": {"id": 2}, "statistics": [
                 {"type": "Corner Kicks", "value": 3},
                 {"type": "Yellow Cards", "value": 2},
                 {"type": "Total Shots", "value": 8},
                 {"type": "Shots on Goal", "value": 4},
+                {"type": "Fouls", "value": 10},
             ]},
         ]
         return partido
@@ -106,7 +108,7 @@ class PruebasMotorEnDirecto(unittest.TestCase):
         resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
         self.assertTrue(resultado["disponible"])
         self.assertEqual({m["campo"] for m in resultado["mercados"]},
-                         {"corners", "amarillas", "tiros_totales", "tiros_arco"})
+                         {"corners", "amarillas", "tiros_totales", "tiros_arco", "faltas"})
         for mercado in resultado["mercados"]:
             self.assertAlmostEqual(mercado["mas_de"] + mercado["menos_de"], 100.0, places=1)
 
