@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import unittest
+from calibrar_probabilidades import analizar, fit_isotonic, apply_nodes
+
+
+class PruebasCalibracionVortex(unittest.TestCase):
+    def test_muestra_pequena_no_activa_calibracion(self):
+        datos={"registros":[
+            {"estado":"Acertada","acierto":True,"probabilidad":80,
+             "mercado":"Más de 1.5 goles","evaluado_en":f"2026-12-{i:02d}T00:00:00Z"}
+            for i in range(1,7)
+        ]}
+        resultado=analizar(datos)
+        self.assertFalse(resultado["calibracion_global_activa"])
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"],6)
+        self.assertFalse(resultado["mercados"]["Más de 1.5 goles"]["calibracion_activa"])
+
+    def test_registros_pendientes_se_ignoran(self):
+        resultado=analizar({"registros":[
+            {"estado":"Pendiente","probabilidad":90,"acierto":False,"mercado":"X"}
+        ]})
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"],0)
+
+    def test_isotonic_es_monotona(self):
+        rs=[
+            {"probabilidad":50,"acierto":True},
+            {"probabilidad":60,"acierto":False},
+            {"probabilidad":70,"acierto":False},
+            {"probabilidad":80,"acierto":True},
+        ]
+        nodos=fit_isotonic(rs)
+        valores=[n[1] for n in nodos]
+        self.assertEqual(valores,sorted(valores))
+
+    def test_aplicacion_respeta_rango_y_monotonia(self):
+        nodos=[[0.5,0.4,10],[0.8,0.7,10]]
+        a=apply_nodes(60,nodos)
+        b=apply_nodes(75,nodos)
+        self.assertGreaterEqual(a,1)
+        self.assertLessEqual(b,99)
+        self.assertLessEqual(a,b)
+
+
+if __name__=="__main__":
+    unittest.main()
