@@ -757,6 +757,7 @@ def construir_motor():
         "rojas": construir_historial_conteos(partidos, "rojas"),
         "tiros_arco": construir_historial_conteos(partidos, "tiros_arco"),
         "tiros_totales": construir_historial_conteos(partidos, "tiros_totales"),
+        "faltas": construir_historial_conteos(partidos, "faltas"),
     }
     prioridad_ligas = construir_prioridad_ligas(historial_ligas)
 
@@ -769,6 +770,7 @@ def construir_motor():
         "tarjetas_rojas": {"nombre": "Tarjetas rojas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "tiros_a_puerta": {"nombre": "Tiros a puerta", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "tiros_totales": {"nombre": "Tiros totales", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "faltas": {"nombre": "Faltas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
     }
 
     partidos_finalizados_ignorados = 0
@@ -947,12 +949,17 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id, "tiros_totales", "Tiros totales",
             *historiales_conteos["tiros_totales"], (18.5, 20.5, 22.5, 24.5, 26.5, 28.5)
         )
+        analisis_faltas = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "faltas", "Faltas",
+            *historiales_conteos["faltas"], (18.5, 20.5, 22.5, 24.5, 26.5, 28.5, 30.5)
+        )
         analisis_por_modelo = {
             "corners": analisis_corners,
             "tarjetas_amarillas": analisis_tarjetas,
             "tarjetas_rojas": analisis_rojas,
             "tiros_a_puerta": analisis_tiros,
             "tiros_totales": analisis_tiros_totales,
+            "faltas": analisis_faltas,
         }
         for clave_modelo, analisis in analisis_por_modelo.items():
             resumen = cobertura_modelos[clave_modelo]
@@ -1034,10 +1041,7 @@ def construir_motor():
             "analisis_tarjetas_rojas": analisis_rojas,
             "analisis_tiros": analisis_tiros,
             "analisis_tiros_totales": analisis_tiros_totales,
-            "analisis_faltas": {
-                "disponible": False,
-                "motivo": "No se publica análisis de faltas sin muestras verificables suficientes y específicas.",
-            },
+            "analisis_faltas": analisis_faltas,
         })
 
     oportunidades_globales.sort(key=lambda x: x["probabilidad"], reverse=True)
