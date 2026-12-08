@@ -2811,7 +2811,7 @@ function mostrarProgresoRecolector(){
       '<div class="dato">Equipos identificados<strong>'+total.toLocaleString("es-CO")+'</strong></div>'+
       '<div class="dato">Equipos con historial<strong>'+(tieneProgreso?acumulados.toLocaleString("es-CO"):"Pendiente")+'</strong></div>'+
       '<div class="dato">Consultados en última ejecución<strong>'+consultados.toLocaleString("es-CO")+(lote?' / '+lote:'')+'</strong></div>'+
-      '<div class="dato">Partidos históricos acumulados<strong>'+Number(datosRecolector.partidos_historicos_acumulados||0).toLocaleString("es-CO")+'</strong></div>'+
+      '<div class="dato">Partidos históricos acumulados<strong>'+Number(datosRecolector.partidos_historicos_acumulados??listaHistorica.length).toLocaleString("es-CO")+'</strong></div>'+
     '</div>'+
     '<p class="pie">Última ejecución: '+escapar(fecha)+'. El porcentaje mide equipos identificados que tienen al menos un partido histórico en las ligas prioritarias; no representa precisión de pronósticos ni cobertura de mercados.</p>';
 }
