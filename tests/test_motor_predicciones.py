@@ -273,8 +273,8 @@ class PruebasMotorVortex(unittest.TestCase):
     def test_recolector_no_reconsulta_estadisticas_completas(self):
         registro = {
             "estadisticas": {
-                "local": {"corners": 2, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 8},
-                "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 3, "tiros_totales": 7},
+                "local": {"corners": 2, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 8, "faltas": 11},
+                "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 3, "tiros_totales": 7, "faltas": 13},
             },
             "estadisticas_consultadas_en": "2026-01-01T00:00:00+00:00",
         }
