@@ -251,5 +251,39 @@ class PruebasMotorVortex(unittest.TestCase):
         )
 
 
+    def test_recolector_reintenta_estadisticas_incompletas_al_dia_siguiente(self):
+        registro = {
+            "estadisticas": {
+                "local": {"corners": 2},
+                "visitante": {"corners": 3},
+            },
+            "estadisticas_consultadas_en": "2026-12-06T10:00:00+00:00",
+        }
+        self.assertFalse(
+            recolector.necesita_consulta_estadisticas(
+                registro, "2026-12-06T23:59:00+00:00"
+            )
+        )
+        self.assertTrue(
+            recolector.necesita_consulta_estadisticas(
+                registro, "2026-12-07T10:00:00+00:00"
+            )
+        )
+
+    def test_recolector_no_reconsulta_estadisticas_completas(self):
+        registro = {
+            "estadisticas": {
+                "local": {"corners": 2, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 8},
+                "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 3, "tiros_totales": 7},
+            },
+            "estadisticas_consultadas_en": "2026-01-01T00:00:00+00:00",
+        }
+        self.assertFalse(
+            recolector.necesita_consulta_estadisticas(
+                registro, "2026-12-07T10:00:00+00:00"
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
