@@ -15,6 +15,7 @@ CAMPOS = {
     "rojas": "Tarjetas rojas",
     "tiros_arco": "Tiros a puerta",
     "tiros_totales": "Tiros totales",
+    "faltas": "Faltas",
 }
 
 
