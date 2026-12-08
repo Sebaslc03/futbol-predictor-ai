@@ -295,6 +295,9 @@ jobs:
                   if tiene_estadisticas_reales(estadisticas):
                       partido["estadisticas"] = estadisticas
                       partido["estadisticas_estado"] = "disponibles"
+                      partido["estadisticas_actualizadas_en"] = datetime.now(
+                          ZoneInfo("America/Bogota")
+                      ).isoformat()
                       partidos_con_estadisticas += 1
                   elif tiene_estadisticas_reales(partido.get("estadisticas")):
                       # No borrar estadísticas guardadas si la API devuelve vacío.
