@@ -76,10 +76,12 @@ class PruebasAuditoria(unittest.TestCase):
             {"team": {"name": "Local"}, "statistics": [
                 {"type": "Total Shots", "value": 15},
                 {"type": "Shots on Goal", "value": 5},
+                {"type": "Fouls", "value": 12},
             ]},
             {"team": {"name": "Visitante"}, "statistics": [
                 {"type": "Total Shots", "value": 12},
                 {"type": "Shots on Goal", "value": 4},
+                {"type": "Fouls", "value": 11},
             ]},
         ]}
         self.assertEqual(seg.estadisticas_api(partido)["tiros_totales"], 27)
