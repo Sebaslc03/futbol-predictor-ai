@@ -120,11 +120,11 @@ def fusionar_estadisticas(anteriores, nuevas):
 
 
 def estado_estadisticas(estadisticas):
-    """Solo marca el registro completo cuando están los cinco indicadores principales en ambos lados.
+    """Marca el registro como disponible cuando están los cuatro indicadores principales en ambos lados.
 
     Los datos parciales siguen siendo utilizables por los modelos que sí tengan
-    muestras. Se reintentan diariamente para completar estadísticas que la API
-    haya publicado con retraso, sin repetir la consulta en cada ejecución.
+    muestras. Faltas y tarjetas rojas son opcionales porque la cobertura varía
+    según competición; su ausencia no debe bloquear el cursor histórico.
     """
     if not isinstance(estadisticas, dict):
         return "sin_datos"
