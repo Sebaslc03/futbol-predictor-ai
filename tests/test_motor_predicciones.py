@@ -270,6 +270,13 @@ class PruebasMotorVortex(unittest.TestCase):
             )
         )
 
+    def test_tarjetas_rojas_sin_cobertura_no_bloquean_estadisticas_principales(self):
+        estadisticas = {
+            "local": {"corners": 3, "amarillas": 1, "tiros_arco": 4, "tiros_totales": 9, "faltas": 12, "rojas": None},
+            "visitante": {"corners": 2, "amarillas": 2, "tiros_arco": 3, "tiros_totales": 8, "faltas": 11, "rojas": None},
+        }
+        self.assertEqual(recolector.estado_estadisticas(estadisticas), "disponibles")
+
     def test_recolector_no_reconsulta_estadisticas_completas(self):
         registro = {
             "estadisticas": {
