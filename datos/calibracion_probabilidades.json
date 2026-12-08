@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "generado_en": "2026-12-08T12:55:51.315426+00:00",
+  "estado": "recopilando_muestra",
+  "calibracion_global_activa": false,
+  "total_pronosticos_cerrados_validos": 6,
+  "total_mercados_evaluados": 2,
+  "mercados_calibrados": 0,
+  "minimos": {
+    "muestra_global": 200,
+    "entrenamiento_por_mercado": 100,
+    "prueba_temporal_por_mercado": 30,
+    "mejora_brier_relativa": 0.02
+  },
+  "metricas": {
+    "brier_global": 0.040822,
+    "log_loss_global": 0.222989,
+    "ece_global": 0.199667,
+    "fiabilidad_global": [
+      {
+        "rango": "70-80%",
+        "muestra": 4,
+        "probabilidad_media_pct": 77.8,
+        "acierto_observado_pct": 100.0,
+        "diferencia_pp": 22.2
+      },
+      {
+        "rango": "80-90%",
+        "muestra": 2,
+        "probabilidad_media_pct": 84.5,
+        "acierto_observado_pct": 100.0,
+        "diferencia_pp": 15.5
+      }
+    ]
+  },
+  "mercados": {
+    "Más de 1.5 goles": {
+      "muestra_total": 3,
+      "muestra_entrenamiento": 2,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.027889,
+      "log_loss": 0.187173,
+      "ece": 0.170667,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 79.8,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 20.2
+        },
+        {
+          "rango": "80-90%",
+          "muestra": 2,
+          "probabilidad_media_pct": 84.5,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 15.5
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales."
+    },
+    "Doble oportunidad 12": {
+      "muestra_total": 3,
+      "muestra_entrenamiento": 2,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.050176,
+      "log_loss": 0.258805,
+      "ece": 0.228,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 3,
+          "probabilidad_media_pct": 77.2,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 22.8
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales."
+    }
+  },
+  "nota": "Calibración isotónica solo se activa por mercado con muestra suficiente y mejora fuera de muestra. Nunca se reescriben probabilidades históricas."
+}
