@@ -30,7 +30,7 @@ jobs:
 
       - name: Verificar archivos principales
         run: |
-          for archivo in descargar_partidos.py recolector_historico.py motor_predicciones.py; do
+          for archivo in descargar_partidos.py recolector_historico.py motor_predicciones.py datos/ligas_prioritarias.json; do
             if [ ! -f "$archivo" ]; then
               echo "ERROR: No existe $archivo en esta versión del repositorio."
               exit 1
