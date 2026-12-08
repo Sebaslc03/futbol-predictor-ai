@@ -201,7 +201,7 @@ def evaluar(mercado, resultado):
             return ambos_marcan
         return None
 
-    m = re.search(r"(más de|menos de)\\s*(\\d+(?:\\.\\d+)?)\\s*(.*)", nombre)
+    m = re.search(r"(más de|menos de)\s*(\\d+(?:\\.\\d+)?)\s*(.*)", nombre)
     if not m:
         return None
     lado, linea, categoria = m.group(1), float(m.group(2)), m.group(3)
@@ -209,9 +209,9 @@ def evaluar(mercado, resultado):
     por_equipo = stats.get("por_equipo", {}) if isinstance(stats, dict) else {}
 
     lado_equipo = None
-    if re.search(r"\\b(local|equipo local|home)\\b", categoria):
+    if re.search(r"\b(local|equipo local|home)\b", categoria):
         lado_equipo = "local"
-    elif re.search(r"\\b(visitante|equipo visitante|away)\\b", categoria):
+    elif re.search(r"\b(visitante|equipo visitante|away)\b", categoria):
         lado_equipo = "visitante"
 
     if "gol" in categoria:
