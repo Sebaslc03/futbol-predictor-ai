@@ -70,6 +70,71 @@ class PruebasMotorEnDirecto(unittest.TestCase):
         for mercado in resultado["mercados"]:
             self.assertAlmostEqual(mercado["mas_de"] + mercado["menos_de"], 100.0, places=1)
 
+    def partido_con_stats(self, sello=None):
+        partido = self.partido(minuto=60)
+        partido["estadisticas_actualizadas_en"] = sello or datetime.now(timezone.utc).isoformat()
+        partido["estadisticas"] = [
+            {"team": {"id": 1}, "statistics": [
+                {"type": "Corner Kicks", "value": 4},
+                {"type": "Yellow Cards", "value": 1},
+                {"type": "Total Shots", "value": 10},
+                {"type": "Shots on Goal", "value": 3},
+            ]},
+            {"team": {"id": 2}, "statistics": [
+                {"type": "Corner Kicks", "value": 3},
+                {"type": "Yellow Cards", "value": 2},
+                {"type": "Total Shots", "value": 8},
+                {"type": "Shots on Goal", "value": 4},
+            ]},
+        ]
+        return partido
+
+    def historial_stats(self, cantidad=20):
+        return [{
+            "liga_id": 39,
+            "estado": "FT",
+            "estadisticas": {
+                "local": {"corners": 5, "amarillas": 2, "tiros_totales": 11, "tiros_arco": 4},
+                "visitante": {"corners": 4, "amarillas": 2, "tiros_totales": 9, "tiros_arco": 3},
+            },
+        } for _ in range(cantidad)]
+
+    def test_calcula_mercados_stats_con_muestra_suficiente(self):
+        ahora = datetime.now(timezone.utc)
+        partido = self.partido_con_stats()
+        refs = live.referencias_stats_competicion(self.historial_stats(20))
+        resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
+        self.assertTrue(resultado["disponible"])
+        self.assertEqual({m["campo"] for m in resultado["mercados"]},
+                         {"corners", "amarillas", "tiros_totales", "tiros_arco"})
+        for mercado in resultado["mercados"]:
+            self.assertAlmostEqual(mercado["mas_de"] + mercado["menos_de"], 100.0, places=1)
+
+    def test_no_calcula_stats_con_muestra_insuficiente(self):
+        ahora = datetime.now(timezone.utc)
+        partido = self.partido_con_stats()
+        refs = live.referencias_stats_competicion(self.historial_stats(14))
+        resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
+        self.assertFalse(resultado["disponible"])
+        self.assertEqual(resultado["mercados"], [])
+
+    def test_no_usa_estadisticas_antiguas(self):
+        ahora = datetime.now(timezone.utc)
+        sello = (ahora - timedelta(minutes=60)).isoformat()
+        partido = self.partido_con_stats(sello)
+        refs = live.referencias_stats_competicion(self.historial_stats(20))
+        resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
+        self.assertFalse(resultado["disponible"])
+        self.assertIn("desactualizadas", resultado["motivo"])
+
+    def test_no_usa_estadisticas_si_no_hay_sello_de_actualizacion(self):
+        ahora = datetime.now(timezone.utc)
+        partido = self.partido_con_stats()
+        partido.pop("estadisticas_actualizadas_en")
+        refs = live.referencias_stats_competicion(self.historial_stats(20))
+        resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
+        self.assertFalse(resultado["disponible"])
+
     def test_no_calcula_minuto_90_o_mas(self):
         equipos_l, equipos_v, ligas, ahora = self.historiales()
         resultado = live.analizar_partido(
