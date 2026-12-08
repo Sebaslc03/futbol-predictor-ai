@@ -1477,7 +1477,8 @@ function tieneModeloEstadistico(pred){
     pred.analisis_tarjetas,
     pred.analisis_tarjetas_rojas,
     pred.analisis_tiros,
-    pred.analisis_tiros_totales
+    pred.analisis_tiros_totales,
+    pred.analisis_faltas
   ].some(modelo=>modelo && modelo.disponible===true);
 }
 
@@ -2605,6 +2606,9 @@ function mostrarDetalle(id,desplazar=true){
 
       <h3>📊 Análisis de tiros totales</h3>
       ${renderAnalisisConteo("Tiros totales",pred.analisis_tiros_totales)}
+
+      <h3>🧑‍⚖️ Análisis de faltas</h3>
+      ${renderAnalisisConteo("Faltas",pred.analisis_faltas)}
 
       <p class="sin-datos">
         ${!modeloCalculado
