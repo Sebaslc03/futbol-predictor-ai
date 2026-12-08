@@ -2,6 +2,7 @@ import unittest
 from datetime import datetime, timezone, timedelta
 
 import alertas_telegram
+import actualizar_cuotas_betano
 
 
 class AlertasTelegramTests(unittest.TestCase):
@@ -39,9 +40,15 @@ class AlertasTelegramTests(unittest.TestCase):
         }
 
     def seleccionar(self, oportunidades=None, generado=None, cuotas=None):
+        datos_cuotas = self.cuotas if cuotas is None else cuotas
+        datos_cuotas.setdefault("casa_confirmada_por_api", "Betano")
+        datos_cuotas.setdefault("bookmaker_id", 32)
+        for fixture_id, partido in datos_cuotas.get("partidos", {}).items():
+            for dato in partido.get("cuotas", {}).values():
+                dato.setdefault("fixture_id", fixture_id)
+                dato.setdefault("bookmaker_id", 32)
         return alertas_telegram.seleccionar_oportunidades(
-            self.datos(oportunidades, generado), self.ahora,
-            self.cuotas if cuotas is None else cuotas
+            self.datos(oportunidades, generado), self.ahora, datos_cuotas
         )
 
     def test_acepta_cuota_confirmada_superior_al_minimo(self):
@@ -115,6 +122,45 @@ class AlertasTelegramTests(unittest.TestCase):
         mensaje = alertas_telegram.construir_mensaje(item)
         self.assertIn("1.75", mensaje)
         self.assertIn("80.0%", mensaje)
+
+    def test_rechaza_cuota_de_otro_fixture(self):
+        cuotas = {"casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+                  "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                      "cuota": 1.75, "estado": "confirmada",
+                      "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+                      "fixture_id": 999, "bookmaker_id": 32}}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_rechaza_cuota_de_otra_casa(self):
+        cuotas = {"casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+                  "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                      "cuota": 1.75, "estado": "confirmada",
+                      "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+                      "fixture_id": 123, "bookmaker_id": 99}}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_rechaza_archivo_sin_betano_verificado(self):
+        cuotas = dict(self.cuotas)
+        cuotas["casa_confirmada_por_api"] = "Bet365"
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_mapea_tiros_totales_y_disparos_a_puerta(self):
+        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Total Shots", "Over 18.5"),
+                         "Más de 18.5 tiros totales")
+        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Total ShotOnGoal", "Under 11.5"),
+                         "Menos de 11.5 disparos a puerta")
+
+    def test_mapea_corners_al_lado_correcto(self):
+        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Home Corners Over/Under", "Over 2.5"),
+                         "Más de 2.5 córners del local")
+        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Away Corners Over/Under", "Under 6.5"),
+                         "Menos de 6.5 córners del visitante")
+
+    def test_no_confunde_tiros_de_jugador_con_tiros_del_equipo(self):
+        self.assertIsNone(actualizar_cuotas_betano.mapear_mercado("Home Player Shots", "Over 2.5"))
+
+    def test_no_confunde_tarjetas_genericas_con_amarillas(self):
+        self.assertIsNone(actualizar_cuotas_betano.mapear_mercado("Cards Over/Under", "Over 3.5"))
 
 
 if __name__ == "__main__":
