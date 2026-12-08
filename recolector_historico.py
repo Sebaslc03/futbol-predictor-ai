@@ -35,6 +35,11 @@ ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
 CAMPOS_ESTADISTICAS = [
     "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas"
 ]
+# Las tarjetas rojas pueden venir como null por falta de cobertura del proveedor;
+# no bloqueamos el resto de modelos ni reconsultamos indefinidamente por ese campo.
+CAMPOS_ESTADISTICAS_REQUERIDOS = [
+    "corners", "amarillas", "tiros_arco", "tiros_totales", "faltas"
+]
 
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
 # sin intentar consultar todos los equipos en una sola ejecución.
@@ -111,7 +116,7 @@ def fusionar_estadisticas(anteriores, nuevas):
 
 
 def estado_estadisticas(estadisticas):
-    """Solo marca el registro completo cuando están los seis indicadores en ambos lados.
+    """Solo marca el registro completo cuando están los cinco indicadores principales en ambos lados.
 
     Los datos parciales siguen siendo utilizables por los modelos que sí tengan
     muestras. Se reintentan diariamente para completar estadísticas que la API
@@ -121,7 +126,7 @@ def estado_estadisticas(estadisticas):
         return "sin_datos"
     local = estadisticas.get("local") or {}
     visitante = estadisticas.get("visitante") or {}
-    for campo in CAMPOS_ESTADISTICAS:
+    for campo in CAMPOS_ESTADISTICAS_REQUERIDOS:
         if numero(local.get(campo)) is None or numero(visitante.get(campo)) is None:
             return "incompletas"
     return "disponibles"
