@@ -210,8 +210,8 @@ class PruebasMotorVortex(unittest.TestCase):
 
     def test_estadisticas_solo_completas_con_todos_los_mercados(self):
         completos = {
-            "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 9},
-            "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 2, "tiros_totales": 7},
+            "local": {"corners": 0, "amarillas": 1, "rojas": 0, "tiros_arco": 4, "tiros_totales": 9, "faltas": 12},
+            "visitante": {"corners": 3, "amarillas": 2, "rojas": 0, "tiros_arco": 2, "tiros_totales": 7, "faltas": 10},
         }
         self.assertEqual(recolector.estado_estadisticas(completos), "disponibles")
 
@@ -283,6 +283,33 @@ class PruebasMotorVortex(unittest.TestCase):
                 registro, "2026-12-07T10:00:00+00:00"
             )
         )
+
+
+    def test_modelo_faltas_genera_mercados_con_muestras_suficientes(self):
+        fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        equipos = {"1": [], "2": []}
+        liga = {"39": []}
+        for i in range(15):
+            fecha = datetime(2026, 11, 1 + i, tzinfo=timezone.utc)
+            liga["39"].append({
+                "fecha": fecha, "local": 12.0, "visitante": 11.0, "total": 23.0
+            })
+            if i < 5:
+                equipos["1"].append({
+                    "fecha": fecha, "rol": "local", "favor": 12.0,
+                    "contra": 11.0, "liga_id": "39"
+                })
+                equipos["2"].append({
+                    "fecha": fecha, "rol": "visitante", "favor": 11.0,
+                    "contra": 12.0, "liga_id": "39"
+                })
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha_objetivo, "39", "faltas", "Faltas",
+            equipos, liga, (18.5, 20.5, 22.5, 24.5, 26.5)
+        )
+        self.assertTrue(resultado["disponible"])
+        self.assertEqual(len(resultado["mercados"]), 5)
+        self.assertTrue(resultado["sugerencias"])
 
 
 if __name__ == "__main__":
