@@ -18,6 +18,19 @@ class AlertasTelegramTests(unittest.TestCase):
             "confianza_modelo": "Media",
             "cuota_betano": None,
         }
+        self.cuotas = {
+            "partidos": {
+                "123": {
+                    "cuotas": {
+                        "Más de 1.5 goles": {
+                            "cuota": 1.75,
+                            "estado": "confirmada",
+                            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+                        }
+                    }
+                }
+            }
+        }
 
     def datos(self, oportunidades=None, generado=None):
         return {
@@ -25,53 +38,82 @@ class AlertasTelegramTests(unittest.TestCase):
             "oportunidades": oportunidades if oportunidades is not None else [self.base],
         }
 
-    def test_acepta_oportunidad_75_o_mas_con_confianza_media(self):
-        self.assertEqual(
-            len(alertas_telegram.seleccionar_oportunidades(self.datos(), self.ahora)),
-            1
+    def seleccionar(self, oportunidades=None, generado=None, cuotas=None):
+        return alertas_telegram.seleccionar_oportunidades(
+            self.datos(oportunidades, generado), self.ahora,
+            self.cuotas if cuotas is None else cuotas
         )
+
+    def test_acepta_cuota_confirmada_superior_al_minimo(self):
+        seleccionadas = self.seleccionar()
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.75)
+
+    def test_acepta_cuota_exactamente_150(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.50, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        self.assertEqual(len(self.seleccionar(cuotas=cuotas)), 1)
+
+    def test_rechaza_cuota_inferior_a_150(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.49, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_rechaza_cuota_no_confirmada(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.90, "estado": "guardada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_rechaza_cuota_antigua(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.90, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(hours=2)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
     def test_rechaza_probabilidad_inferior_al_75(self):
         item = dict(self.base, probabilidad=74.9)
-        self.assertEqual(alertas_telegram.seleccionar_oportunidades(
-            self.datos([item]), self.ahora
-        ), [])
+        self.assertEqual(self.seleccionar([item]), [])
 
     def test_rechaza_confianza_baja(self):
         item = dict(self.base, confianza_modelo="Baja")
-        self.assertEqual(alertas_telegram.seleccionar_oportunidades(
-            self.datos([item]), self.ahora
-        ), [])
+        self.assertEqual(self.seleccionar([item]), [])
 
     def test_rechaza_partido_que_ya_inicio(self):
         item = dict(self.base, fecha=(self.ahora - timedelta(minutes=1)).isoformat())
-        self.assertEqual(alertas_telegram.seleccionar_oportunidades(
-            self.datos([item]), self.ahora
-        ), [])
+        self.assertEqual(self.seleccionar([item]), [])
 
     def test_rechaza_archivo_vencido(self):
-        datos = self.datos(generado=self.ahora - timedelta(hours=40))
-        self.assertEqual(alertas_telegram.seleccionar_oportunidades(datos, self.ahora), [])
-
+        self.assertEqual(
+            self.seleccionar(generado=self.ahora - timedelta(hours=40)), []
+        )
 
     def test_no_descarta_oportunidades_por_encima_del_limite_antes_de_deduplicar(self):
         items = []
+        cuotas = {"partidos": {}}
         for numero in range(12):
-            item = dict(
-                self.base,
-                fixture_id=1000 + numero,
-                local=f"Equipo {numero}",
-                probabilidad=80 + numero / 10,
-            )
+            fixture = 1000 + numero
+            item = dict(self.base, fixture_id=fixture, local=f"Equipo {numero}",
+                        probabilidad=80 + numero / 10)
             items.append(item)
-        seleccionadas = alertas_telegram.seleccionar_oportunidades(
-            self.datos(items), self.ahora
-        )
-        self.assertEqual(len(seleccionadas), 12)
+            cuotas["partidos"][str(fixture)] = {"cuotas": {
+                item["mercado"]: {
+                    "cuota": 1.65, "estado": "confirmada",
+                    "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+                }
+            }}
+        self.assertEqual(len(self.seleccionar(items, cuotas=cuotas)), 12)
 
-    def test_mensaje_indica_cuota_no_confirmada(self):
-        mensaje = alertas_telegram.construir_mensaje(self.base)
-        self.assertIn("Pendiente de confirmar en Betano", mensaje)
+    def test_mensaje_muestra_cuota_confirmada(self):
+        item = dict(self.base, cuota_betano=1.75)
+        mensaje = alertas_telegram.construir_mensaje(item)
+        self.assertIn("1.75", mensaje)
         self.assertIn("80.0%", mensaje)
 
 
