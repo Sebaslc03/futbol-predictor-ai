@@ -44,6 +44,189 @@ def probabilidad_over(media, goles_actuales, linea):
     return round(sum(dist[minimo:]) * 100, 1)
 
 
+CAMPOS_STATS = {
+    "corners": {
+        "api": "Corner Kicks",
+        "nombre": "Córners totales",
+        "lineas": (7.5, 8.5, 9.5, 10.5),
+    },
+    "amarillas": {
+        "api": "Yellow Cards",
+        "nombre": "Tarjetas amarillas",
+        "lineas": (2.5, 3.5, 4.5, 5.5),
+    },
+    "tiros_totales": {
+        "api": "Total Shots",
+        "nombre": "Tiros totales",
+        "lineas": (19.5, 21.5, 23.5, 25.5),
+    },
+    "tiros_arco": {
+        "api": "Shots on Goal",
+        "nombre": "Tiros a puerta",
+        "lineas": (7.5, 8.5, 9.5, 10.5),
+    },
+}
+MIN_MUESTRA_STATS_LIGA = 15
+MAX_EDAD_STATS_MINUTOS = 45
+
+
+def numero_estadistica(valor):
+    if valor is None or valor == "" or isinstance(valor, bool):
+        return None
+    try:
+        numero = float(str(valor).replace("%", "").strip())
+        return numero if math.isfinite(numero) and numero >= 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def extraer_stats_partido(partido):
+    """Devuelve totales de ambos equipos solo si ambos lados reportan el dato."""
+    respuesta = {}
+    bloques = partido.get("estadisticas")
+    if not isinstance(bloques, list):
+        return respuesta
+    por_equipo = {}
+    for bloque in bloques:
+        if not isinstance(bloque, dict):
+            continue
+        equipo_id = (bloque.get("team") or {}).get("id")
+        if equipo_id is None:
+            continue
+        valores = {}
+        for dato in bloque.get("statistics") or []:
+            if not isinstance(dato, dict):
+                continue
+            for campo, config in CAMPOS_STATS.items():
+                if dato.get("type") == config["api"]:
+                    valores[campo] = numero_estadistica(dato.get("value"))
+        por_equipo[str(equipo_id)] = valores
+
+    equipos = partido.get("teams") or {}
+    local_id = (equipos.get("home") or {}).get("id")
+    visitante_id = (equipos.get("away") or {}).get("id")
+    if local_id is None or visitante_id is None:
+        return respuesta
+    local = por_equipo.get(str(local_id), {})
+    visitante = por_equipo.get(str(visitante_id), {})
+    for campo in CAMPOS_STATS:
+        a, b = local.get(campo), visitante.get(campo)
+        if a is not None and b is not None:
+            respuesta[campo] = a + b
+    return respuesta
+
+
+def referencias_stats_competicion(historial):
+    """Promedios finales por competición usando solo partidos con ambos lados."""
+    referencias = {}
+    for registro in historial:
+        if not isinstance(registro, dict):
+            continue
+        liga_id = registro.get("liga_id")
+        if liga_id is None:
+            continue
+        estado = str(registro.get("estado") or "FT").upper()
+        if estado not in {"FT", "AET", "PEN"}:
+            continue
+        stats = registro.get("estadisticas")
+        if not isinstance(stats, dict):
+            continue
+        local = stats.get("local") or {}
+        visitante = stats.get("visitante") or {}
+        clave = str(liga_id)
+        for campo in CAMPOS_STATS:
+            a, b = numero_estadistica(local.get(campo)), numero_estadistica(visitante.get(campo))
+            if a is None or b is None:
+                continue
+            referencias.setdefault(clave, {}).setdefault(campo, []).append(a + b)
+    return referencias
+
+
+def probabilidad_over_estadistica(media_restante, actual, linea):
+    if actual > linea:
+        return 100.0
+    if media_restante <= 0:
+        return 0.0
+    minimo = math.floor(linea - actual) + 1
+    distribucion = motor.poisson(media_restante, 60)
+    return round(min(1.0, sum(distribucion[minimo:])) * 100, 1)
+
+
+def analizar_estadisticas_en_directo(partido, referencias, ahora):
+    fixture = partido.get("fixture") or {}
+    estado = str((fixture.get("status") or {}).get("short") or "").upper()
+    minuto = (fixture.get("status") or {}).get("elapsed")
+    liga_id = (partido.get("league") or {}).get("id")
+    if estado not in ESTADOS_VALIDOS or not isinstance(minuto, int) or not 1 <= minuto < 90:
+        return {"disponible": False, "motivo": "Partido no está en juego."}
+
+    sello = partido.get("estadisticas_actualizadas_en")
+    if not sello:
+        return {"disponible": False, "motivo": "Aún no hay una consulta reciente de estadísticas."}
+    try:
+        consultado = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+        if consultado.tzinfo is None:
+            consultado = consultado.replace(tzinfo=timezone.utc)
+        edad = (ahora - consultado.astimezone(timezone.utc)).total_seconds() / 60
+    except (ValueError, TypeError):
+        return {"disponible": False, "motivo": "No se pudo verificar la antigüedad de las estadísticas."}
+    if edad < -2 or edad > MAX_EDAD_STATS_MINUTOS:
+        return {"disponible": False, "motivo": "Las estadísticas están desactualizadas."}
+
+    actuales = extraer_stats_partido(partido)
+    if not actuales:
+        return {"disponible": False, "motivo": "La API todavía no entrega estadísticas utilizables."}
+
+    liga_ref = referencias.get(str(liga_id), {})
+    mercados = []
+    omitidos = []
+    for campo, config in CAMPOS_STATS.items():
+        muestra = liga_ref.get(campo, [])
+        if len(muestra) < MIN_MUESTRA_STATS_LIGA:
+            omitidos.append(config["nombre"])
+            continue
+        actual = actuales.get(campo)
+        if actual is None:
+            omitidos.append(config["nombre"])
+            continue
+
+        promedio_liga = sum(muestra) / len(muestra)
+        # El ritmo observado pesa más a medida que avanza el partido,
+        # pero nunca desplaza por completo la referencia histórica.
+        proyeccion_ritmo = actual * 90 / max(minuto, 1)
+        peso_ritmo = min(0.60, (minuto / 90) * 0.60)
+        proyeccion_final = promedio_liga * (1 - peso_ritmo) + proyeccion_ritmo * peso_ritmo
+        proyeccion_final = max(actual, min(promedio_liga * 2.0, proyeccion_final))
+        restante = max(0.0, proyeccion_final - actual)
+
+        for linea in config["lineas"]:
+            over = probabilidad_over_estadistica(restante, actual, linea)
+            mercados.append({
+                "campo": campo,
+                "mercado": config["nombre"],
+                "linea": linea,
+                "actual": round(actual, 1),
+                "mas_de": over,
+                "menos_de": round(100.0 - over, 1),
+                "proyeccion_final": round(actual + restante, 1),
+                "muestra_competicion": len(muestra),
+                "media_competicion": round(promedio_liga, 2),
+                "confianza": "Media" if len(muestra) >= 30 else "Baja",
+            })
+
+    return {
+        "disponible": bool(mercados),
+        "edad_estadisticas_minutos": round(max(0, edad), 1),
+        "mercados": mercados,
+        "campos_sin_muestra": omitidos,
+        "motivo": (
+            "Estimaciones basadas en estadísticas en vivo y promedios históricos de la misma competición."
+            if mercados else
+            "No hay una muestra histórica suficiente de esta competición para esos mercados."
+        ),
+    }
+
+
 def analizar_partido(partido, historial_equipos, historial_ligas, ahora):
     fixture = partido.get("fixture") or {}
     estado = str((fixture.get("status") or {}).get("short") or "").upper()
@@ -87,6 +270,8 @@ def analizar_partido(partido, historial_equipos, historial_ligas, ahora):
         "disponible": False,
         "confianza": "Baja",
         "mercados": [],
+        "mercados_estadisticos": [],
+        "estadisticas_live": {},
         "muestras": {
             "local_casa": len(muestra_local),
             "visitante_fuera": len(muestra_visitante),
@@ -173,11 +358,20 @@ def construir():
     )
     historial_equipos, historial_ligas, _, _ = motor.construir_historial(combinados)
     ahora = datetime.now(timezone.utc)
+    referencias_stats = referencias_stats_competicion(motor.obtener_lista(historico))
 
     analisis = []
     for partido in motor.obtener_lista(directo):
         resultado = analizar_partido(partido, historial_equipos, historial_ligas, ahora)
         if resultado is not None:
+            stats_live = analizar_estadisticas_en_directo(partido, referencias_stats, ahora)
+            resultado["mercados_estadisticos"] = stats_live.get("mercados", [])
+            resultado["estadisticas_live"] = {
+                "disponible": stats_live.get("disponible", False),
+                "edad_minutos": stats_live.get("edad_estadisticas_minutos"),
+                "motivo": stats_live.get("motivo"),
+                "campos_sin_muestra": stats_live.get("campos_sin_muestra", []),
+            }
             analisis.append(resultado)
 
     analisis.sort(key=lambda x: (
@@ -193,7 +387,7 @@ def construir():
         "total_partidos_evaluados": len(analisis),
         "total_con_modelo": sum(1 for x in analisis if x.get("disponible")),
         "total_sin_datos": sum(1 for x in analisis if not x.get("disponible")),
-        "criterio": "Solo goles restantes; historial previo de mismo rol y competición. Sin mercados de córners, tarjetas o tiros en directo.",
+        "criterio": "Goles restantes y, cuando hay estadísticas recientes y al menos 15 partidos históricos de la misma competición, proyecciones de córners, amarillas y tiros totales/a puerta.",
         "partidos": analisis,
     }
     CARPETA.mkdir(parents=True, exist_ok=True)
