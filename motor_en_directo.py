@@ -20,7 +20,7 @@ ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_DIRECTO = CARPETA / "en_directo.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones_en_directo.json"
 
-ESTADOS_VALIDOS = {"1H", "HT", "2H", "INT"}
+ESTADOS_VALIDOS = {"1H", "HT", "2H"}
 MIN_EQUIPO = 5
 MIN_LIGA = 15
 LINEAS = (0.5, 1.5, 2.5, 3.5)
