@@ -321,5 +321,13 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertTrue(resultado["sugerencias"])
 
 
+    def test_probabilidad_calibrada_interpela_nodos_isotonicos(self):
+        nodos = [[0.5, 0.4, 20], [0.8, 0.7, 30]]
+        self.assertEqual(motor.probabilidad_calibrada(65, nodos), 55.0)
+
+    def test_probabilidad_calibrada_sin_nodos_conserva_original(self):
+        self.assertEqual(motor.probabilidad_calibrada(82.4, []), 82.4)
+
+
 if __name__ == "__main__":
     unittest.main()
