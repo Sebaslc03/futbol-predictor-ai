@@ -12,6 +12,16 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 
+def filtrar_partidos_por_liga(partidos, league_ids):
+    """Devuelve solo partidos de las competiciones priorizadas."""
+    permitidas = {str(x) for x in (league_ids or [])}
+    return [
+        partido for partido in partidos
+        if isinstance(partido, dict)
+        and str(((partido.get("league") or {}).get("id"))) in permitidas
+    ]
+
+
 def main():
     clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not clave:
@@ -60,10 +70,7 @@ def main():
     if not ligas_prioritarias:
         sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
 
-    partidos = [
-        p for p in partidos_por_id.values()
-        if str(((p.get("league") or {}).get("id"))) in ligas_prioritarias
-    ]
+    partidos = filtrar_partidos_por_liga(partidos_por_id.values(), ligas_prioritarias)
     carpeta = Path("datos")
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / "partidos.json"
