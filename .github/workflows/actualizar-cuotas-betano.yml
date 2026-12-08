@@ -2,6 +2,12 @@ name: Actualizar cuotas reales Betano
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'actualizar_cuotas_betano.py'
+      - 'detectar_errores_cuota.py'
+      - '.github/workflows/actualizar-cuotas-betano.yml'
   schedule:
     - cron: '*/30 * * * *'
 
