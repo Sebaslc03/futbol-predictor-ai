@@ -370,10 +370,36 @@ jobs:
               ZoneInfo("America/Bogota")
           ).isoformat()
 
+          # El sello global de estadísticas debe reflejar la última consulta
+          # real que produjo datos, no la hora de una actualización de fixtures.
+          sellos_estadisticas = []
+          for partido in partidos:
+              if not tiene_estadisticas_reales(partido.get("estadisticas")):
+                  continue
+              sello = partido.get("estadisticas_actualizadas_en")
+              if not sello:
+                  continue
+              try:
+                  fecha_sello = datetime.fromisoformat(
+                      str(sello).replace("Z", "+00:00")
+                  )
+                  if fecha_sello.tzinfo is None:
+                      fecha_sello = fecha_sello.replace(
+                          tzinfo=ZoneInfo("America/Bogota")
+                      )
+                  sellos_estadisticas.append((fecha_sello, str(sello)))
+              except (TypeError, ValueError):
+                  continue
+
+          ultima_actualizacion_stats = (
+              max(sellos_estadisticas, key=lambda x: x[0])[1]
+              if sellos_estadisticas else None
+          )
+
           resultado = {
               "fuente": "API-Football",
               "actualizado_en": ahora,
-              "estadisticas_actualizadas_en": ahora,
+              "estadisticas_actualizadas_en": ultima_actualizacion_stats,
               "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
               "fecha_consultada": fecha_hoy,
               "total": len(partidos),
@@ -401,7 +427,7 @@ jobs:
           # si hay datos nuevos sin descargar todo en_directo.json cada vez.
           estado_directo = {
               "actualizado_en": ahora,
-              "estadisticas_actualizadas_en": ahora,
+              "estadisticas_actualizadas_en": ultima_actualizacion_stats,
               "total": len(partidos),
               "archivo": "en_directo.json"
           }
