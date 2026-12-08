@@ -19,8 +19,11 @@ from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
+ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "75"))
+CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
+MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "10"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
@@ -67,8 +70,33 @@ def clave_oportunidad(item):
     return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
-def seleccionar_oportunidades(datos, ahora=None):
+def obtener_cuota_confirmada(item, datos_cuotas, ahora):
+    """Devuelve solo cuotas Betano confirmadas y recientes para el mismo mercado."""
+    partidos = datos_cuotas.get("partidos", {}) if isinstance(datos_cuotas, dict) else {}
+    partido = partidos.get(str(item.get("fixture_id")), {})
+    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
+    dato = cuotas.get(item.get("mercado"), {}) if isinstance(cuotas, dict) else {}
+    if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        return None
+    try:
+        cuota = float(dato.get("cuota"))
+    except (TypeError, ValueError):
+        return None
+    if not (CUOTA_MINIMA <= cuota < 10000):
+        return None
+    confirmada = fecha_iso(dato.get("confirmada_en"))
+    if confirmada is None:
+        return None
+    edad_minutos = (ahora - confirmada).total_seconds() / 60
+    if edad_minutos < -2 or edad_minutos > MAX_EDAD_CUOTA_MINUTOS:
+        return None
+    return {"cuota": cuota, "confirmada_en": dato.get("confirmada_en")}
+
+
+def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
+    if datos_cuotas is None:
+        datos_cuotas = leer_json(ARCHIVO_CUOTAS, {})
     generado = fecha_iso(datos.get("generado_en"))
     if generado is None:
         raise ValueError("predicciones.json no contiene generado_en válido.")
@@ -89,6 +117,7 @@ def seleccionar_oportunidades(datos, ahora=None):
     descartadas_confianza = 0
     descartadas_fecha = 0
     descartadas_datos = 0
+    descartadas_cuota = 0
 
     for item in oportunidades:
         if not isinstance(item, dict):
@@ -121,7 +150,15 @@ def seleccionar_oportunidades(datos, ahora=None):
             descartadas_datos += 1
             continue
 
-        salida.append(item)
+        cuota = obtener_cuota_confirmada(item, datos_cuotas, ahora)
+        if cuota is None:
+            descartadas_cuota += 1
+            continue
+
+        oportunidad = dict(item)
+        oportunidad["cuota_betano"] = cuota["cuota"]
+        oportunidad["cuota_betano_confirmada_en"] = cuota["confirmada_en"]
+        salida.append(oportunidad)
 
     salida.sort(key=lambda x: (
         -float(x.get("probabilidad", 0)),
@@ -135,7 +172,10 @@ def seleccionar_oportunidades(datos, ahora=None):
         f"descartadas_probabilidad={descartadas_probabilidad}, "
         f"descartadas_confianza={descartadas_confianza}, "
         f"descartadas_fecha={descartadas_fecha}, "
-        f"descartadas_datos={descartadas_datos}."
+        f"descartadas_datos={descartadas_datos}, "
+        f"descartadas_cuota={descartadas_cuota} "
+        f"(mínimo {CUOTA_MINIMA:.2f}, confirmada en los últimos "
+        f"{MAX_EDAD_CUOTA_MINUTOS:.0f} min)."
     )
     # No aplicar aquí el límite: primero se eliminan las ya enviadas.
     # Así, las oportunidades 11 en adelante no quedan bloqueadas para siempre.
