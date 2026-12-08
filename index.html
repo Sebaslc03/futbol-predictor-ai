@@ -1573,6 +1573,77 @@ footer{color:#7087a5}
   .dashboard-grid{grid-template-columns:minmax(0,1.7fr) minmax(230px,.9fr)}
 }
 
+
+/* ===== REPRODUCCIÓN FIEL DEL DASHBOARD DE REFERENCIA ===== */
+body{background:#030817!important;color:#f4f7ff}
+main{max-width:none!important;width:auto!important;margin-left:206px!important;padding:0 14px 30px!important}
+.topbar{position:fixed!important;left:0;top:0;bottom:0;width:206px;height:100vh;min-height:100vh;z-index:100;padding:18px 10px;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:18px;border:0;border-right:1px solid #143d70;border-radius:0;background:linear-gradient(180deg,#050b1b,#070d20 65%,#090d25);box-shadow:8px 0 28px #0008}
+.brand-lockup{min-width:0;width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:5px 8px 18px;border-bottom:1px solid #1c3152}
+.brand-mark{width:68px;height:68px;flex-basis:68px}
+.brand-copy strong{font-size:25px}.brand-copy small{font-size:8px;white-space:normal;line-height:1.5}
+.topbar .nav-principal{display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;flex:1;overflow:visible}
+.topbar .nav-principal a{display:flex;align-items:center;width:100%;min-height:45px;padding:11px 12px;border:1px solid transparent;border-radius:10px;font-size:12px}
+.topbar .nav-principal a[aria-current=page],.topbar .nav-principal a:hover{background:linear-gradient(110deg,#4210a8,#190b58);border-color:#7038f4;box-shadow:0 0 18px #672bdf55}
+.connection-pill{margin-top:auto;white-space:normal;font-size:10px}
+.stadium-hero{min-height:160px;margin:0 -14px 12px;padding:20px 28px;border:0;border-bottom:1px solid #164d99;border-radius:0 0 14px 14px;background:radial-gradient(circle at 70% 48%,#143c94 0,transparent 24%),radial-gradient(circle at 92% 20%,#46139b88 0,transparent 30%),linear-gradient(105deg,#07152e,#071a3a 55%,#090a20)}
+.stadium-hero h1{font-size:clamp(32px,4vw,54px);letter-spacing:-.04em}
+.stadium-hero h1 span{color:#9b39ff}
+.stadium-copy{max-width:72%}.stadium-hero .subtitulo{font-size:15px}
+.hero-ball{right:21%;width:165px;height:165px;opacity:.85}
+.hero-slogan{right:3%;font-size:16px}
+.hero-update{position:absolute;right:16px;top:14px;display:flex;gap:9px;align-items:center;padding:9px 12px;border:1px solid #224b82;border-radius:12px;background:#030b1ddd;font-size:10px}
+.hero-update .live-dot{width:9px;height:9px;border-radius:50%;background:#00e88c;box-shadow:0 0 10px #00e88c}
+.hero-update .auto-status{font-size:8px}
+.estadisticas{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:11px;margin:0 0 13px}
+.estadistica{min-height:90px;border:1px solid #15599a;border-radius:13px;background:linear-gradient(145deg,#0c1d3b,#071328);box-shadow:0 8px 22px #0008}
+.estadistica:nth-child(2){border-color:#69502a}.estadistica:nth-child(3){border-color:#512c91}.estadistica:nth-child(4){border-color:#146b65}
+.numero{font-size:30px;color:#f7faff}
+.reference-dashboard{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(270px,.9fr);gap:13px;align-items:start}
+.reference-main-column,.reference-side-column{display:flex;flex-direction:column;gap:12px;min-width:0}
+.reference-opportunities{margin:0!important;border:1px solid #2a3e70;border-radius:15px;background:linear-gradient(145deg,#101a38,#080f25);overflow:hidden}
+.reference-opportunities>h2{padding:14px 16px;margin:0;border-bottom:1px solid #25365e;font-size:18px}
+.reference-opportunities>.secundario{padding:0 16px;margin:10px 0}
+#centroOportunidades{padding:0 10px 10px}
+/* Mantener intacta la paleta original del Centro de oportunidades */
+#centroOportunidades .oportunidad,#centroOportunidades .opportunity-card,#centroOportunidades .tarjeta-oportunidad{color:inherit}
+.reference-side-column .side-panel{margin:0!important}
+.reference-side-column .radar-side{order:0}
+.reference-side-column .league-sidebar{order:1}
+.reference-side-column .prediction-card{order:2}
+.reference-side-column .league-sidebar #listaLigas{max-height:300px;overflow:auto}
+.info-drawer{margin:0!important}
+.info-drawer>summary{border:1px solid #23416c;border-radius:12px;background:#0a1730;padding:13px 15px}
+.info-drawer[open]>summary{border-radius:12px 12px 0 0}
+.info-drawer .panel{margin:0}
+#centroPartidos{margin:0}
+#panelDetalle,#panelMotor,#panelRendimiento,#panelAuditoria,#panelHistorial{margin-top:14px}
+@media(max-width:900px){
+ main{margin-left:0!important;padding:0 10px 24px!important}
+ .topbar{position:relative!important;left:auto;top:auto;bottom:auto;width:100%;height:auto;min-height:0;display:flex;flex-direction:row;flex-wrap:wrap;padding:9px;border:1px solid #143d70;border-radius:0 0 13px 13px;gap:8px}
+ .brand-lockup{width:auto;flex:1;min-width:0;flex-direction:row;align-items:center;padding:0;border:0}
+ .brand-mark{width:45px;height:45px;flex-basis:45px}
+ .brand-copy strong{font-size:21px}
+ .topbar .nav-principal{order:3;flex:0 0 100%;flex-direction:row;overflow-x:auto;gap:5px}
+ .topbar .nav-principal a{flex:0 0 auto;width:auto;min-height:37px;padding:8px 10px}
+ .connection-pill{margin:0}
+ .stadium-hero{margin:9px 0 10px;border-radius:13px;min-height:150px;padding:18px}
+ .hero-ball{right:2%;width:115px;height:115px;opacity:.3}
+ .hero-slogan{display:none}
+ .hero-update{position:relative;top:auto;right:auto;margin-top:12px;width:max-content;max-width:100%}
+ .stadium-copy{max-width:100%}
+ .estadisticas{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .reference-dashboard{grid-template-columns:1fr}
+ .reference-side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reference-side-column .radar-side{grid-column:1/-1}
+}
+@media(max-width:560px){
+ .reference-side-column{display:flex}
+ .estadistica{min-height:76px;padding:11px}
+ .numero{font-size:25px}
+ .stadium-hero h1{font-size:27px}
+ .stadium-hero .subtitulo{font-size:12px}
+}
+
 </style>
 </head>
 
@@ -1602,51 +1673,24 @@ footer{color:#7087a5}
   </div>
   <div class="hero-ball" aria-hidden="true"><img src="./assets/vortex-ai-logo.svg" alt=""></div>
   <div class="hero-slogan">JUEGA INTELIGENTE<br>CON <strong>VORTEX AI</strong></div>
-</section>
+<div class="hero-update update-stat"><span class="live-dot"></span><div><b>Datos actualizados</b><div class="secundario" id="ultimaActualizacion">Comprobando actualización...</div><span class="auto-status"><b></b> Actualización automática</span></div></div></section>
 
 
 
 <section class="estadisticas">
-
-  <div class="estadistica">
-    <div class="numero" id="total">—</div>
-    <div class="secundario">Partidos disponibles</div>
-  </div>
-
-  <div class="estadistica">
-    <div class="numero" id="ligas">—</div>
-    <div class="secundario">Competiciones</div>
-  </div>
-
-  <div class="estadistica">
-    <div class="numero" id="totalPredicciones">—</div>
-    <div class="secundario">Análisis generados</div>
-  </div>
-
-  <div class="estadistica">
-    <div class="numero" id="totalHistorico">—</div>
-    <div class="secundario">Resultados históricos</div>
-  </div>
-  <div class="estadistica update-stat">
-    <div class="update-icon">⟳</div>
-    <div class="update-label">Última actualización</div>
-    <div class="secundario" id="ultimaActualizacion">Comprobando actualización...</div>
-    <span class="auto-status"><b></b> Actualización automática</span>
-  </div>
-
+  <div class="estadistica"><div class="numero" id="total">—</div><div class="secundario">⚽ Partidos disponibles</div></div>
+  <div class="estadistica"><div class="numero" id="ligas">—</div><div class="secundario">🏆 Competiciones</div></div>
+  <div class="estadistica"><div class="numero" id="totalPredicciones">—</div><div class="secundario">🎯 Análisis generados</div></div>
+  <div class="estadistica"><div class="numero" id="totalHistorico">—</div><div class="secundario">✓ Resultados históricos</div></div>
 </section>
-<div class="dashboard-grid">
-  <aside class="side-panel league-sidebar">
-    <h2>🌐 Ligas principales</h2>
-    <p class="side-hint">Competiciones disponibles</p>
-    <div id="listaLigas"><div class="mensaje">Cargando ligas...</div></div>
-  </aside>
-  <div class="match-column">
-
-
-
-<!-- PARTIDOS MÁS POPULARES -->
-<details class="info-drawer">
+<div class="reference-dashboard">
+ <div class="reference-main-column">
+  <section class="panel reference-opportunities" id="panelOportunidades">
+   <h2>🔥 Mejores oportunidades del día</h2>
+   <p class="secundario">Selecciones filtradas por los criterios estadísticos de VORTEX AI.</p>
+   <div id="centroOportunidades" class="mensaje">Cargando oportunidades verificables...</div>
+  </section>
+  <details class="info-drawer">
   <summary><span><strong>🔥 Partidos destacados</strong><small>Encuentros priorizados por VORTEX AI</small></span><span class="drawer-action">Ver información <b>＋</b></span></summary>
   <section class="panel popular-panel" id="partidosPopulares">
   <div class="popular-heading">
@@ -1664,7 +1708,8 @@ footer{color:#7087a5}
   </section>
 </details>
 
-<!-- PARTIDOS EN DIRECTO -->
+
+  <!-- PARTIDOS EN DIRECTO -->
 
 <details class="info-drawer">
   <summary><span><strong>🔴 Seguimiento en directo</strong><small>Marcadores, eventos y estadísticas de partidos activos</small></span><span class="drawer-action">Ver partidos <b>＋</b></span></summary>
@@ -1691,7 +1736,8 @@ footer{color:#7087a5}
 </details>
 
 
-<!-- CENTRO DE PARTIDOS -->
+
+  <!-- CENTRO DE PARTIDOS -->
 
 <section class="panel" id="centroPartidos">
 
@@ -1744,28 +1790,33 @@ footer{color:#7087a5}
 
 
 
-  </div>
-  <details class="info-drawer side-info-drawer">
-    <summary><span><strong>📡 Panel de información</strong><small>Tu predicción y radar de cuotas Betano</small></span><span class="drawer-action">Abrir panel <b>＋</b></span></summary>
-  <aside class="right-column">
-    <section class="side-panel prediction-card">
-      <h2>⭐ Tu predicción</h2>
-      <div class="target-art">◎</div>
-      <h3>La IA encuentra<br>las mejores oportunidades</h3>
-      <p>Consulta probabilidades calculadas y revisa los datos antes de tomar decisiones.</p>
-      <a href="#panelOportunidades" class="cta-analysis">▥ Analiza con<br><strong>VORTEX AI</strong></a>
-    </section>
-    <section class="side-panel radar-side">
+
+ </div>
+ <aside class="reference-side-column">
+      <section class="side-panel radar-side">
       <h2>🎯 Radar de cuotas</h2>
       <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
       <p class="side-hint">Comparación con cuotas reales disponibles.</p>
       <div id="radarBetanoEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
       <div id="radarBetanoResultados"></div><div class="radar-note" id="erroresCuotaResultados"><b>Detector de anomalías</b><br>Esperando el primer análisis automático.</div>
     </section>
+ 
+  <aside class="side-panel league-sidebar">
+    <h2>🌐 Ligas principales</h2>
+    <p class="side-hint">Competiciones disponibles</p>
+    <div id="listaLigas"><div class="mensaje">Cargando ligas...</div></div>
   </aside>
-  </details>
-</div>
 
+      <section class="side-panel prediction-card">
+      <h2>⭐ Tu predicción</h2>
+      <div class="target-art">◎</div>
+      <h3>La IA encuentra<br>las mejores oportunidades</h3>
+      <p>Consulta probabilidades calculadas y revisa los datos antes de tomar decisiones.</p>
+      <a href="#panelOportunidades" class="cta-analysis">▥ Analiza con<br><strong>VORTEX AI</strong></a>
+    </section>
+ 
+ </aside>
+</div>
 <!-- DETALLES -->
 
 <section class="panel" id="panelDetalle">
