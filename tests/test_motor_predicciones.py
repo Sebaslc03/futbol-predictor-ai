@@ -187,6 +187,8 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(len(resultado["mercados"]), 3)
         self.assertTrue(all("prob_over" in m and "prob_under" in m
                             for m in resultado["mercados"]))
+        self.assertEqual({m["equipo"] for m in resultado["mercados_por_equipo"]}, {"Local", "Visitante"})
+        self.assertTrue(all("cuota_justa_over" in m and "cuota_justa_under" in m for m in resultado["mercados_por_equipo"]))
 
     def test_modelo_tiros_totales_no_se_habilita_con_muestra_insuficiente(self):
         fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
