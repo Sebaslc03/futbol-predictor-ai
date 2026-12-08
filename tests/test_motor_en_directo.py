@@ -137,6 +137,25 @@ class PruebasMotorEnDirecto(unittest.TestCase):
         resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
         self.assertFalse(resultado["disponible"])
 
+    def test_cuenta_tarjetas_rojas_desde_eventos_reales(self):
+        partido = self.partido()
+        partido["events"] = [
+            {"type": "Card", "detail": "Yellow Card"},
+            {"type": "Card", "detail": "Red Card"},
+            {"type": "Card", "detail": "Second Yellow Card"},
+            {"type": "subst", "detail": "Substitution"},
+        ]
+        self.assertEqual(live.contar_tarjetas_rojas_eventos(partido), 2)
+
+    def test_eventos_ausentes_no_se_presentan_como_cero(self):
+        partido = self.partido()
+        self.assertIsNone(live.contar_tarjetas_rojas_eventos(partido))
+
+    def test_cuenta_cero_si_api_entrega_lista_de_eventos_vacia(self):
+        partido = self.partido()
+        partido["events"] = []
+        self.assertEqual(live.contar_tarjetas_rojas_eventos(partido), 0)
+
     def test_no_calcula_minuto_90_o_mas(self):
         equipos_l, equipos_v, ligas, ahora = self.historiales()
         resultado = live.analizar_partido(
