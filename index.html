@@ -2823,8 +2823,25 @@ function mostrarAlertasErroresCuota(datos){
   const destino=$("erroresCuotaResultados");
   if(!destino)return;
   const alertas=Array.isArray(datos?.alertas)?datos.alertas:[];
+  const sello=datos?.generado_en?Date.parse(datos.generado_en):NaN;
+  const estadoValido=datos?.estado==="analisis_completado"&&Number.isFinite(sello);
+  if(!estadoValido){
+    let detalle="Todavía no se ha publicado un análisis del radar de anomalías.";
+    if(datos?.estado==="datos_insuficientes"){
+      detalle="Faltan los archivos de predicciones o cuotas para ejecutar el detector.";
+    }else if(datos?.estado==="error_lectura_datos"){
+      detalle="El detector no pudo leer los archivos de datos. Se necesita revisar la ejecución automática.";
+    }
+    destino.innerHTML="<b>Radar de anomalías: pendiente</b><br>"+escapar(detalle)+"<br>No interpretes este estado como ausencia de errores de cuota.";
+    return;
+  }
+  const edadRevision=Date.now()-sello;
+  if(edadRevision>2*60*60*1000){
+    destino.innerHTML="<b>Radar de anomalías: datos antiguos</b><br>Última revisión: "+escapar(fechaHora(datos.generado_en))+". Esperando una nueva consulta; no se considera una verificación vigente.";
+    return;
+  }
   if(!alertas.length){
-    destino.innerHTML="<b>Detector de anomalías</b><br>No hay anomalías en la última revisión. La ausencia de alertas no significa que todos los mercados estén cubiertos.";
+    destino.innerHTML="<b>Detector de anomalías</b><br>No se detectaron anomalías en la última revisión ("+escapar(fechaHora(datos.generado_en))+"). Esto no significa que todos los mercados estén cubiertos.";
     return;
   }
   const corroboradas=alertas.filter(a=>a.estado==="anomalia_corroborrada_por_mercado").length;
