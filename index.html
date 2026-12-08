@@ -1687,12 +1687,19 @@ function tarjetaPartido(p){
     x=>String(x.fixture_id)===String(f.id)
   );
 
-  if(enJuego&&analisisDirecto&&(analisisDirecto.disponible||(analisisDirecto.mercados_estadisticos||[]).length)){
+  if(enJuego&&analisisDirecto&&(analisisDirecto.disponible||(analisisDirecto.mercados_estadisticos||[]).length||Object.keys(analisisDirecto.estadisticas_live?.actuales||{}).length)){
     const mercadosGoles=(analisisDirecto.mercados||[])
       .filter(x=>Number.isFinite(Number(x.mas_de))&&Number.isFinite(Number(x.menos_de)))
       .slice(0,3);
 
     const camposStats=["corners","amarillas","tiros_totales","tiros_arco"];
+    const nombresStats={
+      corners:"Córners",
+      amarillas:"Amarillas",
+      tiros_totales:"Tiros",
+      tiros_arco:"A puerta"
+    };
+    const statsActuales=analisisDirecto.estadisticas_live?.actuales||{};
     const mercadosStats=camposStats.map(campo=>{
       const opciones=(analisisDirecto.mercados_estadisticos||[])
         .filter(x=>x.campo===campo);
@@ -1716,6 +1723,12 @@ function tarjetaPartido(p){
           · Goles restantes estimados: ${escapar(analisisDirecto.goles_esperados_restantes?.total??"—")}
         </p>
       `:""}
+      ${Object.keys(statsActuales).length?`
+        <p class="sin-datos">
+          📊 En vivo:
+          ${camposStats.filter(c=>statsActuales[c]!==undefined).map(c=>nombresStats[c]+": "+escapar(statsActuales[c])).join(" · ")}
+        </p>
+      `:""}
       ${mercadosStats.length?`
         <div class="probabilidades">
           ${mercadosStats.map(m=>`
@@ -1727,12 +1740,12 @@ function tarjetaPartido(p){
           `).join("")}
         </div>
         <p class="sin-datos">
-          📊 Estadísticas en directo · Muestra histórica por competición.
+          📊 Probabilidades estimadas con muestra histórica de la competición.
           Actualización hace ${escapar(analisisDirecto.estadisticas_live?.edad_minutos??"—")} min.
         </p>
       `:`
         <p class="sin-datos">
-          📊 ${escapar(analisisDirecto.estadisticas_live?.motivo||"Sin muestra histórica suficiente para córners, tarjetas o tiros.")}
+          📊 ${escapar(analisisDirecto.estadisticas_live?.motivo||"Sin muestra histórica suficiente para pronosticar estos mercados.")}
         </p>
       `}
     `;
