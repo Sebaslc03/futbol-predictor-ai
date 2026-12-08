@@ -2,8 +2,9 @@
 # -*- coding: utf-8 -*-
 """Envía por Telegram oportunidades prepartido ya calculadas por VORTEX AI.
 
-No consulta proveedores deportivos. Lee datos/predicciones.json y mantiene
-un registro idempotente para no repetir alertas en ejecuciones posteriores.
+Lee datos/predicciones.json y mantiene un registro idempotente para no repetir
+alertas. Las oportunidades nuevas se filtran antes de aplicar el límite por
+ejecución, para que las que queden pendientes puedan enviarse en ciclos futuros.
 """
 import hashlib
 import html
@@ -32,6 +33,21 @@ def leer_json(ruta, defecto):
         return json.load(archivo)
 
 
+def guardar_estado(enviadas):
+    """Guarda el registro de forma atómica después de cada envío confirmado."""
+    ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
+    estado = {
+        "enviadas": sorted(enviadas)[-5000:],
+        "actualizado_en": datetime.now(timezone.utc).isoformat(),
+    }
+    temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
+    temporal.write_text(
+        json.dumps(estado, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    temporal.replace(ARCHIVO_ESTADO)
+
+
 def fecha_iso(valor):
     if not valor:
         return None
@@ -58,7 +74,10 @@ def seleccionar_oportunidades(datos, ahora=None):
         raise ValueError("predicciones.json no contiene generado_en válido.")
     edad_horas = (ahora - generado).total_seconds() / 3600
     if edad_horas < -1 or edad_horas > MAX_EDAD_HORAS:
-        print(f"Datos de predicción vencidos o con fecha futura ({edad_horas:.1f} h); no se envían alertas.")
+        print(
+            "Datos de predicción vencidos o con fecha futura "
+            f"({edad_horas:.1f} h); no se envían alertas."
+        )
         return []
 
     oportunidades = datos.get("oportunidades", [])
@@ -66,32 +85,61 @@ def seleccionar_oportunidades(datos, ahora=None):
         raise ValueError("El campo oportunidades no es una lista.")
 
     salida = []
+    descartadas_probabilidad = 0
+    descartadas_confianza = 0
+    descartadas_fecha = 0
+    descartadas_datos = 0
+
     for item in oportunidades:
         if not isinstance(item, dict):
+            descartadas_datos += 1
             continue
         try:
             prob = float(item.get("probabilidad"))
         except (TypeError, ValueError):
+            descartadas_probabilidad += 1
             continue
         if prob < UMBRAL_PROBABILIDAD:
+            descartadas_probabilidad += 1
             continue
-        confianza = str(item.get("confianza_modelo", item.get("confianza", ""))).strip().lower()
+
+        confianza = str(
+            item.get("confianza_modelo", item.get("confianza", ""))
+        ).strip().lower()
         if confianza not in CONFIANZAS_VALIDAS:
+            descartadas_confianza += 1
             continue
+
         inicio = fecha_iso(item.get("fecha"))
-        # Esta primera versión avisa solo antes del inicio. No presenta
-        # predicciones prepartido como análisis actualizado en directo.
+        # Solo se avisa antes del inicio: no se presenta un pronóstico
+        # prepartido como si fuera un análisis actualizado en directo.
         if inicio is None or inicio <= ahora:
+            descartadas_fecha += 1
             continue
+
         if not item.get("fixture_id") or not item.get("mercado"):
+            descartadas_datos += 1
             continue
+
         salida.append(item)
 
     salida.sort(key=lambda x: (
         -float(x.get("probabilidad", 0)),
         fecha_iso(x.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
     ))
-    return salida[:MAX_ALERTAS_POR_EJECUCION]
+
+    print(
+        "Diagnóstico de filtros: "
+        f"oportunidades={len(oportunidades)}, "
+        f"válidas={len(salida)}, "
+        f"descartadas_probabilidad={descartadas_probabilidad}, "
+        f"descartadas_confianza={descartadas_confianza}, "
+        f"descartadas_fecha={descartadas_fecha}, "
+        f"descartadas_datos={descartadas_datos}."
+    )
+    # No aplicar aquí el límite: primero se eliminan las ya enviadas.
+    # Así, las oportunidades 11 en adelante no quedan bloqueadas para siempre.
+    return salida
 
 
 def construir_mensaje(item):
@@ -100,16 +148,19 @@ def construir_mensaje(item):
     liga = html.escape(str(item.get("liga", "Liga no especificada")))
     mercado = html.escape(str(item.get("mercado", "Mercado")))
     fecha = fecha_iso(item.get("fecha"))
-    fecha_txt = fecha.astimezone().strftime("%d/%m/%Y %H:%M UTC") if fecha else "No disponible"
+    fecha_txt = fecha.astimezone(timezone.utc).strftime("%d/%m/%Y %H:%M UTC") if fecha else "No disponible"
     prob = float(item.get("probabilidad", 0))
-    confianza = html.escape(str(item.get("confianza_modelo", item.get("confianza", "No especificada"))))
+    confianza = html.escape(str(
+        item.get("confianza_modelo", item.get("confianza", "No especificada"))
+    ))
     cuota = item.get("cuota_betano")
     if isinstance(cuota, (int, float)) and cuota > 1:
         cuota_txt = f"{cuota:.2f}"
     else:
         cuota_txt = "Pendiente de confirmar en Betano"
-    estado = html.escape(str(item.get("estado", ""))
-                         or "Oportunidad calculada por VORTEX AI")
+    estado = html.escape(
+        str(item.get("estado", "")) or "Oportunidad calculada por VORTEX AI"
+    )
     return (
         "⚡ <b>VORTEX AI | OPORTUNIDAD DETECTADA</b>\n\n"
         f"⚽ <b>{local} vs {visitante}</b>\n"
@@ -141,7 +192,9 @@ def enviar_telegram(token, chat_id, mensaje):
             resultado = json.loads(respuesta.read().decode("utf-8"))
     except HTTPError as exc:
         detalle = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Telegram respondió HTTP {exc.code}: {detalle[:500]}") from exc
+        raise RuntimeError(
+            f"Telegram respondió HTTP {exc.code}: {detalle[:500]}"
+        ) from exc
     except URLError as exc:
         raise RuntimeError(f"No se pudo conectar con Telegram: {exc}") from exc
     if not resultado.get("ok"):
@@ -153,45 +206,63 @@ def main():
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
-        print("Telegram no configurado. Añade TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en GitHub Secrets.")
-        return 0
-    # Una ejecución manual de Actions envía un diagnóstico real de Telegram.
-    # Las ejecuciones programadas siguen enviando únicamente oportunidades válidas.
+        raise RuntimeError(
+            "Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID en GitHub Secrets."
+        )
+
+    # La ejecución manual comprueba conexión. Las ejecuciones schedule
+    # siempre procesan oportunidades reales.
     if os.getenv("VORTEX_TELEGRAM_TEST", "0").strip() == "1":
         prueba = (
-            "✅ <b>VORTEX AI | CONEXIÓN TELEGRAM CONFIRMADA</b>\\n\\n"
-            "El bot pudo enviar este mensaje y GitHub recibió confirmación de Telegram.\\n"
-            "🔔 Las alertas automáticas están configuradas para revisar oportunidades cada 15 minutos.\\n\\n"
+            "✅ <b>VORTEX AI | CONEXIÓN TELEGRAM CONFIRMADA</b>\n\n"
+            "El bot pudo enviar este mensaje y GitHub recibió confirmación de Telegram.\n"
+            "🔔 Las alertas automáticas revisan oportunidades cada 15 minutos.\n\n"
             "Este es un mensaje técnico de prueba; no representa una apuesta ni una predicción."
         )
         enviar_telegram(token, chat_id, prueba)
         print("Telegram confirmó el envío del mensaje de prueba.")
         return 0
+
     if not ARCHIVO_PRED.exists():
         raise RuntimeError("No existe datos/predicciones.json.")
+
     datos = leer_json(ARCHIVO_PRED, {})
     estado = leer_json(ARCHIVO_ESTADO, {"enviadas": []})
     enviadas = set(estado.get("enviadas", []))
+
     candidatas = seleccionar_oportunidades(datos)
-    nuevas = [x for x in candidatas if clave_oportunidad(x) not in enviadas]
-    if not nuevas:
+    nuevas = [
+        item for item in candidatas
+        if clave_oportunidad(item) not in enviadas
+    ]
+    limite = max(1, MAX_ALERTAS_POR_EJECUCION)
+    seleccionadas = nuevas[:limite]
+
+    print(
+        f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
+        f"ya_enviadas={len(candidatas) - len(nuevas)}, "
+        f"nuevas_pendientes={len(nuevas)}, "
+        f"limite_por_ejecucion={limite}."
+    )
+
+    if not seleccionadas:
         print("No hay nuevas oportunidades que cumplan los filtros.")
         return 0
 
     total = 0
-    for item in nuevas:
+    for item in seleccionadas:
         enviar_telegram(token, chat_id, construir_mensaje(item))
+        # Guardar inmediatamente cada envío confirmado evita duplicados
+        # si falla una alerta posterior o el guardado final de GitHub.
         enviadas.add(clave_oportunidad(item))
+        guardar_estado(enviadas)
         total += 1
-        print(f"Alerta enviada: {item.get('local')} vs {item.get('visitante')} | {item.get('mercado')}")
+        print(
+            f"Alerta enviada: {item.get('local')} vs "
+            f"{item.get('visitante')} | {item.get('mercado')} | "
+            f"{float(item.get('probabilidad', 0)):.1f}%"
+        )
 
-    # Limitar el historial para que el archivo no crezca indefinidamente.
-    estado["enviadas"] = list(enviadas)[-5000:]
-    estado["actualizado_en"] = datetime.now(timezone.utc).isoformat()
-    ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
-    temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
-    temporal.write_text(json.dumps(estado, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporal.replace(ARCHIVO_ESTADO)
     print(f"Total de alertas nuevas enviadas: {total}")
     return 0
 
