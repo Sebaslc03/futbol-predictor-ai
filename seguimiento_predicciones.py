@@ -201,7 +201,7 @@ def evaluar(mercado, resultado):
             return ambos_marcan
         return None
 
-    m = re.search(r"(más de|menos de)\s*(\\d+(?:\\.\\d+)?)\s*(.*)", nombre)
+    m = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)\s*(.*)", nombre)
     if not m:
         return None
     lado, linea, categoria = m.group(1), float(m.group(2)), m.group(3)
