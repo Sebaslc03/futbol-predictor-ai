@@ -2,6 +2,8 @@ name: Actualizar partidos en directo
 
 'on':
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
 
 permissions:
   contents: write
@@ -158,6 +160,20 @@ jobs:
                   print("ADVERTENCIA refrescando partidos por ID:", str(error))
 
           partidos = list(por_id_hoy.values())
+
+          # El ciclo en directo mantiene el foco en las competiciones priorizadas.
+          ruta_config_ligas = Path("datos/ligas_prioritarias.json")
+          try:
+              config_ligas = json.loads(ruta_config_ligas.read_text(encoding="utf-8"))
+              ligas_prioritarias = {str(x) for x in config_ligas.get("league_ids", [])}
+          except (OSError, json.JSONDecodeError) as error:
+              sys.exit("ERROR leyendo ligas prioritarias: " + str(error))
+          if not ligas_prioritarias:
+              sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
+          partidos = [
+              p for p in partidos
+              if str((p.get("league") or {}).get("id")) in ligas_prioritarias
+          ]
 
           # 2. Proteger estadísticas y estados finales ya registrados.
           # La API puede tardar en publicar el cierre definitivo del partido.
