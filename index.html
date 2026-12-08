@@ -3421,6 +3421,12 @@ async function refrescarEnDirecto(){
     // Si existe manifiesto pero aún no se ha descargado la primera versión,
     // se continúa y se obtiene el JSON completo.
     const datos=await cargarJson(URL_EN_DIRECTO,false);
+    const prediccionesLive=await cargarJson("./datos/predicciones_en_directo.json",false);
+
+    listaPrediccionesDirecto=
+      Array.isArray(prediccionesLive.partidos)
+      ?prediccionesLive.partidos
+      :[];
 
     if(!Array.isArray(datos.partidos)){
       throw new Error("El archivo en_directo.json no contiene una lista válida.");
