@@ -3,7 +3,8 @@ name: Alertas VORTEX AI por Telegram
 'on':
   workflow_dispatch:
   schedule:
-    - cron: '*/15 * * * *'
+    # Minutos escalonados para evitar la congestión habitual de los cuartos de hora.
+    - cron: '7,22,37,52 * * * *'
 
 permissions:
   contents: write
