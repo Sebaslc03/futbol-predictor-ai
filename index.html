@@ -2828,6 +2828,11 @@ async function refrescarEstadoRecolector(){
   }
 }
 
+// Actualiza el indicador sin recargar la página.
+setInterval(()=>{
+  if(document.visibilityState==="visible")refrescarEstadoRecolector();
+},300000);
+
 
 // RESUMEN DEL MOTOR
 
