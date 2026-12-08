@@ -28,7 +28,7 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 13
+VERSION = 14
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
@@ -571,9 +571,57 @@ def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
     lambda_visitante = max(0.03, min((ataque_visitante + defensa_local) / 2.0, 15.0))
     media_total = lambda_local + lambda_visitante
     dist = poisson(media_total, 60)
+
+    # Desglose por equipo: no se reparte el total a partes iguales.
+    # Cada media usa el rendimiento propio del equipo en su rol y la
+    # referencia local/visitante de la misma competición.
+    media_local = media_ajustada(local, "favor", base_local)
+    media_visitante = media_ajustada(visitante, "favor", base_visitante)
+    mercados_por_equipo = []
+    lineas_equipo = {
+        "amarillas": (0.5, 1.5, 2.5, 3.5),
+        "rojas": (0.5,),
+        "tiros_arco": (1.5, 2.5, 3.5, 4.5),
+        "tiros_totales": (5.5, 7.5, 9.5, 11.5, 13.5),
+        "faltas": (5.5, 7.5, 9.5, 11.5, 13.5),
+    }.get(campo, (0.5, 1.5, 2.5, 3.5))
+    for lado, equipo, media in (
+        ("local", "Local", media_local),
+        ("visitante", "Visitante", media_visitante),
+    ):
+        if media is None:
+            continue
+        distribucion_equipo = poisson(max(0.03, min(media, 30.0)), 60)
+        for linea in lineas_equipo:
+            under_equipo = sum(distribucion_equipo[:int(linea) + 1])
+            over_equipo = max(0.0, 1.0 - under_equipo)
+            fila_equipo = {
+                "equipo": equipo,
+                "lado": lado,
+                "media_esperada": round(media, 2),
+                "linea": linea,
+                "prob_over": round(over_equipo * 100, 1),
+                "prob_under": round(under_equipo * 100, 1),
+                "cuota_justa_over": cuota_justa(over_equipo),
+                "cuota_justa_under": cuota_justa(under_equipo),
+            }
+            mercados_por_equipo.append(fila_equipo)
+            for lado_apuesta, prob in (("Más de", over_equipo), ("Menos de", under_equipo)):
+                if prob * 100 >= UMBRAL_INTERESANTE:
+                    salida["sugerencias"].append({
+                        "mercado": f"{lado_apuesta} {linea} {nombre.lower()} del {equipo.lower()}",
+                        "probabilidad": round(prob * 100, 1),
+                        "cuota_justa": cuota_justa(prob),
+                        "clasificacion": clasificar_probabilidad(prob * 100),
+                        "requiere_comparar_cuota_real": True,
+                    })
+
     salida.update({
         "disponible": True,
         "media_esperada": round(media_total, 2),
+        "media_local": round(media_local, 2) if media_local is not None else None,
+        "media_visitante": round(media_visitante, 2) if media_visitante is not None else None,
+        "mercados_por_equipo": mercados_por_equipo,
         "media_local": round(lambda_local, 2),
         "media_visitante": round(lambda_visitante, 2),
         "motivo": f"Estimación Poisson con {len(local)} muestras del local en casa, "
@@ -1085,8 +1133,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V13",
-        "version": 13,
+        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V14",
+        "version": 14,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1143,7 +1191,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V13 incorpora ligas prioritarias y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
+             "V14 incorpora ligas prioritarias y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
@@ -1161,7 +1209,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V13")
+    print("          VORTEX AI - MOTOR V14")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
