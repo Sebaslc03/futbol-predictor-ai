@@ -368,8 +368,11 @@ def registrar():
     if not isinstance(lista_predicciones, list):
         raise RuntimeError("datos/predicciones.json no contiene una lista de predicciones.")
     generada = pred.get("generado_en") or ahora()
+    # Una sola captura inicial por partido y mercado. El motor puede
+    # recalcularse cada 15 minutos, pero no debe duplicar el mismo pronóstico
+    # en la auditoría cada vez que el porcentaje permanece igual.
     existentes = {
-        (str(r.get("fixture_id")), str(r.get("mercado")), str(r.get("generada_en")), str(r.get("probabilidad")))
+        (str(r.get("fixture_id")), str(r.get("mercado")))
         for r in auditoria["registros"]
     }
     # Se registra cada mercado por separado para permitir auditoría multi-mercado.
@@ -387,7 +390,7 @@ def registrar():
                 continue
             if not 0 < prob < 100:
                 continue
-            clave = (str(fid), str(mercado), str(generada), str(prob))
+            clave = (str(fid), str(mercado))
             if clave in existentes:
                 continue
             detalle = next(
