@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: motor-vortex-ai
+  group: vortex-data-pipeline
   cancel-in-progress: false
 
 jobs:
@@ -86,8 +86,7 @@ jobs:
             fi
 
             echo "Push rechazado por cambios concurrentes. Integrando versión remota (intento ${intento})."
-            git fetch origin "${GITHUB_REF_NAME}"
-            git rebase "origin/${GITHUB_REF_NAME}" || {
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || {
               echo "ERROR: Conflicto al integrar datos remotos; no se sobrescribirá información."
               git rebase --abort || true
               exit 1
