@@ -426,6 +426,9 @@ jobs:
           print("--------------------------------")
           PY
 
+      - name: Recalcular pronósticos con las estadísticas recién actualizadas
+        run: python -u motor_predicciones.py
+
       - name: Evaluar predicciones finalizadas
         run: python -u seguimiento_predicciones.py cerrar
 
