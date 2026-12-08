@@ -3415,7 +3415,24 @@ function mostrarCentroOportunidades(){
     const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
     if(enVivo||finalizado)mapa.set(clave,{...r,_enVivo:enVivo,_codigoEstado:codigo});
   });
-  const vigentes=[...mapa.entries()].filter(([clave])=>!ocultas[clave]).map(([,o])=>o).sort((a,b)=>{
+  // Selección principal: máximo dos mercados por partido, priorizados por probabilidad.
+  // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
+  const todasLasOportunidades=[...mapa.entries()].filter(([clave])=>!ocultas[clave]).map(([,o])=>o);
+  const gruposPorPartido=new Map();
+  todasLasOportunidades.forEach(o=>{
+    const id=String(o.fixture_id??"sin-fixture");
+    if(!gruposPorPartido.has(id))gruposPorPartido.set(id,[]);
+    gruposPorPartido.get(id).push(o);
+  });
+  const vigentes=[];
+  gruposPorPartido.forEach(grupo=>{
+    grupo.sort((a,b)=>{
+      const pa=Number(a.probabilidad),pb=Number(b.probabilidad);
+      return (Number.isFinite(pb)?pb:-1)-(Number.isFinite(pa)?pa:-1);
+    });
+    vigentes.push(...grupo.slice(0,2));
+  });
+  vigentes.sort((a,b)=>{
     const ac=["Acertada","Fallida"].includes(a.estado),bc=["Acertada","Fallida"].includes(b.estado);
     if(ac!==bc)return ac?-1:1;
     if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
