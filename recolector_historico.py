@@ -41,7 +41,7 @@ CAMPOS_ESTADISTICAS = [
 MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "200"))
 MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "200"))
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
-DIAS_ENTRE_REINTENTOS = 7
+DIAS_ENTRE_REINTENTOS = 1
 API_BASE = "https://v3.football.api-sports.io"
 
 
@@ -113,8 +113,8 @@ def estado_estadisticas(estadisticas):
     """Solo marca el registro completo cuando están los cinco mercados en ambos lados.
 
     Los datos parciales siguen siendo utilizables por los modelos que sí tengan
-    muestras, pero se vuelven a consultar tras el periodo de espera para intentar
-    completar los campos que faltan.
+    muestras. Se reintentan diariamente para completar estadísticas que la API
+    haya publicado con retraso, sin repetir la consulta en cada ejecución.
     """
     if not isinstance(estadisticas, dict):
         return "sin_datos"
