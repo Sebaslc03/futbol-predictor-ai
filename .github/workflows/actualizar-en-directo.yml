@@ -426,8 +426,11 @@ jobs:
           print("--------------------------------")
           PY
 
-      - name: Recalcular pronósticos con las estadísticas recién actualizadas
+      - name: Recalcular pronósticos previos al partido
         run: python -u motor_predicciones.py
+
+      - name: Calcular mercados de goles en directo
+        run: python -u motor_en_directo.py
 
       - name: Evaluar predicciones finalizadas
         run: python -u seguimiento_predicciones.py cerrar
@@ -445,6 +448,7 @@ jobs:
               Path("datos/en_directo.json"),
               Path("datos/en_directo_estado.json"),
               Path("datos/partidos.json"),
+              Path("datos/predicciones_en_directo.json"),
           ]
           for archivo in requeridos:
               if not archivo.exists():
@@ -460,7 +464,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/auditoria_predicciones.json
+          git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/auditoria_predicciones.json datos/predicciones_en_directo.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos para guardar."
