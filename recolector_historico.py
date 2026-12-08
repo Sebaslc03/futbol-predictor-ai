@@ -37,8 +37,12 @@ CAMPOS_ESTADISTICAS = [
 ]
 # Las tarjetas rojas pueden venir como null por falta de cobertura del proveedor;
 # no bloqueamos el resto de modelos ni reconsultamos indefinidamente por ese campo.
+# Campos principales que determinan que una consulta ya produjo una muestra útil.
+# Faltas y tarjetas rojas son opcionales: algunas ligas/partidos no las publican.
+# No deben bloquear el avance del recolector ni provocar que repita siempre
+# los mismos 35 partidos en cada ejecución.
 CAMPOS_ESTADISTICAS_REQUERIDOS = [
-    "corners", "amarillas", "tiros_arco", "tiros_totales", "faltas"
+    "corners", "amarillas", "tiros_arco", "tiros_totales"
 ]
 
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
