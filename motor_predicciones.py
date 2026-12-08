@@ -1086,7 +1086,7 @@ def construir_motor():
 
     resultado = {
         "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V13",
-        "version": 12,
+        "version": 13,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
