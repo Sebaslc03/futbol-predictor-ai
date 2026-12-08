@@ -4,6 +4,12 @@ name: Actualizar partidos, historial y predicciones
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'recolector_historico.py'
+      - 'diagnostico_estadisticas.py'
+      - '.github/workflows/actualizar-partidos.yml'
   schedule:
     - cron: '0 1,7,13,19 * * *'
 
@@ -47,7 +53,7 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_EQUIPOS_POR_EJECUCION: "35"
-          VORTEX_ESTADISTICAS_POR_EJECUCION: "35"
+          VORTEX_ESTADISTICAS_POR_EJECUCION: "100"
         run: python -u recolector_historico.py
 
       - name: Diagnosticar cobertura estadística histórica
