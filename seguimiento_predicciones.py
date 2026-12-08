@@ -56,7 +56,7 @@ def numero(v):
         return None
 
 def estadisticas_api(partido):
-    salida = {"corners": None, "amarillas": None, "rojas": None, "tiros_arco": None, "tiros_totales": None}
+    salida = {"corners": None, "amarillas": None, "rojas": None, "tiros_arco": None, "tiros_totales": None, "faltas": None}
     bloques = partido.get("statistics") or partido.get("estadisticas")
     if isinstance(bloques, dict):
         loc = bloques.get("local") or bloques.get("home") or {}
@@ -67,6 +67,7 @@ def estadisticas_api(partido):
             "rojas": ("rojas", "red cards", "red card"),
             "tiros_arco": ("tiros_arco", "shots on goal", "shots on target", "tiros a puerta"),
             "tiros_totales": ("tiros_totales", "total shots", "shots total", "tiros totales"),
+            "faltas": ("faltas", "fouls", "fouls committed"),
         }
         for campo, nombres in alias.items():
             a = next((numero(loc.get(k)) for k in nombres if numero(loc.get(k)) is not None), None)
@@ -81,6 +82,7 @@ def estadisticas_api(partido):
             "rojas": {"red cards", "red card"},
             "tiros_arco": {"shots on goal", "shots on target"},
             "tiros_totales": {"total shots", "shots total", "tiros totales"},
+            "faltas": {"fouls", "fouls committed", "faltas"},
         }
         for equipo in bloques:
             for stat in equipo.get("statistics", []) if isinstance(equipo, dict) else []:
@@ -163,6 +165,8 @@ def evaluar(mercado, resultado):
         valor = resultado.get("estadisticas", {}).get("rojas")
     elif "a puerta" in categoria or "al arco" in categoria or "shots on" in categoria:
         valor = resultado.get("estadisticas", {}).get("tiros_arco")
+    elif "falta" in categoria or "fouls" in categoria:
+        valor = resultado.get("estadisticas", {}).get("faltas")
     elif "tiros" in categoria or "disparos" in categoria or "total shots" in categoria:
         valor = resultado.get("estadisticas", {}).get("tiros_totales")
     else:
@@ -440,6 +444,8 @@ def familia_mercado(mercado):
         return "Tarjetas rojas"
     if "tiro" in nombre or "disparo" in nombre:
         return "Tiros"
+    if "falta" in nombre or "foul" in nombre:
+        return "Faltas"
     return "Otros"
 
 
