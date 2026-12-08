@@ -38,8 +38,6 @@ CAMPOS_ESTADISTICAS = [
 
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
 # sin intentar consultar todos los equipos en una sola ejecución.
-MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "200"))
-MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "200"))
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
 DIAS_ENTRE_REINTENTOS = 1
 RUTA_LIGAS_PRIORITARIAS = CARPETA / "ligas_prioritarias.json"
