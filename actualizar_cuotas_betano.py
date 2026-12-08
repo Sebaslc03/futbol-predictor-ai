@@ -75,7 +75,7 @@ def mapear_mercado(nombre, valor):
     v = str(valor or "").strip()
     vl = v.lower()
 
-    match = re.search(r"\\b(over|under)\\s*(\\d+(?:\\.\\d+)?)\\b", vl)
+    match = re.search(r"\b(over|under)\s*(\d+(?:\.\d+)?)\b", vl)
     if match:
         lado = "Más" if match.group(1) == "over" else "Menos"
         linea = match.group(2)
