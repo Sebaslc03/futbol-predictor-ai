@@ -11,6 +11,7 @@ import html
 import json
 import os
 import sys
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
@@ -70,8 +71,20 @@ def clave_oportunidad(item):
     return hashlib.sha256(base.encode("utf-8")).hexdigest()
 
 
+def clave_mercado_equivalente(valor):
+    """Normaliza solo diferencias de escritura; nunca cambia línea, lado o tipo."""
+    texto = unicodedata.normalize("NFKD", str(valor or "").casefold())
+    texto = "".join(ch for ch in texto if not unicodedata.combining(ch))
+    texto = " ".join(texto.replace("_", " ").split())
+    # API-Football puede etiquetar el mismo mercado como 'corners local'
+    # o 'corners del local'. Esta equivalencia no altera la selección ni la línea.
+    texto = texto.replace("córners", "corners")
+    texto = __import__("re").sub(r"\\bcorners\\s+(local|visitante)\\b", r"corners del \\1", texto)
+    return texto
+
+
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Devuelve cuota reciente de Betano para el mismo fixture y mercado."""
+    """Devuelve cuota reciente de Betano para el mismo fixture y mercado inequívoco."""
     if not isinstance(datos_cuotas, dict):
         return None
     if str(datos_cuotas.get("casa_confirmada_por_api", "")).strip().casefold() != "betano":
@@ -80,7 +93,20 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     partidos = datos_cuotas.get("partidos", {})
     partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
     cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
-    dato = cuotas.get(item.get("mercado"), {}) if isinstance(cuotas, dict) else {}
+    if not isinstance(cuotas, dict):
+        return None
+    mercado = item.get("mercado")
+    dato = cuotas.get(mercado)
+    if dato is None:
+        clave = clave_mercado_equivalente(mercado)
+        coincidencias = [
+            valor for nombre, valor in cuotas.items()
+            if clave_mercado_equivalente(nombre) == clave
+        ]
+        # Si hubiera dos candidatos equivalentes, no adivinar cuál corresponde.
+        if len(coincidencias) != 1:
+            return None
+        dato = coincidencias[0]
     if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
         return None
 
