@@ -1272,6 +1272,109 @@ footer{
  .info-drawer .right-column{display:grid;grid-template-columns:1fr;padding:9px}
 }
 
+
+/* ===== VORTEX AI · ACABADO PREMIUM 2026 ===== */
+:root{
+ --vortex-blue:#19c9ff;
+ --vortex-purple:#a855f7;
+ --vortex-lime:#28e58d;
+}
+body{
+ background:
+  radial-gradient(ellipse at 52% -18%,rgba(18,107,194,.24),transparent 42%),
+  radial-gradient(ellipse at 100% 30%,rgba(115,43,210,.10),transparent 35%),
+  #050a14;
+}
+.topbar{
+ position:sticky;top:8px;z-index:50;
+ background:rgba(7,15,29,.91);
+ backdrop-filter:blur(18px);
+ border:1px solid rgba(45,155,225,.32);
+ box-shadow:0 12px 36px rgba(0,0,0,.32),0 0 26px rgba(0,150,255,.06);
+}
+.brand-mark{
+ border:1px solid rgba(27,205,255,.58);
+ box-shadow:0 0 22px rgba(24,181,255,.2),inset 0 0 18px rgba(129,75,255,.15);
+}
+.brand-copy strong{letter-spacing:-.055em;text-shadow:0 0 22px rgba(33,175,255,.18)}
+.brand-copy strong i{color:#b36aff}
+.topbar .nav-principal a{
+ border-color:transparent;
+ border-radius:10px;
+ background:transparent;
+}
+.topbar .nav-principal a:hover,
+.topbar .nav-principal a[aria-current="page"]{
+ color:#fff;border-color:rgba(64,192,255,.38);
+ background:linear-gradient(110deg,rgba(13,122,225,.28),rgba(121,58,215,.2));
+ box-shadow:inset 0 0 18px rgba(27,153,255,.08);
+}
+.connection-pill{
+ border-color:rgba(40,229,141,.3);
+ background:rgba(8,45,39,.45);
+}
+.stadium-hero{
+ min-height:205px;
+ border-radius:20px;
+ padding:30px clamp(18px,3vw,38px);
+ background:
+  radial-gradient(circle at 82% 40%,rgba(16,163,255,.2),transparent 24%),
+  radial-gradient(circle at 92% 20%,rgba(166,74,255,.2),transparent 30%),
+  linear-gradient(112deg,#101f3b 0%,#091427 60%,#11102b 100%);
+ box-shadow:0 18px 45px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.04);
+}
+.stadium-hero:before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;
+ background:linear-gradient(120deg,transparent 42%,rgba(39,187,255,.13) 52%,transparent 63%);
+}
+.stadium-hero h1{font-size:clamp(27px,4vw,46px);letter-spacing:-.055em;text-shadow:0 5px 28px rgba(0,0,0,.45)}
+.stadium-hero h1 span{color:#bd73ff;text-shadow:0 0 22px rgba(174,89,255,.45)}
+.stadium-hero .subtitulo{max-width:590px;font-size:14px;color:#c0cee2}
+.hero-ball{
+ width:clamp(135px,18vw,230px);height:clamp(135px,18vw,230px);
+ opacity:.72;filter:drop-shadow(0 0 24px rgba(23,174,255,.35));
+}
+.hero-points span{color:#b9cbe3;border-color:rgba(79,155,225,.25);background:rgba(4,12,26,.55)}
+.estadisticas{gap:11px}
+.estadistica{
+ min-height:104px;border-radius:15px;
+ border-color:rgba(54,139,215,.34);
+ background:linear-gradient(145deg,rgba(15,34,60,.98),rgba(7,17,33,.99));
+ box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.035);
+}
+.estadistica:nth-child(2){border-color:rgba(185,133,58,.35)}
+.estadistica:nth-child(3){border-color:rgba(138,88,226,.35)}
+.estadistica:nth-child(4){border-color:rgba(38,207,151,.35)}
+.estadistica .numero{font-size:clamp(24px,2.5vw,34px);color:#f5f8ff;text-shadow:0 0 20px rgba(29,187,255,.16)}
+.estadistica .secundario{color:#b7c9df;font-weight:700}
+.dashboard-grid{gap:15px}
+.side-panel,.panel,.info-drawer,.advanced-drawer{
+ box-shadow:0 12px 32px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.025);
+}
+.side-panel{border-color:rgba(48,144,218,.32);border-radius:16px}
+.side-panel h2{background:linear-gradient(100deg,rgba(17,74,124,.22),transparent);font-weight:800}
+.panel{border-color:rgba(69,118,176,.25);border-radius:16px}
+.panel h2{font-size:clamp(15px,1.35vw,19px)}
+.partido{border-color:rgba(70,125,184,.25);background:linear-gradient(115deg,#101f36,#091528)}
+.partido:hover{box-shadow:0 10px 28px rgba(0,0,0,.28),0 0 18px rgba(25,201,255,.08)}
+.prob{border-color:rgba(78,140,202,.2);background:linear-gradient(145deg,#1a2e4a,#102039)}
+.prob strong{color:var(--vortex-lime);text-shadow:0 0 14px rgba(40,229,141,.2)}
+.popular-live{color:#72e7b7;border-color:rgba(40,229,141,.3);background:rgba(40,229,141,.08)}
+#panelOportunidades{background:radial-gradient(ellipse at 100% 0,rgba(37,161,255,.08),transparent 40%),linear-gradient(145deg,#101e34,#091426)}
+#panelEnDirecto{background:radial-gradient(ellipse at 0 0,rgba(255,75,105,.07),transparent 35%),linear-gradient(145deg,#101e34,#091426)}
+#panelDetalle,#panelOportunidades,#panelAnalisis{scroll-margin-top:100px}
+.info-drawer>summary,.advanced-drawer>summary{transition:background .2s ease}
+.info-drawer>summary:hover,.advanced-drawer>summary:hover{background:linear-gradient(100deg,rgba(20,111,180,.22),rgba(96,54,157,.12))}
+.drawer-action{font-weight:800}
+button.activo{box-shadow:0 0 18px rgba(25,201,255,.18)}
+footer{color:#7087a5}
+@media(max-width:760px){
+ .topbar{position:relative;top:auto}
+ .stadium-hero{min-height:185px}
+ .hero-ball{opacity:.35}
+ .estadistica{min-height:83px}
+}
+
 </style>
 </head>
 
