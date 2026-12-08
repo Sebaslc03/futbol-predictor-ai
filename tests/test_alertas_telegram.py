@@ -53,6 +53,22 @@ class AlertasTelegramTests(unittest.TestCase):
         datos = self.datos(generado=self.ahora - timedelta(hours=40))
         self.assertEqual(alertas_telegram.seleccionar_oportunidades(datos, self.ahora), [])
 
+
+    def test_no_descarta_oportunidades_por_encima_del_limite_antes_de_deduplicar(self):
+        items = []
+        for numero in range(12):
+            item = dict(
+                self.base,
+                fixture_id=1000 + numero,
+                local=f"Equipo {numero}",
+                probabilidad=80 + numero / 10,
+            )
+            items.append(item)
+        seleccionadas = alertas_telegram.seleccionar_oportunidades(
+            self.datos(items), self.ahora
+        )
+        self.assertEqual(len(seleccionadas), 12)
+
     def test_mensaje_indica_cuota_no_confirmada(self):
         mensaje = alertas_telegram.construir_mensaje(self.base)
         self.assertIn("Pendiente de confirmar en Betano", mensaje)
