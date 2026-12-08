@@ -163,5 +163,38 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertIsNone(actualizar_cuotas_betano.mapear_mercado("Cards Over/Under", "Over 3.5"))
 
 
+    def test_acepta_alias_de_escritura_para_corners_mismo_lado_y_linea(self):
+        item = dict(self.base, mercado="Más de 5.5 córners del local")
+        cuotas = {"partidos": {"123": {"cuotas": {
+            "Más de 5.5 córners local": {
+                "cuota": 1.85, "estado": "confirmada",
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat()
+            }
+        }}}}
+        seleccionadas = self.seleccionar([item], cuotas=cuotas)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.85)
+
+    def test_no_equivale_lineas_distintas_de_corners(self):
+        item = dict(self.base, mercado="Más de 5.5 córners del local")
+        cuotas = {"partidos": {"123": {"cuotas": {
+            "Más de 3.5 córners del local": {
+                "cuota": 1.95, "estado": "confirmada",
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat()
+            }
+        }}}}
+        self.assertEqual(self.seleccionar([item], cuotas=cuotas), [])
+
+    def test_no_equivale_local_con_visitante(self):
+        item = dict(self.base, mercado="Más de 5.5 córners del local")
+        cuotas = {"partidos": {"123": {"cuotas": {
+            "Más de 5.5 córners del visitante": {
+                "cuota": 1.95, "estado": "confirmada",
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat()
+            }
+        }}}}
+        self.assertEqual(self.seleccionar([item], cuotas=cuotas), [])
+
+
 if __name__ == "__main__":
     unittest.main()
