@@ -1375,6 +1375,204 @@ footer{color:#7087a5}
  .estadistica{min-height:83px}
 }
 
+
+/* ===== VORTEX AI · DASHBOARD REFERENCE LAYOUT ===== */
+@media(min-width:761px){
+  body{min-height:100vh}
+  main{
+    max-width:none;
+    width:auto;
+    margin-left:218px;
+    padding:0 22px 34px;
+  }
+  .topbar{
+    position:fixed!important;
+    inset:0 auto 0 0;
+    width:202px;
+    height:100vh;
+    min-height:100vh;
+    padding:22px 12px 18px;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    justify-content:flex-start;
+    gap:22px;
+    border:0;
+    border-right:1px solid rgba(35,143,230,.38);
+    border-radius:0;
+    background:
+      radial-gradient(ellipse at 0 0,rgba(14,105,196,.2),transparent 45%),
+      linear-gradient(180deg,#081326,#050b17 72%,#0a1024);
+    box-shadow:8px 0 30px rgba(0,0,0,.32);
+  }
+  .brand-lockup{
+    min-width:0;
+    width:100%;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:8px;
+    padding:5px 7px 18px;
+    border-bottom:1px solid rgba(74,132,192,.2);
+  }
+  .brand-mark{width:68px;height:68px;flex-basis:68px}
+  .brand-copy strong{font-size:25px}
+  .brand-copy small{font-size:8px;white-space:normal;line-height:1.5}
+  .topbar .nav-principal{
+    width:100%;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+    overflow:visible;
+    padding:0 2px;
+  }
+  .topbar .nav-principal a{
+    display:flex;
+    align-items:center;
+    gap:11px;
+    width:100%;
+    min-height:46px;
+    padding:12px 13px;
+    border:1px solid transparent;
+    border-radius:11px;
+    font-size:12px;
+    text-align:left;
+  }
+  .topbar .nav-principal a span{white-space:normal}
+  .connection-pill{
+    margin-top:auto;
+    white-space:normal;
+    line-height:1.5;
+    padding:11px 12px;
+    border-radius:11px;
+    background:rgba(4,42,35,.5);
+  }
+  .stadium-hero{
+    min-height:205px;
+    margin:0 0 15px;
+    border:1px solid rgba(43,143,221,.3);
+    border-top:0;
+    border-radius:0 0 18px 18px;
+    padding:28px 34px;
+  }
+  .stadium-copy{max-width:70%}
+  .stadium-hero h1{font-size:clamp(32px,3.4vw,53px)}
+  .hero-ball{right:18%;width:205px;height:205px}
+  .hero-slogan{right:3%;font-size:19px}
+  .estadisticas{
+    position:relative;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:11px;
+    margin:0 0 16px;
+  }
+  .estadistica{min-height:94px}
+  .estadistica.update-stat{
+    position:absolute;
+    z-index:4;
+    top:-177px;
+    right:18px;
+    width:195px;
+    min-height:58px;
+    padding:10px 12px;
+    background:rgba(4,13,29,.76);
+    border-color:rgba(82,151,211,.35);
+    backdrop-filter:blur(10px);
+  }
+  .update-stat .update-icon{display:none}
+  .update-stat .update-label{font-size:10px}
+  .update-stat #ultimaActualizacion{font-size:10px}
+  .auto-status{font-size:9px}
+  .dashboard-grid{
+    grid-template-columns:minmax(0,2.1fr) minmax(275px,.92fr);
+    grid-template-rows:auto auto;
+    align-items:start;
+    gap:14px;
+  }
+  .league-sidebar{
+    display:block;
+    grid-column:2;
+    grid-row:1;
+    margin:0;
+  }
+  .match-column{
+    grid-column:1;
+    grid-row:1 / span 2;
+    min-width:0;
+  }
+  .right-column{
+    grid-column:2;
+    grid-row:2;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:12px;
+  }
+  .league-sidebar #listaLigas{max-height:320px;overflow:auto}
+  .info-drawer .right-column{grid-template-columns:1fr}
+  .popular-list{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  main{margin:0;padding:0 9px 25px}
+  .topbar{
+    position:relative!important;
+    inset:auto;
+    width:100%;
+    height:auto;
+    min-height:0;
+    padding:10px;
+    display:flex;
+    flex-direction:row;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:9px;
+    border:1px solid rgba(45,155,225,.3);
+    border-radius:0 0 14px 14px;
+  }
+  .brand-lockup{min-width:0;flex-direction:row;align-items:center;gap:9px;padding:0;border:0;flex:1}
+  .brand-mark{width:43px;height:43px;flex-basis:43px}
+  .brand-copy strong{font-size:20px}
+  .brand-copy small{font-size:7px}
+  .topbar .nav-principal{
+    order:3;
+    flex:0 0 100%;
+    display:flex;
+    flex-direction:row;
+    gap:6px;
+    overflow-x:auto;
+    padding:7px 0 2px;
+  }
+  .topbar .nav-principal a{flex:0 0 auto;width:auto;min-height:38px;padding:9px 11px;font-size:11px}
+  .connection-pill{margin:0;padding:7px 9px;font-size:9px}
+  .stadium-hero{margin-top:10px;border-radius:15px;min-height:180px;padding:20px 17px}
+  .stadium-copy{max-width:100%}
+  .stadium-hero h1{font-size:clamp(25px,7vw,36px)}
+  .hero-points{max-width:100%;gap:8px;margin-top:14px}
+  .hero-points span{font-size:7px;padding:0 6px}
+  .hero-ball{right:-24px;width:145px;height:145px;opacity:.28}
+  .hero-slogan{display:none}
+  .estadisticas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .estadistica{min-height:78px;padding:12px}
+  .estadistica.update-stat{
+    position:relative;
+    top:auto;right:auto;width:auto;min-height:72px;
+    grid-column:1/-1;
+  }
+  .dashboard-grid{display:flex;flex-direction:column;gap:10px}
+  .league-sidebar{display:block;order:0;width:100%}
+  .match-column{order:1;width:100%;display:flex;flex-direction:column}
+  .right-column{order:2;width:100%;display:grid;grid-template-columns:1fr}
+  .league-sidebar #listaLigas{display:flex;gap:7px;overflow-x:auto;padding:0 10px 10px}
+  .league-sidebar .league-item{flex:0 0 auto;max-width:210px}
+  .info-drawer .right-column{display:grid;grid-template-columns:1fr}
+}
+@media(min-width:761px) and (max-width:1050px){
+  main{margin-left:190px;padding-left:14px;padding-right:14px}
+  .topbar{width:178px}
+  .hero-ball{right:13%;opacity:.5}
+  .hero-slogan{display:none}
+  .dashboard-grid{grid-template-columns:minmax(0,1.7fr) minmax(230px,.9fr)}
+}
+
 </style>
 </head>
 
