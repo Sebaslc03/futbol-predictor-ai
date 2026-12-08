@@ -3,6 +3,15 @@ name: Ejecutar motor VORTEX AI
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'motor_predicciones.py'
+      - 'seguimiento_predicciones.py'
+      - 'calibrar_probabilidades.py'
+      - 'detectar_errores_cuota.py'
+      - 'tests/**'
+      - '.github/workflows/ejecutar-motor-vortex.yml'
   schedule:
     - cron: '*/15 * * * *'
 
