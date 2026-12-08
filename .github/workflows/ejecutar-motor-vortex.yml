@@ -42,12 +42,15 @@ jobs:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
 
+      - name: Analizar posibles anomalías de cuota
+        run: python -u detectar_errores_cuota.py
+
       - name: Archivar permanentemente las nuevas oportunidades con su cuota
         run: python -u seguimiento_predicciones.py registrar
 
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile motor_predicciones.py seguimiento_predicciones.py
+          python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
