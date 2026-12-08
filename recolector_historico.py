@@ -42,6 +42,9 @@ MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "
 MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "200"))
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
 DIAS_ENTRE_REINTENTOS = 1
+RUTA_LIGAS_PRIORITARIAS = CARPETA / "ligas_prioritarias.json"
+MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "35"))
+MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "35"))
 API_BASE = "https://v3.football.api-sports.io"
 
 
@@ -333,6 +336,22 @@ def main():
 
     ahora = ahora_bogota().isoformat()
     historial = construir_historial(datos_historial)
+    try:
+        config_ligas = json.loads(RUTA_LIGAS_PRIORITARIAS.read_text(encoding="utf-8"))
+        ligas_prioritarias = {str(x) for x in config_ligas.get("league_ids", [])}
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"No se pudo leer {RUTA_LIGAS_PRIORITARIAS}: {error}")
+
+    if not ligas_prioritarias:
+        raise RuntimeError("La lista de ligas prioritarias está vacía; se cancela para no ampliar consultas.")
+    partidos_actuales = [
+        p for p in partidos_actuales
+        if str(((p.get("league") or {}).get("id"))) in ligas_prioritarias
+    ]
+    historial = {
+        fid: registro for fid, registro in historial.items()
+        if str(registro.get("liga_id")) in ligas_prioritarias
+    }
     ids_equipos = extraer_ids_equipos(partidos_actuales, historial)
 
     if not ids_equipos:
@@ -365,6 +384,8 @@ def main():
     print("--------------------------------")
     print("VORTEX AI - RECOLECTOR HISTÓRICO PRO")
     print("--------------------------------")
+    print("Ligas prioritarias activas:", len(ligas_prioritarias))
+    print("Partidos actuales dentro de ligas prioritarias:", len(partidos_actuales))
     print("Equipos identificados:", len(ids_equipos))
     print("Equipos próximos priorizados:", len(equipos_proximos))
     print("Equipos en este lote:", len(lote))
