@@ -517,15 +517,36 @@ def main():
     }
     guardar_json_seguro(ARCHIVO_HISTORIAL, salida)
 
+    # Cobertura real del recolector: equipos identificados que ya tienen
+    # al menos un partido histórico guardado en las ligas prioritarias.
+    equipos_con_historial = set()
+    for registro in historial_prioritario.values():
+        if registro.get("local_id") is not None:
+            equipos_con_historial.add(str(registro["local_id"]))
+        if registro.get("visitante_id") is not None:
+            equipos_con_historial.add(str(registro["visitante_id"]))
+    equipos_con_historial_identificados = len(equipos_con_historial.intersection(ids_equipos))
+    avance_recoleccion_pct = (
+        round(equipos_con_historial_identificados / len(ids_equipos) * 100, 1)
+        if ids_equipos else 0.0
+    )
+
     ultimo_procesado = ultimo_equipo_completado
     guardar_json_seguro(
         ARCHIVO_ESTADO,
         {
             "actualizado_en": ahora,
             "total_equipos_identificados": len(ids_equipos),
+            "equipos_con_historial": equipos_con_historial_identificados,
+            "avance_recoleccion_pct": avance_recoleccion_pct,
+            "criterio_avance": "Equipos identificados con al menos un partido histórico en ligas prioritarias",
             "ultimo_equipo_id": ultimo_procesado,
             "equipos_consultados_esta_ejecucion": equipos_consultados,
             "tamano_lote_configurado": cantidad,
+            "partidos_historicos_acumulados": len(resultados),
+            "partidos_recibidos_esta_ejecucion": partidos_recibidos,
+            "resultados_nuevos_esta_ejecucion": nuevos,
+            "estadisticas_recibidas_esta_ejecucion": stats_recibidas,
         },
     )
 
