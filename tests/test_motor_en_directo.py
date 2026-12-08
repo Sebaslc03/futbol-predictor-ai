@@ -94,8 +94,8 @@ class PruebasMotorEnDirecto(unittest.TestCase):
             "liga_id": 39,
             "estado": "FT",
             "estadisticas": {
-                "local": {"corners": 5, "amarillas": 2, "tiros_totales": 11, "tiros_arco": 4},
-                "visitante": {"corners": 4, "amarillas": 2, "tiros_totales": 9, "tiros_arco": 3},
+                "local": {"corners": 5, "amarillas": 2, "tiros_totales": 11, "tiros_arco": 4, "faltas": 11},
+                "visitante": {"corners": 4, "amarillas": 2, "tiros_totales": 9, "tiros_arco": 3, "faltas": 12},
             },
         } for _ in range(cantidad)]
 
