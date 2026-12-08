@@ -4871,6 +4871,39 @@ setInterval(()=>{
 },300000);
 
 
+// ACTUALIZACION AUTOMATICA DEL PANEL EN LOS CUARTOS DE HORA
+// Actualiza los datos publicados a los minutos 00, 15, 30 y 45.
+// Solo consulta JSON del sitio; no ejecuta recolectores ni APIs externas.
+
+let actualizandoPanelCompleto=false;
+let temporizadorPanel=null;
+
+async function refrescarPanelCompleto(){
+  if(actualizandoPanelCompleto || document.visibilityState!=="visible")return;
+  actualizandoPanelCompleto=true;
+  try{
+    await iniciar();
+    await Promise.all([refrescarEnDirecto(),refrescarCuotasBetano()]);
+    console.log("VORTEX AI: panel actualizado automáticamente",new Date().toLocaleString("es-CO",{timeZone:"America/Bogota"}));
+  }catch(error){
+    console.error("No se pudo completar la actualización automática:",error);
+  }finally{
+    actualizandoPanelCompleto=false;
+  }
+}
+
+function programarActualizacionPanel(){
+  if(temporizadorPanel)clearTimeout(temporizadorPanel);
+  const ahora=new Date();
+  const siguiente=new Date(ahora);
+  siguiente.setSeconds(0,0);
+  siguiente.setMinutes(Math.floor(ahora.getMinutes()/15)*15+15);
+  const espera=Math.max(1000,siguiente.getTime()-ahora.getTime());
+  temporizadorPanel=setTimeout(async()=>{
+    if(document.visibilityState==="visible")await refrescarPanelCompleto();
+    programarActualizacionPanel();
+  },espera);
+}
 // ACTUALIZAR AL VOLVER A LA PESTAÑA
 
 document.addEventListener(
@@ -4879,8 +4912,7 @@ document.addEventListener(
 
     if(document.visibilityState==="visible"){
 
-      refrescarEnDirecto();
-      refrescarCuotasBetano();
+      refrescarPanelCompleto();
 
     }
 
@@ -4891,6 +4923,7 @@ document.addEventListener(
 // INICIAR LA PLATAFORMA
 
 iniciar();
+programarActualizacionPanel();
 
 </script>
 
