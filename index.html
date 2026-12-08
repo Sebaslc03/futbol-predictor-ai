@@ -1687,24 +1687,54 @@ function tarjetaPartido(p){
     x=>String(x.fixture_id)===String(f.id)
   );
 
-  if(enJuego&&analisisDirecto?.disponible){
-    const mercadosDirectos=(analisisDirecto.mercados||[])
+  if(enJuego&&analisisDirecto&&(analisisDirecto.disponible||(analisisDirecto.mercados_estadisticos||[]).length)){
+    const mercadosGoles=(analisisDirecto.mercados||[])
       .filter(x=>Number.isFinite(Number(x.mas_de))&&Number.isFinite(Number(x.menos_de)))
       .slice(0,3);
 
+    const camposStats=["corners","amarillas","tiros_totales","tiros_arco"];
+    const mercadosStats=camposStats.map(campo=>{
+      const opciones=(analisisDirecto.mercados_estadisticos||[])
+        .filter(x=>x.campo===campo);
+      return opciones.reduce((mejor,actual)=>
+        !mejor||Math.abs(actual.mas_de-50)<Math.abs(mejor.mas_de-50)
+          ?actual:mejor,null);
+    }).filter(Boolean);
+
     probabilidadesHTML=`
-      <div class="probabilidades">
-        ${mercadosDirectos.map(m=>`
-          <div class="prob">
-            Total ${escapar(m.linea)} goles
-            <strong>+${porcentaje(m.mas_de)} / -${porcentaje(m.menos_de)}</strong>
-          </div>
-        `).join("")}
-      </div>
-      <p class="sin-datos">
-        ⚡ Modelo en directo · Confianza ${escapar(analisisDirecto.confianza)}
-        · Estimación de goles restantes: ${escapar(analisisDirecto.goles_esperados_restantes?.total??"—")}
-      </p>
+      ${mercadosGoles.length?`
+        <div class="probabilidades">
+          ${mercadosGoles.map(m=>`
+            <div class="prob">
+              Más de ${escapar(m.linea)} goles
+              <strong>+${porcentaje(m.mas_de)} / -${porcentaje(m.menos_de)}</strong>
+            </div>
+          `).join("")}
+        </div>
+        <p class="sin-datos">
+          ⚽ Goles en directo · Confianza ${escapar(analisisDirecto.confianza)}
+          · Goles restantes estimados: ${escapar(analisisDirecto.goles_esperados_restantes?.total??"—")}
+        </p>
+      `:""}
+      ${mercadosStats.length?`
+        <div class="probabilidades">
+          ${mercadosStats.map(m=>`
+            <div class="prob">
+              ${escapar(m.mercado)} · línea ${escapar(m.linea)}
+              <strong>+${porcentaje(m.mas_de)} / -${porcentaje(m.menos_de)}</strong>
+              <small>Actual: ${escapar(m.actual)} · Proyección: ${escapar(m.proyeccion_final)}</small>
+            </div>
+          `).join("")}
+        </div>
+        <p class="sin-datos">
+          📊 Estadísticas en directo · Muestra histórica por competición.
+          Actualización hace ${escapar(analisisDirecto.estadisticas_live?.edad_minutos??"—")} min.
+        </p>
+      `:`
+        <p class="sin-datos">
+          📊 ${escapar(analisisDirecto.estadisticas_live?.motivo||"Sin muestra histórica suficiente para córners, tarjetas o tiros.")}
+        </p>
+      `}
     `;
   }else if(enJuego){
     probabilidadesHTML=`
