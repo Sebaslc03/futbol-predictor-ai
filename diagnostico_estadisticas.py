@@ -97,6 +97,55 @@ def main():
     duplicados = len(ids) - len(set(ids))
     actualizado = datos.get("actualizado_en", "No disponible") if isinstance(datos, dict) else "No disponible"
 
+    total = len(partidos)
+    cobertura_mercados = {}
+    for campo, etiqueta in CAMPOS.items():
+        completos = ambos_lados[campo]
+        cobertura_mercados[campo] = {
+            "nombre": etiqueta,
+            "partidos_completos": completos,
+            "partidos_totales": total,
+            "cobertura_pct": round(completos / total * 100, 1) if total else 0.0,
+            "valores_por_equipo": presentes[campo],
+            "valores_distintos_de_cero": no_cero[campo],
+        }
+    resumen_ligas = []
+    for liga, conteo in sorted(
+        por_liga.items(),
+        key=lambda item: (item[1]["corners"], item[1]["total"]),
+        reverse=True,
+    ):
+        resumen_ligas.append({
+            "liga": liga,
+            **conteo,
+            "cobertura_corners_pct": round(
+                conteo["corners"] / conteo["total"] * 100, 1
+            ) if conteo["total"] else 0.0,
+        })
+    informe = {
+        "generado_en": __import__("datetime").datetime.now(
+            __import__("datetime").timezone.utc
+        ).isoformat(),
+        "historial_actualizado_en": actualizado,
+        "total_partidos": total,
+        "partidos_con_estadisticas": con_estadisticas,
+        "partidos_sin_estadisticas": total - con_estadisticas,
+        "ids_duplicados": duplicados,
+        "estados": dict(estados),
+        "mercados": cobertura_mercados,
+        "ligas": resumen_ligas,
+        "nota": "Cero cuenta como dato válido. La cobertura refleja datos realmente recibidos del proveedor.",
+    }
+    ruta_salida = Path("datos/diagnostico_estadisticas.json")
+    ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta_salida.with_suffix(".tmp")
+    temporal.write_text(
+        json.dumps(informe, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    temporal.replace(ruta_salida)
+    print("Informe guardado:", ruta_salida)
+
     print("=" * 58)
     print("VORTEX AI - DIAGNÓSTICO DE ESTADÍSTICAS HISTÓRICAS")
     print("=" * 58)
