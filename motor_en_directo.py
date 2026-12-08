@@ -66,6 +66,11 @@ CAMPOS_STATS = {
         "nombre": "Tiros a puerta",
         "lineas": (7.5, 8.5, 9.5, 10.5),
     },
+    "faltas": {
+        "api": "Fouls",
+        "nombre": "Faltas totales",
+        "lineas": (18.5, 20.5, 22.5, 24.5, 26.5),
+    },
 }
 MIN_MUESTRA_STATS_LIGA = 15
 MAX_EDAD_STATS_MINUTOS = 45
