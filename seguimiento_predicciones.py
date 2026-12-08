@@ -123,9 +123,19 @@ def construir_resultados():
         gl, gv = numero(p.get("goles_local")), numero(p.get("goles_visitante"))
         if fid is not None and gl is not None and gv is not None:
             anterior = mapa.get(str(fid), {})
+            estadisticas_anteriores = anterior.get("estadisticas") or {}
+            estadisticas_nuevas = estadisticas_api(p)
+            estadisticas_combinadas = {
+                campo: (
+                    numero(estadisticas_anteriores.get(campo))
+                    if numero(estadisticas_anteriores.get(campo)) is not None
+                    else numero(estadisticas_nuevas.get(campo))
+                )
+                for campo in ("corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas")
+            }
             mapa[str(fid)] = {
                 **anterior, "fixture_id": fid, "goles_local": gl,
-                "goles_visitante": gv, "estadisticas": anterior.get("estadisticas") or estadisticas_api(p),
+                "goles_visitante": gv, "estadisticas": estadisticas_combinadas,
                 "estado": anterior.get("estado", "FT"),
             }
     return mapa
