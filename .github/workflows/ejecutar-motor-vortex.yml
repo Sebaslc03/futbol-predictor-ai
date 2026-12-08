@@ -74,7 +74,26 @@ jobs:
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
-          else
-            git commit -m "Actualizar predicciones y archivar oportunidades VORTEX AI"
-            git push
+            exit 0
           fi
+
+          git commit -m "Actualizar predicciones y archivar oportunidades VORTEX AI"
+
+          for intento in 1 2 3; do
+            if git push origin HEAD:${GITHUB_REF_NAME}; then
+              echo "PREDICCIONES Y AUDITORÍA GUARDADAS CORRECTAMENTE."
+              exit 0
+            fi
+
+            echo "Push rechazado por cambios concurrentes. Integrando versión remota (intento ${intento})."
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}" || {
+              echo "ERROR: Conflicto al integrar datos remotos; no se sobrescribirá información."
+              git rebase --abort || true
+              exit 1
+            }
+            sleep 2
+          done
+
+          echo "ERROR: No se pudo publicar tras 3 intentos."
+          exit 1
