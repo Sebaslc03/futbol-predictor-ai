@@ -4892,32 +4892,38 @@ async function refrescarPanelCompleto(){
   }
 }
 
+let siguienteRecargaPanel=0;
+
 function programarActualizacionPanel(){
   if(temporizadorPanel)clearTimeout(temporizadorPanel);
   const ahora=new Date();
   const siguiente=new Date(ahora);
   siguiente.setSeconds(0,0);
   siguiente.setMinutes(Math.floor(ahora.getMinutes()/15)*15+15);
-  const espera=Math.max(1000,siguiente.getTime()-ahora.getTime());
-  temporizadorPanel=setTimeout(async()=>{
-    if(document.visibilityState==="visible")await refrescarPanelCompleto();
-    programarActualizacionPanel();
+  siguienteRecargaPanel=siguiente.getTime();
+  const espera=Math.max(1000,siguienteRecargaPanel-Date.now());
+  temporizadorPanel=setTimeout(()=>{
+    temporizadorPanel=null;
+    if(document.visibilityState==="visible"){
+      // Recarga completa: actualiza la interfaz y vuelve a solicitar todos los JSON.
+      window.location.reload();
+      return;
+    }
+    // Si iOS suspende la pestaña en segundo plano, visibilitychange
+    // realizará la recarga al volver a mostrarla.
   },espera);
 }
+
 // ACTUALIZAR AL VOLVER A LA PESTAÑA
 
-document.addEventListener(
-  "visibilitychange",
-  ()=>{
-
-    if(document.visibilityState==="visible"){
-
-      refrescarPanelCompleto();
-
-    }
-
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState!=="visible")return;
+  if(siguienteRecargaPanel && Date.now()>=siguienteRecargaPanel){
+    window.location.reload();
+    return;
   }
-);
+  refrescarPanelCompleto();
+});
 
 
 // INICIAR LA PLATAFORMA
