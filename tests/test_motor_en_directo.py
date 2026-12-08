@@ -117,6 +117,8 @@ class PruebasMotorEnDirecto(unittest.TestCase):
         resultado = live.analizar_estadisticas_en_directo(partido, refs, ahora)
         self.assertFalse(resultado["disponible"])
         self.assertEqual(resultado["mercados"], [])
+        self.assertEqual(resultado["actuales"]["corners"], 7)
+        self.assertEqual(resultado["actuales"]["amarillas"], 3)
 
     def test_no_usa_estadisticas_antiguas(self):
         ahora = datetime.now(timezone.utc)
