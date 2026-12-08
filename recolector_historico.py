@@ -348,11 +348,11 @@ def main():
         p for p in partidos_actuales
         if str(((p.get("league") or {}).get("id"))) in ligas_prioritarias
     ]
-    historial = {
+    historial_prioritario = {
         fid: registro for fid, registro in historial.items()
         if str(registro.get("liga_id")) in ligas_prioritarias
     }
-    ids_equipos = extraer_ids_equipos(partidos_actuales, historial)
+    ids_equipos = extraer_ids_equipos(partidos_actuales, historial_prioritario)
 
     if not ids_equipos:
         raise RuntimeError("No hay IDs de equipos en el historial ni en partidos.json.")
@@ -450,8 +450,12 @@ def main():
     # Completa estadísticas de una cantidad controlada de partidos finalizados.
     consultas_stats = 0
     stats_recibidas = 0
+    candidatos_prioritarios = [
+        registro for registro in historial.values()
+        if str(registro.get("liga_id")) in ligas_prioritarias
+    ]
     candidatos = ordenar_candidatos_estadisticas(
-        historial.values(), equipos_proximos
+        candidatos_prioritarios, equipos_proximos
     )
     for registro in candidatos:
         if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
