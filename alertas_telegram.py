@@ -79,7 +79,7 @@ def clave_mercado_equivalente(valor):
     # API-Football puede etiquetar el mismo mercado como 'corners local'
     # o 'corners del local'. Esta equivalencia no altera la selección ni la línea.
     texto = texto.replace("córners", "corners")
-    texto = __import__("re").sub(r"\\bcorners\\s+(local|visitante)\\b", r"corners del \\1", texto)
+    texto = __import__("re").sub(r"\bcorners\s+(local|visitante)\b", r"corners del \1", texto)
     return texto
 
 
