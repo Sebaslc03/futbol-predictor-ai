@@ -13,7 +13,7 @@ class PruebasAuditoria(unittest.TestCase):
     def setUp(self):
         self.resultado = {
             "goles_local": 2, "goles_visitante": 1,
-            "estadisticas": {"corners": 10, "amarillas": 4, "rojas": 0, "tiros_arco": 8}
+            "estadisticas": {"corners": 10, "amarillas": 4, "rojas": 0, "tiros_arco": 8, "faltas": 25}
         }
 
     def test_mas_de_goles_acertado(self):
@@ -58,6 +58,10 @@ class PruebasAuditoria(unittest.TestCase):
         )
         self.assertEqual(resultado, [])
 
+    def test_faltas_se_evalua_con_estadistica_correcta(self):
+        self.assertTrue(seg.evaluar("Más de 22.5 faltas totales", self.resultado))
+        self.assertFalse(seg.evaluar("Más de 25.5 faltas", self.resultado))
+
     def test_tiros_totales_se_evalua_con_estadistica_correcta(self):
         resultado = {
             "goles_local": 1, "goles_visitante": 0,
@@ -80,6 +84,7 @@ class PruebasAuditoria(unittest.TestCase):
         ]}
         self.assertEqual(seg.estadisticas_api(partido)["tiros_totales"], 27)
         self.assertEqual(seg.estadisticas_api(partido)["tiros_arco"], 9)
+        self.assertEqual(seg.estadisticas_api(partido)["faltas"], 23)
 
     def test_ambos_marcan_si_y_no_se_evalua_con_goles_reales(self):
         con_goles_de_ambos = {
