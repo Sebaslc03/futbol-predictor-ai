@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""VORTEX AI - análisis conservador de goles en directo.
+"""VORTEX AI - análisis conservador de partidos en directo.
 
-Usa únicamente historial previo de la misma competición y el mismo rol.
-No inventa estadísticas en vivo ni genera mercados de córners/tarjetas/tiros
-cuando todavía no existe un modelo en directo validado para esas métricas.
+Calcula goles restantes y mercados estadísticos solo con datos recientes
+y una muestra histórica suficiente de la misma competición. Los eventos
+de tarjetas rojas se cuentan desde la cronología real, sin inventar eventos
+ni publicar probabilidades sin un modelo histórico validado.
 """
 
 import json
@@ -78,6 +79,23 @@ def numero_estadistica(valor):
         return numero if math.isfinite(numero) and numero >= 0 else None
     except (TypeError, ValueError):
         return None
+
+
+def contar_tarjetas_rojas_eventos(partido):
+    """Cuenta expulsiones registradas por el endpoint de eventos del fixture."""
+    eventos = partido.get("events")
+    if not isinstance(eventos, list):
+        return None
+    total = 0
+    for evento in eventos:
+        if not isinstance(evento, dict):
+            continue
+        if str(evento.get("type") or "").strip().casefold() != "card":
+            continue
+        detalle = str(evento.get("detail") or "").strip().casefold()
+        if "red" in detalle or "second yellow" in detalle:
+            total += 1
+    return total
 
 
 def extraer_stats_partido(partido):
@@ -268,6 +286,7 @@ def analizar_partido(partido, historial_equipos, historial_ligas, ahora):
         "estado": estado,
         "minuto": minuto,
         "marcador": {"local": int(gl), "visitante": int(gv)},
+        "tarjetas_rojas_eventos": contar_tarjetas_rojas_eventos(partido),
         "disponible": False,
         "confianza": "Baja",
         "mercados": [],
