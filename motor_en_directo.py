@@ -386,7 +386,16 @@ def construir():
         "actualizado_en": ahora.isoformat(),
         "total_partidos_evaluados": len(analisis),
         "total_con_modelo": sum(1 for x in analisis if x.get("disponible")),
-        "total_sin_datos": sum(1 for x in analisis if not x.get("disponible")),
+        "total_con_stats_modelo": sum(
+            1 for x in analisis if x.get("mercados_estadisticos")
+        ),
+        "total_mercados_estadisticos": sum(
+            len(x.get("mercados_estadisticos", [])) for x in analisis
+        ),
+        "total_sin_datos": sum(
+            1 for x in analisis
+            if not x.get("disponible") and not x.get("mercados_estadisticos")
+        ),
         "criterio": "Goles restantes y, cuando hay estadísticas recientes y al menos 15 partidos históricos de la misma competición, proyecciones de córners, amarillas y tiros totales/a puerta.",
         "partidos": analisis,
     }
@@ -397,7 +406,9 @@ def construir():
 
     print("VORTEX AI - MOTOR EN DIRECTO")
     print("Partidos evaluados:", len(analisis))
-    print("Con modelo:", resultado["total_con_modelo"])
+    print("Con modelo de goles:", resultado["total_con_modelo"])
+    print("Con mercados de estadísticas:", resultado["total_con_stats_modelo"])
+    print("Mercados estadísticos calculados:", resultado["total_mercados_estadisticos"])
     print("Sin datos suficientes:", resultado["total_sin_datos"])
     print("Historial combinado:", diagnostico.get("total_combinado", 0))
     print("Archivo:", ARCHIVO_SALIDA)
