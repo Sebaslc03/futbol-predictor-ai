@@ -691,9 +691,41 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
     media_partido = max(1.0, min(ataque_local + ataque_visitante, 20.0))
     dist = poisson(media_partido, 30)
 
+    mercados_por_equipo = []
+    for lado, equipo, media in (
+        ("local", "Local", ataque_local),
+        ("visitante", "Visitante", ataque_visitante),
+    ):
+        distribucion_equipo = poisson(max(0.03, min(media, 15.0)), 30)
+        for linea in (2.5, 3.5, 4.5, 5.5, 6.5):
+            under_equipo = sum(distribucion_equipo[:int(linea) + 1])
+            over_equipo = max(0.0, 1.0 - under_equipo)
+            mercados_por_equipo.append({
+                "equipo": equipo,
+                "lado": lado,
+                "media_esperada": round(media, 2),
+                "linea": linea,
+                "prob_over": round(over_equipo * 100, 1),
+                "prob_under": round(under_equipo * 100, 1),
+                "cuota_justa_over": cuota_justa(over_equipo),
+                "cuota_justa_under": cuota_justa(under_equipo),
+            })
+            for lado_apuesta, prob in (("Más de", over_equipo), ("Menos de", under_equipo)):
+                if prob * 100 >= UMBRAL_INTERESANTE:
+                    salida["sugerencias"].append({
+                        "mercado": f"{lado_apuesta} {linea} córners del {equipo.lower()}",
+                        "probabilidad": round(prob * 100, 1),
+                        "cuota_justa": cuota_justa(prob),
+                        "clasificacion": clasificar_probabilidad(prob * 100),
+                        "requiere_comparar_cuota_real": True,
+                    })
+
     salida.update({
         "disponible": True,
         "media_esperada": round(media_partido, 2),
+        "media_local": round(ataque_local, 2),
+        "media_visitante": round(ataque_visitante, 2),
+        "mercados_por_equipo": mercados_por_equipo,
         "motivo": "Estimación con córners verificables, muestras del mismo rol y referencia de la misma competición.",
     })
 
