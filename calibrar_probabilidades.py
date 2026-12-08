@@ -93,7 +93,7 @@ def analizar(datos):
                          "calibracion_activa":improvement>=MIN_IMPROVEMENT,
                          "motivo":"Validada en bloque temporal separado." if improvement>=MIN_IMPROVEMENT else "No mejora Brier al menos 2%; se conserva modelo original."})
             if info["calibracion_activa"]:info["nodos"]=nodes;activos+=1
-        minimo_mercado = max(MIN_TRAIN + MIN_TEST, math.ceil(MIN_TRAIN / 0.8))
+        minimo_mercado = max(math.ceil(MIN_TEST / 0.2), math.ceil(MIN_TRAIN / 0.8))
         info.update({
             "muestra_minima_para_validar": minimo_mercado,
             "progreso_muestra_pct": round(min(100, len(g) / minimo_mercado * 100), 1),
