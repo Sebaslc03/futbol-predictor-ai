@@ -8,6 +8,7 @@ cuando todavía no existe un modelo en directo validado para esas métricas.
 """
 
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -34,12 +35,12 @@ def cargar(ruta, predeterminado=None):
 
 def probabilidad_over(media, goles_actuales, linea):
     """P(total final > línea) a partir de los goles que faltan."""
-    if media <= 0:
-        return 100.0 if goles_actuales > linea else 0.0
-    dist = motor.poisson(media, 20)
-    minimo = int(linea - goles_actuales) + 1
-    if minimo <= 0:
+    if goles_actuales > linea:
         return 100.0
+    if media <= 0:
+        return 0.0
+    dist = motor.poisson(media, 20)
+    minimo = math.floor(linea - goles_actuales) + 1
     return round(sum(dist[minimo:]) * 100, 1)
 
 
