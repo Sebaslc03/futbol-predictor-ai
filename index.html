@@ -3425,7 +3425,7 @@ function mostrarCentroOportunidades(){
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Tarjetas visibles</span></div>'+
+    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
     '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
