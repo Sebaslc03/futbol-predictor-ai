@@ -1235,6 +1235,43 @@ footer{
   .partido,.vortex-feature,.estadistica,.side-panel,.panel{transition:none}
 }
 
+
+/* VORTEX AI · CONTENIDO BAJO DEMANDA */
+.info-drawer{
+  margin:0 0 12px;
+  border:1px solid rgba(80,128,181,.28);
+  border-radius:14px;
+  overflow:hidden;
+  background:linear-gradient(145deg,#0d1a2d,#091322);
+  box-shadow:0 8px 22px rgba(0,0,0,.14);
+}
+.info-drawer>summary{
+  min-height:58px;
+  padding:13px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  cursor:pointer;
+  list-style:none;
+  background:rgba(15,34,57,.72);
+}
+.info-drawer>summary::-webkit-details-marker{display:none}
+.info-drawer>summary>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.info-drawer>summary strong{font-size:13px;color:#eaf4ff}
+.info-drawer>summary small{font-size:10px;color:#8fa6c1;line-height:1.4}
+.info-drawer>summary .drawer-action{font-size:10px;color:#54d8ff}
+.info-drawer>summary .drawer-action b{display:inline-grid;place-items:center;width:22px;height:22px;margin-left:5px;border-radius:50%;background:#123554;font-size:15px;transition:transform .18s}
+.info-drawer[open]>summary{border-bottom:1px solid rgba(80,128,181,.2);background:#11243c}
+.info-drawer[open]>summary .drawer-action b{transform:rotate(45deg)}
+.info-drawer>.panel{margin:0;border:0;border-radius:0;box-shadow:none}
+.info-drawer .right-column{padding:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.info-drawer .right-column .side-panel{margin:0}
+@media(max-width:760px){
+ .info-drawer>summary{min-height:54px;padding:12px}
+ .info-drawer .right-column{display:grid;grid-template-columns:1fr;padding:9px}
+}
+
 </style>
 </head>
 
@@ -1308,7 +1345,9 @@ footer{
 
 
 <!-- PARTIDOS MÁS POPULARES -->
-<section class="panel popular-panel" id="partidosPopulares">
+<details class="info-drawer">
+  <summary><span><strong>🔥 Partidos destacados</strong><small>Encuentros priorizados por VORTEX AI</small></span><span class="drawer-action">Ver información <b>＋</b></span></summary>
+  <section class="panel popular-panel" id="partidosPopulares">
   <div class="popular-heading">
     <div>
       <h2>🔥 Partidos más populares</h2>
@@ -1321,10 +1360,13 @@ footer{
     <div class="mensaje">Calculando partidos destacados...</div>
   </div>
   <p class="popular-footnote">La prioridad es una clasificación interna de VORTEX AI, no una medición de apuestas, audiencia ni popularidad oficial de Betano. No implica mayor probabilidad de acierto.</p>
-</section>
+  </section>
+</details>
 
 <!-- PARTIDOS EN DIRECTO -->
 
+<details class="info-drawer">
+  <summary><span><strong>🔴 Seguimiento en directo</strong><small>Marcadores, eventos y estadísticas de partidos activos</small></span><span class="drawer-action">Ver partidos <b>＋</b></span></summary>
 <section class="panel" id="panelEnDirecto">
 
   <h2>🔴 Partidos en directo</h2>
@@ -1345,6 +1387,7 @@ footer{
   </div>
 
 </section>
+</details>
 
 
 <!-- CENTRO DE PARTIDOS -->
@@ -1401,6 +1444,8 @@ footer{
 
 
   </div>
+  <details class="info-drawer side-info-drawer">
+    <summary><span><strong>📡 Panel de información</strong><small>Tu predicción y radar de cuotas Betano</small></span><span class="drawer-action">Abrir panel <b>＋</b></span></summary>
   <aside class="right-column">
     <section class="side-panel prediction-card">
       <h2>⭐ Tu predicción</h2>
@@ -1417,6 +1462,7 @@ footer{
       <div id="radarBetanoResultados"></div><div class="radar-note" id="erroresCuotaResultados"><b>Detector de anomalías</b><br>Esperando el primer análisis automático.</div>
     </section>
   </aside>
+  </details>
 </div>
 
 <!-- DETALLES -->
