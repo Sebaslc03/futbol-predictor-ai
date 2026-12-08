@@ -217,6 +217,7 @@ def analizar_estadisticas_en_directo(partido, referencias, ahora):
     return {
         "disponible": bool(mercados),
         "edad_estadisticas_minutos": round(max(0, edad), 1),
+        "actuales": actuales,
         "mercados": mercados,
         "campos_sin_muestra": omitidos,
         "motivo": (
@@ -369,6 +370,7 @@ def construir():
             resultado["estadisticas_live"] = {
                 "disponible": stats_live.get("disponible", False),
                 "edad_minutos": stats_live.get("edad_estadisticas_minutos"),
+                "actuales": stats_live.get("actuales", {}),
                 "motivo": stats_live.get("motivo"),
                 "campos_sin_muestra": stats_live.get("campos_sin_muestra", []),
             }
