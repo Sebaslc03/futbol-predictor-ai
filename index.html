@@ -1693,21 +1693,18 @@ function tarjetaPartido(p){
       .filter(x=>Number.isFinite(Number(x.mas_de))&&Number.isFinite(Number(x.menos_de)))
       .slice(0,3);
 
-    const camposStats=["corners","amarillas","tiros_totales","tiros_arco"];
+    const camposStats=["corners","amarillas","tiros_totales","tiros_arco","faltas"];
     const nombresStats={
       corners:"Córners",
       amarillas:"Amarillas",
-      tiros_totales:"Tiros",
-      tiros_arco:"A puerta"
+      tiros_totales:"Tiros totales",
+      tiros_arco:"Tiros a puerta",
+      faltas:"Faltas"
     };
     const statsActuales=analisisDirecto.estadisticas_live?.actuales||{};
-    const mercadosStats=camposStats.map(campo=>{
-      const opciones=(analisisDirecto.mercados_estadisticos||[])
-        .filter(x=>x.campo===campo);
-      return opciones.reduce((mejor,actual)=>
-        !mejor||Math.abs(actual.mas_de-50)<Math.abs(mejor.mas_de-50)
-          ?actual:mejor,null);
-    }).filter(Boolean);
+    const mercadosStats=(analisisDirecto.mercados_estadisticos||[])
+      .filter(m=>camposStats.includes(m.campo))
+      .sort((a,b)=>camposStats.indexOf(a.campo)-camposStats.indexOf(b.campo)||a.linea-b.linea);
 
     probabilidadesHTML=`
       ${mercadosGoles.length?`
@@ -1736,15 +1733,16 @@ function tarjetaPartido(p){
         </p>
       `:""}
       ${mercadosStats.length?`
-        <div class="probabilidades">
-          ${mercadosStats.map(m=>`
-            <div class="prob">
-              ${escapar(m.mercado)} · línea ${escapar(m.linea)}
-              <strong>+${porcentaje(m.mas_de)} / -${porcentaje(m.menos_de)}</strong>
-              <small>Actual: ${escapar(m.actual)} · Proyección: ${escapar(m.proyeccion_final)}</small>
-            </div>
-          `).join("")}
-        </div>
+        <h4>Mercados estadísticos en directo</h4>
+        <div class="fila-corner"><strong>Mercado / línea</strong><strong>Más de</strong><strong>Menos de</strong></div>
+        ${mercadosStats.map(m=>`
+          <div class="fila-corner">
+            <span>${escapar(nombresStats[m.campo]||m.mercado)} ${escapar(m.linea)}</span>
+            <span><strong>${porcentaje(m.mas_de)}</strong></span>
+            <span><strong>${porcentaje(m.menos_de)}</strong></span>
+          </div>
+          <p class="sin-datos">Actual: ${escapar(m.actual)} · Proyección final: ${escapar(m.proyeccion_final)} · Muestra: ${escapar(m.muestra_competicion)} partidos · Confianza: ${escapar(m.confianza)}</p>
+        `).join("")}
         <p class="sin-datos">
           📊 Probabilidades estimadas con muestra histórica de la competición.
           Actualización hace ${escapar(analisisDirecto.estadisticas_live?.edad_minutos??"—")} min.
