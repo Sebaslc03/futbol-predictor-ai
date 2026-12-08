@@ -71,13 +71,27 @@ def clave_oportunidad(item):
 
 
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Devuelve solo cuotas Betano confirmadas y recientes para el mismo mercado."""
-    partidos = datos_cuotas.get("partidos", {}) if isinstance(datos_cuotas, dict) else {}
-    partido = partidos.get(str(item.get("fixture_id")), {})
+    """Devuelve cuota reciente de Betano para el mismo fixture y mercado."""
+    if not isinstance(datos_cuotas, dict):
+        return None
+    if str(datos_cuotas.get("casa_confirmada_por_api", "")).strip().casefold() != "betano":
+        return None
+    bookmaker_global = datos_cuotas.get("bookmaker_id")
+    partidos = datos_cuotas.get("partidos", {})
+    partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
     cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
     dato = cuotas.get(item.get("mercado"), {}) if isinstance(cuotas, dict) else {}
     if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
         return None
+
+    # Evita aceptar por error una cuota de otro partido o de otra casa.
+    if dato.get("fixture_id") is not None and str(dato.get("fixture_id")) != str(item.get("fixture_id")):
+        return None
+    if bookmaker_global is None or dato.get("bookmaker_id") is None:
+        return None
+    if str(dato.get("bookmaker_id")) != str(bookmaker_global):
+        return None
+
     try:
         cuota = float(dato.get("cuota"))
     except (TypeError, ValueError):
@@ -91,7 +105,6 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     if edad_minutos < -2 or edad_minutos > MAX_EDAD_CUOTA_MINUTOS:
         return None
     return {"cuota": cuota, "confirmada_en": dato.get("confirmada_en")}
-
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
