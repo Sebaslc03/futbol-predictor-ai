@@ -964,6 +964,135 @@ footer{padding:18px 8px}
 .connection-pill.retrasado b{background:#f2b84b;box-shadow:0 0 9px #f2b84b}
 .connection-pill.obsoleto{border-color:#e36b6b;color:#ffc0c0}
 .connection-pill.obsoleto b{background:#ff7777;box-shadow:0 0 9px #ff7777}
+
+
+/* ===== VORTEX AI · JERARQUÍA VISUAL Y LIMPIEZA DEL DASHBOARD ===== */
+:root{
+  --fondo:#070d18;
+  --panel:#0e192a;
+  --panel2:#14233a;
+  --borde:#263a56;
+  --texto:#f3f6fc;
+  --suave:#9aaac0;
+  --verde:#35d5f5;
+  --acento:#a98aff;
+}
+body{font-size:14px;line-height:1.5}
+main{max-width:1540px;padding:18px 26px 32px}
+.topbar{
+  position:sticky;top:10px;z-index:40;
+  display:grid;grid-template-columns:minmax(220px,1fr) auto auto;
+  align-items:center;gap:18px;
+  padding:12px 16px;margin-bottom:16px;
+  border:1px solid rgba(71,99,140,.48);
+  border-radius:16px;background:rgba(8,16,30,.92);
+  box-shadow:0 12px 32px rgba(0,0,0,.25);
+  backdrop-filter:blur(18px)
+}
+.brand-lockup{min-width:0}
+.brand-mark{width:42px;height:42px;border-radius:12px}
+.brand-copy strong{font-size:17px;letter-spacing:.04em}
+.brand-copy small{font-size:8px;letter-spacing:.12em}
+.nav-principal{position:static;margin:0;padding:0;border:0;background:transparent;backdrop-filter:none;gap:5px}
+.nav-principal a{padding:8px 11px;font-size:11px}
+.connection-pill{white-space:nowrap;font-size:10px;padding:8px 10px}
+.stadium-hero{
+  min-height:190px;padding:26px 30px;margin-bottom:16px;
+  border-radius:19px;box-shadow:0 14px 36px rgba(0,0,0,.2)
+}
+.stadium-copy{max-width:760px}
+.stadium-hero h1{font-size:clamp(26px,3.5vw,39px);margin-bottom:7px}
+.stadium-hero .subtitulo{font-size:13px;max-width:600px}
+.hero-points{gap:8px 15px;margin-top:18px}
+.hero-points span{font-size:9px;letter-spacing:.07em}
+.hero-ball{opacity:.5;transform:scale(.86)}
+.hero-slogan{font-size:10px;letter-spacing:.14em}
+.estadisticas{
+  grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:15px
+}
+.estadistica{min-height:94px;padding:14px 16px;border-radius:13px}
+.estadistica .numero{font-size:25px;margin-bottom:1px}
+.estadistica .secundario{font-size:9px;line-height:1.35}
+.update-stat{display:flex;flex-direction:column;justify-content:center;gap:3px}
+.update-icon{font-size:16px}
+.update-label{font-size:9px;letter-spacing:.08em}
+.auto-status{font-size:9px}
+.dashboard-grid{gap:15px;grid-template-columns:minmax(190px,.72fr) minmax(0,2.2fr) minmax(220px,.82fr);align-items:start}
+.side-panel{padding:16px;border-radius:15px}
+.side-panel h2{font-size:14px;margin-bottom:7px}
+.side-hint{font-size:11px;line-height:1.45}
+.match-column>.panel{padding:19px;margin-bottom:14px}
+.panel{border-radius:15px}
+.panel h2{font-size:16px;margin-bottom:6px}
+.panel>.secundario{font-size:11px;line-height:1.5;margin:5px 0 13px}
+.popular-heading h2{font-size:16px}
+.popular-heading .secundario{font-size:11px;max-width:680px}
+.popular-legend{font-size:10px;gap:8px 13px}
+.popular-list{gap:9px}
+.partido{padding:14px;margin:7px;border-radius:12px}
+.partido .equipos{margin:15px 0}
+.partido .equipo{font-size:12px}
+.partido .equipo img{width:34px;height:34px}
+.partido .marcador{font-size:21px}
+.prob{padding:8px 5px;font-size:10px}
+.prob strong{font-size:16px}
+#panelEnDirecto,#centroPartidos,#panelDetalle,#panelOportunidades{scroll-margin-top:100px}
+#panelEnDirecto,#centroPartidos{padding:18px}
+#panelDetalle{padding:18px}
+#panelOportunidades{border-color:rgba(53,213,245,.38);background:linear-gradient(145deg,#101f34,#0b1627)}
+#panelOportunidades h2{color:#d9f8ff}
+#panelOportunidades>.secundario{max-width:980px}
+.advanced-drawer{margin-top:16px;border-radius:15px}
+.advanced-drawer>summary{padding:17px 20px;border-radius:15px}
+.advanced-drawer>summary strong{font-size:14px}
+.advanced-drawer>summary small{font-size:11px}
+.advanced-content{padding-top:12px}
+.advanced-content>.panel{padding:18px;margin:10px 0}
+.advanced-content .mensaje{font-size:12px}
+footer{padding:22px 10px;font-size:10px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{
+  outline:2px solid var(--verde);outline-offset:3px
+}
+@media(max-width:1100px){
+  .dashboard-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  .league-sidebar{display:none}
+  .right-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-column:1/-1}
+  .right-column .side-panel{margin:0}
+}
+@media(max-width:760px){
+  main{padding:10px 11px 25px}
+  .topbar{top:5px;grid-template-columns:1fr auto;gap:8px;padding:10px;margin-bottom:12px}
+  .topbar .nav-principal{grid-column:1/-1;grid-row:2;display:flex;overflow-x:auto;gap:6px;padding:5px 0 1px}
+  .topbar .nav-principal a{flex:0 0 auto;display:block;padding:8px 11px}
+  .connection-pill{font-size:9px}
+  .stadium-hero{min-height:0;padding:21px 18px;margin-bottom:12px}
+  .stadium-hero h1{font-size:25px}
+  .hero-ball{right:-35px;opacity:.22;transform:scale(.65)}
+  .hero-slogan{display:none}
+  .hero-points{gap:7px 10px;margin-top:13px}
+  .hero-points span{font-size:8px}
+  .estadisticas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .estadistica{min-height:80px;padding:12px}
+  .estadistica:last-child{grid-column:1/-1}
+  .estadistica .numero{font-size:23px}
+  .dashboard-grid{display:flex;flex-direction:column;gap:12px}
+  .match-column,.right-column{width:100%}
+  .right-column{display:grid;grid-template-columns:1fr}
+  .match-column>.panel,.panel{padding:15px}
+  .panel h2{font-size:15px}
+  .popular-heading{align-items:flex-start}
+  .advanced-drawer>summary{padding:14px}
+}
+@media(max-width:430px){
+  .brand-copy small{font-size:7px;letter-spacing:.08em}
+  .brand-copy strong{font-size:15px}
+  .brand-mark{width:36px;height:36px}
+  .connection-pill{padding:7px}
+  .estadistica .secundario{font-size:8px}
+  .popular-legend{display:none}
+  .probabilidades{gap:5px}
+}
+
 </style>
 </head>
 
