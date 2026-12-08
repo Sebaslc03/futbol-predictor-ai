@@ -795,13 +795,62 @@ def construir_candidatos(mercados):
     return candidatos
 
 
+def cargar_calibracion_activa():
+    """Lee únicamente calibraciones ya validadas fuera de muestra."""
+    ruta = CARPETA / "calibracion_probabilidades.json"
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if not isinstance(datos, dict) or not datos.get("calibracion_global_activa"):
+            return {}
+        return {
+            nombre: info.get("nodos", [])
+            for nombre, info in (datos.get("mercados") or {}).items()
+            if isinstance(info, dict) and info.get("calibracion_activa")
+            and isinstance(info.get("nodos"), list) and info.get("nodos")
+        }
+    except (OSError, json.JSONDecodeError, TypeError):
+        return {}
+
+
+def probabilidad_calibrada(probabilidad, nodos):
+    """Interpola nodos isotónicos [probabilidad, frecuencia, muestra]."""
+    if not nodos:
+        return round(float(probabilidad), 1)
+    x = float(probabilidad) / 100
+    if x <= nodos[0][0]:
+        y = nodos[0][1]
+    elif x >= nodos[-1][0]:
+        y = nodos[-1][1]
+    else:
+        y = nodos[-1][1]
+        for a, b in zip(nodos, nodos[1:]):
+            if a[0] <= x <= b[0]:
+                t = 0 if b[0] == a[0] else (x - a[0]) / (b[0] - a[0])
+                y = a[1] + t * (b[1] - a[1])
+                break
+    return round(min(0.99, max(0.01, y)) * 100, 1)
+
+
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
-    """Publica todos los mercados que superan los criterios de calidad."""
+    """Aplica calibración por mercado solo si superó validación temporal."""
+    calibraciones = cargar_calibracion_activa()
+    preparados = []
+    for candidato in candidatos:
+        original = numero(candidato.get("probabilidad"))
+        if original is None or not candidato.get("mercado"):
+            continue
+        nodos = calibraciones.get(candidato["mercado"], [])
+        ajustada = probabilidad_calibrada(original, nodos) if nodos else round(original, 1)
+        copia = dict(candidato)
+        copia["probabilidad_original"] = round(original, 1)
+        copia["probabilidad"] = ajustada
+        copia["calibracion_aplicada"] = bool(nodos)
+        copia["cuota_justa"] = cuota_justa(ajustada / 100)
+        copia["clasificacion"] = clasificar_probabilidad(ajustada)
+        preparados.append(copia)
     elegibles = [
-        c for c in candidatos
-        if numero(c.get("probabilidad")) is not None
-        and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
-        and c.get("mercado")
+        c for c in preparados
+        if c["probabilidad"] >= UMBRAL_OPORTUNIDAD
         and c.get("confianza_modelo", confianza) in ("Media", "Alta")
     ]
     elegibles.sort(key=lambda c: float(c["probabilidad"]), reverse=True)
@@ -809,6 +858,8 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         **partido,
         "mercado": c["mercado"],
         "probabilidad": round(float(c["probabilidad"]), 1),
+        "probabilidad_original": c["probabilidad_original"],
+        "calibracion_aplicada": c["calibracion_aplicada"],
         "cuota_justa": c.get("cuota_justa"),
         "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
         "confianza_modelo": c.get("confianza_modelo", confianza),
