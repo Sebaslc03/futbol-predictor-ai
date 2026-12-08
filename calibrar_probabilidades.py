@@ -93,11 +93,19 @@ def analizar(datos):
                          "calibracion_activa":improvement>=MIN_IMPROVEMENT,
                          "motivo":"Validada en bloque temporal separado." if improvement>=MIN_IMPROVEMENT else "No mejora Brier al menos 2%; se conserva modelo original."})
             if info["calibracion_activa"]:info["nodos"]=nodes;activos+=1
+        minimo_mercado = max(MIN_TRAIN + MIN_TEST, math.ceil(MIN_TRAIN / 0.8))
+        info.update({
+            "muestra_minima_para_validar": minimo_mercado,
+            "progreso_muestra_pct": round(min(100, len(g) / minimo_mercado * 100), 1),
+            "pronosticos_faltantes_para_validar": max(0, minimo_mercado - len(g)),
+        })
         mercados[nombre]=info
     active=len(rs)>=MIN_TOTAL and activos>0
     return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),
         "estado":"calibracion_validada" if active else "recopilando_muestra",
         "calibracion_global_activa":active,"total_pronosticos_cerrados_validos":len(rs),
+        "progreso_global_pct":round(min(100, len(rs) / MIN_TOTAL * 100), 1),
+        "pronosticos_faltantes_para_minimo_global":max(0, MIN_TOTAL - len(rs)),
         "total_mercados_evaluados":len(grupos),"mercados_calibrados":activos,
         "minimos":{"muestra_global":MIN_TOTAL,"entrenamiento_por_mercado":MIN_TRAIN,
                    "prueba_temporal_por_mercado":MIN_TEST,"mejora_brier_relativa":MIN_IMPROVEMENT},
