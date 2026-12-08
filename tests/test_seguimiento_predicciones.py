@@ -251,5 +251,62 @@ class PruebasAuditoria(unittest.TestCase):
             registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
             self.assertEqual(registro['estado'], 'Sin datos para evaluar')
 
+
+    def test_estadisticas_api_conserva_datos_de_un_equipo_si_el_otro_no_tiene(self):
+        partido = {"statistics": [
+            {"team": {"id": 1}, "statistics": [
+                {"type": "Shots on Goal", "value": 6},
+                {"type": "Corner Kicks", "value": 4},
+            ]},
+            {"team": {"id": 2}, "statistics": []},
+        ]}
+        stats = seg.estadisticas_api(partido)
+        self.assertEqual(stats["por_equipo"]["local"]["tiros_arco"], 6)
+        self.assertEqual(stats["por_equipo"]["local"]["corners"], 4)
+        self.assertIsNone(stats["tiros_arco"])
+        self.assertIsNone(stats["corners"])
+
+    def test_evaluar_mercado_estadistico_por_equipo(self):
+        resultado = {
+            "goles_local": 1, "goles_visitante": 0,
+            "estadisticas": {
+                "corners": 7, "tiros_arco": 9,
+                "por_equipo": {
+                    "local": {"corners": 5, "tiros_arco": 6},
+                    "visitante": {"corners": 2, "tiros_arco": 3},
+                },
+            },
+        }
+        self.assertTrue(seg.evaluar("Más de 4.5 tiros a puerta local", resultado))
+        self.assertFalse(seg.evaluar("Más de 4.5 tiros a puerta visitante", resultado))
+        self.assertTrue(seg.evaluar("Más de 6.5 córners totales", resultado))
+
+    def test_construir_resultados_fusiona_estadisticas_por_equipo(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            partidos = base / "partidos.json"
+            historial = base / "historico.json"
+            partidos.write_text(json.dumps({"partidos": [{
+                "fixture": {"id": 7791, "status": {"short": "FT"}},
+                "goals": {"home": 1, "away": 0},
+                "statistics": [
+                    {"team": {"id": 1}, "statistics": [{"type": "Shots on Goal", "value": 6}]},
+                    {"team": {"id": 2}, "statistics": [{"type": "Shots on Goal", "value": 3}]},
+                ],
+            }]}), encoding="utf-8")
+            historial.write_text(json.dumps({"partidos": [{
+                "fixture_id": 7791, "goles_local": 1, "goles_visitante": 0,
+                "estadisticas": {
+                    "local": {"corners": 4}, "visitante": {"corners": 2}
+                },
+            }]}), encoding="utf-8")
+            with patch.multiple(seg, ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                resultado = seg.construir_resultados()["7791"]
+            stats = resultado["estadisticas"]
+            self.assertEqual(stats["corners"], 6)
+            self.assertEqual(stats["tiros_arco"], 9)
+            self.assertEqual(stats["por_equipo"]["local"]["corners"], 4)
+            self.assertEqual(stats["por_equipo"]["visitante"]["tiros_arco"], 3)
+
 if __name__ == "__main__":
     unittest.main()
