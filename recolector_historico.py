@@ -33,7 +33,7 @@ ARCHIVO_ESTADO = CARPETA / "estado_recolector.json"
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
 CAMPOS_ESTADISTICAS = [
-    "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales"
+    "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas"
 ]
 
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
@@ -250,6 +250,7 @@ def extraer_estadisticas(respuesta, local_id, visitante_id):
         "Red Cards": "rojas",
         "Shots on Goal": "tiros_arco",
         "Total Shots": "tiros_totales",
+        "Fouls": "faltas",
     }
     encontrados = set()
     for bloque in respuesta or []:
