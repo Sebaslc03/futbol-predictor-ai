@@ -111,7 +111,7 @@ def fusionar_estadisticas(anteriores, nuevas):
 
 
 def estado_estadisticas(estadisticas):
-    """Solo marca el registro completo cuando están los cinco mercados en ambos lados.
+    """Solo marca el registro completo cuando están los seis indicadores en ambos lados.
 
     Los datos parciales siguen siendo utilizables por los modelos que sí tengan
     muestras. Se reintentan diariamente para completar estadísticas que la API
