@@ -88,6 +88,28 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(seg.estadisticas_api(partido)["tiros_arco"], 9)
         self.assertEqual(seg.estadisticas_api(partido)["faltas"], 23)
 
+    def test_construir_resultados_completa_faltas_desde_partidos_si_falta_en_historial(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            partidos = base / "partidos.json"
+            historial = base / "historico.json"
+            partidos.write_text(json.dumps({"partidos": [{
+                "fixture": {"id": 778, "status": {"short": "FT"}},
+                "goals": {"home": 1, "away": 0},
+                "statistics": [
+                    {"team": {"id": 1}, "statistics": [{"type": "Fouls", "value": 13}]},
+                    {"team": {"id": 2}, "statistics": [{"type": "Fouls", "value": 12}]},
+                ],
+            }]}), encoding="utf-8")
+            historial.write_text(json.dumps({"partidos": [{
+                "fixture_id": 778, "goles_local": 1, "goles_visitante": 0,
+                "estadisticas": {"local": {"corners": 3}, "visitante": {"corners": 4}},
+            }]}), encoding="utf-8")
+            with patch.multiple(seg, ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                resultado = seg.construir_resultados()["778"]
+            self.assertEqual(resultado["estadisticas"]["corners"], 7)
+            self.assertEqual(resultado["estadisticas"]["faltas"], 25)
+
     def test_ambos_marcan_si_y_no_se_evalua_con_goles_reales(self):
         con_goles_de_ambos = {
             "goles_local": 2, "goles_visitante": 1,
