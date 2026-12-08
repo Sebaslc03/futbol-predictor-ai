@@ -1185,6 +1185,10 @@ footer{padding:18px 8px}
     Análisis estadístico de goles, resultados y mercados.
   </p>
 
+  <div id="progresoRecolector" class="mensaje">
+    Consultando progreso real del recolector...
+  </div>
+
   <div id="resumenMotor" class="mensaje">
     Cargando análisis...
   </div>
@@ -1265,6 +1269,7 @@ const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
 const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
+const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
 
 
 // DATOS DEL SISTEMA
@@ -1276,6 +1281,7 @@ let listaPrediccionesDirecto=[];
 let listaAuditoria=[];
 let listaHistorica=[];
 let datosMotor={};
+let datosRecolector={};
 let datosCuotasBetano={};
 let datosAlertasCuota={};
 
@@ -2779,6 +2785,50 @@ function mostrarDetalle(id,desplazar=true){
 }
 
 
+// PROGRESO REAL DEL RECOLECTOR HISTÓRICO
+function mostrarProgresoRecolector(){
+  const destino=$("progresoRecolector");
+  if(!destino)return;
+
+  const total=Number(datosRecolector.total_equipos_identificados||0);
+  const consultados=Number(datosRecolector.equipos_consultados_esta_ejecucion||0);
+  const lote=Number(datosRecolector.tamano_lote_configurado||0);
+  const acumulados=Number(datosRecolector.equipos_con_historial||0);
+  const pct=Number(datosRecolector.avance_recoleccion_pct);
+  const tieneProgreso=Number.isFinite(pct)&&total>0;
+  const fecha=datosRecolector.actualizado_en
+    ?fechaHora(datosRecolector.actualizado_en)
+    :"Sin ejecución registrada";
+
+  const barra=tieneProgreso
+    ?'<div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>'
+    :'<div class="sin-datos">El porcentaje real aparecerá después de la próxima ejecución del recolector actualizado. No se reutiliza el antiguo 3,7 % porque no está guardado en los datos actuales.</div>';
+
+  destino.innerHTML=
+    '<div class="encabezado"><strong>🔄 Avance general de recolección</strong><strong>'+(tieneProgreso?pct.toFixed(1)+'%':'Calculando línea base')+'</strong></div>'+
+    barra+
+    '<div class="detalle-grid" style="margin-top:12px">'+
+      '<div class="dato">Equipos identificados<strong>'+total.toLocaleString("es-CO")+'</strong></div>'+
+      '<div class="dato">Equipos con historial<strong>'+(tieneProgreso?acumulados.toLocaleString("es-CO"):"Pendiente")+'</strong></div>'+
+      '<div class="dato">Consultados en última ejecución<strong>'+consultados.toLocaleString("es-CO")+(lote?' / '+lote:'')+'</strong></div>'+
+      '<div class="dato">Partidos históricos acumulados<strong>'+Number(datosRecolector.partidos_historicos_acumulados||0).toLocaleString("es-CO")+'</strong></div>'+
+    '</div>'+
+    '<p class="pie">Última ejecución: '+escapar(fecha)+'. El porcentaje mide equipos identificados que tienen al menos un partido histórico en las ligas prioritarias; no representa precisión de pronósticos ni cobertura de mercados.</p>';
+}
+
+async function refrescarEstadoRecolector(){
+  try{
+    const nuevo=await cargarJson(URL_ESTADO_RECOLECTOR,false);
+    if(nuevo&&typeof nuevo==="object"){
+      datosRecolector=nuevo;
+      mostrarProgresoRecolector();
+    }
+  }catch(error){
+    console.warn("No se pudo actualizar el estado del recolector:",error);
+  }
+}
+
+
 // RESUMEN DEL MOTOR
 
 function mostrarResumenMotor(){
@@ -3582,7 +3632,8 @@ async function iniciar(){
       prediccionesDirecto,
       cuotasBetano,
       alertasCuota,
-      auditoria
+      auditoria,
+      estadoRecolector
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
@@ -3597,7 +3648,9 @@ async function iniciar(){
 
       cargarJson(URL_ALERTAS_CUOTA,false),
 
-      cargarJson(URL_AUDITORIA,false)
+      cargarJson(URL_AUDITORIA,false),
+
+      cargarJson(URL_ESTADO_RECOLECTOR,false)
 
     ]);
 
@@ -3613,6 +3666,10 @@ async function iniciar(){
 
     datosMotor=predicciones&&typeof predicciones==="object"
       ?predicciones
+      :{};
+
+    datosRecolector=estadoRecolector&&typeof estadoRecolector==="object"
+      ?estadoRecolector
       :{};
 
     datosCuotasBetano=cuotasBetano&&typeof cuotasBetano==="object"
@@ -3681,6 +3738,8 @@ async function iniciar(){
     mostrarPartidosPopulares();
 
     mostrarResumenMotor();
+
+    mostrarProgresoRecolector();
 
     mostrarRadarBetano();
 
