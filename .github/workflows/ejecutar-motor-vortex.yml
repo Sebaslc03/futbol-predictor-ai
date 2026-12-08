@@ -36,6 +36,9 @@ jobs:
       - name: Cerrar pronósticos anteriores con resultados verificados
         run: python -u seguimiento_predicciones.py cerrar
 
+      - name: Calibrar probabilidades con auditoría histórica disponible
+        run: python -u calibrar_probabilidades.py
+
       - name: Ejecutar motor VORTEX AI
         run: python -u motor_predicciones.py
 
@@ -45,9 +48,12 @@ jobs:
       - name: Archivar permanentemente las nuevas oportunidades con su cuota
         run: python -u seguimiento_predicciones.py registrar
 
+      - name: Actualizar métricas de calibración tras cerrar pronósticos
+        run: python -u calibrar_probabilidades.py
+
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py
+          python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
@@ -55,7 +61,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/predicciones.json datos/auditoria_predicciones.json
+          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
