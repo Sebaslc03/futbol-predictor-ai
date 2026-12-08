@@ -15,6 +15,9 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertFalse(resultado["calibracion_global_activa"])
         self.assertEqual(resultado["total_pronosticos_cerrados_validos"],6)
         self.assertFalse(resultado["mercados"]["Más de 1.5 goles"]["calibracion_activa"])
+        self.assertEqual(resultado["progreso_global_pct"], 3.0)
+        self.assertEqual(resultado["pronosticos_faltantes_para_minimo_global"], 194)
+        self.assertEqual(resultado["mercados"]["Más de 1.5 goles"]["pronosticos_faltantes_para_validar"], 144)
 
     def test_registros_pendientes_se_ignoran(self):
         resultado=analizar({"registros":[
