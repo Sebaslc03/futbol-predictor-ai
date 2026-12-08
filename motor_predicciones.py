@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 """
-VORTEX AI - MOTOR DE PREDICCIONES V12
+VORTEX AI - MOTOR DE PREDICCIONES V13
 
 Motor local, sin llamadas a API-Football.
 - Combina historico_resultados.json con partidos finalizados de partidos.json.
@@ -23,11 +23,12 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 CARPETA = Path("datos")
+ARCHIVO_LIGAS_PRIORITARIAS = CARPETA / "ligas_prioritarias.json"
 ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 12
+VERSION = 13
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 5
 MIN_PARTIDOS_REFERENCIA = 15
@@ -743,12 +744,36 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
 # MOTOR PRINCIPAL
 # ==========================================================
 
+def filtrar_historial_prioritario(historicos, guardados, league_ids):
+    """Filtra en memoria sin modificar ni borrar los archivos históricos originales."""
+    permitidas = {str(x) for x in (league_ids or [])}
+    if not permitidas:
+        raise ValueError("La lista de ligas prioritarias está vacía.")
+    historicos_filtrados = [
+        p for p in historicos
+        if isinstance(p, dict) and str(p.get("liga_id")) in permitidas
+    ]
+    guardados_filtrados = [
+        p for p in guardados
+        if isinstance(p, dict)
+        and str(((p.get("league") or {}).get("id"))) in permitidas
+    ]
+    return historicos_filtrados, guardados_filtrados
+
+
 def construir_motor():
     historico = cargar_json(ARCHIVO_HISTORIAL)
     datos_partidos = cargar_json(ARCHIVO_PARTIDOS)
+    config_ligas = cargar_json(ARCHIVO_LIGAS_PRIORITARIAS)
+    league_ids = config_ligas.get("league_ids", []) if isinstance(config_ligas, dict) else []
+    if not isinstance(league_ids, list) or not league_ids:
+        raise RuntimeError("datos/ligas_prioritarias.json no contiene league_ids válidos.")
 
-    historicos = obtener_lista(historico)
-    guardados = obtener_lista(datos_partidos)
+    historicos_originales = obtener_lista(historico)
+    guardados_originales = obtener_lista(datos_partidos)
+    historicos, guardados = filtrar_historial_prioritario(
+        historicos_originales, guardados_originales, league_ids
+    )
 
     partidos, diagnostico = combinar_historiales(historicos, guardados)
     historial_equipos, historial_ligas, corners_equipos, corners_ligas = construir_historial(partidos)
@@ -1060,7 +1085,7 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V12",
+        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V13",
         "version": 12,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
@@ -1100,6 +1125,7 @@ def construir_motor():
             "tarjetas_mismo_rol_y_competicion": True,
             "tiros_a_puerta_mismo_rol_y_competicion": True,
             "tiros_totales_mismo_rol_y_competicion": True,
+            "faltas_mismo_rol_y_competicion": True,
         },
         "cobertura_progresiva": {
             "modo": "progresivo",
@@ -1117,7 +1143,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V12 incorpora un modelo independiente de tiros totales y aplica cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
+             "V13 incorpora ligas prioritarias y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
@@ -1135,7 +1161,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V12")
+    print("          VORTEX AI - MOTOR V13")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
