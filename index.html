@@ -1687,7 +1687,7 @@ function tarjetaPartido(p){
     x=>String(x.fixture_id)===String(f.id)
   );
 
-  if(enJuego&&analisisDirecto&&(analisisDirecto.disponible||(analisisDirecto.mercados_estadisticos||[]).length||Object.keys(analisisDirecto.estadisticas_live?.actuales||{}).length)){
+  if(enJuego&&analisisDirecto&&(analisisDirecto.disponible||(analisisDirecto.mercados_estadisticos||[]).length||Object.keys(analisisDirecto.estadisticas_live?.actuales||{}).length||analisisDirecto.tarjetas_rojas_eventos!==null&&analisisDirecto.tarjetas_rojas_eventos!==undefined)){
     const mercadosGoles=(analisisDirecto.mercados||[])
       .filter(x=>Number.isFinite(Number(x.mas_de))&&Number.isFinite(Number(x.menos_de)))
       .slice(0,3);
@@ -1727,6 +1727,11 @@ function tarjetaPartido(p){
         <p class="sin-datos">
           📊 En vivo:
           ${camposStats.filter(c=>statsActuales[c]!==undefined).map(c=>nombresStats[c]+": "+escapar(statsActuales[c])).join(" · ")}
+        </p>
+      `:""}
+      ${analisisDirecto.tarjetas_rojas_eventos!==null&&analisisDirecto.tarjetas_rojas_eventos!==undefined?`
+        <p class="sin-datos">
+          🟥 Expulsiones registradas: ${escapar(analisisDirecto.tarjetas_rojas_eventos)}
         </p>
       `:""}
       ${mercadosStats.length?`
