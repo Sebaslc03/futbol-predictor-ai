@@ -200,6 +200,23 @@ jobs:
                           if tiene_estadisticas_reales(previo.get("estadisticas")) and not tiene_estadisticas_reales(p_anterior.get("estadisticas")):
                               combinado["estadisticas"] = previo["estadisticas"]
                               combinado["estadisticas_estado"] = "disponibles"
+
+                          # Conservar el sello de la última consulta REAL de estadísticas.
+                          # La API no devuelve este campo personalizado en /fixtures.
+                          sello_previo = previo.get("estadisticas_actualizadas_en")
+                          sello_nuevo = p_anterior.get("estadisticas_actualizadas_en")
+                          if sello_nuevo or sello_previo:
+                              combinado["estadisticas_actualizadas_en"] = sello_nuevo or sello_previo
+
+                          # La respuesta de fixtures puede traer events vacío temporalmente.
+                          # No borrar una cronología previamente recibida.
+                          eventos_previos = previo.get("events")
+                          eventos_nuevos = p_anterior.get("events")
+                          if isinstance(eventos_previos, list) and eventos_previos and not (
+                              isinstance(eventos_nuevos, list) and eventos_nuevos
+                          ):
+                              combinado["events"] = eventos_previos
+
                           anteriores[clave_fid] = combinado
                   except Exception as error:
                       print("ADVERTENCIA leyendo datos anteriores:", str(error))
@@ -236,6 +253,19 @@ jobs:
                       "pendientes" if estado_nuevo in estados_activos
                       else "no_aplica_partido_no_activo"
                   )
+
+              # No perder la fecha de captura cuando este fixture no toca
+              # en el lote rotativo de estadísticas de esta ejecución.
+              if not partido.get("estadisticas_actualizadas_en") and anterior.get("estadisticas_actualizadas_en"):
+                  partido["estadisticas_actualizadas_en"] = anterior["estadisticas_actualizadas_en"]
+
+              # Mantener eventos conocidos si la respuesta actual llega sin cronología.
+              eventos_actuales = partido.get("events")
+              eventos_anteriores = anterior.get("events")
+              if not (isinstance(eventos_actuales, list) and eventos_actuales) and (
+                  isinstance(eventos_anteriores, list) and eventos_anteriores
+              ):
+                  partido["events"] = eventos_anteriores
 
           ids = [
               str(p["fixture"]["id"])
