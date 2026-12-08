@@ -49,7 +49,21 @@ def main():
                 partidos_por_id[str(identificador)] = partido
         print("Partidos recibidos:", len(resultados))
 
-    partidos = list(partidos_por_id.values())
+    # Limita la base operativa a competiciones seleccionadas para dedicar
+    # el presupuesto de consultas a ligas con prioridad estadística.
+    ruta_config = Path("datos/ligas_prioritarias.json")
+    try:
+        config = json.loads(ruta_config.read_text(encoding="utf-8"))
+        ligas_prioritarias = {str(x) for x in config.get("league_ids", [])}
+    except (OSError, json.JSONDecodeError) as error:
+        sys.exit(f"ERROR leyendo {ruta_config}: {error}")
+    if not ligas_prioritarias:
+        sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
+
+    partidos = [
+        p for p in partidos_por_id.values()
+        if str(((p.get("league") or {}).get("id"))) in ligas_prioritarias
+    ]
     carpeta = Path("datos")
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / "partidos.json"
