@@ -1272,6 +1272,7 @@ const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 let listaPartidos=[];
 let listaEnDirecto=[];
 let listaPredicciones=[];
+let listaPrediccionesDirecto=[];
 let listaAuditoria=[];
 let listaHistorica=[];
 let datosMotor={};
@@ -1682,8 +1683,38 @@ function tarjetaPartido(p){
 
   let probabilidadesHTML="";
 
-  // V8 no debe mostrar porcentajes cuando no calculó el modelo.
-  if(pred&&!enJuego&&tieneModeloCalculado(pred)){
+  const analisisDirecto=listaPrediccionesDirecto.find(
+    x=>String(x.fixture_id)===String(f.id)
+  );
+
+  if(enJuego&&analisisDirecto?.disponible){
+    const mercadosDirectos=(analisisDirecto.mercados||[])
+      .filter(x=>Number.isFinite(Number(x.mas_de))&&Number.isFinite(Number(x.menos_de)))
+      .slice(0,3);
+
+    probabilidadesHTML=`
+      <div class="probabilidades">
+        ${mercadosDirectos.map(m=>`
+          <div class="prob">
+            Total ${escapar(m.linea)} goles
+            <strong>+${porcentaje(m.mas_de)} / -${porcentaje(m.menos_de)}</strong>
+          </div>
+        `).join("")}
+      </div>
+      <p class="sin-datos">
+        ⚡ Modelo en directo · Confianza ${escapar(analisisDirecto.confianza)}
+        · Estimación de goles restantes: ${escapar(analisisDirecto.goles_esperados_restantes?.total??"—")}
+      </p>
+    `;
+  }else if(enJuego){
+    probabilidadesHTML=`
+      <p class="sin-datos">
+        ${analisisDirecto
+          ? "⚠ Sin historial suficiente para calcular mercados en directo."
+          : "Análisis en directo pendiente de la siguiente actualización del motor."}
+      </p>
+    `;
+  }else if(pred&&!enJuego&&tieneModeloCalculado(pred)){
 
     probabilidadesHTML=`
 
@@ -3490,6 +3521,7 @@ async function iniciar(){
       predicciones,
       historico,
       directo,
+      prediccionesDirecto,
       cuotasBetano,
       alertasCuota,
       auditoria
@@ -3500,6 +3532,8 @@ async function iniciar(){
       cargarJson(URL_HISTORIAL,false),
 
       cargarJson(URL_EN_DIRECTO,false),
+
+      cargarJson("./datos/predicciones_en_directo.json",false),
 
       cargarJson(URL_CUOTAS_BETANO,false),
 
@@ -3534,6 +3568,11 @@ async function iniciar(){
     listaPredicciones=
       Array.isArray(datosMotor.predicciones)
       ?datosMotor.predicciones
+      :[];
+
+    listaPrediccionesDirecto=
+      Array.isArray(prediccionesDirecto.partidos)
+      ?prediccionesDirecto.partidos
       :[];
 
     listaHistorica=
