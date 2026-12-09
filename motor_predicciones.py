@@ -831,20 +831,34 @@ def probabilidad_calibrada(probabilidad, nodos):
     return round(min(0.99, max(0.01, y)) * 100, 1)
 
 
+def probabilidad_conservadora(probabilidad, confianza):
+    """Reduce extremos no calibrados hacia 50%; no equivale a calibración."""
+    p = float(probabilidad)
+    factor = 0.85 if confianza == "Alta" else 0.75
+    return round(50.0 + (p - 50.0) * factor, 1)
+
+
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
-    """Aplica calibración por mercado solo si superó validación temporal."""
+    """Usa calibración validada; si no existe, aplica reducción conservadora."""
     calibraciones = cargar_calibracion_activa()
     preparados = []
     for candidato in candidatos:
         original = numero(candidato.get("probabilidad"))
-        if original is None or not candidato.get("mercado"):
+        if original is None or not candidato.get("mercado") or original > 100:
             continue
+        nivel_confianza = candidato.get("confianza_modelo", confianza)
         nodos = calibraciones.get(candidato["mercado"], [])
-        ajustada = probabilidad_calibrada(original, nodos) if nodos else round(original, 1)
+        if nodos:
+            ajustada = probabilidad_calibrada(original, nodos)
+            metodo = "Calibración histórica validada por mercado"
+        else:
+            ajustada = probabilidad_conservadora(original, nivel_confianza)
+            metodo = "Ajuste conservador experimental; pendiente de calibración"
         copia = dict(candidato)
         copia["probabilidad_original"] = round(original, 1)
         copia["probabilidad"] = ajustada
         copia["calibracion_aplicada"] = bool(nodos)
+        copia["metodo_probabilidad"] = metodo
         copia["cuota_justa"] = cuota_justa(ajustada / 100)
         copia["clasificacion"] = clasificar_probabilidad(ajustada)
         preparados.append(copia)
@@ -860,6 +874,7 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "probabilidad": round(float(c["probabilidad"]), 1),
         "probabilidad_original": c["probabilidad_original"],
         "calibracion_aplicada": c["calibracion_aplicada"],
+        "metodo_probabilidad": c.get("metodo_probabilidad"),
         "cuota_justa": c.get("cuota_justa"),
         "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
         "confianza_modelo": c.get("confianza_modelo", confianza),
@@ -869,7 +884,6 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "valor_confirmado": False,
         "estado": "Pendiente de comparar con cuota real de Betano",
     } for c in elegibles]
-
 
 # ==========================================================
 # MOTOR PRINCIPAL
@@ -1259,7 +1273,7 @@ def construir_motor():
             "confianza_minima": "Media",
             "maximo_por_partido": None,
             "maximo_global": None,
-            "seleccion": "Todos los mercados que superen los criterios de calidad",
+            "seleccion": "Mercados con confianza Media/Alta; probabilidades no calibradas reducidas conservadoramente",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "sin_mezcla_de_roles": True,
@@ -1278,6 +1292,10 @@ def construir_motor():
         "selector_calidad": {
             "modo": "todos_los_mercados",
             "probabilidad_minima_pct": UMBRAL_OPORTUNIDAD,
+            "cuota_betano_minima_operativa": 1.50,
+            "objetivo_oportunidades_diarias": 3,
+            "objetivo_diario_es_meta_no_garantia": True,
+            "politica_cupo": "Nunca completar el mínimo con mercados sin cuota confirmada, sin datos o sin valor verificable",
             "confianza_minima": "Media",
             "limite_por_partido": None,
             "limite_global": None,
