@@ -28,18 +28,18 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 14
+VERSION = 15
 MAX_PARTIDOS_EQUIPO = 10
-MIN_PARTIDOS_EQUIPO = 5
-MIN_PARTIDOS_REFERENCIA = 15
-MIN_PARTIDOS_CORNERS_EQUIPO = 5
-MIN_PARTIDOS_CORNERS_REFERENCIA = 15
+MIN_PARTIDOS_EQUIPO = 4
+MIN_PARTIDOS_REFERENCIA = 12
+MIN_PARTIDOS_CORNERS_EQUIPO = 4
+MIN_PARTIDOS_CORNERS_REFERENCIA = 12
 FUERZA_AJUSTE = 4.0
 
-UMBRAL_INTERESANTE = 70.0
+UMBRAL_INTERESANTE = 68.0
 UMBRAL_ALTA = 78.0
 UMBRAL_MUY_ALTA = 85.0
-UMBRAL_OPORTUNIDAD = 70.0
+UMBRAL_OPORTUNIDAD = 68.0
 MAX_OPORTUNIDADES_POR_PARTIDO = 0  # 0 = sin límite: publica todos los mercados elegibles
 MAX_OPORTUNIDADES_GLOBALES = 0  # 0 = sin recorte global
 LIMITE_LIGAS_DESTACADAS = 50
@@ -998,9 +998,9 @@ def construir_motor():
         confianza = "Baja"
         estado_modelo = "Datos insuficientes"
         explicacion = (
-            "No se publican probabilidades: faltan al menos 5 partidos "
-            "previos del local jugando en casa, 5 del visitante jugando "
-            "fuera y 15 partidos previos de la misma competición."
+             "No se publican probabilidades: faltan al menos 4 partidos "
+             "previos del local jugando en casa, 4 del visitante jugando "
+            "fuera y 12 partidos previos de la misma competición."
         )
 
         if not suficientes:
@@ -1274,7 +1274,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V14 incorpora ligas prioritarias y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
+             "V15 amplía moderadamente la cobertura con mínimos de 4 partidos por rol y 12 de referencia, umbral de oportunidad del 68% y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
