@@ -1,0 +1,52 @@
+name: Resultados de pronósticos VORTEX AI por Telegram
+
+'on':
+  workflow_dispatch:
+  schedule:
+    # Revisa los partidos terminados durante todo el día.
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-data-pipeline
+  cancel-in-progress: false
+
+jobs:
+  evaluar-y-notificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar sintaxis
+        run: python -m py_compile seguimiento_predicciones.py resultados_telegram.py
+
+      - name: Cerrar auditoría estadística
+        run: python seguimiento_predicciones.py cerrar
+
+      - name: Enviar resultados de pronósticos realmente notificados
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -u resultados_telegram.py
+
+      - name: Guardar estados y evitar notificaciones duplicadas
+        if: always()
+        run: |
+          if [ -z "$(git status --porcelain -- datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json)" ]; then
+            echo "No hay cambios que guardar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json
+          git commit -m "Actualizar resultados de pronósticos Telegram"
+          git push
