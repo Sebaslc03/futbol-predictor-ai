@@ -93,8 +93,8 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_probabilidad_inferior_al_60(self):
-        item = dict(self.base, probabilidad=59.9)
+    def test_rechaza_probabilidad_inferior_al_65(self):
+        item = dict(self.base, probabilidad=64.9)
         self.assertEqual(self.seleccionar([item]), [])
 
 
@@ -144,6 +144,26 @@ class AlertasTelegramTests(unittest.TestCase):
                 }
             }}
         self.assertEqual(len(self.seleccionar(items, cuotas=cuotas)), 12)
+
+    def test_rechaza_cuota_superior_a_220(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 2.21, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
+    def test_acepta_probabilidad_minima_de_65(self):
+        item = dict(self.base, probabilidad=65)
+        seleccionadas = self.seleccionar([item])
+        self.assertEqual(len(seleccionadas), 1)
+
+    def test_cuenta_envios_del_dia_en_hora_colombia(self):
+        historial = [
+            {"enviada_en": "2026-12-07T04:30:00+00:00"},
+            {"enviada_en": "2026-12-07T16:00:00+00:00"},
+            {"enviada_en": "2026-12-08T04:30:00+00:00"},
+        ]
+        self.assertEqual(alertas_telegram.contar_enviadas_hoy(historial, self.ahora), 2)
 
     def test_mensaje_muestra_cuota_confirmada(self):
         item = dict(self.base, cuota_betano=1.75, valor_esperado_pct=40.0)
