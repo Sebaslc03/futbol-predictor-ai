@@ -3945,6 +3945,8 @@ function mostrarCentroOportunidades(){
   (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
     const clave=claveOportunidad(p);
     const auditoria=auditoriaPorClave.get(clave);
+    const partido=partidosPorId.get(String(p.fixture_id));
+    const codigoPartido=String(partido?.fixture?.status?.short||"").toUpperCase();
     const estadoAuditoria=String(auditoria?.estado||"");
     const estadoGuardado=String(p.estado||"PENDIENTE");
     const estadoFinal=["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)
@@ -3956,8 +3958,8 @@ function mostrarCentroOportunidades(){
       estado:estadoFinal,
       resultado_real:auditoria?.resultado_real||p.resultado_real||null,
       _seguimientoTelegram:true,
-      _enVivo:false,
-      _codigoEstado:String(auditoria?.estado_fuente||p.estado_fuente||"").toUpperCase()
+      _enVivo:tipoEstado(codigoPartido)==="vivos",
+      _codigoEstado:codigoPartido||String(auditoria?.estado_fuente||p.estado_fuente||"").toUpperCase()
     });
   });
   auditoriaPorClave.forEach((r,clave)=>{
