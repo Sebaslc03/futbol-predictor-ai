@@ -2104,6 +2104,7 @@ let listaEnDirecto=[];
 let listaPredicciones=[];
 let listaPrediccionesDirecto=[];
 let listaAuditoria=[];
+let listaSeguimientoTelegram=[];
 let listaHistorica=[];
 let datosMotor={};
 let datosRecolector={};
@@ -3907,9 +3908,9 @@ function mostrarCentroOportunidades(){
   const partidosPorId=new Map(todosPartidos.map(p=>[String(p.fixture?.id??p.fixture_id??""),p]));
   const claveOportunidad=o=>String(o.fixture_id??"")+"|"+normalizarTexto(o.mercado||"");
   let ocultas={};
-  try{ocultas=JSON.parse(localStorage.getItem("vortex_oportunidades_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
+  try{ocultas=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
   const auditoriaPorClave=new Map();
-  (Array.isArray(listaAuditoria)?listaAuditoria:[]).filter(r=>Number(r.probabilidad)>=75).forEach(r=>{
+  (Array.isArray(listaAuditoria)?listaAuditoria:[]).filter(r=>Number(r.probabilidad)>=65).forEach(r=>{
     const clave=claveOportunidad(r),anterior=auditoriaPorClave.get(clave);
     if(!anterior){auditoriaPorClave.set(clave,{...r,_ultima:r});return;}
     const fechaNueva=new Date(r.evaluado_en||r.actualizado_en||r.generada_en||0).getTime();
@@ -3937,6 +3938,27 @@ function mostrarCentroOportunidades(){
       const clave=claveOportunidad(o),auditoria=auditoriaPorClave.get(clave);
       mapa.set(clave,{...o,...(auditoria||{}),_enVivo:enVivo,_codigoEstado:codigo});
     }
+  });
+  // Recuperar SIEMPRE las predicciones que ya fueron enviadas a Telegram.
+  // Este registro es la fuente persistente de las tarjetas; no depende de que
+  // el motor vuelva a generar la oportunidad ni de que el partido siga futuro.
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+    const clave=claveOportunidad(p);
+    const auditoria=auditoriaPorClave.get(clave);
+    const estadoAuditoria=String(auditoria?.estado||"");
+    const estadoGuardado=String(p.estado||"PENDIENTE");
+    const estadoFinal=["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)
+      ?estadoAuditoria
+      :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoGuardado)?estadoGuardado:"Pendiente");
+    mapa.set(clave,{
+      ...p,
+      ...(auditoria||{}),
+      estado:estadoFinal,
+      resultado_real:auditoria?.resultado_real||p.resultado_real||null,
+      _seguimientoTelegram:true,
+      _enVivo:false,
+      _codigoEstado:String(auditoria?.estado_fuente||p.estado_fuente||"").toUpperCase()
+    });
   });
   auditoriaPorClave.forEach((r,clave)=>{
     const partido=partidosPorId.get(String(r.fixture_id));
@@ -4035,8 +4057,8 @@ function mostrarCentroOportunidades(){
     if(!boton)return;
     const clave=boton.getAttribute("data-ocultar-oportunidad");
     try{
-      const actuales=JSON.parse(localStorage.getItem("vortex_oportunidades_ocultas_v1")||"{}")||{};
-      actuales[clave]=true;localStorage.setItem("vortex_oportunidades_ocultas_v1",JSON.stringify(actuales));
+      const actuales=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};
+      actuales[clave]=true;localStorage.setItem("vortex_seguimiento_ocultas_v1",JSON.stringify(actuales));
       mostrarCentroOportunidades();
     }catch(error){alert("No se pudo ocultar la tarjeta en este navegador. Revisa el espacio disponible o la configuración de privacidad.");}
   };
@@ -4677,6 +4699,7 @@ async function iniciar(){
     mostrarAlertasErroresCuota(datosAlertasCuota);
 
     listaAuditoria=Array.isArray(auditoria?.registros)?auditoria.registros:(Array.isArray(auditoria)?auditoria:[]);
+    listaSeguimientoTelegram=Array.isArray(seguimientoTelegram?.predicciones)?seguimientoTelegram.predicciones:[];
 
     mostrarCentroOportunidades();
 
