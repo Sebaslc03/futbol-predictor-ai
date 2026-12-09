@@ -42,12 +42,12 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          VORTEX_ALERTA_MIN_PROBABILIDAD: '50'
-          VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
-          VORTEX_ALERTA_VALOR_ESPERADO_MINIMO: '0.02'
+          VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
+          VORTEX_ALERTA_CUOTA_MINIMA: '1.80'
+          VORTEX_ALERTA_VALOR_ESPERADO_MINIMO: '0.05'
           VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS: '90'
           VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
-          VORTEX_ALERTA_MAX_POR_EJECUCION: '0'
+          VORTEX_ALERTA_MAX_POR_EJECUCION: '3'\n          VORTEX_ALERTA_MAX_DIARIAS: '3'
           VORTEX_TELEGRAM_TEST: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
         run: python -u alertas_telegram.py
 
