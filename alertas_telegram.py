@@ -88,7 +88,8 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     """Devuelve cuota reciente de Betano para el mismo fixture y mercado inequívoco."""
     if not isinstance(datos_cuotas, dict):
         return None
-    if str(datos_cuotas.get("casa_confirmada_por_api", "")).strip().casefold() != "betano":
+    casa = str(datos_cuotas.get("casa_confirmada_por_api") or datos_cuotas.get("casa") or "").strip().casefold()
+    if casa != "betano" or str(datos_cuotas.get("bookmaker_id", "")) != "32":
         return None
     bookmaker_global = datos_cuotas.get("bookmaker_id")
     partidos = datos_cuotas.get("partidos", {})
