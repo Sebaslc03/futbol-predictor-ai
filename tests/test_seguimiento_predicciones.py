@@ -41,14 +41,14 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(len(resultado), 3)
         self.assertEqual(resultado[0]["mercado"], "Más de 1.5 goles")
 
-    def test_publicar_probabilidad_que_supera_el_75(self):
+    def test_publicar_probabilidad_desde_el_70(self):
         resultado = motor.construir_oportunidades(
             {"fixture_id": 124},
-            [{"mercado": "Más de 1.5 goles", "probabilidad": 75.0}],
+            [{"mercado": "Más de 1.5 goles", "probabilidad": 70.0}],
             {}, "Alta"
         )
         self.assertEqual(len(resultado), 1)
-        self.assertEqual(resultado[0]["probabilidad"], 75.0)
+        self.assertEqual(resultado[0]["probabilidad"], 70.0)
 
     def test_no_publicar_con_confianza_baja(self):
         resultado = motor.construir_oportunidades(
