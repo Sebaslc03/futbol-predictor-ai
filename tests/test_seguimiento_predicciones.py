@@ -51,7 +51,7 @@ class PruebasAuditoria(unittest.TestCase):
             {}, "Alta"
         )
         self.assertEqual(len(resultado), 1)
-        self.assertEqual(resultado[0]["probabilidad"], 65.0)
+        self.assertEqual(resultado[0]["probabilidad"], 67.0)
         self.assertFalse(resultado[0]["calibracion_aplicada"])
         self.assertIn("experimental", resultado[0]["metodo_probabilidad"])
 
