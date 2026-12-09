@@ -3917,7 +3917,7 @@ function mostrarCentroOportunidades(){
   });
   // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
-  // Solo publicar oportunidades prepartido con cuota Betano confirmada y vigente >= 1.50.
+  // Solo publicar oportunidades con probabilidad >= 65%, cuota Betano 1.50-2.20 y EV >= 3%.
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
@@ -3971,7 +3971,7 @@ function mostrarCentroOportunidades(){
     const dato=obtenerCuotaBetano(o.fixture_id,o.mercado);
     const precio=Number(dato?.cuota),prob=Number(o.probabilidad);
     const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
-    return fechaPartidoCO===fechaHoyCO&&cuotaBetanoVigente(dato)&&precio>=1.50&&valorEsperado>=2.0;
+    return fechaPartidoCO===fechaHoyCO&&prob>=65&&cuotaBetanoVigente(dato)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
   }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
