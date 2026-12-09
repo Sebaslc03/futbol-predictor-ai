@@ -2078,6 +2078,7 @@ const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
 const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
+const URL_SEGUIMIENTO_TELEGRAM="./datos/predicciones_telegram_enviadas.json";
 const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
 
 
@@ -4032,11 +4033,36 @@ function mostrarRendimientoModelo(){
 
 
 
-function mostrarAuditoria(datos){
+
+function resumenRentabilidadDiariaTelegram(datos){
+  const registros=Array.isArray(datos?.predicciones)?datos.predicciones:[];
+  const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
+  const hoy=dia(new Date());
+  const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en);return !Number.isNaN(f.getTime())&&dia(f)===hoy;});
+  const ganadas=delDia.filter(r=>r.estado==="GANADA"),perdidas=delDia.filter(r=>r.estado==="PERDIDA");
+  const anuladas=delDia.filter(r=>["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(r.estado));
+  const pendientes=delDia.filter(r=>["PENDIENTE","PENDIENTE_ESTADISTICA"].includes(r.estado));
+  let neto=0,liquidadas=0;
+  ganadas.forEach(r=>{const q=Number(r.cuota_betano);if(Number.isFinite(q)&&q>1){neto+=q-1;liquidadas++;}});
+  perdidas.forEach(()=>{neto-=1;liquidadas++;});
+  const roi=liquidadas?neto/liquidadas*100:null;
+  const fmt=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
+  const roiTxt=roi===null?"Pendiente de resultados":(roi>0?"+":"")+roi.toFixed(1)+"%";
+  return '<section class="audit-performance" style="margin-bottom:16px"><div class="audit-section-head"><div><span class="audit-eyebrow">APUESTAS ENVIADAS POR TELEGRAM</span><h3>Rentabilidad de hoy · Colombia</h3><p>Balance de alertas enviadas hoy, simulando 1 unidad por selección.</p></div><span class="audit-total">'+delDia.length+' ENVIADAS</span></div><div class="audit-metrics">'+
+  '<article class="audit-metric"><span class="audit-metric-icon">✓</span><div><strong class="audit-good">'+ganadas.length+'</strong><small>Ganadas</small></div></article>'+
+  '<article class="audit-metric"><span class="audit-metric-icon">×</span><div><strong class="audit-bad">'+perdidas.length+'</strong><small>Perdidas</small></div></article>'+
+  '<article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>'+pendientes.length+'</strong><small>Pendientes</small></div></article>'+
+  '<article class="audit-metric"><span class="audit-metric-icon">↺</span><div><strong>'+anuladas.length+'</strong><small>Anuladas / aplazadas</small></div></article></div>'+
+  '<div class="audit-section-head"><div><span class="audit-eyebrow">BALANCE NETO</span><h3>'+(neto>0?"+":"")+fmt(neto)+' unidades</h3><p>ROI sobre '+liquidadas+' selecciones liquidadas: <strong>'+roiTxt+'</strong></p></div></div>'+
+  '<p class="audit-footnote"><span>ⓘ</span><span>Ganada: suma cuota − 1 unidad. Perdida: resta 1 unidad. Pendientes y anuladas no cuentan. Es una simulación uniforme, no el registro de importes reales apostados.</span></p></section>';
+}
+
+function mostrarAuditoria(datos, seguimientoTelegram){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
   const registros=Array.isArray(datos?.registros)?datos.registros:[];
+  const panelRentabilidadDiaria=resumenRentabilidadDiariaTelegram(seguimientoTelegram);
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
   for(const r of registros.filter(x=>Number(x.probabilidad)>=75)){
@@ -4108,11 +4134,11 @@ function mostrarAuditoria(datos){
     '<p class="audit-footnote"><span>ⓘ</span><span>Una muestra inferior a '+minimoMuestra+' pronósticos se marca como provisional. No se mezclan mercados diferentes ni se calcula rentabilidad sin cuotas históricas verificadas.</span></p></section>';
 
   if(!registros.length){
-    destino.innerHTML='<div class="audit-empty"><span class="audit-empty-icon">◎</span><strong>Auditoría en preparación</strong><p>Aún no hay pronósticos archivados. Se registrarán automáticamente cuando el motor publique su siguiente análisis.</p></div>';
+    destino.innerHTML=panelRentabilidadDiaria+'<div class="audit-empty"><span class="audit-empty-icon">◎</span><strong>Auditoría en preparación</strong><p>Aún no hay pronósticos archivados. Se registrarán automáticamente cuando el motor publique su siguiente análisis.</p></div>';
     return;
   }
 
-  destino.innerHTML=`
+  destino.innerHTML=panelRentabilidadDiaria+`
     <div class="audit-overview">
       <div class="audit-score">
         <div class="audit-score-ring" style="--audit-progress:${tasaAncho}%">
@@ -4493,7 +4519,8 @@ async function iniciar(){
       cuotasBetano,
       alertasCuota,
       auditoria,
-      estadoRecolector
+      estadoRecolector,
+      seguimientoTelegram
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
@@ -4510,7 +4537,8 @@ async function iniciar(){
 
       cargarJson(URL_AUDITORIA,false),
 
-      cargarJson(URL_ESTADO_RECOLECTOR,false)
+      cargarJson(URL_ESTADO_RECOLECTOR,false),
+      cargarJson(URL_SEGUIMIENTO_TELEGRAM,false)
 
     ]);
 
@@ -4613,7 +4641,7 @@ async function iniciar(){
 
     mostrarHistorial();
 
-    mostrarAuditoria(auditoria);
+    mostrarAuditoria(auditoria,seguimientoTelegram);
 
 
   }catch(error){
