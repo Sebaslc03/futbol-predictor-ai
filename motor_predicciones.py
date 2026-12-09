@@ -1048,11 +1048,11 @@ def construir_motor():
 
                 candidatos = construir_candidatos(mercados)
 
-                if (len(muestra_local) >= 8 and len(muestra_visitante) >= 8
-                        and n_referencia >= 30):
+                if (len(muestra_local) >= 7 and len(muestra_visitante) >= 7
+                        and n_referencia >= 25):
                     confianza = "Alta"
-                elif (len(muestra_local) >= 5 and len(muestra_visitante) >= 5
-                      and n_referencia >= 15):
+                elif (len(muestra_local) >= 4 and len(muestra_visitante) >= 4
+                      and n_referencia >= 12):
                     confianza = "Media"
 
                 estado_modelo = "Modelo calculado con muestras estrictas"
