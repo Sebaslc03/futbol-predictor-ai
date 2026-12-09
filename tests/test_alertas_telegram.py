@@ -56,14 +56,14 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(len(seleccionadas), 1)
         self.assertEqual(seleccionadas[0]["cuota_betano"], 1.75)
 
-    def test_acepta_cuota_exacta_de_150(self):
+    def test_acepta_cuota_exacta_de_170(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
-            "cuota": 1.50, "estado": "confirmada",
+            "cuota": 1.70, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
         seleccionadas = self.seleccionar(cuotas=cuotas)
         self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.50)
+        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.70)
 
     def test_rechaza_cuota_baja_confirmada_de_114(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
@@ -72,9 +72,9 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_cuota_inferior_a_150(self):
+    def test_rechaza_cuota_inferior_a_170(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
-            "cuota": 1.49, "estado": "confirmada",
+            "cuota": 1.69, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
@@ -93,9 +93,28 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_probabilidad_inferior_al_75(self):
-        item = dict(self.base, probabilidad=74.9)
+    def test_rechaza_probabilidad_inferior_al_70(self):
+        item = dict(self.base, probabilidad=69.9)
         self.assertEqual(self.seleccionar([item]), [])
+
+
+    def test_rechaza_valor_esperado_insuficiente(self):
+        item = dict(self.base, probabilidad=70)
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.40, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar([item], cuotas=cuotas), [])
+
+    def test_acepta_probabilidad_70_con_cuota_y_valor_esperado_validos(self):
+        item = dict(self.base, probabilidad=70)
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.70, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+        }}}}}
+        seleccionadas = self.seleccionar([item], cuotas=cuotas)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertAlmostEqual(seleccionadas[0]["valor_esperado_pct"], 19.0, places=2)
 
     def test_rechaza_confianza_baja(self):
         item = dict(self.base, confianza_modelo="Baja")
