@@ -41,6 +41,9 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(len(resultado), 3)
         self.assertEqual(resultado[0]["mercado"], "Más de 1.5 goles")
 
+    def test_inicio_de_nueva_auditoria_es_9_de_diciembre(self):
+        self.assertEqual(seg.SEGUIMIENTO_DESDE.isoformat(), "2026-12-09")
+
     def test_publicar_probabilidad_desde_el_70(self):
         resultado = motor.construir_oportunidades(
             {"fixture_id": 124},
