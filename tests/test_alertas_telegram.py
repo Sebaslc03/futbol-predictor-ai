@@ -139,14 +139,14 @@ class AlertasTelegramTests(unittest.TestCase):
             items.append(item)
             cuotas["partidos"][str(fixture)] = {"cuotas": {
                 item["mercado"]: {
-                    "cuota": 1.65, "estado": "confirmada",
+                    "cuota": 1.75, "estado": "confirmada",
                     "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
                 }
             }}
         self.assertEqual(len(self.seleccionar(items, cuotas=cuotas)), 12)
 
     def test_mensaje_muestra_cuota_confirmada(self):
-        item = dict(self.base, cuota_betano=1.75)
+        item = dict(self.base, cuota_betano=1.75, valor_esperado_pct=40.0)
         mensaje = alertas_telegram.construir_mensaje(item)
         self.assertIn("1.75", mensaje)
         self.assertIn("80.0%", mensaje)
