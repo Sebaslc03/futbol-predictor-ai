@@ -59,18 +59,9 @@ def main():
                 partidos_por_id[str(identificador)] = partido
         print("Partidos recibidos:", len(resultados))
 
-    # Limita la base operativa a competiciones seleccionadas para dedicar
-    # el presupuesto de consultas a ligas con prioridad estadística.
-    ruta_config = Path("datos/ligas_prioritarias.json")
-    try:
-        config = json.loads(ruta_config.read_text(encoding="utf-8"))
-        ligas_prioritarias = {str(x) for x in config.get("league_ids", [])}
-    except (OSError, json.JSONDecodeError) as error:
-        sys.exit(f"ERROR leyendo {ruta_config}: {error}")
-    if not ligas_prioritarias:
-        sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
-
-    partidos = filtrar_partidos_por_liga(partidos_por_id.values(), ligas_prioritarias)
+    # Conserva todos los partidos de las competiciones que devuelve API-Football.
+    # La selección final exige muestras estadísticas y cuotas Betano verificadas.
+    partidos = [p for p in partidos_por_id.values() if isinstance(p, dict)]
     carpeta = Path("datos")
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / "partidos.json"
@@ -81,6 +72,7 @@ def main():
             "dias_consultados": len(fechas),
             "fechas_consultadas": [fecha.isoformat() for fecha in fechas],
             "total": len(partidos),
+            "total_competiciones": len({str((p.get("league") or {}).get("id")) for p in partidos if (p.get("league") or {}).get("id") is not None}),
             "partidos": partidos,
         }
         temporal = ruta.with_suffix(".tmp")
@@ -93,6 +85,7 @@ def main():
     print("DESCARGA COMPLETADA")
     print("FECHAS:", fechas[0], "a", fechas[-1])
     print("PARTIDOS UNICOS:", len(partidos))
+    print("COMPETICIONES DISPONIBLES:", len({str((p.get("league") or {}).get("id")) for p in partidos if (p.get("league") or {}).get("id") is not None}))
     print("SOLICITUDES RESTANTES:", restantes)
     print("--------------------------------")
 
