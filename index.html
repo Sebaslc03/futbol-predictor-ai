@@ -3977,6 +3977,10 @@ function mostrarCentroOportunidades(){
     .filter(([clave,o])=>{
       if(ocultas[clave])return false;
       if(["Acertada","Fallida"].includes(o.estado))return true;
+      // Una predicción ya enviada a Telegram debe seguir visible aunque
+      // la cuota en vivo ya no esté disponible o haya cambiado de formato.
+      // Su cuota guardada se conserva como referencia histórica, no como precio vigente.
+      if(o._seguimientoTelegram)return true;
       const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
       const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
