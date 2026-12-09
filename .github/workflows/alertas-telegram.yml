@@ -9,6 +9,7 @@ name: Alertas VORTEX AI por Telegram
     # También revisar cuando el motor o la actualización de cuotas terminan.
     workflows:
       - Ejecutar motor VORTEX AI
+      - Actualizar partidos, historial y predicciones
       - Actualizar cuotas reales Betano
     types:
       - completed
@@ -17,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: alertas-telegram-vortex
+  group: vortex-data-pipeline
   cancel-in-progress: false
 
 jobs:
