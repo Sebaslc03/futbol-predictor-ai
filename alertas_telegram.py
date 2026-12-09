@@ -27,7 +27,7 @@ CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
-MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "1000"))
+MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
 
 
@@ -329,14 +329,14 @@ def main():
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
-    limite = max(1, MAX_ALERTAS_POR_EJECUCION)
-    seleccionadas = nuevas[:limite]
+    limite = MAX_ALERTAS_POR_EJECUCION
+    seleccionadas = nuevas if limite <= 0 else nuevas[:limite]
 
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
         f"ya_enviadas={len(candidatas) - len(nuevas)}, "
         f"nuevas_pendientes={len(nuevas)}, "
-        f"limite_por_ejecucion={limite}."
+        f"limite_por_ejecucion={'sin límite' if limite <= 0 else limite}."
     )
 
     if not seleccionadas:
