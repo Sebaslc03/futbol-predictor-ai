@@ -3914,7 +3914,7 @@ function mostrarCentroOportunidades(){
     const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
     if(enVivo||finalizado)mapa.set(clave,{...r,_enVivo:enVivo,_codigoEstado:codigo});
   });
-  // Selección principal: máximo dos mercados por partido, priorizados por probabilidad.
+  // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
   // Solo publicar oportunidades prepartido con cuota Betano confirmada y vigente >= 1.50.
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
@@ -3938,7 +3938,7 @@ function mostrarCentroOportunidades(){
       const pa=Number(a.probabilidad),pb=Number(b.probabilidad);
       return (Number.isFinite(pb)?pb:-1)-(Number.isFinite(pa)?pa:-1);
     });
-    vigentes.push(...grupo.slice(0,2));
+    vigentes.push(...grupo.slice(0,3));
   });
   vigentes.sort((a,b)=>{
     const ac=["Acertada","Fallida"].includes(a.estado),bc=["Acertada","Fallida"].includes(b.estado);
