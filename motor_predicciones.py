@@ -1326,3 +1326,5 @@ if __name__ == "__main__":
         sys.exit(1)
 
 # Reinicio operativo: nueva pasada completa de predicciones con los umbrales vigentes.
+
+# Disparador de reinicio limpio de tarjetas y auditoría de predicciones.
