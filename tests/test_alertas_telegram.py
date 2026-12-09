@@ -56,16 +56,16 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(len(seleccionadas), 1)
         self.assertEqual(seleccionadas[0]["cuota_betano"], 1.75)
 
-    def test_acepta_cuota_baja_confirmada_desde_101(self):
+    def test_rechaza_cuota_baja_confirmada_de_114(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
             "cuota": 1.14, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
-        self.assertEqual(len(self.seleccionar(cuotas=cuotas)), 1)
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_cuota_inferior_a_101(self):
+    def test_rechaza_cuota_inferior_a_160(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
-            "cuota": 1.00, "estado": "confirmada",
+            "cuota": 1.59, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
