@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
+ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "60"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
@@ -325,6 +326,36 @@ def enviar_telegram(token, chat_id, mensaje):
     raise ultimo_error or RuntimeError("Telegram no confirmó el envío.")
 
 
+def registrar_prediccion_enviada(item):
+    """Conserva únicamente las selecciones realmente confirmadas por Telegram."""
+    ARCHIVO_SEGUIMIENTO_TELEGRAM.parent.mkdir(parents=True, exist_ok=True)
+    datos = leer_json(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
+    registros = datos.setdefault("predicciones", [])
+    clave = clave_oportunidad(item)
+    if any(r.get("id") == clave for r in registros if isinstance(r, dict)):
+        return
+    registros.append({
+        "id": clave,
+        "fixture_id": item.get("fixture_id"),
+        "fecha": item.get("fecha"),
+        "liga": item.get("liga"),
+        "local": item.get("local"),
+        "visitante": item.get("visitante"),
+        "mercado": item.get("mercado"),
+        "probabilidad": float(item.get("probabilidad", 0)),
+        "confianza": item.get("confianza_modelo", item.get("confianza")),
+        "cuota_betano": item.get("cuota_betano"),
+        "valor_esperado_pct": item.get("valor_esperado_pct"),
+        "enviada_en": datetime.now(timezone.utc).isoformat(),
+        "estado": "PENDIENTE",
+        "notificada": False,
+    })
+    datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
+    temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
+    temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporal.replace(ARCHIVO_SEGUIMIENTO_TELEGRAM)
+
+
 def main():
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -379,6 +410,7 @@ def main():
         # si falla una alerta posterior o el guardado final de GitHub.
         enviadas.add(clave_oportunidad(item))
         guardar_estado(enviadas)
+        registrar_prediccion_enviada(item)
         total += 1
         print(
             f"Alerta enviada: {item.get('local')} vs "
