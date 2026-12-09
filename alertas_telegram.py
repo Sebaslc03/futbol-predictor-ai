@@ -43,12 +43,13 @@ def leer_json(ruta, defecto):
         return json.load(archivo)
 
 
-def guardar_estado(enviadas, historial_envios=None):
-    """Guarda hashes e historial diario de envíos confirmados por Telegram."""
+def guardar_estado(enviadas, historial_envios=None, bloqueo_legacy_dia=None):
+    """Guarda hashes, historial diario y bloqueo temporal de estados antiguos sin fecha."""
     ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
     estado = {
         "enviadas": sorted(enviadas)[-5000:],
         "historial_envios": (historial_envios or [])[-5000:],
+        "bloqueo_legacy_dia": bloqueo_legacy_dia,
         "actualizado_en": datetime.now(timezone.utc).isoformat(),
     }
     temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
@@ -404,6 +405,14 @@ def main():
     historial_envios = estado.get("historial_envios", [])
     if not isinstance(historial_envios, list):
         historial_envios = []
+    fecha_hoy_local = datetime.now(ZoneInfo("America/Bogota")).date().isoformat()
+    bloqueo_legacy_dia = estado.get("bloqueo_legacy_dia")
+    # El registro antiguo solo guardaba hashes, sin fecha de envío.
+    # Para no superar el límite el día del cambio, se bloquea ese día por seguridad.
+    if enviadas and not historial_envios and not bloqueo_legacy_dia:
+        bloqueo_legacy_dia = fecha_hoy_local
+        guardar_estado(enviadas, historial_envios, bloqueo_legacy_dia)
+        print("Registro antiguo sin fechas: se reserva el cupo de hoy para evitar superar 12 envíos.")
 
     candidatas = seleccionar_oportunidades(datos)
     nuevas = [
@@ -411,7 +420,8 @@ def main():
         if clave_oportunidad(item) not in enviadas
     ]
     enviadas_hoy = contar_enviadas_hoy(historial_envios)
-    cupos_disponibles = max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
+    bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
+    cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
     seleccionadas = nuevas[:cupos_disponibles]
 
     print(
@@ -420,6 +430,7 @@ def main():
         f"nuevas_pendientes={len(nuevas)}, "
         f"enviadas_hoy={enviadas_hoy}, "
         f"cupo_diario={MAX_ALERTAS_DIARIAS}, "
+        f"bloqueo_legacy_hoy={bloqueo_activo}, "
         f"seleccionadas_ahora={len(seleccionadas)}."
     )
 
@@ -440,7 +451,7 @@ def main():
             "fixture_id": item.get("fixture_id"),
             "mercado": item.get("mercado"),
         })
-        guardar_estado(enviadas, historial_envios)
+        guardar_estado(enviadas, historial_envios, bloqueo_legacy_dia)
         registrar_prediccion_enviada(item)
         total += 1
         print(
