@@ -3709,7 +3709,7 @@ function mostrarResumenMotor(){
       </div>
 
       <div class="dato">
-        Oportunidades detectadas
+        Candidatas antes de validar Betano
         <strong>${oportunidades}</strong>
       </div>
 
@@ -3926,7 +3926,7 @@ function mostrarCentroOportunidades(){
       const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
       const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
-      return cuotaBetanoVigente(cuota)&&precio>=1.50&&valorEsperado>=2.0;
+      return prob>=65&&cuotaBetanoVigente(cuota)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
     })
     .map(([,o])=>o);
   const gruposPorPartido=new Map();
@@ -3949,6 +3949,19 @@ function mostrarCentroOportunidades(){
     if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
     return Number(b.probabilidad)-Number(a.probabilidad);
   });
+  // Mantener todos los resultados ya liquidados y mostrar como máximo
+  // las 12 mejores oportunidades abiertas, priorizadas por valor esperado.
+  const resultadosCerrados=vigentes.filter(o=>["Acertada","Fallida"].includes(o.estado));
+  const oportunidadesAbiertas=vigentes.filter(o=>!["Acertada","Fallida"].includes(o.estado));
+  const calcularEV=o=>{
+    const dato=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
+    return cuotaBetanoVigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
+      ?(prob/100*cuota-1)*100:-Infinity;
+  };
+  oportunidadesAbiertas.sort((a,b)=>
+    calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
+  );
+  vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas.slice(0,12));
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">No hay oportunidades pendientes, en directo o finalizadas por revisar. Los próximos pronósticos aparecerán aquí automáticamente.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const fechaHoyCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -3962,7 +3975,7 @@ function mostrarCentroOportunidades(){
   }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+confirmadasHoy+'/3</strong><span>Objetivo diario · cuotas ≥ 1.50</span></div>'+
+    '<div class="kpi-pro"><strong>'+confirmadasHoy+'/12</strong><span>Seleccionadas hoy · máximo 12</span></div>'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
@@ -3986,7 +3999,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Objetivo: al menos 3 oportunidades al día con cuota Betano vigente desde 1.50 y valor esperado estimado mínimo de 2%. Si no existen 3, el sistema no rellena el cupo con pronósticos débiles. Los resultados se actualizan automáticamente con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
+    '<p class="rendimiento-nota">VORTEX muestra como máximo las 12 mejores oportunidades abiertas del día: probabilidad mínima 65%, cuota Betano confirmada entre 1.50 y 2.20 y valor esperado estimado mínimo de 3%. Se priorizan por valor esperado y, en caso de empate, por probabilidad. Si hay menos oportunidades válidas, muestra solo las disponibles; nunca rellena el cupo con pronósticos débiles. Los resultados ya liquidados permanecen visibles y se actualizan con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
