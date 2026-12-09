@@ -116,7 +116,7 @@ class PruebasMotorVortex(unittest.TestCase):
         )
         self.assertEqual(
             [o["mercado"] for o in oportunidades],
-            ["Más de 1.5 goles", "Doble oportunidad 1X"],
+            ["Más de 1.5 goles", "Doble oportunidad 1X", "Menos de 3.5 goles"],
         )
 
     def test_selector_exige_confianza_minima(self):
