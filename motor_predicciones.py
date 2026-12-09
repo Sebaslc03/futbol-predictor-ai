@@ -2,15 +2,15 @@
 # -*- coding: utf-8 -*-
 
 """
-VORTEX AI - MOTOR DE PREDICCIONES V13
+VORTEX AI - MOTOR DE PREDICCIONES V17
 
 Motor local, sin llamadas a API-Football.
 - Combina historico_resultados.json con partidos finalizados de partidos.json.
 - Deduplica por fixture_id y fusiona estadísticas sin perder campos.
 - Nunca utiliza resultados posteriores a la fecha del partido analizado.
 - Usa muestras del mismo rol: local en casa y visitante fuera.
-- Exige 5 partidos del rol correcto por equipo y 15 de referencia
-  de la misma competición antes del encuentro.
+- Exige 3 partidos previos del mismo rol por equipo y 8 de referencia
+  de la misma competición antes del encuentro; la confianza sube con muestras mayores.
 - Los córners exigen además misma competición y mismo rol.
 - No utiliza respaldos globales, de otra competición ni medias inventadas.
 - No publica probabilidades ni mercados si faltan datos.
@@ -28,12 +28,12 @@ ARCHIVO_HISTORIAL = CARPETA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = CARPETA / "partidos.json"
 ARCHIVO_SALIDA = CARPETA / "predicciones.json"
 
-VERSION = 16
+VERSION = 17
 MAX_PARTIDOS_EQUIPO = 10
-MIN_PARTIDOS_EQUIPO = 4
-MIN_PARTIDOS_REFERENCIA = 12
-MIN_PARTIDOS_CORNERS_EQUIPO = 4
-MIN_PARTIDOS_CORNERS_REFERENCIA = 12
+MIN_PARTIDOS_EQUIPO = 3
+MIN_PARTIDOS_REFERENCIA = 8
+MIN_PARTIDOS_CORNERS_EQUIPO = 3
+MIN_PARTIDOS_CORNERS_REFERENCIA = 8
 FUERZA_AJUSTE = 4.0
 
 UMBRAL_INTERESANTE = 50.0
@@ -1024,9 +1024,9 @@ def construir_motor():
         confianza = "Baja"
         estado_modelo = "Datos insuficientes"
         explicacion = (
-             "No se publican probabilidades: faltan al menos 4 partidos "
+             "No se publican probabilidades: faltan al menos 3 partidos "
              "previos del local jugando en casa, 4 del visitante jugando "
-            "fuera y 12 partidos previos de la misma competición."
+            "fuera y 8 partidos previos de la misma competición."
         )
 
         if not suficientes:
@@ -1077,8 +1077,9 @@ def construir_motor():
                 if (len(muestra_local) >= 7 and len(muestra_visitante) >= 7
                         and n_referencia >= 25):
                     confianza = "Alta"
-                elif (len(muestra_local) >= 4 and len(muestra_visitante) >= 4
-                      and n_referencia >= 12):
+                elif (len(muestra_local) >= MIN_PARTIDOS_EQUIPO
+                      and len(muestra_visitante) >= MIN_PARTIDOS_EQUIPO
+                      and n_referencia >= MIN_PARTIDOS_REFERENCIA):
                     confianza = "Media"
 
                 estado_modelo = "Modelo calculado con muestras estrictas"
@@ -1242,8 +1243,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Cobertura progresiva multi-competición V16",
-        "version": 16,
+        "modelo": "VORTEX AI - Cobertura progresiva multi-competición V17",
+        "version": 17,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1276,6 +1277,8 @@ def construir_motor():
             "seleccion": "Mercados con confianza Media/Alta; probabilidades no calibradas reducidas conservadoramente",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
+            "perfil_muestra": "Ampliado y conservador: 3 partidos por equipo en el mismo rol y 8 referencias de la misma competición",
+            "muestra_alta_confianza": "7 partidos por equipo y 25 referencias de la misma competición",
             "sin_mezcla_de_roles": True,
             "corners_misma_competicion": True,
             "corners_mismo_rol": True,
@@ -1285,8 +1288,8 @@ def construir_motor():
             "faltas_mismo_rol_y_competicion": True,
         },
         "cobertura_progresiva": {
-            "modo": "progresivo",
-            "politica": "Cada modelo se habilita de forma independiente al cumplir sus mínimos de datos, sin respaldos globales ni mezcla de roles.",
+            "modo": "progresivo_ampliado",
+            "politica": "Cada modelo se habilita de forma independiente con 3 partidos del mismo rol por equipo y 8 referencias de la misma competición; la confianza aumenta con muestras mayores. Sin respaldos globales ni mezcla de roles.",
             "modelos": cobertura_modelos,
         },
         "selector_calidad": {
@@ -1304,7 +1307,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V16 analiza todas las competiciones presentes en partidos e historial; la lista configurada solo marca prioridad y no excluye ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
+             "V17 analiza todas las competiciones presentes en partidos e historial; la lista configurada solo marca prioridad y no excluye ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
@@ -1322,7 +1325,7 @@ def construir_motor():
 
     print("")
     print("========================================")
-    print("          VORTEX AI - MOTOR V14")
+    print("          VORTEX AI - MOTOR V17")
     print("========================================")
     print("Historial original válido:", diagnostico["historico_validos"])
     print("Partidos finalizados agregados:", diagnostico["partidos_finalizados_agregados"])
