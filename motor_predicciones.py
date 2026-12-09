@@ -896,14 +896,26 @@ def construir_motor():
     historico = cargar_json(ARCHIVO_HISTORIAL)
     datos_partidos = cargar_json(ARCHIVO_PARTIDOS)
     config_ligas = cargar_json(ARCHIVO_LIGAS_PRIORITARIAS)
-    league_ids = config_ligas.get("league_ids", []) if isinstance(config_ligas, dict) else []
-    if not isinstance(league_ids, list) or not league_ids:
-        raise RuntimeError("datos/ligas_prioritarias.json no contiene league_ids válidos.")
-
+    league_ids = set(
+        str(x) for x in (config_ligas.get("league_ids", []) if isinstance(config_ligas, dict) else [])
+    )
     historicos_originales = obtener_lista(historico)
     guardados_originales = obtener_lista(datos_partidos)
+
+    # La lista configurada marca prioridad, pero no bloquea otras competiciones.
+    # Añade todas las ligas que ya están presentes en las bases de datos locales.
+    league_ids.update(
+        str(p.get("liga_id")) for p in historicos_originales
+        if isinstance(p, dict) and p.get("liga_id") is not None
+    )
+    league_ids.update(
+        str(((p.get("league") or {}).get("id"))) for p in guardados_originales
+        if isinstance(p, dict) and (p.get("league") or {}).get("id") is not None
+    )
+    if not league_ids:
+        raise RuntimeError("No hay competiciones identificables en partidos ni historial.")
     historicos, guardados = filtrar_historial_prioritario(
-        historicos_originales, guardados_originales, league_ids
+        historicos_originales, guardados_originales, sorted(league_ids)
     )
 
     partidos, diagnostico = combinar_historiales(historicos, guardados)
@@ -1216,8 +1228,8 @@ def construir_motor():
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
 
     resultado = {
-        "modelo": "VORTEX AI - Cobertura progresiva y selector multi-mercado V14",
-        "version": 14,
+        "modelo": "VORTEX AI - Cobertura progresiva multi-competición V16",
+        "version": 16,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "partidos_historicos_utilizados": len(partidos),
         "partidos_con_datos_de_corners": sum(len(v) for v in corners_ligas.values()),
@@ -1274,7 +1286,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V15 amplía moderadamente la cobertura con mínimos de 4 partidos por rol y 12 de referencia, umbral de oportunidad del 68% y modelos independientes de tiros totales y faltas, con cobertura progresiva y selección de todos los mercados elegibles. Solo utiliza partidos anteriores "
+             "V16 analiza todas las competiciones presentes en partidos e historial; la lista configurada solo marca prioridad y no excluye ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
             "al encuentro, muestras del mismo rol y referencias de la misma "
             "competición. Los córners también exigen muestras de la misma "
             "competición y rol. No utiliza respaldo global ni inventa medias. "
