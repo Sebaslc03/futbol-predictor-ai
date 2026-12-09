@@ -39,7 +39,7 @@ FUERZA_AJUSTE = 4.0
 UMBRAL_INTERESANTE = 50.0
 UMBRAL_ALTA = 78.0
 UMBRAL_MUY_ALTA = 85.0
-UMBRAL_OPORTUNIDAD = 60.0
+UMBRAL_OPORTUNIDAD = 65.0
 MAX_OPORTUNIDADES_POR_PARTIDO = 0  # 0 = sin límite: publica todos los mercados elegibles
 MAX_OPORTUNIDADES_GLOBALES = 0  # 0 = sin recorte global
 LIMITE_LIGAS_DESTACADAS = 50
@@ -1274,7 +1274,7 @@ def construir_motor():
             "confianza_minima": "Media",
             "maximo_por_partido": None,
             "maximo_global": None,
-            "seleccion": "Mercados con confianza Media/Alta; probabilidades no calibradas reducidas conservadoramente",
+            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; el límite diario de 12 se aplica tras validar cuotas Betano en Telegram",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "perfil_muestra": "Ampliado y conservador: 3 partidos por equipo en el mismo rol y 8 referencias de la misma competición",
@@ -1296,9 +1296,10 @@ def construir_motor():
             "modo": "todos_los_mercados",
             "probabilidad_minima_pct": UMBRAL_OPORTUNIDAD,
             "cuota_betano_minima_operativa": 1.50,
-            "objetivo_oportunidades_diarias": 3,
+            "objetivo_oportunidades_diarias": 12,
+            "limite_diario_telegram": 12,
             "objetivo_diario_es_meta_no_garantia": True,
-            "politica_cupo": "Nunca completar el mínimo con mercados sin cuota confirmada, sin datos o sin valor verificable",
+            "politica_cupo": "Telegram envía como máximo las 12 mejores oportunidades del día; nunca completa el cupo con mercados sin cuota confirmada, sin datos o sin valor verificable",
             "confianza_minima": "Media",
             "limite_por_partido": None,
             "limite_global": None,
