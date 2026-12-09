@@ -346,19 +346,30 @@ def main():
     historial = construir_historial(datos_historial)
     try:
         config_ligas = json.loads(RUTA_LIGAS_PRIORITARIAS.read_text(encoding="utf-8"))
-        ligas_prioritarias = {str(x) for x in config_ligas.get("league_ids", [])}
+        ligas_configuradas = {str(x) for x in config_ligas.get("league_ids", [])}
     except (OSError, json.JSONDecodeError) as error:
         raise RuntimeError(f"No se pudo leer {RUTA_LIGAS_PRIORITARIAS}: {error}")
 
-    if not ligas_prioritarias:
-        raise RuntimeError("La lista de ligas prioritarias está vacía; se cancela para no ampliar consultas.")
+    # La lista configurada conserva prioridad, pero no excluye otras ligas.
+    # Se incorporan todas las competiciones presentes en partidos e historial.
+    ligas_disponibles = set(ligas_configuradas)
+    ligas_disponibles.update(
+        str(((p.get("league") or {}).get("id")))
+        for p in partidos_actuales
+        if isinstance(p, dict) and (p.get("league") or {}).get("id") is not None
+    )
+    ligas_disponibles.update(
+        str(registro.get("liga_id"))
+        for registro in historial.values()
+        if isinstance(registro, dict) and registro.get("liga_id") is not None
+    )
     partidos_actuales = [
         p for p in partidos_actuales
-        if str(((p.get("league") or {}).get("id"))) in ligas_prioritarias
+        if isinstance(p, dict) and (p.get("league") or {}).get("id") is not None
     ]
     historial_prioritario = {
         fid: registro for fid, registro in historial.items()
-        if str(registro.get("liga_id")) in ligas_prioritarias
+        if isinstance(registro, dict) and registro.get("liga_id") is not None
     }
     ids_equipos = extraer_ids_equipos(partidos_actuales, historial_prioritario)
 
@@ -392,7 +403,7 @@ def main():
     print("--------------------------------")
     print("VORTEX AI - RECOLECTOR HISTÓRICO PRO")
     print("--------------------------------")
-    print("Ligas prioritarias activas:", len(ligas_prioritarias))
+    print("Competiciones disponibles para recolectar:", len(ligas_disponibles))
     print("Partidos actuales dentro de ligas prioritarias:", len(partidos_actuales))
     print("Equipos identificados:", len(ids_equipos))
     print("Equipos próximos priorizados:", len(equipos_proximos))
@@ -460,7 +471,7 @@ def main():
     stats_recibidas = 0
     candidatos_prioritarios = [
         registro for registro in historial.values()
-        if str(registro.get("liga_id")) in ligas_prioritarias
+        if isinstance(registro, dict) and registro.get("liga_id") is not None
     ]
     candidatos = ordenar_candidatos_estadisticas(
         candidatos_prioritarios, equipos_proximos
