@@ -245,6 +245,7 @@ def construir_mensaje(item):
     ))
     cuota = item.get("cuota_betano")
     valor_esperado = item.get("valor_esperado_pct")
+    valor_esperado_txt = f"{float(valor_esperado):+.1f}%" if isinstance(valor_esperado, (int, float)) else "No disponible"
     if isinstance(cuota, (int, float)) and cuota > 1:
         cuota_txt = f"{cuota:.2f}"
     else:
@@ -260,7 +261,7 @@ def construir_mensaje(item):
         f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n"
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
         f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
-        f"📈 <b>Valor esperado estimado:</b> {float(valor_esperado):+.1f}%\n"
+        f"📈 <b>Valor esperado estimado:</b> {valor_esperado_txt}\n"
         f"🕒 <b>Inicio:</b> {fecha_txt}\n\n"
         f"ℹ️ {estado}\n"
         "⚠️ Estimación estadística, no garantía de acierto. Verifica que el mercado "
