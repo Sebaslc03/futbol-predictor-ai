@@ -51,4 +51,21 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar cuotas reales Betano"
-          git push
+
+          for intento in 1 2 3; do
+            if git push origin HEAD:${GITHUB_REF_NAME}; then
+              echo "CUOTAS BETANO GUARDADAS CORRECTAMENTE."
+              exit 0
+            fi
+
+            echo "Push rechazado por actualización concurrente. Integrando versión remota (intento ${intento})."
+            git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || {
+              echo "ERROR: No se pudo integrar la versión remota sin sobrescribir cuotas."
+              git rebase --abort || true
+              exit 1
+            }
+            sleep 2
+          done
+
+          echo "ERROR: No se pudo publicar tras 3 intentos."
+          exit 1
