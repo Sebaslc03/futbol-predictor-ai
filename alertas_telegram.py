@@ -11,6 +11,7 @@ import html
 import json
 import os
 import sys
+import time
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -274,6 +275,7 @@ def construir_mensaje(item):
 
 
 def enviar_telegram(token, chat_id, mensaje):
+    """Reintenta fallos transitorios de red/Telegram sin duplicar envíos confirmados."""
     url = f"https://api.telegram.org/bot{token}/sendMessage"
     cuerpo = urlencode({
         "chat_id": chat_id,
@@ -281,22 +283,44 @@ def enviar_telegram(token, chat_id, mensaje):
         "parse_mode": "HTML",
         "disable_web_page_preview": "true"
     }).encode("utf-8")
-    solicitud = Request(url, data=cuerpo, headers={
-        "Content-Type": "application/x-www-form-urlencoded"
-    }, method="POST")
-    try:
-        with urlopen(solicitud, timeout=25) as respuesta:
-            resultado = json.loads(respuesta.read().decode("utf-8"))
-    except HTTPError as exc:
-        detalle = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(
-            f"Telegram respondió HTTP {exc.code}: {detalle[:500]}"
-        ) from exc
-    except URLError as exc:
-        raise RuntimeError(f"No se pudo conectar con Telegram: {exc}") from exc
-    if not resultado.get("ok"):
-        raise RuntimeError(f"Telegram no confirmó el envío: {resultado}")
-    return True
+    ultimo_error = None
+    for intento in range(1, 4):
+        solicitud = Request(url, data=cuerpo, headers={
+            "Content-Type": "application/x-www-form-urlencoded"
+        }, method="POST")
+        try:
+            with urlopen(solicitud, timeout=25) as respuesta:
+                resultado = json.loads(respuesta.read().decode("utf-8"))
+            if not resultado.get("ok"):
+                raise RuntimeError(f"Telegram no confirmó el envío: {resultado}")
+            return True
+        except HTTPError as exc:
+            detalle = exc.read().decode("utf-8", errors="replace")
+            # Reintentar solo rate limit y errores temporales del servidor.
+            if exc.code == 429 or 500 <= exc.code < 600:
+                espera = min(30, 2 ** intento)
+                try:
+                    payload = json.loads(detalle)
+                    espera = min(60, max(1, int((payload.get("parameters") or {}).get("retry_after", espera))))
+                except (ValueError, TypeError):
+                    pass
+                ultimo_error = RuntimeError(f"Telegram respondió HTTP {exc.code}: {detalle[:500]}")
+                if intento < 3:
+                    print(f"Telegram temporalmente no disponible (HTTP {exc.code}); reintento {intento + 1}/3 en {espera}s.")
+                    time.sleep(espera)
+                    continue
+            raise RuntimeError(
+                f"Telegram respondió HTTP {exc.code}: {detalle[:500]}"
+            ) from exc
+        except (URLError, TimeoutError, ConnectionError, OSError) as exc:
+            ultimo_error = RuntimeError(f"No se pudo conectar con Telegram: {exc}")
+            if intento < 3:
+                espera = 2 ** intento
+                print(f"Fallo transitorio de conexión con Telegram; reintento {intento + 1}/3 en {espera}s.")
+                time.sleep(espera)
+                continue
+            raise ultimo_error from exc
+    raise ultimo_error or RuntimeError("Telegram no confirmó el envío.")
 
 
 def main():
