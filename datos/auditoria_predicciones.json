@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "actualizado_en": "2026-12-09T21:45:20.608720+00:00",
+  "actualizado_en": "2026-12-09T22:00:21.928477+00:00",
   "registros": [
     {
       "fixture_id": 1636230,
@@ -47,11 +47,43 @@
       "confianza": "Media",
       "modelo_origen": "Oportunidad enviada por Telegram",
       "generada_en": "2026-12-09T17:15:49.844767+00:00",
-      "estado": "Pendiente",
+      "estado": "Acertada",
       "origen": "Telegram",
       "cuota_betano": 1.95,
       "cuota_betano_estado": "confirmada",
-      "valor_esperado_pct": 27.73
+      "valor_esperado_pct": 27.73,
+      "acierto": true,
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 1.0,
+        "estadisticas": {
+          "corners": 7.0,
+          "amarillas": 5.0,
+          "rojas": 0.0,
+          "tiros_arco": 7.0,
+          "tiros_totales": 24.0,
+          "faltas": 28.0,
+          "por_equipo": {
+            "local": {
+              "corners": 3.0,
+              "amarillas": 3.0,
+              "rojas": 0.0,
+              "tiros_arco": 2.0,
+              "tiros_totales": 9.0,
+              "faltas": 16.0
+            },
+            "visitante": {
+              "corners": 4.0,
+              "amarillas": 2.0,
+              "rojas": 0.0,
+              "tiros_arco": 5.0,
+              "tiros_totales": 15.0,
+              "faltas": 12.0
+            }
+          }
+        }
+      },
+      "evaluado_en": "2026-12-09T22:00:21.928432+00:00"
     },
     {
       "fixture_id": 1636237,
@@ -183,11 +215,43 @@
       "confianza": "Media",
       "modelo_origen": "Oportunidad enviada por Telegram",
       "generada_en": "2026-12-09T17:15:53.252799+00:00",
-      "estado": "Pendiente",
+      "estado": "Fallida",
       "origen": "Telegram",
       "cuota_betano": 1.57,
       "cuota_betano_estado": "confirmada",
-      "valor_esperado_pct": 8.8
+      "valor_esperado_pct": 8.8,
+      "acierto": false,
+      "resultado_real": {
+        "goles_local": 4.0,
+        "goles_visitante": 0.0,
+        "estadisticas": {
+          "corners": 9.0,
+          "amarillas": 1.0,
+          "rojas": 0.0,
+          "tiros_arco": 9.0,
+          "tiros_totales": 26.0,
+          "faltas": 22.0,
+          "por_equipo": {
+            "local": {
+              "corners": 3.0,
+              "amarillas": 0.0,
+              "rojas": 0.0,
+              "tiros_arco": 7.0,
+              "tiros_totales": 14.0,
+              "faltas": 9.0
+            },
+            "visitante": {
+              "corners": 6.0,
+              "amarillas": 1.0,
+              "rojas": 0.0,
+              "tiros_arco": 2.0,
+              "tiros_totales": 12.0,
+              "faltas": 13.0
+            }
+          }
+        }
+      },
+      "evaluado_en": "2026-12-09T22:00:21.928473+00:00"
     },
     {
       "fixture_id": 1636292,
@@ -209,16 +273,39 @@
   ],
   "resumen_rendimiento": {
     "minimo_muestra_estable": 10,
-    "total_evaluadas": 0,
+    "total_evaluadas": 2,
     "general": {
-      "evaluadas": 0,
-      "aciertos": 0,
-      "fallos": 0,
-      "porcentaje_acierto": null,
+      "evaluadas": 2,
+      "aciertos": 1,
+      "fallos": 1,
+      "porcentaje_acierto": 50.0,
       "nivel_muestra": "Provisional"
     },
-    "por_mercado": {},
-    "por_familia": {}
+    "por_mercado": {
+      "Doble oportunidad 1X": {
+        "evaluadas": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "porcentaje_acierto": 100.0,
+        "nivel_muestra": "Provisional"
+      },
+      "Doble oportunidad X2": {
+        "evaluadas": 1,
+        "aciertos": 0,
+        "fallos": 1,
+        "porcentaje_acierto": 0.0,
+        "nivel_muestra": "Provisional"
+      }
+    },
+    "por_familia": {
+      "Goles y resultados": {
+        "evaluadas": 2,
+        "aciertos": 1,
+        "fallos": 1,
+        "porcentaje_acierto": 50.0,
+        "nivel_muestra": "Provisional"
+      }
+    }
   },
   "reinicio_historial": {
     "motivo": "Reinicio solicitado para conservar únicamente el seguimiento de oportunidades bajo la nueva configuración VORTEX AI (65% probabilidad, cuota Betano 1.50–2.20, EV mínimo 3%).",
