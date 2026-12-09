@@ -72,9 +72,9 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_cuota_inferior_a_170(self):
+    def test_rechaza_cuota_inferior_a_150(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
-            "cuota": 1.69, "estado": "confirmada",
+            "cuota": 1.49, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
@@ -93,8 +93,8 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_probabilidad_inferior_al_70(self):
-        item = dict(self.base, probabilidad=69.9)
+    def test_rechaza_probabilidad_inferior_al_50(self):
+        item = dict(self.base, probabilidad=49.9)
         self.assertEqual(self.seleccionar([item]), [])
 
 
