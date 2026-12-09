@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generado_en": "2026-12-09T01:13:42.329156+00:00",
+  "generado_en": "2026-12-09T04:49:43.848041+00:00",
   "estado": "recopilando_muestra",
   "calibracion_global_activa": false,
-  "total_pronosticos_cerrados_validos": 21,
-  "progreso_global_pct": 10.5,
-  "pronosticos_faltantes_para_minimo_global": 179,
-  "total_mercados_evaluados": 5,
+  "total_pronosticos_cerrados_validos": 52,
+  "progreso_global_pct": 26.0,
+  "pronosticos_faltantes_para_minimo_global": 148,
+  "total_mercados_evaluados": 35,
   "mercados_calibrados": 0,
   "minimos": {
     "muestra_global": 200,
@@ -15,30 +15,30 @@
     "mejora_brier_relativa": 0.02
   },
   "metricas": {
-    "brier_global": 0.119189,
-    "log_loss_global": 0.394498,
-    "ece_global": 0.074952,
+    "brier_global": 0.130745,
+    "log_loss_global": 0.40808,
+    "ece_global": 0.071115,
     "fiabilidad_global": [
       {
         "rango": "70-80%",
-        "muestra": 12,
-        "probabilidad_media_pct": 77.9,
-        "acierto_observado_pct": 75.0,
-        "diferencia_pp": -2.9
+        "muestra": 21,
+        "probabilidad_media_pct": 77.6,
+        "acierto_observado_pct": 66.7,
+        "diferencia_pp": -10.9
       },
       {
         "rango": "80-90%",
-        "muestra": 7,
+        "muestra": 18,
         "probabilidad_media_pct": 84.8,
-        "acierto_observado_pct": 100.0,
-        "diferencia_pp": 15.2
+        "acierto_observado_pct": 88.9,
+        "diferencia_pp": 4.0
       },
       {
         "rango": "90-100%",
-        "muestra": 2,
-        "probabilidad_media_pct": 91.9,
+        "muestra": 13,
+        "probabilidad_media_pct": 94.7,
         "acierto_observado_pct": 100.0,
-        "diferencia_pp": 8.1
+        "diferencia_pp": 5.3
       }
     ]
   },
@@ -109,26 +109,26 @@
       "pronosticos_faltantes_para_validar": 142
     },
     "Doble oportunidad 1X": {
-      "muestra_total": 2,
-      "muestra_entrenamiento": 1,
+      "muestra_total": 3,
+      "muestra_entrenamiento": 2,
       "muestra_prueba_temporal": 1,
-      "brier_prueba_original": 0.058081,
-      "log_loss": 0.255105,
-      "ece": 0.225,
+      "brier_prueba_original": 0.0441,
+      "log_loss": 0.248644,
+      "ece": 0.22,
       "fiabilidad": [
         {
           "rango": "70-80%",
-          "muestra": 2,
-          "probabilidad_media_pct": 77.5,
+          "muestra": 3,
+          "probabilidad_media_pct": 78.0,
           "acierto_observado_pct": 100.0,
-          "diferencia_pp": 22.5
+          "diferencia_pp": 22.0
         }
       ],
       "calibracion_activa": false,
       "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
       "muestra_minima_para_validar": 150,
-      "progreso_muestra_pct": 1.3,
-      "pronosticos_faltantes_para_validar": 148
+      "progreso_muestra_pct": 2.0,
+      "pronosticos_faltantes_para_validar": 147
     },
     "Más de 2.5 goles": {
       "muestra_total": 2,
@@ -166,6 +166,666 @@
           "probabilidad_media_pct": 75.7,
           "acierto_observado_pct": 100.0,
           "diferencia_pp": 24.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 3.5 goles": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.605284,
+      "log_loss": 1.505078,
+      "ece": 0.778,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 77.8,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -77.8
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 5.5 tiros totales del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 4e-06,
+      "log_loss": 0.002002,
+      "ece": 0.002,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 99.8,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 0.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 5.5 tiros totales del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.000144,
+      "log_loss": 0.012073,
+      "ece": 0.012,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 98.8,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 1.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 7.5 tiros totales del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.000196,
+      "log_loss": 0.014099,
+      "ece": 0.014,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 98.6,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 1.4
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 0.5 tarjetas amarillas del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.000784,
+      "log_loss": 0.028399,
+      "ece": 0.028,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 97.2,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 2.8
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 1.5 disparos a puerta del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.001024,
+      "log_loss": 0.032523,
+      "ece": 0.032,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 96.8,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 3.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 9.5 tiros totales del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.003481,
+      "log_loss": 0.060812,
+      "ece": 0.059,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 94.1,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 5.9
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 7.5 tiros totales del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.003481,
+      "log_loss": 0.060812,
+      "ece": 0.059,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 94.1,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 5.9
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 0.5 tarjetas amarillas del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.003969,
+      "log_loss": 0.065072,
+      "ece": 0.063,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 93.7,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 6.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 12.5 disparos a puerta": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.006241,
+      "log_loss": 0.082295,
+      "ece": 0.079,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 92.1,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 7.9
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 18.5 tiros totales": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.007569,
+      "log_loss": 0.091019,
+      "ece": 0.087,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 91.3,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 8.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 1.5 disparos a puerta del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.009409,
+      "log_loss": 0.102033,
+      "ece": 0.097,
+      "fiabilidad": [
+        {
+          "rango": "90-100%",
+          "muestra": 1,
+          "probabilidad_media_pct": 90.3,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 9.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 2.5 disparos a puerta del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.010404,
+      "log_loss": 0.107585,
+      "ece": 0.102,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 89.8,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 10.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 1.5 tarjetas amarillas del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.760384,
+      "log_loss": 2.055725,
+      "ece": 0.872,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 87.2,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -87.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 6.5 córners del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.0169,
+      "log_loss": 0.139262,
+      "ece": 0.13,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 87.0,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 13.0
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 11.5 disparos a puerta": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.017956,
+      "log_loss": 0.14387,
+      "ece": 0.134,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 86.6,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 13.4
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 3.5 tarjetas amarillas": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.019321,
+      "log_loss": 0.149661,
+      "ece": 0.139,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 86.1,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 13.9
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 11.5 tiros totales del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.025921,
+      "log_loss": 0.175545,
+      "ece": 0.161,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 83.9,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 16.1
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 2.5 córners del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.027889,
+      "log_loss": 0.182722,
+      "ece": 0.167,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 83.3,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 16.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 11.5 córners": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.029929,
+      "log_loss": 0.189951,
+      "ece": 0.173,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 82.7,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 17.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 6.5 córners del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.677329,
+      "log_loss": 1.731606,
+      "ece": 0.823,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 82.3,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -82.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 20.5 tiros totales": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.031329,
+      "log_loss": 0.194799,
+      "ece": 0.177,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 82.3,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 17.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 9.5 tiros totales del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.031684,
+      "log_loss": 0.196015,
+      "ece": 0.178,
+      "fiabilidad": [
+        {
+          "rango": "80-90%",
+          "muestra": 1,
+          "probabilidad_media_pct": 82.2,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 17.8
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 2.5 córners del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.619369,
+      "log_loss": 1.546463,
+      "ece": 0.787,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 78.7,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -78.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 10.5 disparos a puerta": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.045369,
+      "log_loss": 0.239527,
+      "ece": 0.213,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 78.7,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 21.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 3.5 disparos a puerta del local": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.051076,
+      "log_loss": 0.256183,
+      "ece": 0.226,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 77.4,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 22.6
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 1.5 tarjetas amarillas del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.056169,
+      "log_loss": 0.270497,
+      "ece": 0.237,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 76.3,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 23.7
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 5.5 córners del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.059536,
+      "log_loss": 0.279714,
+      "ece": 0.244,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 75.6,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 24.4
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Menos de 28.5 tiros totales": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.565504,
+      "log_loss": 1.394327,
+      "ece": 0.752,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 75.2,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -75.2
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Más de 2.5 disparos a puerta del visitante": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.564001,
+      "log_loss": 1.390302,
+      "ece": 0.751,
+      "fiabilidad": [
+        {
+          "rango": "70-80%",
+          "muestra": 1,
+          "probabilidad_media_pct": 75.1,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -75.1
         }
       ],
       "calibracion_activa": false,
