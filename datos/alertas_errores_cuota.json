@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football: cuotas Betano y casas de referencia; modelo VORTEX",
-  "generado_en": "2026-12-09T12:09:12.204618+00:00",
+  "generado_en": "2026-12-09T13:40:49.630849+00:00",
   "estado": "analisis_completado",
-  "cuotas_revisadas": 15,
-  "total_posibles_anomalias": 1,
+  "cuotas_revisadas": 89,
+  "total_posibles_anomalias": 5,
   "total_anomalias_corroborradas": 0,
-  "total_precios_recientes": 1,
+  "total_precios_recientes": 5,
   "omitidas": {
-    "sin_cuota_confirmada": 0,
+    "sin_cuota_confirmada": 220,
     "cuota_antigua": 0,
     "datos_invalidos": 0
   },
@@ -23,6 +23,115 @@
   },
   "nota": "Corroborada significa que al menos dos casas distintas ofrecen una cuota inferior de referencia reciente. No demuestra un error técnico de Betano ni garantiza que la apuesta sea aceptada.",
   "alertas": [
+    {
+      "fixture_id": 1636226,
+      "fecha": "2026-12-10T15:00:00-05:00",
+      "liga": "UEFA Europa League",
+      "local": "Bayer Leverkusen",
+      "visitante": "Beşiktaş",
+      "mercado": "Doble oportunidad X2",
+      "probabilidad_vortex": 57.4,
+      "cuota_betano": 2.62,
+      "cuota_justa_modelo": 1.742,
+      "diferencia_vs_justa_pct": 50.4,
+      "valor_esperado_estimado_pct": 50.4,
+      "cuota_referencia_mediana": 2.5,
+      "diferencia_vs_referencia_pct": 4.8,
+      "casas_referencia": [
+        {
+          "casa": "William Hill",
+          "cuota": 2.5,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Bet365",
+          "cuota": 2.38,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 2.68,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Betfair",
+          "cuota": 2.5,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 2.6,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "SBO",
+          "cuota": 2.5,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 2.67,
+          "edad_min": 0.05611531666666667
+        }
+      ],
+      "numero_casas_referencia": 7,
+      "confirmada_en": "2026-12-09T13:40:46.263930+00:00",
+      "edad_cuota_minutos": 0.1,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
+    {
+      "fixture_id": 1653979,
+      "fecha": "2026-12-09T19:30:00-05:00",
+      "liga": "Primera A",
+      "local": "Atletico Nacional",
+      "visitante": "Once Caldas",
+      "mercado": "Más de 3.5 córners del visitante",
+      "probabilidad_vortex": 69.1,
+      "cuota_betano": 1.8,
+      "cuota_justa_modelo": 1.447,
+      "diferencia_vs_justa_pct": 24.4,
+      "valor_esperado_estimado_pct": 24.4,
+      "cuota_referencia_mediana": 1.76,
+      "diferencia_vs_referencia_pct": 2.3,
+      "casas_referencia": [
+        {
+          "casa": "Bet365",
+          "cuota": 1.83,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 1.73,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Pinnacle",
+          "cuota": 1.79,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 1.72,
+          "edad_min": 0.05611531666666667
+        }
+      ],
+      "numero_casas_referencia": 4,
+      "confirmada_en": "2026-12-09T13:40:46.263930+00:00",
+      "edad_cuota_minutos": 0.1,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
     {
       "fixture_id": 1635706,
       "fecha": "2026-12-09T15:00:00-05:00",
@@ -41,42 +150,141 @@
         {
           "casa": "William Hill",
           "cuota": 1.85,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "Bet365",
           "cuota": 1.91,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "Marathonbet",
           "cuota": 1.94,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "Betfair",
           "cuota": 1.91,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "BetVictor",
           "cuota": 1.9,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "SBO",
-          "cuota": 2.01,
-          "edad_min": 0.03244703333333333
+          "cuota": 2.02,
+          "edad_min": 0.05611531666666667
         },
         {
           "casa": "1xBet",
           "cuota": 1.95,
-          "edad_min": 0.03244703333333333
+          "edad_min": 0.05611531666666667
         }
       ],
       "numero_casas_referencia": 7,
-      "confirmada_en": "2026-12-09T12:09:10.257796+00:00",
-      "edad_cuota_minutos": 0.0,
+      "confirmada_en": "2026-12-09T13:40:46.263930+00:00",
+      "edad_cuota_minutos": 0.1,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
+    {
+      "fixture_id": 1653980,
+      "fecha": "2026-12-09T19:30:00-05:00",
+      "liga": "Primera A",
+      "local": "Santa Fe",
+      "visitante": "Independiente Medellin",
+      "mercado": "Más de 4.5 córners del visitante",
+      "probabilidad_vortex": 58.8,
+      "cuota_betano": 2.2,
+      "cuota_justa_modelo": 1.701,
+      "diferencia_vs_justa_pct": 29.4,
+      "valor_esperado_estimado_pct": 29.4,
+      "cuota_referencia_mediana": 2.185,
+      "diferencia_vs_referencia_pct": 0.7,
+      "casas_referencia": [
+        {
+          "casa": "Marathonbet",
+          "cuota": 2.17,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 2.2,
+          "edad_min": 0.05611531666666667
+        }
+      ],
+      "numero_casas_referencia": 2,
+      "confirmada_en": "2026-12-09T13:40:46.263930+00:00",
+      "edad_cuota_minutos": 0.1,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
+    {
+      "fixture_id": 1635687,
+      "fecha": "2026-12-09T15:00:00-05:00",
+      "liga": "UEFA Champions League",
+      "local": "Liverpool",
+      "visitante": "FC Porto",
+      "mercado": "Doble oportunidad X2",
+      "probabilidad_vortex": 57.4,
+      "cuota_betano": 2.5,
+      "cuota_justa_modelo": 1.742,
+      "diferencia_vs_justa_pct": 43.5,
+      "valor_esperado_estimado_pct": 43.5,
+      "cuota_referencia_mediana": 2.55,
+      "diferencia_vs_referencia_pct": -2.0,
+      "casas_referencia": [
+        {
+          "casa": "William Hill",
+          "cuota": 2.5,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Bet365",
+          "cuota": 2.62,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 2.68,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "Betfair",
+          "cuota": 2.5,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 2.45,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "SBO",
+          "cuota": 2.55,
+          "edad_min": 0.05611531666666667
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 2.68,
+          "edad_min": 0.05611531666666667
+        }
+      ],
+      "numero_casas_referencia": 7,
+      "confirmada_en": "2026-12-09T13:40:46.263930+00:00",
+      "edad_cuota_minutos": 0.1,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
       "precio_reciente_para_verificacion": true,
