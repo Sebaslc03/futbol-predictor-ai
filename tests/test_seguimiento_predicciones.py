@@ -50,6 +50,16 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(len(resultado), 1)
         self.assertEqual(resultado[0]["probabilidad"], 70.0)
 
+    def test_auditoria_incluye_pronosticos_nuevos_desde_70_por_ciento(self):
+        partido = {"selector_oportunidades": [
+            {"mercado": "Más de 1.5 goles", "probabilidad": 70.0, "confianza_modelo": "Media"},
+            {"mercado": "Más de 2.5 goles", "probabilidad": 69.9, "confianza_modelo": "Alta"},
+        ]}
+        self.assertEqual(
+            seg.mercados_partido(partido),
+            [("Más de 1.5 goles", 70.0)]
+        )
+
     def test_no_publicar_con_confianza_baja(self):
         resultado = motor.construir_oportunidades(
             {"fixture_id": 125},
