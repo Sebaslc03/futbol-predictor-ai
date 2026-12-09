@@ -3975,7 +3975,9 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
-      if(ocultas[clave])return false;
+      // Las predicciones enviadas a Telegram son registros oficiales: no se ocultan por una marca local antigua.
+      // Así se recuperan también las tarjetas originales aunque se hayan cerrado/ocultado en este navegador.
+      if(ocultas[clave]&&!o._seguimientoTelegram)return false;
       if(["Acertada","Fallida"].includes(o.estado))return true;
       // Una predicción ya enviada a Telegram debe seguir visible aunque
       // la cuota en vivo ya no esté disponible o haya cambiado de formato.
