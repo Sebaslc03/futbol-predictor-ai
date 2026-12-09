@@ -42,8 +42,10 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          VORTEX_ALERTA_MIN_PROBABILIDAD: '60'
+          VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
           VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
+          VORTEX_ALERTA_CUOTA_MAXIMA: '2.20'
+          VORTEX_ALERTA_MAX_DIARIAS: '12'
           VORTEX_ALERTA_VALOR_ESPERADO_MINIMO: '0.03'
           VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS: '90'
           VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
@@ -56,12 +58,12 @@ jobs:
         run: |
           # git diff no detecta archivos nuevos sin seguimiento.
           # git status --porcelain detecta archivos nuevos y modificados.
-          if [ -z "$(git status --porcelain -- datos/alertas_telegram_enviadas.json)" ]; then
+          if [ -z "$(git status --porcelain -- datos/alertas_telegram_enviadas.json datos/predicciones_telegram_enviadas.json)" ]; then
             echo "No hay cambios en el registro de alertas."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/alertas_telegram_enviadas.json
+          git add datos/alertas_telegram_enviadas.json datos/predicciones_telegram_enviadas.json
           git commit -m "Actualizar registro de alertas Telegram"
           git push
