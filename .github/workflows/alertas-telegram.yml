@@ -52,6 +52,7 @@ jobs:
         run: python -u alertas_telegram.py
 
       - name: Guardar control de alertas enviadas
+        if: always()
         run: |
           # git diff no detecta archivos nuevos sin seguimiento.
           # git status --porcelain detecta archivos nuevos y modificados.
