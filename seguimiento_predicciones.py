@@ -26,7 +26,7 @@ ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
 ARCHIVO_CUOTAS = DATA / "cuotas_betano.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 # Inicio oficial del seguimiento solicitado por el usuario (fecha de Colombia).
-SEGUIMIENTO_DESDE = date(2026, 12, 7)
+SEGUIMIENTO_DESDE = date(2026, 12, 9)
 ZONA_COLOMBIA = ZoneInfo("America/Bogota")
 ARCHIVO_AUDITORIA_PRODUCTIVO = Path(__file__).resolve().parent / "datos" / "auditoria_predicciones.json"
 
@@ -292,7 +292,7 @@ def mercados_partido(p):
             if isinstance(x, dict)
             and x.get("mercado")
             and numero(x.get("probabilidad")) is not None
-            and float(x["probabilidad"]) >= 75.0
+            and float(x["probabilidad"]) >= 70.0
             and x.get("confianza_modelo", "Media") in ("Media", "Alta")
         ]
 
@@ -308,7 +308,7 @@ def mercados_partido(p):
         for s in analisis.get("sugerencias", []) or []:
             if isinstance(s, dict) and s.get("mercado") and numero(s.get("probabilidad")) is not None:
                 salida.append((s["mercado"], s["probabilidad"]))
-    return [x for x in salida if float(x[1]) >= 75.0]
+    return [x for x in salida if float(x[1]) >= 70.0]
 
 def fecha_colombia_registro(registro):
     """Obtiene la fecha local de creación del pronóstico en Colombia."""
