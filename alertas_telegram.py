@@ -89,9 +89,12 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     if not isinstance(datos_cuotas, dict):
         return None
     casa = str(datos_cuotas.get("casa_confirmada_por_api") or datos_cuotas.get("casa") or "").strip().casefold()
-    if casa != "betano" or str(datos_cuotas.get("bookmaker_id", "")) != "32":
+    if casa != "betano":
         return None
+    # Validar contra el ID descubierto por API-Football, sin fijar uno antiguo.
     bookmaker_global = datos_cuotas.get("bookmaker_id")
+    if bookmaker_global is None:
+        return None
     partidos = datos_cuotas.get("partidos", {})
     partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
     cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
