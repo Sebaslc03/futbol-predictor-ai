@@ -23,6 +23,7 @@ ARCHIVO_PRED = DATA / "predicciones.json"
 ARCHIVO_PARTIDOS = DATA / "partidos.json"
 ARCHIVO_HIST = DATA / "historico_resultados.json"
 ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
+ARCHIVO_SEGUIMIENTO_TELEGRAM = DATA / "predicciones_telegram_enviadas.json"
 ARCHIVO_CUOTAS = DATA / "cuotas_betano.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 # Inicio oficial del seguimiento solicitado por el usuario (fecha de Colombia).
@@ -428,72 +429,68 @@ def cerrar():
     )
 
 def registrar():
+    """Archiva únicamente pronósticos que Telegram confirmó como enviados.
+
+    El motor genera muchos candidatos; no deben aparecer en el historial de
+    apuestas si nunca fueron notificados. La fuente de verdad es el registro
+    idempotente de envíos de Telegram.
+    """
     auditoria = cargar_auditoria()
-    pred = leer(ARCHIVO_PRED, {})
-    if not isinstance(pred, dict):
-        raise RuntimeError("datos/predicciones.json no contiene un objeto JSON válido.")
-    lista_predicciones = pred.get("predicciones", [])
-    if not isinstance(lista_predicciones, list):
-        raise RuntimeError("datos/predicciones.json no contiene una lista de predicciones.")
-    generada = pred.get("generado_en") or ahora()
-    # Una sola captura inicial por partido y mercado. El motor puede
-    # recalcularse cada 15 minutos, pero no debe duplicar el mismo pronóstico
-    # en la auditoría cada vez que el porcentaje permanece igual.
+    seguimiento = leer(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
+    if not isinstance(seguimiento, dict):
+        raise RuntimeError("El seguimiento de Telegram no contiene un objeto JSON válido.")
+    lista_enviadas = seguimiento.get("predicciones", [])
+    if not isinstance(lista_enviadas, list):
+        raise RuntimeError("El seguimiento de Telegram no contiene una lista de predicciones.")
+
     existentes = {
-        (str(r.get("fixture_id")), str(r.get("mercado")))
+        (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado")))
         for r in auditoria["registros"]
     }
-    # Se registra cada mercado por separado para permitir auditoría multi-mercado.
     nuevas = 0
-    for p in lista_predicciones:
+    for p in lista_enviadas:
         if not isinstance(p, dict):
             continue
         fid = p.get("fixture_id")
-        if fid is None:
+        mercado = p.get("mercado")
+        prob = numero(p.get("probabilidad"))
+        if fid is None or not mercado or prob is None or not 0 < prob < 100:
             continue
-        for mercado, prob in mercados_partido(p):
-            try:
-                prob = float(prob)
-            except (TypeError, ValueError):
-                continue
-            if not 0 < prob < 100:
-                continue
-            clave = (str(fid), str(mercado))
-            if clave in existentes:
-                continue
-            detalle = next(
-                (x for x in (p.get("selector_oportunidades") or [])
-                 if x.get("mercado") == mercado),
-                None,
-            )
-            if detalle is None:
-                detalle = next(
-                    (x for x in (p.get("candidatos_para_comparar_cuotas") or [])
-                     if x.get("mercado") == mercado),
-                    None,
-                )
-            cuota_justa = (detalle or {}).get("cuota_justa")
-            if cuota_justa is None:
-                cuota_justa = next(
-                    (m.get("cuota_justa") for m in p.get("mercados", [])
-                     if m.get("mercado") == mercado), None
-                )
-            auditoria["registros"].append({
-                "fixture_id": fid, "fecha": p.get("fecha"),
-                "liga": p.get("liga"), "local": p.get("local"),
-                "visitante": p.get("visitante"), "mercado": mercado,
-                "probabilidad": round(prob, 1),
-                "confianza": (detalle or {}).get("confianza_modelo", p.get("confianza")),
-                "modelo_origen": (detalle or {}).get("modelo_origen", "Goles y resultados"),
-                "cuota_justa": cuota_justa,
-                **obtener_cuota_betano(fid, mercado),
-                "generada_en": generada, "estado": "Pendiente",
-            })
-            existentes.add(clave)
-            nuevas += 1
+        clave = (str(fid), normalizar_mercado(mercado))
+        if clave in existentes:
+            continue
+
+        cuota = numero(p.get("cuota_betano"))
+        registro = {
+            "fixture_id": fid,
+            "fecha": p.get("fecha"),
+            "liga": p.get("liga"),
+            "local": p.get("local"),
+            "visitante": p.get("visitante"),
+            "mercado": mercado,
+            "probabilidad": round(prob, 1),
+            "confianza": p.get("confianza"),
+            "modelo_origen": "Oportunidad enviada por Telegram",
+            "generada_en": p.get("enviada_en") or p.get("generada_en") or ahora(),
+            "estado": "Pendiente",
+            "origen": "Telegram",
+        }
+        if cuota is not None and cuota > 1:
+            registro["cuota_betano"] = round(cuota, 3)
+            registro["cuota_betano_estado"] = "confirmada"
+        if p.get("valor_esperado_pct") is not None:
+            registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
+
+        auditoria["registros"].append(registro)
+        existentes.add(clave)
+        nuevas += 1
+
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
-    print(f"Auditoría: {nuevas} nuevas predicciones registradas; {len(auditoria['registros'])} registros totales.")
+    print(
+        f"Auditoría: {nuevas} oportunidades enviadas por Telegram archivadas; "
+        f"{len(auditoria['registros'])} registros totales."
+    )
 
 def familia_mercado(mercado):
     """Agrupa mercados por estadística sin mezclar mercados distintos."""
