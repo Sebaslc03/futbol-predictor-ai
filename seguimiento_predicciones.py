@@ -292,7 +292,7 @@ def mercados_partido(p):
             if isinstance(x, dict)
             and x.get("mercado")
             and numero(x.get("probabilidad")) is not None
-            and float(x["probabilidad"]) >= 70.0
+            and float(x["probabilidad"]) >= 50.0
             and x.get("confianza_modelo", "Media") in ("Media", "Alta")
         ]
 
@@ -308,7 +308,7 @@ def mercados_partido(p):
         for s in analisis.get("sugerencias", []) or []:
             if isinstance(s, dict) and s.get("mercado") and numero(s.get("probabilidad")) is not None:
                 salida.append((s["mercado"], s["probabilidad"]))
-    return [x for x in salida if float(x[1]) >= 70.0]
+    return [x for x in salida if float(x[1]) >= 50.0]
 
 def fecha_colombia_registro(registro):
     """Obtiene la fecha local de creación del pronóstico en Colombia."""
