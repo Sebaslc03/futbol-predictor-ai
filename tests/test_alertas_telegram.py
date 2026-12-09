@@ -93,8 +93,8 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_probabilidad_inferior_al_50(self):
-        item = dict(self.base, probabilidad=49.9)
+    def test_rechaza_probabilidad_inferior_al_60(self):
+        item = dict(self.base, probabilidad=59.9)
         self.assertEqual(self.seleccionar([item]), [])
 
 
