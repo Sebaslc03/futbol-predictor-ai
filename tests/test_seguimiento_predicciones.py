@@ -51,7 +51,9 @@ class PruebasAuditoria(unittest.TestCase):
             {}, "Alta"
         )
         self.assertEqual(len(resultado), 1)
-        self.assertEqual(resultado[0]["probabilidad"], 70.0)
+        self.assertEqual(resultado[0]["probabilidad"], 65.0)
+        self.assertFalse(resultado[0]["calibracion_aplicada"])
+        self.assertIn("experimental", resultado[0]["metodo_probabilidad"])
 
     def test_auditoria_incluye_pronosticos_nuevos_desde_50_por_ciento(self):
         partido = {"selector_oportunidades": [
