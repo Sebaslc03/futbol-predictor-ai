@@ -107,7 +107,7 @@ def main():
     for registro in datos["predicciones"]:
         if not isinstance(registro, dict) or registro.get("notificada"):
             continue
-        if registro.get("estado") != "PENDIENTE":
+        if registro.get("estado") not in ("PENDIENTE", "PENDIENTE_ESTADISTICA"):
             continue
 
         fid = str(registro.get("fixture_id"))
