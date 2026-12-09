@@ -172,6 +172,22 @@ class AlertasTelegramTests(unittest.TestCase):
         cuotas["casa_confirmada_por_api"] = "Bet365"
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
+    def test_acepta_id_bookmaker_descubierto_dinamicamente_para_betano(self):
+        cuotas = {
+            "casa_confirmada_por_api": "Betano",
+            "bookmaker_id": 987,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.90,
+                "estado": "confirmada",
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+                "fixture_id": 123,
+                "bookmaker_id": 987,
+            }}}},
+        }
+        seleccionadas = self.seleccionar(cuotas=cuotas)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.90)
+
     def test_mapea_tiros_totales_y_disparos_a_puerta(self):
         self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Total Shots", "Over 18.5"),
                          "Más de 18.5 tiros totales")
