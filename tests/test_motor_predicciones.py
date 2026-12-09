@@ -194,7 +194,7 @@ class PruebasMotorVortex(unittest.TestCase):
         fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
         equipos = {
             "1": [{"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc),
-                   "rol": "local", "favor": 12, "contra": 8, "liga_id": "39"}] * 3,
+                   "rol": "local", "favor": 12, "contra": 8, "liga_id": "39"} ] * 2,
             "2": [{"fecha": datetime(2026, 12, 1, tzinfo=timezone.utc),
                    "rol": "visitante", "favor": 9, "contra": 11, "liga_id": "39"}] * 5,
         }
@@ -208,7 +208,7 @@ class PruebasMotorVortex(unittest.TestCase):
             equipos, liga, (18.5, 20.5)
         )
         self.assertFalse(resultado["disponible"])
-        self.assertEqual(resultado["muestras"]["local"], 3)
+        self.assertEqual(resultado["muestras"]["local"], 2)
 
     def test_estadisticas_solo_completas_con_todos_los_mercados(self):
         completos = {
