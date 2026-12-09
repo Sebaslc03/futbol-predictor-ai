@@ -13,7 +13,7 @@ import os
 import sys
 import time
 import unicodedata
-from datetime import datetime, timezone\nfrom zoneinfo import ZoneInfo
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -23,12 +23,12 @@ ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
-UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
-CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.80"))
-VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.05"))
+UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "60"))
+CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
+VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
-MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "3"))\nMAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "3"))
+MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
 
 
@@ -353,32 +353,19 @@ def main():
     estado = leer_json(ARCHIVO_ESTADO, {"enviadas": []})
     enviadas = set(estado.get("enviadas", []))
 
-    # El tope diario se calcula con la fecha local de Colombia y queda guardado
-    # en el mismo registro persistente que evita alertas duplicadas.
-    fecha_local = datetime.now(ZoneInfo("America/Bogota")).date().isoformat()
-    if estado.get("fecha_local") != fecha_local:
-        estado["fecha_local"] = fecha_local
-        estado["enviadas_hoy"] = 0
-    enviadas_hoy = int(estado.get("enviadas_hoy", 0) or 0)
-    restantes_hoy = max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
-
     candidatas = seleccionar_oportunidades(datos)
     nuevas = [
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
     limite = MAX_ALERTAS_POR_EJECUCION
-    seleccionadas = nuevas
-    if limite > 0:
-        seleccionadas = seleccionadas[:limite]
-    seleccionadas = seleccionadas[:restantes_hoy]
+    seleccionadas = nuevas if limite <= 0 else nuevas[:limite]
 
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
         f"ya_enviadas={len(candidatas) - len(nuevas)}, "
         f"nuevas_pendientes={len(nuevas)}, "
-        f"enviadas_hoy={enviadas_hoy}/{MAX_ALERTAS_DIARIAS}, "
-        f"seleccionadas={len(seleccionadas)}."
+        f"limite_por_ejecucion={'sin límite' if limite <= 0 else limite}."
     )
 
     if not seleccionadas:
