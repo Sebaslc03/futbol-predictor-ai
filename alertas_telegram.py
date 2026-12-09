@@ -22,8 +22,9 @@ ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
-UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "75"))
-CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
+UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "70"))
+CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.70"))
+VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "10"))
@@ -157,6 +158,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     descartadas_fecha = 0
     descartadas_datos = 0
     descartadas_cuota = 0
+    descartadas_valor = 0
 
     for item in oportunidades:
         if not isinstance(item, dict):
@@ -194,9 +196,17 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
             descartadas_cuota += 1
             continue
 
+        # Valor esperado neto por unidad apostada: (probabilidad x cuota) - 1.
+        # Se exige un margen mínimo adicional para evitar alertas sin ventaja estimada.
+        valor_esperado = (prob / 100.0) * cuota["cuota"] - 1.0
+        if valor_esperado < VALOR_ESPERADO_MINIMO:
+            descartadas_valor += 1
+            continue
+
         oportunidad = dict(item)
         oportunidad["cuota_betano"] = cuota["cuota"]
         oportunidad["cuota_betano_confirmada_en"] = cuota["confirmada_en"]
+        oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
     salida.sort(key=lambda x: (
@@ -212,8 +222,9 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         f"descartadas_confianza={descartadas_confianza}, "
         f"descartadas_fecha={descartadas_fecha}, "
         f"descartadas_datos={descartadas_datos}, "
-        f"descartadas_cuota={descartadas_cuota} "
-        f"(mínimo {CUOTA_MINIMA:.2f}, confirmada en los últimos "
+        f"descartadas_cuota={descartadas_cuota}, "
+        f"descartadas_valor={descartadas_valor} "
+        f"(mínimo cuota {CUOTA_MINIMA:.2f}, valor esperado mínimo {VALOR_ESPERADO_MINIMO:.1%}, confirmada en los últimos "
         f"{MAX_EDAD_CUOTA_MINUTOS:.0f} min)."
     )
     # No aplicar aquí el límite: primero se eliminan las ya enviadas.
@@ -233,6 +244,7 @@ def construir_mensaje(item):
         item.get("confianza_modelo", item.get("confianza", "No especificada"))
     ))
     cuota = item.get("cuota_betano")
+    valor_esperado = item.get("valor_esperado_pct")
     if isinstance(cuota, (int, float)) and cuota > 1:
         cuota_txt = f"{cuota:.2f}"
     else:
@@ -248,6 +260,7 @@ def construir_mensaje(item):
         f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n"
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
         f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
+        f"📈 <b>Valor esperado estimado:</b> {float(valor_esperado):+.1f}%\n"
         f"🕒 <b>Inicio:</b> {fecha_txt}\n\n"
         f"ℹ️ {estado}\n"
         "⚠️ Estimación estadística, no garantía de acierto. Verifica que el mercado "
