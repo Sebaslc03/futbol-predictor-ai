@@ -1324,3 +1324,5 @@ if __name__ == "__main__":
         print("ERROR EN EL MOTOR VORTEX AI:")
         print(f"{type(error).__name__}: {error}")
         sys.exit(1)
+
+# Reinicio operativo: nueva pasada completa de predicciones con los umbrales vigentes.
