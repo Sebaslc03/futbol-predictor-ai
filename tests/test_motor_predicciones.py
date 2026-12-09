@@ -109,7 +109,7 @@ class PruebasMotorVortex(unittest.TestCase):
         candidatos = [
             {"mercado": "Más de 1.5 goles", "probabilidad": 86.0, "cuota_justa": 1.16},
             {"mercado": "Doble oportunidad 1X", "probabilidad": 78.0, "cuota_justa": 1.28},
-            {"mercado": "Menos de 3.5 goles", "probabilidad": 69.9, "cuota_justa": 1.43},
+            {"mercado": "Menos de 3.5 goles", "probabilidad": 70.0, "cuota_justa": 1.43},
         ]
         oportunidades = motor.construir_oportunidades(
             partido, candidatos, {"categoria": "En observación"}, "Media"
