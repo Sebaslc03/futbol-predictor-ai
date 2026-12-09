@@ -3916,7 +3916,16 @@ function mostrarCentroOportunidades(){
   });
   // Selección principal: máximo dos mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
-  const todasLasOportunidades=[...mapa.entries()].filter(([clave])=>!ocultas[clave]).map(([,o])=>o);
+  // Solo publicar oportunidades prepartido con cuota Betano confirmada y vigente >= 1.50.
+  // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
+  const todasLasOportunidades=[...mapa.entries()]
+    .filter(([clave,o])=>{
+      if(ocultas[clave])return false;
+      if(["Acertada","Fallida"].includes(o.estado))return true;
+      const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
+      return cuotaBetanoVigente(cuota)&&Number(cuota.cuota)>=1.50;
+    })
+    .map(([,o])=>o);
   const gruposPorPartido=new Map();
   todasLasOportunidades.forEach(o=>{
     const id=String(o.fixture_id??"sin-fixture");
