@@ -14,6 +14,7 @@ import sys
 import time
 import unicodedata
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -24,8 +25,10 @@ ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
-UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "60"))
+UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
+CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
+MAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "12"))
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
@@ -40,11 +43,12 @@ def leer_json(ruta, defecto):
         return json.load(archivo)
 
 
-def guardar_estado(enviadas):
-    """Guarda el registro de forma atómica después de cada envío confirmado."""
+def guardar_estado(enviadas, historial_envios=None):
+    """Guarda hashes e historial diario de envíos confirmados por Telegram."""
     ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
     estado = {
         "enviadas": sorted(enviadas)[-5000:],
+        "historial_envios": (historial_envios or [])[-5000:],
         "actualizado_en": datetime.now(timezone.utc).isoformat(),
     }
     temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
@@ -129,7 +133,7 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
         cuota = float(dato.get("cuota"))
     except (TypeError, ValueError):
         return None
-    if not (CUOTA_MINIMA <= cuota < 10000):
+    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA):
         return None
     confirmada = fecha_iso(dato.get("confirmada_en"))
     if confirmada is None:
@@ -232,12 +236,26 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         f"descartadas_datos={descartadas_datos}, "
         f"descartadas_cuota={descartadas_cuota}, "
         f"descartadas_valor={descartadas_valor} "
-        f"(probabilidad mínima {UMBRAL_PROBABILIDAD:.1f}%, mínimo cuota {CUOTA_MINIMA:.2f}, valor esperado mínimo {VALOR_ESPERADO_MINIMO:.1%}, confirmada en los últimos "
+        f"(probabilidad mínima {UMBRAL_PROBABILIDAD:.1f}%, cuota {CUOTA_MINIMA:.2f}-{CUOTA_MAXIMA:.2f}, valor esperado mínimo {VALOR_ESPERADO_MINIMO:.1%}, confirmada en los últimos "
         f"{MAX_EDAD_CUOTA_MINUTOS:.0f} min)."
     )
     # No aplicar aquí el límite: primero se eliminan las ya enviadas.
     # Así, las oportunidades 11 en adelante no quedan bloqueadas para siempre.
     return salida
+
+
+def contar_enviadas_hoy(historial_envios, ahora=None):
+    """Cuenta alertas ya confirmadas durante el día calendario de Colombia."""
+    ahora = ahora or datetime.now(timezone.utc)
+    hoy = ahora.astimezone(ZoneInfo("America/Bogota")).date()
+    total = 0
+    for registro in historial_envios if isinstance(historial_envios, list) else []:
+        if not isinstance(registro, dict):
+            continue
+        sello = fecha_iso(registro.get("enviada_en"))
+        if sello and sello.astimezone(ZoneInfo("America/Bogota")).date() == hoy:
+            total += 1
+    return total
 
 
 def construir_mensaje(item):
@@ -381,22 +399,28 @@ def main():
         raise RuntimeError("No existe datos/predicciones.json.")
 
     datos = leer_json(ARCHIVO_PRED, {})
-    estado = leer_json(ARCHIVO_ESTADO, {"enviadas": []})
+    estado = leer_json(ARCHIVO_ESTADO, {"enviadas": [], "historial_envios": []})
     enviadas = set(estado.get("enviadas", []))
+    historial_envios = estado.get("historial_envios", [])
+    if not isinstance(historial_envios, list):
+        historial_envios = []
 
     candidatas = seleccionar_oportunidades(datos)
     nuevas = [
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
-    limite = MAX_ALERTAS_POR_EJECUCION
-    seleccionadas = nuevas if limite <= 0 else nuevas[:limite]
+    enviadas_hoy = contar_enviadas_hoy(historial_envios)
+    cupos_disponibles = max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
+    seleccionadas = nuevas[:cupos_disponibles]
 
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
         f"ya_enviadas={len(candidatas) - len(nuevas)}, "
         f"nuevas_pendientes={len(nuevas)}, "
-        f"limite_por_ejecucion={'sin límite' if limite <= 0 else limite}."
+        f"enviadas_hoy={enviadas_hoy}, "
+        f"cupo_diario={MAX_ALERTAS_DIARIAS}, "
+        f"seleccionadas_ahora={len(seleccionadas)}."
     )
 
     if not seleccionadas:
@@ -408,8 +432,15 @@ def main():
         enviar_telegram(token, chat_id, construir_mensaje(item))
         # Guardar inmediatamente cada envío confirmado evita duplicados
         # si falla una alerta posterior o el guardado final de GitHub.
-        enviadas.add(clave_oportunidad(item))
-        guardar_estado(enviadas)
+        clave = clave_oportunidad(item)
+        enviadas.add(clave)
+        historial_envios.append({
+            "id": clave,
+            "enviada_en": datetime.now(timezone.utc).isoformat(),
+            "fixture_id": item.get("fixture_id"),
+            "mercado": item.get("mercado"),
+        })
+        guardar_estado(enviadas, historial_envios)
         registrar_prediccion_enviada(item)
         total += 1
         print(
