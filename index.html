@@ -3923,7 +3923,9 @@ function mostrarCentroOportunidades(){
       if(ocultas[clave])return false;
       if(["Acertada","Fallida"].includes(o.estado))return true;
       const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
-      return cuotaBetanoVigente(cuota)&&Number(cuota.cuota)>=1.50;
+      const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
+      const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
+      return cuotaBetanoVigente(cuota)&&precio>=1.50&&valorEsperado>=2.0;
     })
     .map(([,o])=>o);
   const gruposPorPartido=new Map();
@@ -3953,7 +3955,9 @@ function mostrarCentroOportunidades(){
     if(["Acertada","Fallida"].includes(o.estado)||Date.parse(o.fecha||"")<ahora)return false;
     const fechaPartidoCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.fecha));
     const dato=obtenerCuotaBetano(o.fixture_id,o.mercado);
-    return fechaPartidoCO===fechaHoyCO&&cuotaBetanoVigente(dato)&&Number(dato.cuota)>=1.50;
+    const precio=Number(dato?.cuota),prob=Number(o.probabilidad);
+    const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
+    return fechaPartidoCO===fechaHoyCO&&cuotaBetanoVigente(dato)&&precio>=1.50&&valorEsperado>=2.0;
   }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
@@ -3981,7 +3985,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Objetivo: al menos 3 oportunidades confirmadas al día. Si no existen 3 con cuota Betano vigente desde 1.50, el sistema no rellena el cupo con pronósticos débiles. Los resultados se actualizan automáticamente con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
+    '<p class="rendimiento-nota">Objetivo: al menos 3 oportunidades al día con cuota Betano vigente desde 1.50 y valor esperado estimado mínimo de 2%. Si no existen 3, el sistema no rellena el cupo con pronósticos débiles. Los resultados se actualizan automáticamente con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
