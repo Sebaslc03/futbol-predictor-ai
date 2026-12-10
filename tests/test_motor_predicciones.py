@@ -359,5 +359,37 @@ class PruebasMotorVortex(unittest.TestCase):
 
 
 
+    def test_conteos_amplian_muestra_a_otras_competiciones_sin_mezclar_roles(self):
+        fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        equipos = {"1": [], "2": []}
+        liga = {"39": []}
+        for i in range(8):
+            fecha = datetime(2026, 11, 1 + i, tzinfo=timezone.utc)
+            liga["39"].append({
+                "fecha": fecha, "local": 2.0, "visitante": 1.5, "total": 3.5
+            })
+        # El local solo tiene dos antecedentes en la competición objetivo;
+        # el tercero procede de otra competición, pero sigue siendo local en casa.
+        for i, lid in enumerate(("39", "39", "140")):
+            equipos["1"].append({
+                "fecha": datetime(2026, 11, 1 + i, tzinfo=timezone.utc),
+                "rol": "local", "favor": 2.0, "contra": 1.0, "liga_id": lid
+            })
+        # El visitante también completa tres muestras manteniendo el rol visitante.
+        for i, lid in enumerate(("39", "39", "140")):
+            equipos["2"].append({
+                "fecha": datetime(2026, 11, 1 + i, tzinfo=timezone.utc),
+                "rol": "visitante", "favor": 1.5, "contra": 2.0, "liga_id": lid
+            })
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha_objetivo, "39", "amarillas", "Tarjetas amarillas",
+            equipos, liga, (3.5, 4.5)
+        )
+        self.assertTrue(resultado["disponible"])
+        self.assertEqual(resultado["muestras"]["origen_equipo"],
+                         "otras_competiciones_mismo_rol")
+        self.assertEqual(resultado["muestras"]["referencia"], 8)
+
+
 if __name__ == "__main__":
     unittest.main()
