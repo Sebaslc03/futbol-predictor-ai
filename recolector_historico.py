@@ -362,7 +362,7 @@ def ordenar_candidatos_estadisticas(
             for campo in campos_objetivo
         )
         # La cobertura observada pesa más que la popularidad o proximidad.
-        puntos += min(100, referencias * 3)
+        puntos += min(120, referencias * 10)
         if referencias:
             if liga_id in ligas_proximas:
                 puntos += 25
@@ -386,10 +386,10 @@ def ordenar_candidatos_estadisticas(
                 muestras_equipo.get((str(equipo_id), rol, liga_id, campo), 0)
                 for campo in campos_objetivo
             )
-            if referencias and muestras < 3:
-                # Completa muestras de equipos relevantes solo en ligas con
-                # cobertura demostrada; no premia ligas sin datos de API.
-                puntos += (3 - muestras) * 4
+            if muestras < 3:
+                # La prioridad del equipo ayuda a explorar sus fixtures,
+                # pero pesa menos que la cobertura estadística demostrada.
+                puntos += min(9, (3 - muestras) * 3)
 
         return (puntos, str(registro.get("fecha") or ""))
 
