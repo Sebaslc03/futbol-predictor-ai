@@ -231,6 +231,7 @@ class PruebasAuditoria(unittest.TestCase):
                 'enviada_en': '2026-12-09T10:00:00+00:00'
             }]}), encoding='utf-8')
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PRED=base/'predicciones.json',
                                 ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
                 seg.registrar()
             registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
@@ -283,6 +284,7 @@ class PruebasAuditoria(unittest.TestCase):
                 'enviada_en': '2026-12-09T10:00:00+00:00'
             }]}), encoding='utf-8')
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PRED=base/'predicciones.json',
                                 ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
                 seg.registrar()
                 seg.registrar()
