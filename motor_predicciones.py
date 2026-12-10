@@ -34,7 +34,7 @@ MIN_PARTIDOS_EQUIPO = 3
 MIN_PARTIDOS_REFERENCIA = 8
 MIN_PARTIDOS_CORNERS_EQUIPO = 3
 MIN_PARTIDOS_CORNERS_REFERENCIA = 8
-# Mínimo progresivo para estadísticas: dos partidos previos del mismo rol.
+# Mínimo para estadísticas: tres partidos previos del mismo rol.
 FUERZA_AJUSTE = 4.0
 
 UMBRAL_INTERESANTE = 50.0
@@ -1341,7 +1341,7 @@ def construir_motor():
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": False,
             "respaldo_global_estadisticas": "Solo si faltan 8 muestras completas en la competición; confianza Baja y no apto para Telegram.",
-            "perfil_muestra": "Mínimo 2 partidos previos por equipo en el mismo rol; respaldo global controlado cuando falten 8 referencias locales",
+            "perfil_muestra": "Mínimo 3 partidos previos por equipo en el mismo rol; respaldo global controlado cuando falten 8 referencias locales",
             "muestra_alta_confianza": "8 partidos por equipo y 30 referencias de la misma competición",
             "sin_mezcla_de_roles": True,
             "corners_misma_competicion": "Prioridad; respaldo global permitido con confianza Baja si faltan 8 referencias locales",
