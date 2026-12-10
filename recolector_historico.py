@@ -48,7 +48,7 @@ CAMPOS_ESTADISTICAS_REQUERIDOS = [
 # Límites por ejecución. Con el plan Pro se avanza por lotes,
 # sin intentar consultar todos los equipos en una sola ejecución.
 SEGUNDOS_ENTRE_ESTADISTICAS = 1
-DIAS_ENTRE_REINTENTOS = 1
+DIAS_REINTENTO_ESTADISTICAS = (1, 7, 30)
 RUTA_LIGAS_PRIORITARIAS = CARPETA / "ligas_prioritarias.json"
 MAX_EQUIPOS_POR_EJECUCION = int(os.environ.get("VORTEX_EQUIPOS_POR_EJECUCION", "35"))
 MAX_ESTADISTICAS_POR_EJECUCION = int(os.environ.get("VORTEX_ESTADISTICAS_POR_EJECUCION", "35"))
@@ -136,6 +136,16 @@ def estado_estadisticas(estadisticas):
     return "disponibles"
 
 
+def dias_espera_reintento_estadisticas(registro):
+    """Espera progresiva para no consultar diariamente fixtures sin cobertura."""
+    try:
+        intentos = max(1, int((registro or {}).get("estadisticas_intentos") or 1))
+    except (TypeError, ValueError):
+        intentos = 1
+    indice = min(intentos - 1, len(DIAS_REINTENTO_ESTADISTICAS) - 1)
+    return DIAS_REINTENTO_ESTADISTICAS[indice]
+
+
 def necesita_consulta_estadisticas(registro, ahora):
     if estado_estadisticas(registro.get("estadisticas")) == "disponibles":
         return False
@@ -145,7 +155,8 @@ def necesita_consulta_estadisticas(registro, ahora):
     try:
         anterior = datetime.fromisoformat(ultimo)
         actual = datetime.fromisoformat(ahora)
-        return actual - anterior >= timedelta(days=DIAS_ENTRE_REINTENTOS)
+        espera = dias_espera_reintento_estadisticas(registro)
+        return actual - anterior >= timedelta(days=espera)
     except (ValueError, TypeError):
         return True
 
@@ -513,6 +524,11 @@ def main():
                 )
                 stats_recibidas += 1
             registro["estadisticas_consultadas_en"] = ahora
+            try:
+                intentos_previos = int(registro.get("estadisticas_intentos") or 0)
+            except (TypeError, ValueError):
+                intentos_previos = 0
+            registro["estadisticas_intentos"] = intentos_previos + 1
         time.sleep(SEGUNDOS_ENTRE_ESTADISTICAS)
 
     resultados = sorted(
