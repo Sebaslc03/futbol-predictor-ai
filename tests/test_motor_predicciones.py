@@ -391,5 +391,28 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(resultado["muestras"]["referencia"], 8)
 
 
+    def test_historial_corners_con_todos_los_valores_en_cero_es_valido(self):
+        fecha = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        partido = {
+            "fecha": fecha, "liga_id": "39", "local_id": "1", "visitante_id": "2",
+            "goles_local": 0, "goles_visitante": 0,
+            "estadisticas": {
+                "local": {
+                    "corners": 0, "amarillas": 0, "rojas": 0,
+                    "tiros_arco": 0, "tiros_totales": 0, "faltas": 0
+                },
+                "visitante": {
+                    "corners": 0, "amarillas": 0, "rojas": 0,
+                    "tiros_arco": 0, "tiros_totales": 0, "faltas": 0
+                },
+            },
+        }
+        _, _, equipos_corners, ligas_corners = motor.construir_historial([partido])
+        self.assertEqual(len(equipos_corners["1"]), 1)
+        self.assertEqual(len(equipos_corners["2"]), 1)
+        self.assertEqual(equipos_corners["1"][0]["favor"], 0)
+        self.assertEqual(equipos_corners["2"][0]["favor"], 0)
+        self.assertEqual(ligas_corners["39"][0]["total"], 0)
+
 if __name__ == "__main__":
     unittest.main()
