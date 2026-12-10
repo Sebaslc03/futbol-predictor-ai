@@ -52,6 +52,32 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         self.assertFalse(recolector.necesita_consulta_estadisticas(registro, self.fecha(29)))
         self.assertTrue(recolector.necesita_consulta_estadisticas(registro, self.fecha(30)))
 
+    def test_prioriza_equipos_con_muestras_pendientes(self):
+        completa = {
+            "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 5, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 11},
+        }
+        candidatos = []
+        for i in range(3):
+            candidatos.append({
+                "fixture_id": i + 1, "liga_id": 100, "fecha": f"2026-12-0{i + 1}",
+                "local_id": 10, "visitante_id": 20, "estadisticas": completa,
+            })
+        candidato_cubierto = {
+            "fixture_id": 10, "liga_id": 100, "fecha": "2026-12-09",
+            "local_id": 10, "visitante_id": 20, "estadisticas": None,
+        }
+        candidato_pendiente = {
+            "fixture_id": 11, "liga_id": 100, "fecha": "2026-12-08",
+            "local_id": 30, "visitante_id": 40, "estadisticas": None,
+        }
+        ordenados = recolector.ordenar_candidatos_estadisticas(
+            candidatos + [candidato_cubierto, candidato_pendiente],
+            {"10", "20", "30", "40"},
+            {"100"},
+        )
+        self.assertEqual(ordenados[0]["fixture_id"], 11)
+
     def test_estadisticas_completas_no_se_reconsultan(self):
         completas = {
             "local": {"corners": 0, "amarillas": 1, "tiros_arco": 4, "tiros_totales": 10},
