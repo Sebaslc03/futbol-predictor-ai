@@ -329,5 +329,35 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(motor.probabilidad_calibrada(82.4, []), 82.4)
 
 
+    def test_modelo_conteos_separa_medias_ofensivas_de_lambda_esperado(self):
+        fecha_objetivo = datetime(2026, 12, 20, tzinfo=timezone.utc)
+        equipos = {"1": [], "2": []}
+        liga = {"39": []}
+        for i in range(15):
+            fecha = datetime(2026, 11, 1 + i, tzinfo=timezone.utc)
+            liga["39"].append({
+                "fecha": fecha, "local": 2.0, "visitante": 2.0, "total": 4.0
+            })
+            if i < 5:
+                equipos["1"].append({
+                    "fecha": fecha, "rol": "local", "favor": 4.0,
+                    "contra": 1.0, "liga_id": "39"
+                })
+                equipos["2"].append({
+                    "fecha": fecha, "rol": "visitante", "favor": 2.0,
+                    "contra": 3.0, "liga_id": "39"
+                })
+        resultado = motor.analizar_conteo(
+            "1", "2", fecha_objetivo, "39", "amarillas", "Tarjetas amarillas",
+            equipos, liga, (3.5, 4.5)
+        )
+        self.assertTrue(resultado["disponible"])
+        self.assertNotEqual(resultado["media_local"], resultado["lambda_local"])
+        self.assertNotEqual(resultado["media_visitante"], resultado["lambda_visitante"])
+        self.assertAlmostEqual(resultado["media_local"], 3.11, places=2)
+        self.assertAlmostEqual(resultado["lambda_local"], 2.83, places=2)
+
+
+
 if __name__ == "__main__":
     unittest.main()
