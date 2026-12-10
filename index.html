@@ -1817,6 +1817,7 @@ footer{color:#7087a5;font-size:10px}
   }
 }
 
+.oportunidad-identificador{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:5px 9px;border:1px solid rgba(53,213,245,.42);border-radius:7px;background:rgba(53,213,245,.10);color:#74e5ff;font-size:10px;font-weight:900;letter-spacing:.12em;font-variant-numeric:tabular-nums}
 </style>
 </head>
 
@@ -4010,6 +4011,24 @@ function mostrarCentroOportunidades(){
     archivoOportunidades[clave]={...(archivoOportunidades[clave]||{}),...o,_archivada:true};
   });
   try{localStorage.setItem(CLAVE_SELECCIONES_DIARIAS,JSON.stringify(seleccionesDiarias));}catch(_){}
+  // Numeración permanente de tarjetas: las antiguas reciben número una sola vez
+  // y las nuevas continúan la secuencia. Quitar una tarjeta no libera su número.
+  const CLAVE_CONTADOR_TARJETAS="vortex_contador_tarjetas_v1";
+  let siguienteNumeroTarjeta=1;
+  try{
+    const guardado=Number(localStorage.getItem(CLAVE_CONTADOR_TARJETAS));
+    if(Number.isSafeInteger(guardado)&&guardado>0)siguienteNumeroTarjeta=guardado;
+  }catch(_){}
+  Object.values(archivoOportunidades).forEach(o=>{
+    const n=Number(o?._numeroTarjeta);
+    if(Number.isSafeInteger(n)&&n>=siguienteNumeroTarjeta)siguienteNumeroTarjeta=n+1;
+  });
+  Object.entries(archivoOportunidades).forEach(([clave,o])=>{
+    if(!Number.isSafeInteger(Number(o?._numeroTarjeta))||Number(o._numeroTarjeta)<1){
+      archivoOportunidades[clave]={...o,_numeroTarjeta:siguienteNumeroTarjeta++};
+    }
+  });
+  try{localStorage.setItem(CLAVE_CONTADOR_TARJETAS,String(siguienteNumeroTarjeta));}catch(_){}
   // Actualizar estado/resultados de tarjetas archivadas sin borrar ninguna anterior.
   Object.entries(archivoOportunidades).forEach(([clave,guardada])=>{
     const actual=mapa.get(clave);
@@ -4091,7 +4110,9 @@ function mostrarCentroOportunidades(){
       const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':o._enVivo?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigo,"EN DIRECTO"))+'</span>':tipoEstado(codigo)==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
       const marcador=o.resultado_real&&o.resultado_real.goles_local!==undefined?'<div class="meta">Marcador final: <strong>'+escapar(o.resultado_real.goles_local)+' - '+escapar(o.resultado_real.goles_visitante)+'</strong></div>':"";
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
+      const numeroTarjeta=Number.isSafeInteger(Number(o._numeroTarjeta))?String(Number(o._numeroTarjeta)).padStart(3,"0"):"---";
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
+        '<div class="oportunidad-identificador">TARJETA #'+numeroTarjeta+'</div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
