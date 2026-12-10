@@ -545,11 +545,27 @@ def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
         "sugerencias": [],
         "motivo": f"No hay suficientes datos verificables de {nombre.lower()} en esta competición y rol."
     }
+    # Primero se priorizan muestras de la misma competición y rol.
     local, _ = muestra_rol(equipos_hist, local_id, fecha, "local", liga_id)
     visitante, _ = muestra_rol(equipos_hist, visitante_id, fecha, "visitante", liga_id)
+    origen_equipo = "misma_competicion"
+    # Si faltan antecedentes, se amplía SOLO el historial del equipo:
+    # conserva local-en-casa / visitante-fuera y nunca usa partidos futuros.
+    # La referencia de la competición del encuentro sigue siendo obligatoria.
+    if len(local) < MIN_PARTIDOS_CORNERS_EQUIPO:
+        ampliada, _ = muestra_rol(equipos_hist, local_id, fecha, "local")
+        if len(ampliada) > len(local):
+            local = ampliada
+            origen_equipo = "otras_competiciones_mismo_rol"
+    if len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO:
+        ampliada, _ = muestra_rol(equipos_hist, visitante_id, fecha, "visitante")
+        if len(ampliada) > len(visitante):
+            visitante = ampliada
+            origen_equipo = "otras_competiciones_mismo_rol"
     ref = referencia_competicion(ligas_hist, liga_id, fecha)
     salida["muestras"] = {
-        "local": len(local), "visitante": len(visitante), "referencia": len(ref)
+        "local": len(local), "visitante": len(visitante), "referencia": len(ref),
+        "origen_equipo": origen_equipo,
     }
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
             or len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
@@ -664,6 +680,17 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
 
     local, _ = muestra_rol(corners_equipos, local_id, fecha, "local", liga_id)
     visitante, _ = muestra_rol(corners_equipos, visitante_id, fecha, "visitante", liga_id)
+    origen_equipo = "misma_competicion"
+    if len(local) < MIN_PARTIDOS_CORNERS_EQUIPO:
+        ampliada, _ = muestra_rol(corners_equipos, local_id, fecha, "local")
+        if len(ampliada) > len(local):
+            local = ampliada
+            origen_equipo = "otras_competiciones_mismo_rol"
+    if len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO:
+        ampliada, _ = muestra_rol(corners_equipos, visitante_id, fecha, "visitante")
+        if len(ampliada) > len(visitante):
+            visitante = ampliada
+            origen_equipo = "otras_competiciones_mismo_rol"
     ref = referencia_competicion(corners_ligas, liga_id, fecha)
 
     salida["muestras"] = {
@@ -671,6 +698,7 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
         "visitante": len(visitante),
         "referencia": len(ref),
         "global": 0,
+        "origen_equipo": origen_equipo,
     }
 
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
@@ -1149,6 +1177,10 @@ def construir_motor():
             resumen["evaluados"] += 1
             if analisis.get("disponible"):
                 resumen["disponibles"] += 1
+                if analisis.get("muestras", {}).get("origen_equipo") == "otras_competiciones_mismo_rol":
+                    resumen["disponibles_otras_competiciones_mismo_rol"] = resumen.get("disponibles_otras_competiciones_mismo_rol", 0) + 1
+                else:
+                    resumen["disponibles_misma_competicion"] = resumen.get("disponibles_misma_competicion", 0) + 1
             sugerencias_validas = [
                 s for s in analisis.get("sugerencias", [])
                 if numero(s.get("probabilidad")) is not None
@@ -1157,7 +1189,9 @@ def construir_motor():
             resumen["mercados_elegibles"] += len(sugerencias_validas)
             muestras_modelo = analisis.get("muestras", {})
             confianza_modelo = (
-                "Alta"
+                "Baja"
+                if muestras_modelo.get("origen_equipo") == "otras_competiciones_mismo_rol"
+                else "Alta"
                 if (muestras_modelo.get("local", 0) >= 8
                     and muestras_modelo.get("visitante", 0) >= 8
                     and muestras_modelo.get("referencia", 0) >= 30)
