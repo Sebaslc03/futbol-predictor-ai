@@ -139,7 +139,7 @@ jobs:
               exit 0
             else
               echo "Push fallido. Intento $i."
-              git pull --rebase origin ${{ github.ref_name }} || exit 1
+              git pull --rebase -X ours origin ${{ github.ref_name }} || exit 1
               sleep 3
             fi
           done
