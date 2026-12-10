@@ -19,6 +19,22 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertEqual(resultado["pronosticos_faltantes_para_minimo_global"], 194)
         self.assertEqual(resultado["mercados"]["Más de 1.5 goles"]["pronosticos_faltantes_para_validar"], 144)
 
+    def test_calibracion_de_mercado_no_depende_del_minimo_global(self):
+        registros=[]
+        for i in range(150):
+            registros.append({
+                "estado":"Fallida","acierto":False,"probabilidad":80,
+                "mercado":"Más de 2.5 goles",
+                "evaluado_en":f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}T00:00:00Z"
+            })
+        resultado=analizar({"registros":registros})
+        mercado=resultado["mercados"]["Más de 2.5 goles"]
+        self.assertEqual(mercado["muestra_entrenamiento"],120)
+        self.assertEqual(mercado["muestra_prueba_temporal"],30)
+        self.assertTrue(mercado["calibracion_activa"])
+        self.assertTrue(resultado["calibracion_global_activa"])
+        self.assertEqual(resultado["mercados_calibrados"],1)
+
     def test_registros_pendientes_se_ignoran(self):
         resultado=analizar({"registros":[
             {"estado":"Pendiente","probabilidad":90,"acierto":False,"mercado":"X"}
