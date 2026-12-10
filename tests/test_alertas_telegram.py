@@ -17,6 +17,7 @@ class AlertasTelegramTests(unittest.TestCase):
             "mercado": "Más de 1.5 goles",
             "probabilidad": 80,
             "confianza_modelo": "Media",
+            "probabilidad_validada": True,
             "cuota_betano": None,
         }
         self.cuotas = {
@@ -95,6 +96,15 @@ class AlertasTelegramTests(unittest.TestCase):
 
     def test_rechaza_probabilidad_inferior_al_65(self):
         item = dict(self.base, probabilidad=64.9)
+        self.assertEqual(self.seleccionar([item]), [])
+
+    def test_rechaza_probabilidad_no_calibrada(self):
+        item = dict(self.base)
+        item.pop("probabilidad_validada")
+        self.assertEqual(self.seleccionar([item]), [])
+
+    def test_rechaza_probabilidad_marcada_como_no_validada(self):
+        item = dict(self.base, probabilidad_validada=False)
         self.assertEqual(self.seleccionar([item]), [])
 
 
