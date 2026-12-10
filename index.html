@@ -3988,10 +3988,9 @@ function mostrarCentroOportunidades(){
     // Migración: recuperar las tarjetas archivadas de la jornada de hoy para evitar que
     // el contador vuelva a cero al actualizar la página o cambiar la cuota.
     const heredadas=Object.entries(archivoOportunidades).filter(([,o])=>{
-      const fechaPartido=fechaHora(o.fecha);
-      const fecha=fechaPartido instanceof Date&&!Number.isNaN(fechaPartido.getTime())
-        ?new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido)
-        :new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.fecha));
+      const fechaPartido=new Date(o.fecha);
+      if(Number.isNaN(fechaPartido.getTime()))return false;
+      const fecha=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido);
       return fecha===fechaHoyCO;
     }).map(([clave])=>clave).slice(0,12);
     seleccionesDiarias={fecha:fechaHoyCO,claves:heredadas};
