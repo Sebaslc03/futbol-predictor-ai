@@ -539,7 +539,8 @@ def main():
         if isinstance(registro, dict) and registro.get("liga_id") is not None
     ]
     candidatos = ordenar_candidatos_estadisticas(
-        candidatos_prioritarios, equipos_proximos, ligas_proximas
+        candidatos_prioritarios, equipos_proximos, ligas_proximas,
+        ligas_configuradas
     )
     for registro in candidatos:
         if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
