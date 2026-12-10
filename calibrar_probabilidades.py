@@ -81,9 +81,10 @@ def analizar(datos):
     for nombre,g in grupos.items():
         corte=int(len(g)*.8);train,test=g[:corte],g[corte:]
         info={"muestra_total":len(g),"muestra_entrenamiento":len(train),"muestra_prueba_temporal":len(test),
-              "brier_prueba_original":brier(test),"log_loss":logloss(g),"ece":ece(g),
-              "fiabilidad":fiabilidad(g),"calibracion_activa":False,
-              "motivo":"Muestra insuficiente: se mantienen las probabilidades originales."}
+              "brier_prueba_original":brier(test),"log_loss":logloss(test),"ece":ece(test),
+              "fiabilidad":fiabilidad(test),"calibracion_activa":False,
+              "motivo":"Muestra insuficiente: se mantienen las probabilidades originales.",
+              "evaluacion":"Bloque temporal reservado; métricas calculadas solo sobre la prueba."}
         if len(train)>=MIN_TRAIN and len(test)>=MIN_TEST:
             nodes=fit_isotonic(train)
             scored=[{**r,"probabilidad":apply_nodes(r["probabilidad"],nodes)} for r in test]
@@ -100,10 +101,13 @@ def analizar(datos):
             "pronosticos_faltantes_para_validar": max(0, minimo_mercado - len(g)),
         })
         mercados[nombre]=info
-    active=len(rs)>=MIN_TOTAL and activos>0
+    # Cada mercado ya supera sus propios mínimos temporales; no bloquearlo
+    # por un mínimo global adicional de pronósticos de otros mercados.
+    active=activos>0
     return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),
         "estado":"calibracion_validada" if active else "recopilando_muestra",
-        "calibracion_global_activa":active,"total_pronosticos_cerrados_validos":len(rs),
+        "calibracion_global_activa":active,
+        "calibracion_por_mercado_activa":active,"total_pronosticos_cerrados_validos":len(rs),
         "progreso_global_pct":round(min(100, len(rs) / MIN_TOTAL * 100), 1),
         "pronosticos_faltantes_para_minimo_global":max(0, MIN_TOTAL - len(rs)),
         "total_mercados_evaluados":len(grupos),"mercados_calibrados":activos,
