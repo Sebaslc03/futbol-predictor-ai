@@ -3978,6 +3978,24 @@ function mostrarCentroOportunidades(){
     archivoOportunidades=JSON.parse(localStorage.getItem(CLAVE_ARCHIVO_OPORTUNIDADES)||"{}")||{};
     if(Array.isArray(archivoOportunidades))archivoOportunidades={};
   }catch(_){archivoOportunidades={};}
+  // Contador diario independiente de cuotas, horarios y estado posterior del partido.
+  // Se conserva en este navegador y nunca baja durante el día.
+  const CLAVE_SELECCIONES_DIARIAS="vortex_selecciones_diarias_v1";
+  const fechaHoyCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  let seleccionesDiarias={};
+  try{seleccionesDiarias=JSON.parse(localStorage.getItem(CLAVE_SELECCIONES_DIARIAS)||"{}")||{};}catch(_){seleccionesDiarias={};}
+  if(seleccionesDiarias.fecha!==fechaHoyCO||!Array.isArray(seleccionesDiarias.claves)){
+    // Migración: recuperar las tarjetas archivadas de la jornada de hoy para evitar que
+    // el contador vuelva a cero al actualizar la página o cambiar la cuota.
+    const heredadas=Object.entries(archivoOportunidades).filter(([,o])=>{
+      const fechaPartido=fechaHora(o.fecha);
+      const fecha=fechaPartido instanceof Date&&!Number.isNaN(fechaPartido.getTime())
+        ?new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido)
+        :new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.fecha));
+      return fecha===fechaHoyCO;
+    }).map(([clave])=>clave).slice(0,12);
+    seleccionesDiarias={fecha:fechaHoyCO,claves:heredadas};
+  }
   mapa.forEach((o,clave)=>{
     const datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
     const precio=Number(datoCuota?.cuota),prob=Number(o.probabilidad);
@@ -3986,8 +4004,13 @@ function mostrarCentroOportunidades(){
     const elegible=Boolean(o._seguimientoTelegram)||liquidada||
       (prob>=65&&cuotaBetanoVigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
     if(!elegible)return;
+    // Solo una oportunidad nueva consume un cupo; actualizar cuotas/resultados no consume otro.
+    if(!archivoOportunidades[clave]&&!seleccionesDiarias.claves.includes(clave)&&seleccionesDiarias.claves.length<12){
+      seleccionesDiarias.claves.push(clave);
+    }
     archivoOportunidades[clave]={...(archivoOportunidades[clave]||{}),...o,_archivada:true};
   });
+  try{localStorage.setItem(CLAVE_SELECCIONES_DIARIAS,JSON.stringify(seleccionesDiarias));}catch(_){}
   // Actualizar estado/resultados de tarjetas archivadas sin borrar ninguna anterior.
   Object.entries(archivoOportunidades).forEach(([clave,guardada])=>{
     const actual=mapa.get(clave);
@@ -4052,15 +4075,7 @@ function mostrarCentroOportunidades(){
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">No hay oportunidades pendientes, en directo o finalizadas por revisar. Los próximos pronósticos aparecerán aquí automáticamente.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
-  const fechaHoyCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const confirmadasHoy=vigentes.filter(o=>{
-    if(["Acertada","Fallida"].includes(o.estado)||Date.parse(o.fecha||"")<ahora)return false;
-    const fechaPartidoCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(o.fecha));
-    const dato=obtenerCuotaBetano(o.fixture_id,o.mercado);
-    const precio=Number(dato?.cuota),prob=Number(o.probabilidad);
-    const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
-    return fechaPartidoCO===fechaHoyCO&&prob>=65&&cuotaBetanoVigente(dato)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
-  }).length;
+  const confirmadasHoy=seleccionesDiarias.claves.length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+confirmadasHoy+'/12</strong><span>Seleccionadas hoy · máximo 12</span></div>'+
