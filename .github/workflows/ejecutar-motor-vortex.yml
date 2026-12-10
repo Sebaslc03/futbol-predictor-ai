@@ -85,14 +85,34 @@ jobs:
               exit 0
             fi
 
-            echo "Push rechazado por cambios concurrentes. Integrando versión remota (intento ${intento})."
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || {
-              echo "ERROR: Conflicto al integrar datos remotos; no se sobrescribirá información."
-              git rebase --abort || true
-              exit 1
-            }
+            echo "Push rechazado por cambios concurrentes. Se reconstruirán las predicciones sobre la última versión remota (intento ${intento})."
+
+            # No hacer rebase de JSON generados sobre una versión remota más nueva:
+            # puede producir conflictos o reemplazar auditorías recientes.
+            # Se descarta únicamente el commit local aún no publicado, se conserva
+            # intacta la rama remota y se vuelven a calcular los archivos derivados
+            # usando los datos más recientes.
+            git fetch origin "${GITHUB_REF_NAME}" || exit 1
+            git reset --hard "origin/${GITHUB_REF_NAME}" || exit 1
+
+            python -u seguimiento_predicciones.py cerrar
+            python -u calibrar_probabilidades.py
+            python -u motor_predicciones.py
+            python -u detectar_errores_cuota.py
+            python -u seguimiento_predicciones.py registrar
+            python -u calibrar_probabilidades.py
+
+            python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py
+            python -m unittest discover -s tests -v
+
+            git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json
+            if git diff --cached --quiet; then
+              echo "La última versión remota ya contiene los resultados vigentes."
+              exit 0
+            fi
+            git commit -m "Recalcular predicciones sobre datos remotos actualizados"
             sleep 2
           done
 
-          echo "ERROR: No se pudo publicar tras 3 intentos."
+          echo "ERROR: No se pudo publicar tras 3 intentos; los datos remotos se conservaron."
           exit 1
