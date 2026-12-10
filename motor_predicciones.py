@@ -32,7 +32,7 @@ VERSION = 17
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 3
 MIN_PARTIDOS_REFERENCIA = 8
-MIN_PARTIDOS_CORNERS_EQUIPO = 2
+MIN_PARTIDOS_CORNERS_EQUIPO = 3
 MIN_PARTIDOS_CORNERS_REFERENCIA = 8
 # Mínimo progresivo para estadísticas: dos partidos previos del mismo rol.
 FUERZA_AJUSTE = 4.0
@@ -574,9 +574,11 @@ def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
             origen_referencia = "global"
     salida["muestras"] = {
         "local": len(local), "visitante": len(visitante), "referencia": len(ref),
-        "origen_equipo": origen_equipo,
-        "origen_referencia": origen_referencia,
     }
+    if origen_equipo != "misma_competicion":
+        salida["muestras"]["origen_equipo"] = origen_equipo
+    if origen_referencia != "misma_competicion":
+        salida["muestras"]["origen_referencia"] = origen_referencia
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
             or len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
             or len(ref) < MIN_PARTIDOS_CORNERS_REFERENCIA):
@@ -714,9 +716,11 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
         "local": len(local), "visitante": len(visitante),
         "referencia": len(ref),
         "global": len(globales) if origen_referencia == "global" else 0,
-        "origen_equipo": origen_equipo,
-        "origen_referencia": origen_referencia,
     }
+    if origen_equipo != "misma_competicion":
+        salida["muestras"]["origen_equipo"] = origen_equipo
+    if origen_referencia != "misma_competicion":
+        salida["muestras"]["origen_referencia"] = origen_referencia
 
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
             or len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
