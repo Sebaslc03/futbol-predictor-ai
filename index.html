@@ -4088,11 +4088,12 @@ function mostrarRendimientoModelo(){
   const live=listaEnDirecto.length;
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+total.toLocaleString("es-CO")+'</strong><span>Partidos evaluados</span></div>'+
-    '<div class="kpi-pro"><strong>'+calculados.toLocaleString("es-CO")+'</strong><span>Modelos calculados</span></div>'+
+    '<div class="kpi-pro"><strong>'+calculados.toLocaleString("es-CO")+'</strong><span>Partidos con modelo de goles</span></div>'+
     '<div class="kpi-pro"><strong>'+historico.toLocaleString("es-CO")+'</strong><span>Partidos históricos usados</span></div>'+
     '<div class="kpi-pro"><strong>'+competiciones.toLocaleString("es-CO")+'</strong><span>Competiciones con historial</span></div>'+
     '</div>'+
     '<div class="dato"><div class="encabezado"><strong>Cobertura general del modelo de goles</strong><strong>'+pct.toFixed(1)+'%</strong></div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>'+
+    '<p class="rendimiento-nota">El porcentaje indica cuántos partidos tienen datos suficientes para calcular el modelo de goles. Se exigen al menos 3 partidos previos del local en casa, 3 del visitante fuera y 8 de la misma competición. Los mercados candidatos se cuentan por separado y no equivalen a apuestas confirmadas.</p>'+
     '<h3 style="margin:18px 0 8px">Cobertura progresiva por modelo</h3>'+
     '<div class="lista-oportunidades">'+Object.entries(cobertura).map(([id,m])=>'<article class="oportunidad-pro"><strong>'+escapar(m.nombre||id)+'</strong><div class="probabilidad">'+Number(m.cobertura_pct||0).toFixed(1)+'%</div><div class="meta">'+Number(m.disponibles||0)+' de '+Number(m.evaluados||0)+' partidos con datos suficientes</div><div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,Number(m.cobertura_pct||0)))+'%"></i></div><div class="meta">'+Number(m.mercados_elegibles||0)+' mercados por encima del umbral</div></article>').join("")+'</div>'+
     '<div class="panel-kpis">'+
