@@ -11,7 +11,7 @@ import recolector_historico as recolector
 class PruebasReintentosEstadisticas(unittest.TestCase):
     def fecha(self, dias_antes):
         return (datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
-                - timedelta(days=dias_antes)).isoformat()
+                + timedelta(days=dias_antes)).isoformat()
 
     def test_espera_progresiva_1_7_30_dias(self):
         self.assertEqual(
