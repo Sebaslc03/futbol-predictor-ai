@@ -4044,6 +4044,10 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
+      // La pantalla muestra exclusivamente predicciones registradas como enviadas a Telegram.
+      // Las oportunidades del motor y los registros de auditoría se conservan en sus archivos,
+      // pero no se presentan como selecciones enviadas.
+      if(!o._seguimientoTelegram)return false;
       // Las predicciones enviadas a Telegram son registros oficiales: no se ocultan por una marca local antigua.
       // Así se recuperan también las tarjetas originales aunque se hayan cerrado/ocultado en este navegador.
       if(ocultas[clave])return false;
@@ -4091,9 +4095,14 @@ function mostrarCentroOportunidades(){
   );
   // No recortar a 12: las tarjetas ya archivadas se mantienen hasta que el usuario las quite.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
-  if(!vigentes.length){destino.innerHTML='<div class="mensaje">No hay oportunidades pendientes, en directo o finalizadas por revisar. Los próximos pronósticos aparecerán aquí automáticamente.</div>';return;}
+  if(!vigentes.length){destino.innerHTML='<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
-  const confirmadasHoy=seleccionesDiarias.claves.length;
+  const fechaHoyTelegram=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const confirmadasHoy=(Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>{
+    if(!p?.enviada_en)return false;
+    const fecha=new Date(p.enviada_en);
+    return !Number.isNaN(fecha.getTime())&&new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha)===fechaHoyTelegram;
+  }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+confirmadasHoy+'/12</strong><span>Seleccionadas hoy · máximo 12</span></div>'+
@@ -4132,7 +4141,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Las tarjetas que cumplen los criterios se archivan en este navegador y permanecen aunque lleguen nuevos pronósticos o cambien las cuotas. No hay límite de tarjetas visibles ni se sustituyen entre sí. Usa QUITAR TARJETA para retirarla de esta pantalla; el historial de auditoría no se borra.</p>';
+    '<p class="rendimiento-nota">Esta pantalla muestra exclusivamente pronósticos registrados como enviados a Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
@@ -4208,7 +4217,15 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
-  const registros=Array.isArray(datos?.registros)?datos.registros:[];
+  const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
+  // Limitar el historial visible a partidos/mercados que constan en el registro de envíos Telegram.
+  // El archivo de auditoría completo permanece intacto en datos/auditoria_predicciones.json.
+  const clavesTelegram=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).map(p=>
+    String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||"")
+  ));
+  const registros=registrosBase.filter(r=>
+    clavesTelegram.has(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""))
+  );
   const panelRentabilidadDiaria=resumenRentabilidadDiariaTelegram(seguimientoTelegram);
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
@@ -4242,7 +4259,6 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
   // Separar las métricas por procedencia para no mezclar el motor con las alertas enviadas.
   const origenes=[
-    {id:"Motor VORTEX",nombre:"Motor VORTEX"},
     {id:"Telegram",nombre:"Enviados por Telegram"}
   ];
   const resumenOrigen=origen=> {
@@ -4252,8 +4268,8 @@ function mostrarAuditoria(datos, seguimientoTelegram){
     const pendientesGrupo=grupo.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
     return {total:grupo.length,ganadas:ganadasGrupo,fallidas:cerradosGrupo.length-ganadasGrupo,pendientes:pendientesGrupo,pct:cerradosGrupo.length?ganadasGrupo/cerradosGrupo.length*100:null};
   };
-  const panelOrigenes='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">DESGLOSE POR PROCEDENCIA</span><h3>Pronósticos separados por origen</h3><p>El motor y las alertas realmente enviadas por Telegram se contabilizan por separado. No se duplican ni se eliminan registros.</p></div><span class="audit-total">'+registros.length+' REGISTROS</span></div><div class="audit-performance-grid">'+origenes.map(o=>{const m=resumenOrigen(o.id);return '<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+o.nombre+'</strong><span class="audit-sample '+(m.pct===null?'provisional':'stable')+'">'+(m.pct===null?'SIN MUESTRA':'EVALUACIÓN')+'</span></div><div class="audit-market-performance-pct">'+m.total.toLocaleString("es-CO")+'</div><div class="audit-market-performance-meta">Total · '+m.ganadas+' acertados · '+m.fallidas+' fallidos · '+m.pendientes+' pendientes</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div><div class="audit-market-performance-meta">'+(m.pct===null?'Sin resultados suficientes':m.pct.toFixed(1)+'% de acierto sobre '+(m.ganadas+m.fallidas)+' evaluados')+'</div></article>';}).join("")+'</div></section>';
-  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
+  const panelOrigenes='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">DESGLOSE POR PROCEDENCIA</span><h3>Pronósticos separados por origen</h3><p>Aquí solo se contabilizan selecciones que constan en el registro de envíos de Telegram. El resto de los datos se conserva fuera de esta vista.</p></div><span class="audit-total">'+registros.length+' REGISTROS</span></div><div class="audit-performance-grid">'+origenes.map(o=>{const m=resumenOrigen(o.id);return '<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+o.nombre+'</strong><span class="audit-sample '+(m.pct===null?'provisional':'stable')+'">'+(m.pct===null?'SIN MUESTRA':'EVALUACIÓN')+'</span></div><div class="audit-market-performance-pct">'+m.total.toLocaleString("es-CO")+'</div><div class="audit-market-performance-meta">Total · '+m.ganadas+' acertados · '+m.fallidas+' fallidos · '+m.pendientes+' pendientes</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div><div class="audit-market-performance-meta">'+(m.pct===null?'Sin resultados suficientes':m.pct.toFixed(1)+'% de acierto sobre '+(m.ganadas+m.fallidas)+' evaluados')+'</div></article>';}).join("")+'</div></section>';
+  const recientes=[...registros].sort((a,b)=>new Date(b.generada_en||b.enviada_en||0)-new Date(a.generada_en||a.enviada_en||0));
   const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
   const tasaAncho=tasa===null?0:Math.max(0,Math.min(100,tasa));
   const ultima=datos?.actualizado_en?fechaHora(datos.actualizado_en):"Sin actualización registrada";
@@ -4326,7 +4342,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
     ${panelRendimiento}
 
     <div class="audit-section-head">
-      <div><span class="audit-eyebrow">ARCHIVO PERMANENTE</span><h3>Oportunidades destacadas · 75% o más</h3><p>Conserva las oportunidades de alta probabilidad aunque el partido ya haya comenzado o terminado. La probabilidad original no se modifica.</p></div>
+      <div><span class="audit-eyebrow">ARCHIVO PERMANENTE</span><h3>Pronósticos enviados por Telegram</h3><p>Selecciones que constan como enviadas a Telegram, con su probabilidad original y resultado de seguimiento.</p></div>
       <span class="audit-total">${oportunidadesDestacadas.length} OPORTUNIDADES</span>
     </div>
     <div class="audit-table-wrap">
@@ -4346,12 +4362,12 @@ function mostrarAuditoria(datos, seguimientoTelegram){
     </div>
 
     <div class="audit-section-head">
-      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro completo de pronósticos</h3><p>Se conservan todos los mercados registrados, incluso cuando un partido tiene más de un pronóstico.</p></div>
+      <div><span class="audit-eyebrow">CONTROL Y TRAZABILIDAD</span><h3>Registro de pronósticos enviados a Telegram</h3><p>Se muestran únicamente los mercados que figuran en el archivo de envíos de Telegram.</p></div>
       <span class="audit-total">${registros.length} PRONÓSTICOS</span>
     </div>
     <div class="audit-toolbar">
       <label class="audit-search-wrap"><span>⌕</span><input type="search" data-audit-search placeholder="Buscar equipo o mercado..." aria-label="Buscar en auditoría"></label>
-      <select data-audit-origin aria-label="Filtrar origen"><option value="todos">Todos los orígenes</option><option value="Motor VORTEX">Solo Motor VORTEX</option><option value="Telegram">Solo Telegram</option></select>
+      <select data-audit-origin aria-label="Origen de pronóstico"><option value="Telegram">Enviados por Telegram</option></select>
       <select data-audit-filter aria-label="Filtrar pronósticos">
         <option value="todos">Todos los estados</option>
         <option value="Acertada">Acertados</option>
