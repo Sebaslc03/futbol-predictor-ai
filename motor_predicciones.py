@@ -32,8 +32,9 @@ VERSION = 17
 MAX_PARTIDOS_EQUIPO = 10
 MIN_PARTIDOS_EQUIPO = 3
 MIN_PARTIDOS_REFERENCIA = 8
-MIN_PARTIDOS_CORNERS_EQUIPO = 3
+MIN_PARTIDOS_CORNERS_EQUIPO = 2
 MIN_PARTIDOS_CORNERS_REFERENCIA = 8
+# Mínimo progresivo para estadísticas: dos partidos previos del mismo rol.
 FUERZA_AJUSTE = 4.0
 
 UMBRAL_INTERESANTE = 50.0
@@ -468,10 +469,10 @@ def construir_historial(partidos):
                     "fecha": fecha, "rol": "visitante", "favor": cv, "contra": cl,
                     "liga_id": lid,
                 })
+                registro_corner = {"fecha": fecha, "total": cl + cv}
                 if lid is not None:
-                    corners_ligas.setdefault(lid, []).append({
-                        "fecha": fecha, "total": cl + cv,
-                    })
+                    corners_ligas.setdefault(lid, []).append(registro_corner)
+                corners_ligas.setdefault("__global__", []).append(registro_corner)
 
     return equipos, ligas, corners_equipos, corners_ligas
 
@@ -527,10 +528,12 @@ def construir_historial_conteos(partidos, campo):
         equipos.setdefault(str(p["visitante_id"]), []).append({
             "fecha": fecha, "rol": "visitante", "favor": vis, "contra": loc, "liga_id": lid
         })
+        registro_liga = {
+            "fecha": fecha, "local": loc, "visitante": vis, "total": loc + vis
+        }
         if lid is not None:
-            ligas.setdefault(lid, []).append({
-                "fecha": fecha, "local": loc, "visitante": vis, "total": loc + vis
-            })
+            ligas.setdefault(lid, []).append(registro_liga)
+        ligas.setdefault("__global__", []).append(registro_liga)
     return equipos, ligas
 
 
@@ -563,9 +566,16 @@ def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
             visitante = ampliada
             origen_equipo = "otras_competiciones_mismo_rol"
     ref = referencia_competicion(ligas_hist, liga_id, fecha)
+    origen_referencia = "misma_competicion"
+    if len(ref) < MIN_PARTIDOS_CORNERS_REFERENCIA:
+        globales = referencia_competicion(ligas_hist, "__global__", fecha)
+        if len(globales) >= MIN_PARTIDOS_CORNERS_REFERENCIA:
+            ref = globales
+            origen_referencia = "global"
     salida["muestras"] = {
         "local": len(local), "visitante": len(visitante), "referencia": len(ref),
         "origen_equipo": origen_equipo,
+        "origen_referencia": origen_referencia,
     }
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
             or len(visitante) < MIN_PARTIDOS_CORNERS_EQUIPO
@@ -692,13 +702,20 @@ def analizar_corners(local_id, visitante_id, fecha, liga_id,
             visitante = ampliada
             origen_equipo = "otras_competiciones_mismo_rol"
     ref = referencia_competicion(corners_ligas, liga_id, fecha)
+    origen_referencia = "misma_competicion"
+    globales = []
+    if len(ref) < MIN_PARTIDOS_CORNERS_REFERENCIA:
+        globales = referencia_competicion(corners_ligas, "__global__", fecha)
+        if len(globales) >= MIN_PARTIDOS_CORNERS_REFERENCIA:
+            ref = globales
+            origen_referencia = "global"
 
     salida["muestras"] = {
-        "local": len(local),
-        "visitante": len(visitante),
+        "local": len(local), "visitante": len(visitante),
         "referencia": len(ref),
-        "global": 0,
+        "global": len(globales) if origen_referencia == "global" else 0,
         "origen_equipo": origen_equipo,
+        "origen_referencia": origen_referencia,
     }
 
     if (len(local) < MIN_PARTIDOS_CORNERS_EQUIPO
@@ -1190,7 +1207,8 @@ def construir_motor():
             muestras_modelo = analisis.get("muestras", {})
             confianza_modelo = (
                 "Baja"
-                if muestras_modelo.get("origen_equipo") == "otras_competiciones_mismo_rol"
+                if (muestras_modelo.get("origen_equipo") == "otras_competiciones_mismo_rol"
+                    or muestras_modelo.get("origen_referencia") == "global")
                 else "Alta"
                 if (muestras_modelo.get("local", 0) >= 8
                     and muestras_modelo.get("visitante", 0) >= 8
@@ -1294,7 +1312,14 @@ def construir_motor():
         "partidos_con_candidatos": partidos_con_candidatos,
         "total_competiciones_con_historial": total_ligas,
         "competiciones_destacadas_por_datos": total_destacadas,
-        "modelos_respaldo_global": 0,
+        "modelos_respaldo_global": sum(
+            1 for p in predicciones
+            for campo in ("analisis_corners", "analisis_tarjetas",
+                          "analisis_tarjetas_rojas", "analisis_tiros",
+                          "analisis_tiros_totales", "analisis_faltas")
+            if (p.get(campo) or {}).get("disponible")
+            and (p.get(campo) or {}).get("muestras", {}).get("origen_referencia") == "global"
+        ),
         "modelos_respaldo_competicion": 0,
         "modelos_con_muestra_mixta": 0,
         "filtros_selector": {
@@ -1310,11 +1335,12 @@ def construir_motor():
             "maximo_global": None,
             "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; el límite diario de 12 se aplica tras validar cuotas Betano en Telegram",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
-            "sin_respaldo_global": True,
-            "perfil_muestra": "Ampliado y conservador: 3 partidos por equipo en el mismo rol y 8 referencias de la misma competición",
+            "sin_respaldo_global": False,
+            "respaldo_global_estadisticas": "Solo si faltan 8 muestras completas en la competición; confianza Baja y no apto para Telegram.",
+            "perfil_muestra": "Mínimo 2 partidos previos por equipo en el mismo rol; respaldo global controlado cuando falten 8 referencias locales",
             "muestra_alta_confianza": "8 partidos por equipo y 30 referencias de la misma competición",
             "sin_mezcla_de_roles": True,
-            "corners_misma_competicion": True,
+            "corners_misma_competicion": "Prioridad; respaldo global permitido con confianza Baja si faltan 8 referencias locales",
             "corners_mismo_rol": True,
             "tarjetas_mismo_rol_y_competicion": True,
             "tiros_a_puerta_mismo_rol_y_competicion": True,
@@ -1323,7 +1349,7 @@ def construir_motor():
         },
         "cobertura_progresiva": {
             "modo": "progresivo_ampliado",
-            "politica": "Cada modelo se habilita de forma independiente con 3 partidos del mismo rol por equipo y 8 referencias de la misma competición; la confianza aumenta con muestras mayores. Sin respaldos globales ni mezcla de roles.",
+            "politica": "Cada modelo requiere al menos 2 partidos previos por equipo en el mismo rol y 8 referencias completas. Prioriza la competición; usa referencia global anterior al encuentro solo como respaldo de confianza Baja. No mezcla roles ni usa partidos futuros.",
             "modelos": cobertura_modelos,
         },
         "selector_calidad": {
@@ -1343,9 +1369,9 @@ def construir_motor():
         "oportunidades": oportunidades_globales,
         "nota": (
              "V17 analiza todas las competiciones presentes en partidos e historial; la lista configurada solo marca prioridad y no excluye ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
-            "al encuentro, muestras del mismo rol y referencias de la misma "
-            "competición. Los córners también exigen muestras de la misma "
-            "competición y rol. No utiliza respaldo global ni inventa medias. "
+            "al encuentro y muestras del mismo rol. Prioriza referencias de la misma "
+            "competición; si faltan 8 datos completos, usa referencia global "
+            "histórica marcada con confianza Baja. No inventa medias. " 
             "Las cuotas justas son estimaciones matemáticas, no cuotas reales "
             "de Betano. Las probabilidades son experimentales y no garantizan resultados."
         ),
