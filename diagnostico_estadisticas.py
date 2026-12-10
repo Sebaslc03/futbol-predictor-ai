@@ -122,19 +122,10 @@ def main():
         cv = visitante.get("corners")
         if es_numero_presente(cl) and es_numero_presente(cv):
             por_liga[liga_id]["corners"] += 1
-            indicadores = [
-                float(bloque[campo])
-                for bloque in (local, visitante)
-                for campo in CAMPOS
-                if es_numero_presente(bloque.get(campo))
-            ]
-            # Replica la condición del motor de córners para que ambas cifras coincidan.
-            if indicadores and not all(valor == 0 for valor in indicadores):
-                corners_modelo += 1
-            else:
-                # La API puede devolver un bloque estadístico compuesto
-                # únicamente por ceros cuando no hay cobertura real.
-                corners_completos_excluidos_cero += 1
+            # Un 0-0 de córners es un resultado estadístico válido.
+            # El motor cuenta el partido si ambos lados tienen un valor numérico,
+            # incluso cuando todos los indicadores disponibles son cero.
+            corners_modelo += 1
 
     total = len(partidos)
     cobertura_mercados = {}
@@ -174,14 +165,13 @@ def main():
         "diagnostico_combinacion": diagnostico_motor,
         "estados": dict(estados),
         "partidos_con_datos_de_corners": corners_modelo,
-        "partidos_con_corners_completos_excluidos_por_todos_ceros": corners_completos_excluidos_cero,
         "mercados": cobertura_mercados,
         "ligas": resumen_ligas,
         "nota": (
             "El diagnóstico usa la misma combinación y deduplicación que el motor V17: "
             "histórico_resultados.json más partidos finalizados de partidos.json. "
-            "Cero cuenta como dato válido. La cifra de córners del modelo replica "
-            "también su condición de estadísticas verificables."
+            "Cero cuenta como dato válido. Para córners se exige un valor numérico "
+            "en ambos equipos, incluidos los resultados 0-0."
         ),
     }
 
@@ -197,8 +187,7 @@ def main():
     print("Partidos con al menos un dato estadístico:", con_estadisticas)
     print("Partidos sin datos estadísticos:", total - con_estadisticas)
     print("IDs duplicados fusionados:", diagnostico_motor.get("duplicados_detectados", 0))
-    print("Partidos con córners válidos para el modelo:", corners_modelo)
-    print("Partidos con córners completos excluidos por todos los datos en cero:", corners_completos_excluidos_cero)
+    print("Partidos con córners válidos para el modelo (incluye ceros):", corners_modelo)
     print("-" * 58)
     print("COBERTURA POR MERCADO")
     for campo, etiqueta in CAMPOS.items():
