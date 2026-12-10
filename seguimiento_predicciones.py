@@ -429,13 +429,23 @@ def cerrar():
     )
 
 def registrar():
-    """Archiva únicamente pronósticos que Telegram confirmó como enviados.
+    """Archiva oportunidades del motor para medir su rendimiento real.
 
-    El motor genera muchos candidatos; no deben aparecer en el historial de
-    apuestas si nunca fueron notificados. La fuente de verdad es el registro
-    idempotente de envíos de Telegram.
+    La auditoría no puede depender de Telegram: si solo se guardan alertas
+    enviadas, la falta de calibración impide enviar alertas y, por tanto,
+    impide reunir la muestra necesaria para calibrar. Se registran todas las
+    oportunidades elegibles generadas por el motor, aunque no tengan cuota o
+    no sean seleccionadas por Telegram. Los envíos reales se incorporan como
+    origen Telegram solo cuando no existe ya el mismo fixture/mercado.
     """
     auditoria = cargar_auditoria()
+    predicciones = leer(ARCHIVO_PRED, {})
+    if not isinstance(predicciones, dict):
+        raise RuntimeError("predicciones.json no contiene un objeto JSON válido.")
+    oportunidades = predicciones.get("oportunidades", [])
+    if not isinstance(oportunidades, list):
+        raise RuntimeError("predicciones.json no contiene una lista de oportunidades.")
+
     seguimiento = leer(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
     if not isinstance(seguimiento, dict):
         raise RuntimeError("El seguimiento de Telegram no contiene un objeto JSON válido.")
@@ -447,48 +457,77 @@ def registrar():
         (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado")))
         for r in auditoria["registros"]
     }
-    nuevas = 0
-    for p in lista_enviadas:
+    sello_generacion = predicciones.get("generado_en") or ahora()
+    nuevas_motor = 0
+    nuevas_telegram = 0
+
+    def archivar(p, origen, generada_en):
+        nonlocal nuevas_motor, nuevas_telegram
         if not isinstance(p, dict):
-            continue
+            return
         fid = p.get("fixture_id")
         mercado = p.get("mercado")
         prob = numero(p.get("probabilidad"))
         if fid is None or not mercado or prob is None or not 0 < prob < 100:
-            continue
+            return
         clave = (str(fid), normalizar_mercado(mercado))
         if clave in existentes:
-            continue
-
-        cuota = numero(p.get("cuota_betano"))
+            return
+        fecha_partido = p.get("fecha")
+        if not fecha_partido:
+            return
         registro = {
             "fixture_id": fid,
-            "fecha": p.get("fecha"),
+            "fecha": fecha_partido,
             "liga": p.get("liga"),
             "local": p.get("local"),
             "visitante": p.get("visitante"),
             "mercado": mercado,
             "probabilidad": round(prob, 1),
-            "confianza": p.get("confianza"),
-            "modelo_origen": "Oportunidad enviada por Telegram",
-            "generada_en": p.get("enviada_en") or p.get("generada_en") or ahora(),
+            "confianza": p.get("confianza_modelo", p.get("confianza")),
+            "modelo_origen": p.get("modelo_origen", "VORTEX AI V17"),
+            "generada_en": generada_en or sello_generacion,
             "estado": "Pendiente",
-            "origen": "Telegram",
+            "origen": origen,
+            "probabilidad_validada": p.get("probabilidad_validada") is True,
+            "estado_probabilidad": p.get(
+                "estado_probabilidad", "Experimental: pendiente de validación histórica"
+            ),
         }
+        cuota = numero(p.get("cuota_betano"))
         if cuota is not None and cuota > 1:
             registro["cuota_betano"] = round(cuota, 3)
-            registro["cuota_betano_estado"] = "confirmada"
+            registro["cuota_betano_estado"] = (
+                "confirmada" if p.get("valor_confirmado") else "no_confirmada"
+            )
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
-
         auditoria["registros"].append(registro)
         existentes.add(clave)
-        nuevas += 1
+        if origen == "Telegram":
+            nuevas_telegram += 1
+        else:
+            nuevas_motor += 1
+
+    # El archivo de oportunidades contiene los mercados elegibles del motor,
+    # incluidos los no enviados por Telegram y los que aún no tienen cuota.
+    for oportunidad in oportunidades:
+        archivar(oportunidad, "Motor VORTEX", sello_generacion)
+
+    # Compatibilidad: incorpora envíos históricos de Telegram que todavía no
+    # estuvieran en la auditoría, sin duplicar los ya archivados desde el motor.
+    for enviada in lista_enviadas:
+        archivar(
+            enviada, "Telegram",
+            enviada.get("enviada_en") or enviada.get("generada_en") or sello_generacion
+            if isinstance(enviada, dict) else sello_generacion
+        )
 
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
     print(
-        f"Auditoría: {nuevas} oportunidades enviadas por Telegram archivadas; "
+        f"Auditoría: {nuevas_motor} oportunidades del motor y "
+        f"{nuevas_telegram} envíos Telegram archivados; "
         f"{len(auditoria['registros'])} registros totales."
     )
 
