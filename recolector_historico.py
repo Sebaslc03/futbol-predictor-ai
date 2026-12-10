@@ -534,6 +534,9 @@ def main():
     # Completa estadísticas de una cantidad controlada de partidos finalizados.
     consultas_stats = 0
     stats_recibidas = 0
+    respuestas_estadisticas_vacias = 0
+    respuestas_sin_bloques_equipos = 0
+    respuestas_estadisticas_parciales = 0
     candidatos_prioritarios = [
         registro for registro in historial.values()
         if isinstance(registro, dict) and registro.get("liga_id") is not None
@@ -567,6 +570,8 @@ def main():
             print("Límite alcanzado durante estadísticas.")
             break
         if respuesta is not None:
+            if not respuesta:
+                respuestas_estadisticas_vacias += 1
             nuevas_stats = extraer_estadisticas(
                 respuesta, registro.get("local_id"), registro.get("visitante_id")
             )
@@ -578,6 +583,10 @@ def main():
                     registro.get("estadisticas")
                 )
                 stats_recibidas += 1
+                if registro["estadisticas_estado"] != "disponibles":
+                    respuestas_estadisticas_parciales += 1
+            elif respuesta:
+                respuestas_sin_bloques_equipos += 1
             registro["estadisticas_consultadas_en"] = ahora
             try:
                 intentos_previos = int(registro.get("estadisticas_intentos") or 0)
@@ -643,6 +652,9 @@ def main():
             "partidos_recibidos_esta_ejecucion": partidos_recibidos,
             "resultados_nuevos_esta_ejecucion": nuevos,
             "estadisticas_recibidas_esta_ejecucion": stats_recibidas,
+            "respuestas_estadisticas_vacias_esta_ejecucion": respuestas_estadisticas_vacias,
+            "respuestas_sin_bloques_equipos_esta_ejecucion": respuestas_sin_bloques_equipos,
+            "respuestas_estadisticas_parciales_esta_ejecucion": respuestas_estadisticas_parciales,
             "intentos_estadisticas_acumulados": intentos_estadisticas_acumulados,
             "partidos_pendientes_estadisticas": partidos_pendientes_estadisticas,
             "politica_reintentos_estadisticas_dias": list(DIAS_REINTENTO_ESTADISTICAS),
@@ -660,6 +672,9 @@ def main():
     print("Historial acumulado:", len(resultados))
     print("Consultas de estadísticas:", consultas_stats)
     print("Partidos con estadísticas recibidas:", stats_recibidas)
+    print("Respuestas estadísticas vacías:", respuestas_estadisticas_vacias)
+    print("Respuestas sin bloques de los equipos esperados:", respuestas_sin_bloques_equipos)
+    print("Respuestas con estadísticas parciales:", respuestas_estadisticas_parciales)
     print("Intentos históricos de estadísticas:", intentos_estadisticas_acumulados)
     print("Partidos pendientes de estadísticas:", partidos_pendientes_estadisticas)
     print("Espera progresiva de reintentos (días):", DIAS_REINTENTO_ESTADISTICAS)
