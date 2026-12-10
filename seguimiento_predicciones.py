@@ -498,7 +498,7 @@ def registrar():
         if cuota is not None and cuota > 1:
             registro["cuota_betano"] = round(cuota, 3)
             registro["cuota_betano_estado"] = (
-                "confirmada" if p.get("valor_confirmado") else "no_confirmada"
+                "confirmada" if (origen == "Telegram" or p.get("valor_confirmado")) else "no_confirmada"
             )
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
