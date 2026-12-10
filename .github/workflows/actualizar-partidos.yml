@@ -144,7 +144,7 @@ jobs:
               exit 0
             else
               echo "Push fallido. Intento $i."
-              if ! git pull --rebase origin ${{ github.ref_name }}; then
+              if ! git pull --rebase --autostash origin ${{ github.ref_name }}; then
                 echo "ERROR: Conflicto al sincronizar datos. Se detiene para no sobrescribir datos más recientes."
                 git rebase --abort || true
                 exit 1
