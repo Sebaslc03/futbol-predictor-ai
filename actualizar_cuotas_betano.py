@@ -127,6 +127,25 @@ def guardar(resultado):
     temporal.replace(SALIDA)
 
 
+def limpiar_partidos_anteriores(partidos):
+    """Elimina el detalle bruto de mercados que no usa ningún módulo.
+
+    La API devuelve cientos de selecciones auxiliares por partido (incluidos
+    mercados de jugadores). VORTEX solo necesita cuotas mapeadas y referencias
+    por mercado; conservar el detalle completo inflaba el JSON a más de 50 MB.
+    """
+    if not isinstance(partidos, dict):
+        return {}
+    limpios = {}
+    for fixture_id, partido in partidos.items():
+        if not isinstance(partido, dict):
+            continue
+        registro = dict(partido)
+        registro.pop("detalle", None)
+        limpios[str(fixture_id)] = registro
+    return limpios
+
+
 def cargar_anterior():
     if not SALIDA.exists():
         return {}
@@ -150,9 +169,7 @@ def main():
         sys.exit("ERROR leyendo predicciones: " + str(exc))
 
     anterior = cargar_anterior()
-    partidos_anteriores = anterior.get("partidos", {})
-    if not isinstance(partidos_anteriores, dict):
-        partidos_anteriores = {}
+    partidos_anteriores = limpiar_partidos_anteriores(anterior.get("partidos", {}))
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
     fixtures = {}
@@ -226,7 +243,6 @@ def main():
         nuevas_betano = {}
         referencias = {}
         nombres_referencia = set()
-        detalle = []
         for event in response:
             for bookmaker in event.get("bookmakers", []):
                 bid = bookmaker.get("id")
@@ -240,11 +256,6 @@ def main():
                         if odd is None:
                             continue
                         market = mapear_mercado(bet.get("name"), selection.get("value"))
-                        detalle.append({
-                            "casa": bname, "mercado_fuente": bet.get("name"),
-                            "seleccion": selection.get("value"), "cuota": odd,
-                            "mercado_vortex": market,
-                        })
                         if not market:
                             continue
                         if es_betano:
@@ -275,7 +286,6 @@ def main():
             "cuotas": fusionadas,
             "referencias_mercado": referencias,
             "casas_referencia_consultadas": sorted(nombres_referencia),
-            "detalle": detalle,
         }
         print("Cuotas Betano nuevas:", len(nuevas_betano),
               "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
