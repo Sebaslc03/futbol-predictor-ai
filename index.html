@@ -4107,14 +4107,24 @@ function mostrarCentroOportunidades(){
       const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
       const estadoCuota=confirmada?'<span class="estado-neutro">Betano confirmada: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':datoCuota?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>':'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
       const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida",terminado=ganado||perdido,codigo=String(o._codigoEstado||"").toUpperCase();
-      const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':o._enVivo?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigo,"EN DIRECTO"))+'</span>':tipoEstado(codigo)==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
-      const marcador=o.resultado_real&&o.resultado_real.goles_local!==undefined?'<div class="meta">Marcador final: <strong>'+escapar(o.resultado_real.goles_local)+' - '+escapar(o.resultado_real.goles_visitante)+'</strong></div>':"";
+      const partidoActual=partidosPorId.get(String(o.fixture_id));
+      const codigoActual=String(partidoActual?.fixture?.status?.short||codigo).toUpperCase();
+      const tipoPartido=tipoEstado(codigoActual);
+      const tipoPartidoTexto=tipoPartido==="vivos"?"EN DIRECTO":tipoPartido==="finalizados"?"FINALIZADO":"PRÓXIMO";
+      const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':tipoPartido==="vivos"?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigoActual,"EN DIRECTO"))+'</span>':tipoPartido==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
+      const golesActuales=partidoActual?.goals||{};
+      const marcadorReal=o.resultado_real&&o.resultado_real.goles_local!==undefined
+        ?{home:o.resultado_real.goles_local,away:o.resultado_real.goles_visitante}
+        :golesActuales;
+      const tieneMarcadorReal=marcadorReal.home!==null&&marcadorReal.home!==undefined&&marcadorReal.away!==null&&marcadorReal.away!==undefined;
+      const marcador='<div class="meta tarjeta-marcador"><strong>MARCADOR: '+(tieneMarcadorReal?escapar(marcadorReal.home)+' - '+escapar(marcadorReal.away):tipoPartido==="proximos"?"Por jugar":"No disponible")+'</strong>'+(tipoPartido==="vivos"&&partidoActual?.fixture?.status?.elapsed!==null&&partidoActual?.fixture?.status?.elapsed!==undefined?' · '+escapar(partidoActual.fixture.status.elapsed)+"′":"")+'</div>';
+      const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
       const numeroTarjeta=Number.isSafeInteger(Number(o._numeroTarjeta))?String(Number(o._numeroTarjeta)).padStart(3,"0"):"---";
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="oportunidad-identificador">TARJETA #'+numeroTarjeta+'</div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
-        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+
+        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+etiquetaTipo+marcador+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
         '<div class="probabilidad">'+prob+'</div>'+
         '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||o.confianza||"No indicada")+'</div>'+
