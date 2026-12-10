@@ -96,7 +96,24 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         ordenados = recolector.ordenar_candidatos_estadisticas(
             candidatos, {"10", "20", "30", "40"}, {"100"}, {"100"}
         )
-        self.assertEqual(ordenados[0]["fixture_id"], 2)
+        self.assertEqual(ordenados[0]["fixture_id"], 1)
+
+
+    def test_liga_con_cobertura_real_supera_liga_sin_muestras(self):
+        con_datos = {
+            "local": {"corners": 5, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 4, "amarillas": 2, "tiros_arco": 2, "tiros_totales": 8},
+        }
+        candidatos = [
+            {"fixture_id": 100, "liga_id": 100, "fecha": "2026-12-08",
+             "local_id": 1, "visitante_id": 2, "estadisticas": con_datos},
+            {"fixture_id": 200, "liga_id": 200, "fecha": "2026-12-09",
+             "local_id": 3, "visitante_id": 4, "estadisticas": None},
+        ]
+        ordenados = recolector.ordenar_candidatos_estadisticas(
+            candidatos, {"3", "4"}, {"200"}, {"200"}
+        )
+        self.assertEqual(ordenados[0]["fixture_id"], 100)
 
     def test_estadisticas_completas_no_se_reconsultan(self):
         completas = {
