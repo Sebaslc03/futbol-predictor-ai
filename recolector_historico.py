@@ -386,8 +386,10 @@ def ordenar_candidatos_estadisticas(
                 muestras_equipo.get((str(equipo_id), rol, liga_id, campo), 0)
                 for campo in campos_objetivo
             )
-            if muestras:
-                puntos += min(12, muestras * 2)
+            if referencias and muestras < 3:
+                # Completa muestras de equipos relevantes solo en ligas con
+                # cobertura demostrada; no premia ligas sin datos de API.
+                puntos += (3 - muestras) * 4
 
         return (puntos, str(registro.get("fecha") or ""))
 
