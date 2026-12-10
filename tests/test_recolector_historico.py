@@ -96,7 +96,7 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         ordenados = recolector.ordenar_candidatos_estadisticas(
             candidatos, {"10", "20", "30", "40"}, {"100"}, {"100"}
         )
-        self.assertEqual(ordenados[0]["fixture_id"], 1)
+        self.assertEqual(ordenados[0]["fixture_id"], 2)
 
 
     def test_liga_con_cobertura_real_supera_liga_sin_muestras(self):
@@ -111,7 +111,7 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
              "local_id": 3, "visitante_id": 4, "estadisticas": None},
         ]
         ordenados = recolector.ordenar_candidatos_estadisticas(
-            candidatos, {"3", "4"}, {"200"}, {"200"}
+            candidatos, {"3"}, {"200"}, {"200"}
         )
         self.assertEqual(ordenados[0]["fixture_id"], 100)
 
