@@ -63,6 +63,18 @@ def main():
     ambos_lados = Counter()
     por_liga = defaultdict(lambda: {"total": 0, "corners": 0, "con_datos": 0})
     nombres_ligas = {}
+    for fuente in (historico_bruto, partidos_brutos):
+        for bruto in obtener_lista(fuente):
+            if not isinstance(bruto, dict):
+                continue
+            liga_id = bruto.get("liga_id")
+            liga_nombre = bruto.get("liga")
+            if liga_id is None:
+                liga = bruto.get("league") or {}
+                liga_id = liga.get("id")
+                liga_nombre = liga.get("name")
+            if liga_id is not None and liga_nombre:
+                nombres_ligas.setdefault(str(liga_id), str(liga_nombre))
     con_estadisticas = 0
     corners_modelo = 0
     ids = []
