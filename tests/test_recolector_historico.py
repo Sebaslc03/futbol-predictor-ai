@@ -78,6 +78,26 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         )
         self.assertEqual(ordenados[0]["fixture_id"], 11)
 
+    def test_prioriza_por_mercado_aunque_otro_dato_este_ausente(self):
+        parcial = {
+            "local": {"corners": 5, "amarillas": None, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 4, "amarillas": None, "tiros_arco": 2, "tiros_totales": 8},
+        }
+        sin_datos = {
+            "local": {"corners": None, "amarillas": None, "tiros_arco": None, "tiros_totales": None},
+            "visitante": {"corners": None, "amarillas": None, "tiros_arco": None, "tiros_totales": None},
+        }
+        candidatos = [
+            {"fixture_id": 1, "liga_id": 100, "fecha": "2026-12-09",
+             "local_id": 10, "visitante_id": 20, "estadisticas": parcial},
+            {"fixture_id": 2, "liga_id": 100, "fecha": "2026-12-08",
+             "local_id": 30, "visitante_id": 40, "estadisticas": sin_datos},
+        ]
+        ordenados = recolector.ordenar_candidatos_estadisticas(
+            candidatos, {"10", "20", "30", "40"}, {"100"}, {"100"}
+        )
+        self.assertEqual(ordenados[0]["fixture_id"], 2)
+
     def test_estadisticas_completas_no_se_reconsultan(self):
         completas = {
             "local": {"corners": 0, "amarillas": 1, "tiros_arco": 4, "tiros_totales": 10},
