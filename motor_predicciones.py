@@ -1353,7 +1353,7 @@ def construir_motor():
         },
         "cobertura_progresiva": {
             "modo": "progresivo_ampliado",
-            "politica": "Cada modelo requiere al menos 2 partidos previos por equipo en el mismo rol y 8 referencias completas. Prioriza la competición; usa referencia global anterior al encuentro solo como respaldo de confianza Baja. No mezcla roles ni usa partidos futuros.",
+            "politica": "Cada modelo requiere al menos 3 partidos previos por equipo en el mismo rol y 8 referencias completas. Prioriza la competición; si faltan referencias locales, usa referencia global anterior al encuentro solo como respaldo de confianza Baja. No mezcla roles ni usa partidos futuros.",
             "modelos": cobertura_modelos,
         },
         "selector_calidad": {
