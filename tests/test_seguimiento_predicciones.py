@@ -279,8 +279,8 @@ class PruebasAuditoria(unittest.TestCase):
             base = Path(carpeta)
             audit, seguimiento = base/'auditoria.json', base/'telegram.json'
             seguimiento.write_text(json.dumps({'predicciones': [{
-                'fixture_id': 888, 'mercado': 'Más de 1.5 goles',
-                'probabilidad': 80, 'local': 'Local', 'visitante': 'Visitante',
+                'fixture_id': 888, 'fecha': '2026-12-10T15:00:00+00:00',
+                'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'local': 'Local', 'visitante': 'Visitante',
                 'enviada_en': '2026-12-09T10:00:00+00:00'
             }]}), encoding='utf-8')
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
