@@ -4240,6 +4240,19 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const pendientes=registros.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
   const sinDatos=registros.filter(r=>r.estado==="Sin datos para evaluar").length;
   const tasa=cerrados.length?(aciertos/cerrados.length*100):null;
+  // Separar las métricas por procedencia para no mezclar el motor con las alertas enviadas.
+  const origenes=[
+    {id:"Motor VORTEX",nombre:"Motor VORTEX"},
+    {id:"Telegram",nombre:"Enviados por Telegram"}
+  ];
+  const resumenOrigen=origen=> {
+    const grupo=registros.filter(r=>String(r.origen||"Motor VORTEX")===origen);
+    const cerradosGrupo=grupo.filter(r=>["Acertada","Fallida"].includes(r.estado));
+    const ganadasGrupo=cerradosGrupo.filter(r=>r.estado==="Acertada").length;
+    const pendientesGrupo=grupo.filter(r=>["Pendiente","Pendiente de estadística"].includes(r.estado)).length;
+    return {total:grupo.length,ganadas:ganadasGrupo,fallidas:cerradosGrupo.length-ganadasGrupo,pendientes:pendientesGrupo,pct:cerradosGrupo.length?ganadasGrupo/cerradosGrupo.length*100:null};
+  };
+  const panelOrigenes='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">DESGLOSE POR PROCEDENCIA</span><h3>Pronósticos separados por origen</h3><p>El motor y las alertas realmente enviadas por Telegram se contabilizan por separado. No se duplican ni se eliminan registros.</p></div><span class="audit-total">'+registros.length+' REGISTROS</span></div><div class="audit-performance-grid">'+origenes.map(o=>{const m=resumenOrigen(o.id);return '<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+o.nombre+'</strong><span class="audit-sample '+(m.pct===null?'provisional':'stable')+'">'+(m.pct===null?'SIN MUESTRA':'EVALUACIÓN')+'</span></div><div class="audit-market-performance-pct">'+m.total.toLocaleString("es-CO")+'</div><div class="audit-market-performance-meta">Total · '+m.ganadas+' acertados · '+m.fallidas+' fallidos · '+m.pendientes+' pendientes</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div><div class="audit-market-performance-meta">'+(m.pct===null?'Sin resultados suficientes':m.pct.toFixed(1)+'% de acierto sobre '+(m.ganadas+m.fallidas)+' evaluados')+'</div></article>';}).join("")+'</div></section>';
   const recientes=[...registros].sort((a,b)=>new Date(b.generada_en||0)-new Date(a.generada_en||0));
   const tasaTexto=tasa===null?"—":tasa.toFixed(1)+"%";
   const tasaAncho=tasa===null?0:Math.max(0,Math.min(100,tasa));
@@ -4292,7 +4305,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
           <div class="audit-score-inner"><strong>${tasaTexto}</strong><span>ACIERTO</span></div>
         </div>
         <div class="audit-score-copy">
-          <span class="audit-eyebrow">PRECISIÓN HISTÓRICA</span>
+          <span class="audit-eyebrow">PRECISIÓN HISTÓRICA COMBINADA</span>
           <strong>${cerrados.length?aciertos+" de "+cerrados.length+" pronósticos":"Esperando resultados"}</strong>
           <small>${cerrados.length?"Porcentaje calculado sobre mercados evaluados":"La tasa aparecerá cuando existan resultados verificables"}</small>
         </div>
@@ -4307,6 +4320,8 @@ function mostrarAuditoria(datos, seguimientoTelegram){
       <article class="audit-metric"><span class="audit-metric-icon">◷</span><div><strong>${pendientes.toLocaleString("es-CO")}</strong><small>Pendientes de evaluar</small></div></article>
       <article class="audit-metric"><span class="audit-metric-icon">!</span><div><strong class="audit-warn">${sinDatos.toLocaleString("es-CO")}</strong><small>Sin datos estadísticos</small></div></article>
     </div>
+
+    ${panelOrigenes}
 
     ${panelRendimiento}
 
@@ -4336,6 +4351,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
     </div>
     <div class="audit-toolbar">
       <label class="audit-search-wrap"><span>⌕</span><input type="search" data-audit-search placeholder="Buscar equipo o mercado..." aria-label="Buscar en auditoría"></label>
+      <select data-audit-origin aria-label="Filtrar origen"><option value="todos">Todos los orígenes</option><option value="Motor VORTEX">Solo Motor VORTEX</option><option value="Telegram">Solo Telegram</option></select>
       <select data-audit-filter aria-label="Filtrar pronósticos">
         <option value="todos">Todos los estados</option>
         <option value="Acertada">Acertados</option>
@@ -4361,16 +4377,19 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const cuerpo=destino.querySelector("[data-audit-rows]");
   const busqueda=destino.querySelector("[data-audit-search]");
   const filtro=destino.querySelector("[data-audit-filter]");
+  const filtroOrigen=destino.querySelector("[data-audit-origin]");
   const vacio=destino.querySelector("[data-audit-empty]");
 
   function pintarRegistros(){
     const q=normalizarTexto(busqueda.value);
     const estado=filtro.value;
+    const origen=filtroOrigen.value;
     const filtrados=recientes.filter(r=>{
       const texto=normalizarTexto([r.local,r.visitante,r.liga,r.mercado].join(" "));
       const coincideTexto=!q||texto.includes(q);
       const coincideEstado=estado==="todos"||r.estado===estado||(estado==="Pendiente"&&r.estado==="Pendiente de estadística");
-      return coincideTexto&&coincideEstado;
+      const coincideOrigen=origen==="todos"||String(r.origen||"Motor VORTEX")===origen;
+      return coincideTexto&&coincideEstado&&coincideOrigen;
     });
 
     cuerpo.innerHTML=filtrados.map(r=>{
@@ -4392,6 +4411,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   }
   busqueda.addEventListener("input",pintarRegistros);
   filtro.addEventListener("change",pintarRegistros);
+  filtroOrigen.addEventListener("change",pintarRegistros);
   pintarRegistros();
 }// HISTORIAL GENERAL
 
