@@ -62,11 +62,10 @@ jobs:
       - name: Evaluar predicciones anteriores con resultados finales
         run: python -u seguimiento_predicciones.py cerrar
 
-      - name: Ejecutar motor matemático V16
+      - name: Ejecutar motor matemático V17
         run: python -u motor_predicciones.py
 
       - name: Sincronizar cuotas reales de Betano antes de archivar pronósticos
-        continue-on-error: true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
