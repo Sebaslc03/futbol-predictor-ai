@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generado_en": "2026-12-09T16:25:23.411007+00:00",
+  "generado_en": "2026-12-10T03:03:49.455990+00:00",
   "estado": "recopilando_muestra",
   "calibracion_global_activa": false,
-  "total_pronosticos_cerrados_validos": 0,
-  "progreso_global_pct": 0.0,
-  "pronosticos_faltantes_para_minimo_global": 200,
-  "total_mercados_evaluados": 0,
+  "total_pronosticos_cerrados_validos": 2,
+  "progreso_global_pct": 1.0,
+  "pronosticos_faltantes_para_minimo_global": 198,
+  "total_mercados_evaluados": 2,
   "mercados_calibrados": 0,
   "minimos": {
     "muestra_global": 200,
@@ -15,11 +15,64 @@
     "mejora_brier_relativa": 0.02
   },
   "metricas": {
-    "brier_global": null,
-    "log_loss_global": null,
-    "ece_global": null,
-    "fiabilidad_global": []
+    "brier_global": 0.299637,
+    "log_loss_global": 0.802014,
+    "ece_global": 0.174,
+    "fiabilidad_global": [
+      {
+        "rango": "60-70%",
+        "muestra": 2,
+        "probabilidad_media_pct": 67.4,
+        "acierto_observado_pct": 50.0,
+        "diferencia_pp": -17.4
+      }
+    ]
   },
-  "mercados": {},
+  "mercados": {
+    "Doble oportunidad 1X": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.119025,
+      "log_loss": 0.42312,
+      "ece": 0.345,
+      "fiabilidad": [
+        {
+          "rango": "60-70%",
+          "muestra": 1,
+          "probabilidad_media_pct": 65.5,
+          "acierto_observado_pct": 100.0,
+          "diferencia_pp": 34.5
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    },
+    "Doble oportunidad X2": {
+      "muestra_total": 1,
+      "muestra_entrenamiento": 0,
+      "muestra_prueba_temporal": 1,
+      "brier_prueba_original": 0.480249,
+      "log_loss": 1.180908,
+      "ece": 0.693,
+      "fiabilidad": [
+        {
+          "rango": "60-70%",
+          "muestra": 1,
+          "probabilidad_media_pct": 69.3,
+          "acierto_observado_pct": 0.0,
+          "diferencia_pp": -69.3
+        }
+      ],
+      "calibracion_activa": false,
+      "motivo": "Muestra insuficiente: se mantienen las probabilidades originales.",
+      "muestra_minima_para_validar": 150,
+      "progreso_muestra_pct": 0.7,
+      "pronosticos_faltantes_para_validar": 149
+    }
+  },
   "nota": "Calibración isotónica solo se activa por mercado con muestra suficiente y mejora fuera de muestra. Nunca se reescriben probabilidades históricas."
 }
