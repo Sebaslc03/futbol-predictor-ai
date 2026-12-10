@@ -165,6 +165,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
 
     salida = []
     descartadas_probabilidad = 0
+    descartadas_calibracion = 0
     descartadas_confianza = 0
     descartadas_fecha = 0
     descartadas_datos = 0
@@ -174,6 +175,11 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     for item in oportunidades:
         if not isinstance(item, dict):
             descartadas_datos += 1
+            continue
+        # Solo alertar mercados calibrados fuera de muestra. Un ajuste
+        # experimental no debe presentarse como probabilidad fiable.
+        if item.get("probabilidad_validada") is not True:
+            descartadas_calibracion += 1
             continue
         try:
             prob = float(item.get("probabilidad"))
@@ -232,6 +238,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         f"oportunidades={len(oportunidades)}, "
         f"válidas={len(salida)}, "
         f"descartadas_probabilidad={descartadas_probabilidad}, "
+        f"descartadas_calibracion={descartadas_calibracion}, "
         f"descartadas_confianza={descartadas_confianza}, "
         f"descartadas_fecha={descartadas_fecha}, "
         f"descartadas_datos={descartadas_datos}, "
