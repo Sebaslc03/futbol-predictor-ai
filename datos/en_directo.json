@@ -1,7 +1,7 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-10T10:15:21.218579-05:00",
-  "estadisticas_actualizadas_en": "2026-12-10T10:15:21.218556-05:00",
+  "actualizado_en": "2026-12-10T10:30:23.639989-05:00",
+  "estadisticas_actualizadas_en": "2026-12-10T10:30:23.639972-05:00",
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-10",
   "total": 40,
@@ -3725,7 +3725,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 30,
+          "elapsed": 45,
           "extra": null
         }
       },
@@ -3744,22 +3744,22 @@
           "id": 2930,
           "name": "Al-Faisaly FC",
           "logo": "https://media.api-sports.io/football/teams/2930.png",
-          "winner": null
+          "winner": true
         },
         "away": {
           "id": 2928,
           "name": "Al Khaleej Saihat",
           "logo": "https://media.api-sports.io/football/teams/2928.png",
-          "winner": null
+          "winner": false
         }
       },
       "goals": {
-        "home": 0,
+        "home": 1,
         "away": 0
       },
       "score": {
         "halftime": {
-          "home": 0,
+          "home": 1,
           "away": 0
         },
         "fulltime": {
@@ -3775,7 +3775,30 @@
           "away": null
         }
       },
-      "events": [],
+      "events": [
+        {
+          "time": {
+            "elapsed": 36,
+            "extra": null
+          },
+          "team": {
+            "id": 2930,
+            "name": "Al-Faisaly FC",
+            "logo": "https://media.api-sports.io/football/teams/2930.png"
+          },
+          "player": {
+            "id": 21506,
+            "name": "Alexandre Mendy"
+          },
+          "assist": {
+            "id": 44604,
+            "name": "Abdulaziz Al-Bishi"
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
+        }
+      ],
       "lineups": [
         {
           "team": {
@@ -4184,15 +4207,19 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "0.17"
+              "value": "0.44"
             },
             {
               "type": "Passes accurate",
-              "value": 112
+              "value": 164
             },
             {
               "type": "Shots insidebox",
-              "value": 2
+              "value": 4
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 1
             },
             {
               "type": "Blocked Shots",
@@ -4203,12 +4230,16 @@
               "value": 2
             },
             {
+              "type": "Shots on Goal",
+              "value": 2
+            },
+            {
               "type": "Goalkeeper Saves",
               "value": 3
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -4216,27 +4247,19 @@
             },
             {
               "type": "Total passes",
-              "value": 138
+              "value": 196
             },
             {
               "type": "Total Shots",
-              "value": 2
+              "value": 5
             },
             {
               "type": "Corner Kicks",
-              "value": 2
-            },
-            {
-              "type": "Shots outsidebox",
-              "value": 0
-            },
-            {
-              "type": "Shots on Goal",
-              "value": 0
+              "value": 3
             },
             {
               "type": "Fouls",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Red Cards",
@@ -4248,7 +4271,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "46%"
+              "value": "43%"
             }
           ]
         },
@@ -4261,31 +4284,39 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "1.01"
+              "value": "1.24"
             },
             {
               "type": "Passes accurate",
-              "value": 142
+              "value": 226
             },
             {
               "type": "Shots insidebox",
-              "value": 4
+              "value": 5
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 5
             },
             {
               "type": "Blocked Shots",
-              "value": 1
+              "value": 4
             },
             {
               "type": "Free Kicks",
-              "value": 2
+              "value": 3
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 4
             },
             {
               "type": "Goalkeeper Saves",
-              "value": 0
+              "value": 1
             },
             {
               "type": "Shots off Goal",
-              "value": 0
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -4293,23 +4324,15 @@
             },
             {
               "type": "Total passes",
-              "value": 164
+              "value": 256
             },
             {
               "type": "Total Shots",
-              "value": 5
+              "value": 10
             },
             {
               "type": "Corner Kicks",
-              "value": 3
-            },
-            {
-              "type": "Shots outsidebox",
-              "value": 1
-            },
-            {
-              "type": "Shots on Goal",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Fouls",
@@ -4325,7 +4348,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "54%"
+              "value": "57%"
             }
           ]
         }
@@ -4924,10 +4947,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 49,
                     "position": "G",
-                    "rating": "6.79",
+                    "rating": "6.31",
                     "captain": false,
                     "substitute": false
                   },
@@ -4940,12 +4963,12 @@
                     "total": 0,
                     "conceded": null,
                     "assists": 0,
-                    "saves": 0
+                    "saves": 1
                   },
                   "passes": {
-                    "total": 10,
+                    "total": 13,
                     "key": 0,
-                    "accuracy": "9"
+                    "accuracy": "10"
                   },
                   "tackles": {
                     "total": 0,
@@ -4988,16 +5011,16 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 13,
                     "position": "D",
-                    "rating": "6.56",
+                    "rating": "6.74",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
+                    "total": 1,
                     "on": 0
                   },
                   "goals": {
@@ -5007,18 +5030,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 16,
+                    "total": 25,
                     "key": 0,
-                    "accuracy": "13"
+                    "accuracy": "22"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 2
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 2,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -5052,10 +5075,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 17,
                     "position": "D",
-                    "rating": "6.49",
+                    "rating": "6.74",
                     "captain": false,
                     "substitute": false
                   },
@@ -5071,18 +5094,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 15,
+                    "total": 20,
                     "key": 0,
-                    "accuracy": "14"
+                    "accuracy": "18"
                   },
                   "tackles": {
                     "total": 0,
                     "blocks": null,
-                    "interceptions": 0
+                    "interceptions": 2
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 1,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -5116,10 +5139,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 3,
                     "position": "D",
-                    "rating": "6.6",
+                    "rating": "6.4",
                     "captain": false,
                     "substitute": false
                   },
@@ -5135,17 +5158,17 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 15,
+                    "total": 24,
                     "key": 0,
-                    "accuracy": "14"
+                    "accuracy": "23"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 3,
+                    "total": 4,
                     "won": 2
                   },
                   "dribbles": {
@@ -5180,17 +5203,17 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 5,
                     "position": "D",
-                    "rating": "6.16",
+                    "rating": "6.57",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 2,
-                    "on": 2
+                    "total": 1,
+                    "on": 1
                   },
                   "goals": {
                     "total": 0,
@@ -5199,17 +5222,17 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
-                    "key": 0,
-                    "accuracy": "11"
+                    "total": 18,
+                    "key": 2,
+                    "accuracy": "17"
                   },
                   "tackles": {
                     "total": 0,
                     "blocks": null,
-                    "interceptions": 1
+                    "interceptions": 2
                   },
                   "duels": {
-                    "total": 0,
+                    "total": 1,
                     "won": 0
                   },
                   "dribbles": {
@@ -5244,10 +5267,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 8,
                     "position": "M",
-                    "rating": "6.53",
+                    "rating": "6.62",
                     "captain": false,
                     "substitute": false
                   },
@@ -5263,9 +5286,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 16,
+                    "total": 38,
                     "key": 0,
-                    "accuracy": "14"
+                    "accuracy": "34"
                   },
                   "tackles": {
                     "total": 0,
@@ -5308,10 +5331,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 15,
                     "position": "M",
-                    "rating": "6.82",
+                    "rating": "6.9",
                     "captain": false,
                     "substitute": false
                   },
@@ -5327,9 +5350,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 16,
+                    "total": 23,
                     "key": 1,
-                    "accuracy": "14"
+                    "accuracy": "20"
                   },
                   "tackles": {
                     "total": 0,
@@ -5337,8 +5360,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 2,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -5346,7 +5369,7 @@
                     "past": null
                   },
                   "fouls": {
-                    "drawn": 0,
+                    "drawn": 1,
                     "committed": 0
                   },
                   "cards": {
@@ -5372,10 +5395,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 10,
                     "position": "M",
-                    "rating": "6.32",
+                    "rating": "6.51",
                     "captain": false,
                     "substitute": false
                   },
@@ -5391,26 +5414,26 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 15,
+                    "total": 30,
                     "key": 1,
-                    "accuracy": "12"
+                    "accuracy": "25"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 7,
+                    "won": 4
                   },
                   "dribbles": {
-                    "attempts": 0,
-                    "success": 0,
+                    "attempts": 1,
+                    "success": 1,
                     "past": null
                   },
                   "fouls": {
-                    "drawn": 0,
+                    "drawn": 2,
                     "committed": 0
                   },
                   "cards": {
@@ -5436,10 +5459,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 99,
                     "position": "M",
-                    "rating": "6.92",
+                    "rating": "7.09",
                     "captain": false,
                     "substitute": false
                   },
@@ -5455,21 +5478,21 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 7,
-                    "key": 0,
-                    "accuracy": "6"
+                    "total": 20,
+                    "key": 1,
+                    "accuracy": "18"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 2,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 5,
+                    "won": 1
                   },
                   "dribbles": {
-                    "attempts": 0,
+                    "attempts": 3,
                     "success": 0,
                     "past": null
                   },
@@ -5500,17 +5523,17 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 7,
                     "position": "F",
-                    "rating": "6.39",
+                    "rating": "5.78",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 2,
-                    "on": 2
+                    "total": 3,
+                    "on": 3
                   },
                   "goals": {
                     "total": 0,
@@ -5519,9 +5542,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 4,
+                    "total": 11,
                     "key": 0,
-                    "accuracy": "1"
+                    "accuracy": "8"
                   },
                   "tackles": {
                     "total": 0,
@@ -5529,12 +5552,12 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 4,
-                    "won": 1
+                    "total": 5,
+                    "won": 2
                   },
                   "dribbles": {
-                    "attempts": 1,
-                    "success": 1,
+                    "attempts": 2,
+                    "success": 2,
                     "past": null
                   },
                   "fouls": {
@@ -5564,16 +5587,16 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 19,
                     "position": "M",
-                    "rating": "6.67",
+                    "rating": "7.2",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
+                    "total": 1,
                     "on": 0
                   },
                   "goals": {
@@ -5583,22 +5606,22 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 18,
-                    "key": 0,
-                    "accuracy": "15"
+                    "total": 34,
+                    "key": 1,
+                    "accuracy": "31"
                   },
                   "tackles": {
-                    "total": 2,
+                    "total": 3,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 2,
-                    "won": 2
+                    "total": 4,
+                    "won": 4
                   },
                   "dribbles": {
-                    "attempts": 0,
-                    "success": 0,
+                    "attempts": 1,
+                    "success": 1,
                     "past": null
                   },
                   "fouls": {
@@ -6214,10 +6237,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 26,
                     "position": "G",
-                    "rating": "7.65",
+                    "rating": "7.79",
                     "captain": false,
                     "substitute": false
                   },
@@ -6230,12 +6253,12 @@
                     "total": 0,
                     "conceded": null,
                     "assists": 0,
-                    "saves": 3
+                    "saves": 4
                   },
                   "passes": {
-                    "total": 6,
+                    "total": 12,
                     "key": 0,
-                    "accuracy": "4"
+                    "accuracy": "6"
                   },
                   "tackles": {
                     "total": 0,
@@ -6278,10 +6301,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 2,
                     "position": "D",
-                    "rating": "6.49",
+                    "rating": "6.73",
                     "captain": false,
                     "substitute": false
                   },
@@ -6297,9 +6320,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 10,
+                    "total": 19,
                     "key": 0,
-                    "accuracy": "7"
+                    "accuracy": "16"
                   },
                   "tackles": {
                     "total": 0,
@@ -6342,10 +6365,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 4,
                     "position": "D",
-                    "rating": "6.61",
+                    "rating": "6.75",
                     "captain": false,
                     "substitute": false
                   },
@@ -6361,27 +6384,27 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 8,
+                    "total": 11,
                     "key": 0,
-                    "accuracy": "6"
+                    "accuracy": "8"
                   },
                   "tackles": {
-                    "total": 2,
+                    "total": 3,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 1,
-                    "won": 1
+                    "total": 7,
+                    "won": 4
                   },
                   "dribbles": {
-                    "attempts": 0,
+                    "attempts": 1,
                     "success": 0,
                     "past": null
                   },
                   "fouls": {
                     "drawn": 0,
-                    "committed": 0
+                    "committed": 1
                   },
                   "cards": {
                     "yellow": 0,
@@ -6406,10 +6429,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 5,
                     "position": "D",
-                    "rating": "6.51",
+                    "rating": "6.79",
                     "captain": false,
                     "substitute": false
                   },
@@ -6425,18 +6448,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 14,
+                    "total": 19,
                     "key": 0,
-                    "accuracy": "9"
+                    "accuracy": "14"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 1,
-                    "won": 1
+                    "total": 3,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -6470,10 +6493,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 50,
                     "position": "D",
-                    "rating": "6.82",
+                    "rating": "6.87",
                     "captain": false,
                     "substitute": false
                   },
@@ -6489,18 +6512,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
+                    "total": 21,
                     "key": 0,
-                    "accuracy": "10"
+                    "accuracy": "19"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 4,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -6534,10 +6557,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 24,
                     "position": "F",
-                    "rating": "6.26",
+                    "rating": "7.58",
                     "captain": false,
                     "substitute": false
                   },
@@ -6549,13 +6572,13 @@
                   "goals": {
                     "total": 0,
                     "conceded": null,
-                    "assists": 0,
+                    "assists": 1,
                     "saves": 0
                   },
                   "passes": {
-                    "total": 9,
-                    "key": 0,
-                    "accuracy": "6"
+                    "total": 19,
+                    "key": 2,
+                    "accuracy": "15"
                   },
                   "tackles": {
                     "total": 0,
@@ -6563,12 +6586,12 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 3,
-                    "won": 1
+                    "total": 6,
+                    "won": 3
                   },
                   "dribbles": {
-                    "attempts": 3,
-                    "success": 1,
+                    "attempts": 5,
+                    "success": 3,
                     "past": null
                   },
                   "fouls": {
@@ -6598,16 +6621,16 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 13,
                     "position": "F",
-                    "rating": "6.67",
+                    "rating": "6.87",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
+                    "total": 1,
                     "on": 0
                   },
                   "goals": {
@@ -6617,9 +6640,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 8,
-                    "key": 1,
-                    "accuracy": "6"
+                    "total": 16,
+                    "key": 2,
+                    "accuracy": "14"
                   },
                   "tackles": {
                     "total": 0,
@@ -6627,11 +6650,11 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 2,
+                    "total": 3,
                     "won": 1
                   },
                   "dribbles": {
-                    "attempts": 0,
+                    "attempts": 1,
                     "success": 0,
                     "past": null
                   },
@@ -6662,10 +6685,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 8,
                     "position": "M",
-                    "rating": "6.23",
+                    "rating": "7.13",
                     "captain": false,
                     "substitute": false
                   },
@@ -6681,9 +6704,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 14,
+                    "total": 24,
                     "key": 0,
-                    "accuracy": "14"
+                    "accuracy": "24"
                   },
                   "tackles": {
                     "total": 0,
@@ -6691,7 +6714,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
+                    "total": 2,
                     "won": 0
                   },
                   "dribbles": {
@@ -6726,17 +6749,17 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 10,
                     "position": "M",
-                    "rating": "6.44",
+                    "rating": "6.95",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
-                    "on": 0
+                    "total": 1,
+                    "on": 1
                   },
                   "goals": {
                     "total": 0,
@@ -6745,18 +6768,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 7,
+                    "total": 20,
                     "key": 0,
-                    "accuracy": "7"
+                    "accuracy": "18"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
-                    "interceptions": 0
+                    "interceptions": 1
                   },
                   "duels": {
-                    "total": 1,
-                    "won": 0
+                    "total": 4,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -6765,7 +6788,7 @@
                   },
                   "fouls": {
                     "drawn": 0,
-                    "committed": 0
+                    "committed": 1
                   },
                   "cards": {
                     "yellow": 0,
@@ -6790,10 +6813,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 20,
                     "position": "M",
-                    "rating": "6.91",
+                    "rating": "7.1",
                     "captain": false,
                     "substitute": false
                   },
@@ -6809,9 +6832,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 15,
+                    "total": 32,
                     "key": 0,
-                    "accuracy": "14"
+                    "accuracy": "29"
                   },
                   "tackles": {
                     "total": 0,
@@ -6819,7 +6842,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 1,
+                    "total": 2,
                     "won": 0
                   },
                   "dribbles": {
@@ -6829,7 +6852,7 @@
                   },
                   "fouls": {
                     "drawn": 0,
-                    "committed": 0
+                    "committed": 1
                   },
                   "cards": {
                     "yellow": 0,
@@ -6854,28 +6877,28 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 20,
+                    "minutes": 44,
                     "number": 19,
                     "position": "F",
-                    "rating": "6.95",
+                    "rating": "7.98",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 1,
-                    "on": 0
+                    "total": 2,
+                    "on": 1
                   },
                   "goals": {
-                    "total": 0,
+                    "total": 1,
                     "conceded": null,
                     "assists": 0,
                     "saves": 0
                   },
                   "passes": {
-                    "total": 5,
-                    "key": 0,
-                    "accuracy": "4"
+                    "total": 9,
+                    "key": 1,
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -6922,15 +6945,19 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "0.17"
+              "value": "0.44"
             },
             {
               "type": "Passes accurate",
-              "value": 112
+              "value": 164
             },
             {
               "type": "Shots insidebox",
-              "value": 2
+              "value": 4
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 1
             },
             {
               "type": "Blocked Shots",
@@ -6941,12 +6968,16 @@
               "value": 2
             },
             {
+              "type": "Shots on Goal",
+              "value": 2
+            },
+            {
               "type": "Goalkeeper Saves",
               "value": 3
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -6954,27 +6985,19 @@
             },
             {
               "type": "Total passes",
-              "value": 138
+              "value": 196
             },
             {
               "type": "Total Shots",
-              "value": 2
+              "value": 5
             },
             {
               "type": "Corner Kicks",
-              "value": 2
-            },
-            {
-              "type": "Shots outsidebox",
-              "value": 0
-            },
-            {
-              "type": "Shots on Goal",
-              "value": 0
+              "value": 3
             },
             {
               "type": "Fouls",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Red Cards",
@@ -6986,7 +7009,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "47%"
+              "value": "44%"
             }
           ]
         },
@@ -6999,31 +7022,39 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "1.01"
+              "value": "1.24"
             },
             {
               "type": "Passes accurate",
-              "value": 137
+              "value": 223
             },
             {
               "type": "Shots insidebox",
+              "value": 5
+            },
+            {
+              "type": "Shots outsidebox",
               "value": 4
             },
             {
               "type": "Blocked Shots",
-              "value": 1
+              "value": 4
             },
             {
               "type": "Free Kicks",
-              "value": 2
+              "value": 3
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 4
             },
             {
               "type": "Goalkeeper Saves",
-              "value": 0
+              "value": 1
             },
             {
               "type": "Shots off Goal",
-              "value": 0
+              "value": 1
             },
             {
               "type": "Offsides",
@@ -7031,23 +7062,15 @@
             },
             {
               "type": "Total passes",
-              "value": 159
+              "value": 252
             },
             {
               "type": "Total Shots",
-              "value": 5
+              "value": 9
             },
             {
               "type": "Corner Kicks",
-              "value": 3
-            },
-            {
-              "type": "Shots outsidebox",
-              "value": 1
-            },
-            {
-              "type": "Shots on Goal",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Fouls",
@@ -7063,13 +7086,13 @@
             },
             {
               "type": "Ball Possession",
-              "value": "53%"
+              "value": "56%"
             }
           ]
         }
       ],
       "estadisticas_estado": "disponibles",
-      "estadisticas_actualizadas_en": "2026-12-10T10:15:21.218556-05:00"
+      "estadisticas_actualizadas_en": "2026-12-10T10:30:23.639972-05:00"
     },
     {
       "fixture": {
