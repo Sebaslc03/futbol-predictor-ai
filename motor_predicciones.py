@@ -621,9 +621,9 @@ def analizar_conteo(local_id, visitante_id, fecha, liga_id, campo,
         "media_esperada": round(media_total, 2),
         "media_local": round(media_local, 2) if media_local is not None else None,
         "media_visitante": round(media_visitante, 2) if media_visitante is not None else None,
+        "lambda_local": round(lambda_local, 2),
+        "lambda_visitante": round(lambda_visitante, 2),
         "mercados_por_equipo": mercados_por_equipo,
-        "media_local": round(lambda_local, 2),
-        "media_visitante": round(lambda_visitante, 2),
         "motivo": f"Estimación Poisson con {len(local)} muestras del local en casa, "
                   f"{len(visitante)} del visitante fuera y {len(ref)} referencias "
                   f"previas de la misma competición."
@@ -1278,7 +1278,7 @@ def construir_motor():
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "sin_respaldo_global": True,
             "perfil_muestra": "Ampliado y conservador: 3 partidos por equipo en el mismo rol y 8 referencias de la misma competición",
-            "muestra_alta_confianza": "7 partidos por equipo y 25 referencias de la misma competición",
+            "muestra_alta_confianza": "8 partidos por equipo y 30 referencias de la misma competición",
             "sin_mezcla_de_roles": True,
             "corners_misma_competicion": True,
             "corners_mismo_rol": True,
