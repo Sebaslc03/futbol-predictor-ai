@@ -902,6 +902,11 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         copia["probabilidad_original"] = round(original, 1)
         copia["probabilidad"] = ajustada
         copia["calibracion_aplicada"] = bool(nodos)
+        copia["probabilidad_validada"] = bool(nodos)
+        copia["estado_probabilidad"] = (
+            "Validada históricamente" if nodos
+            else "Experimental: pendiente de validación histórica"
+        )
         copia["metodo_probabilidad"] = metodo
         copia["cuota_justa"] = cuota_justa(ajustada / 100)
         copia["clasificacion"] = clasificar_probabilidad(ajustada)
@@ -918,6 +923,8 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "probabilidad": round(float(c["probabilidad"]), 1),
         "probabilidad_original": c["probabilidad_original"],
         "calibracion_aplicada": c["calibracion_aplicada"],
+        "probabilidad_validada": c["probabilidad_validada"],
+        "estado_probabilidad": c["estado_probabilidad"],
         "metodo_probabilidad": c.get("metodo_probabilidad"),
         "cuota_justa": c.get("cuota_justa"),
         "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
