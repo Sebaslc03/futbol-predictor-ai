@@ -1,13 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
-"""Diagnóstico verificable de cobertura estadística del historial VORTEX AI."""
+"""Diagnóstico de cobertura sobre la misma base combinada que usa VORTEX V17."""
 
 import json
+import math
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from pathlib import Path
 
-RUTA = Path("datos/historico_resultados.json")
+from motor_predicciones import cargar_json, obtener_lista, combinar_historiales
+
+CARPETA = Path("datos")
+RUTA_HISTORIAL = CARPETA / "historico_resultados.json"
+RUTA_PARTIDOS = CARPETA / "partidos.json"
+RUTA_SALIDA = CARPETA / "diagnostico_estadisticas.json"
 
 CAMPOS = {
     "corners": "Córners",
@@ -20,38 +27,45 @@ CAMPOS = {
 
 
 def es_numero_presente(valor):
-    """Cero es un dato válido; None y cadenas vacías significan ausencia."""
+    """Cero es válido; ausencias, booleanos y números no finitos no cuentan."""
     if valor is None or valor == "" or isinstance(valor, bool):
         return False
     try:
-        float(str(valor).replace("%", "").strip())
-        return True
+        return math.isfinite(float(str(valor).replace("%", "").strip()))
     except (TypeError, ValueError):
         return False
 
 
-def cargar_partidos():
-    if not RUTA.exists():
-        raise SystemExit("ERROR: No existe " + str(RUTA))
-    try:
-        datos = json.loads(RUTA.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        raise SystemExit("ERROR leyendo el historial: " + str(error))
-    partidos = datos.get("partidos", []) if isinstance(datos, dict) else datos
-    if not isinstance(partidos, list):
-        raise SystemExit("ERROR: el historial no contiene una lista de partidos.")
-    return datos, [p for p in partidos if isinstance(p, dict)]
+def cargar_base_combinada():
+    historico_bruto = cargar_json(RUTA_HISTORIAL)
+    partidos_brutos = cargar_json(RUTA_PARTIDOS)
+    historicos = obtener_lista(historico_bruto)
+    guardados = obtener_lista(partidos_brutos)
+    combinados, diagnostico = combinar_historiales(historicos, guardados)
+    return combinados, diagnostico, historico_bruto, partidos_brutos
 
 
 def main():
-    datos, partidos = cargar_partidos()
-    estados = Counter(str(p.get("estadisticas_estado") or "sin_estado") for p in partidos)
+    partidos, diagnostico_motor, historico_bruto, partidos_brutos = cargar_base_combinada()
+    estados = Counter()
+    for fuente in (historico_bruto, partidos_brutos):
+        registros = obtener_lista(fuente)
+        for partido in registros:
+            if not isinstance(partido, dict):
+                continue
+            estado = partido.get("estadisticas_estado")
+            if estado is None:
+                estado = ((partido.get("fixture") or {}).get("status") or {}).get("short")
+            estados[str(estado or "sin_estado")] += 1
+
     presentes = Counter()
     no_cero = Counter()
     ambos_lados = Counter()
     por_liga = defaultdict(lambda: {"total": 0, "corners": 0, "con_datos": 0})
-    ids = []
+    nombres_ligas = {}
     con_estadisticas = 0
+    corners_modelo = 0
+    ids = []
 
     for partido in partidos:
         fid = partido.get("fixture_id")
@@ -73,12 +87,12 @@ def main():
             if ok_local:
                 presentes[campo] += 1
                 tiene_alguna = True
-                if float(str(v_local).replace("%", "").strip()) != 0:
+                if float(v_local) != 0:
                     no_cero[campo] += 1
             if ok_visitante:
                 presentes[campo] += 1
                 tiene_alguna = True
-                if float(str(v_visitante).replace("%", "").strip()) != 0:
+                if float(v_visitante) != 0:
                     no_cero[campo] += 1
             if ok_local and ok_visitante:
                 ambos_lados[campo] += 1
@@ -86,16 +100,24 @@ def main():
         if tiene_alguna:
             con_estadisticas += 1
 
-        liga = str(partido.get("liga") or "Sin competición")
-        por_liga[liga]["total"] += 1
+        liga_id = str(partido.get("liga_id") or "sin_id")
+        por_liga[liga_id]["total"] += 1
         if tiene_alguna:
-            por_liga[liga]["con_datos"] += 1
-        if es_numero_presente(local.get("corners")) and es_numero_presente(visitante.get("corners")):
-            por_liga[liga]["corners"] += 1
+            por_liga[liga_id]["con_datos"] += 1
 
-    total = len(partidos)
-    duplicados = len(ids) - len(set(ids))
-    actualizado = datos.get("actualizado_en", "No disponible") if isinstance(datos, dict) else "No disponible"
+        cl = local.get("corners")
+        cv = visitante.get("corners")
+        if es_numero_presente(cl) and es_numero_presente(cv):
+            por_liga[liga_id]["corners"] += 1
+            indicadores = [
+                float(bloque[campo])
+                for bloque in (local, visitante)
+                for campo in CAMPOS
+                if es_numero_presente(bloque.get(campo))
+            ]
+            # Replica la condición del motor de córners para que ambas cifras coincidan.
+            if indicadores and not all(valor == 0 for valor in indicadores):
+                corners_modelo += 1
 
     total = len(partidos)
     cobertura_mercados = {}
@@ -109,83 +131,63 @@ def main():
             "valores_por_equipo": presentes[campo],
             "valores_distintos_de_cero": no_cero[campo],
         }
+
     resumen_ligas = []
-    for liga, conteo in sorted(
+    for liga_id, conteo in sorted(
         por_liga.items(),
         key=lambda item: (item[1]["corners"], item[1]["total"]),
         reverse=True,
     ):
         resumen_ligas.append({
-            "liga": liga,
+            "liga_id": liga_id,
+            "liga": nombres_ligas.get(liga_id, f"Competición {liga_id}"),
             **conteo,
             "cobertura_corners_pct": round(
                 conteo["corners"] / conteo["total"] * 100, 1
             ) if conteo["total"] else 0.0,
         })
+
     informe = {
-        "generado_en": __import__("datetime").datetime.now(
-            __import__("datetime").timezone.utc
-        ).isoformat(),
-        "historial_actualizado_en": actualizado,
+        "generado_en": datetime.now(timezone.utc).isoformat(),
+        "fuentes": [str(RUTA_HISTORIAL), str(RUTA_PARTIDOS)],
         "total_partidos": total,
         "partidos_con_estadisticas": con_estadisticas,
         "partidos_sin_estadisticas": total - con_estadisticas,
-        "ids_duplicados": duplicados,
+        "ids_duplicados": diagnostico_motor.get("duplicados_detectados", 0),
+        "diagnostico_combinacion": diagnostico_motor,
         "estados": dict(estados),
+        "partidos_con_datos_de_corners": corners_modelo,
         "mercados": cobertura_mercados,
         "ligas": resumen_ligas,
-        "nota": "Cero cuenta como dato válido. La cobertura refleja datos realmente recibidos del proveedor.",
+        "nota": (
+            "El diagnóstico usa la misma combinación y deduplicación que el motor V17: "
+            "histórico_resultados.json más partidos finalizados de partidos.json. "
+            "Cero cuenta como dato válido. La cifra de córners del modelo replica "
+            "también su condición de estadísticas verificables."
+        ),
     }
-    ruta_salida = Path("datos/diagnostico_estadisticas.json")
-    ruta_salida.parent.mkdir(parents=True, exist_ok=True)
-    temporal = ruta_salida.with_suffix(".tmp")
-    temporal.write_text(
-        json.dumps(informe, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    temporal.replace(ruta_salida)
-    print("Informe guardado:", ruta_salida)
+
+    CARPETA.mkdir(parents=True, exist_ok=True)
+    temporal = RUTA_SALIDA.with_suffix(".tmp")
+    temporal.write_text(json.dumps(informe, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporal.replace(RUTA_SALIDA)
 
     print("=" * 58)
-    print("VORTEX AI - DIAGNÓSTICO DE ESTADÍSTICAS HISTÓRICAS")
+    print("VORTEX AI - DIAGNÓSTICO COMBINADO DE ESTADÍSTICAS")
     print("=" * 58)
-    print("Archivo:", RUTA)
-    print("Última actualización:", actualizado)
-    print("Registros revisados:", total)
-    print("Registros con al menos un dato estadístico:", con_estadisticas)
-    print("Registros sin ningún dato estadístico:", total - con_estadisticas)
-    print("IDs duplicados:", duplicados)
-    print("-" * 58)
-    print("ESTADOS REGISTRADOS")
-    for estado, cantidad in sorted(estados.items()):
-        print(f"{estado}: {cantidad}")
+    print("Historial combinado:", total)
+    print("Partidos con al menos un dato estadístico:", con_estadisticas)
+    print("Partidos sin datos estadísticos:", total - con_estadisticas)
+    print("IDs duplicados fusionados:", diagnostico_motor.get("duplicados_detectados", 0))
+    print("Partidos con córners válidos para el modelo:", corners_modelo)
     print("-" * 58)
     print("COBERTURA POR MERCADO")
-    print("El conteo considera cero como valor real, no como dato ausente.")
     for campo, etiqueta in CAMPOS.items():
-        valores = presentes[campo]
-        equipos_esperados = total * 2
-        partidos_completos = ambos_lados[campo]
-        porcentaje = (partidos_completos / total * 100) if total else 0
-        print(
-            f"{etiqueta}: {partidos_completos}/{total} partidos completos "
-            f"({porcentaje:.1f}%) | valores presentes {valores}/{equipos_esperados} "
-            f"| valores distintos de cero: {no_cero[campo]}"
-        )
-    print("-" * 58)
-    print("COMPETICIONES CON MAYOR COBERTURA DE CÓRNERS")
-    ordenadas = sorted(
-        por_liga.items(),
-        key=lambda item: (item[1]["corners"], item[1]["total"]),
-        reverse=True,
-    )
-    for liga, conteo in ordenadas[:25]:
-        pct = conteo["corners"] / conteo["total"] * 100 if conteo["total"] else 0
-        print(
-            f"{liga}: {conteo['corners']}/{conteo['total']} "
-            f"({pct:.1f}%) con córners completos"
-        )
+        completos = ambos_lados[campo]
+        pct = completos / total * 100 if total else 0
+        print(f"{etiqueta}: {completos}/{total} ({pct:.1f}%)")
     print("=" * 58)
+    print("Informe guardado:", RUTA_SALIDA)
 
 
 if __name__ == "__main__":
