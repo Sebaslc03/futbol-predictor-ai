@@ -4044,12 +4044,31 @@ function mostrarCentroOportunidades(){
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
   // Solo publicar oportunidades con probabilidad >= 65%, cuota Betano 1.50-2.20 y EV >= 3%.
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
+  // La vista conserva únicamente los pronósticos de partidos programados para mañana
+  // según la fecha de Colombia. Los demás registros siguen guardados y no se eliminan.
+  const fechaHoyCOVista=new Intl.DateTimeFormat("en-CA",{
+    timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"
+  }).format(new Date());
+  const baseMananaCO=new Date(fechaHoyCOVista+"T12:00:00-05:00");
+  baseMananaCO.setDate(baseMananaCO.getDate()+1);
+  const fechaMananaCOVista=new Intl.DateTimeFormat("en-CA",{
+    timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"
+  }).format(baseMananaCO);
+
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
       // La pantalla muestra exclusivamente predicciones registradas como enviadas a Telegram.
       // Las oportunidades del motor y los registros de auditoría se conservan en sus archivos,
       // pero no se presentan como selecciones enviadas.
       if(!o._seguimientoTelegram)return false;
+      const partidoFecha=partidosPorId.get(String(o.fixture_id));
+      const fechaProgramada=o.fecha||partidoFecha?.fixture?.date||"";
+      const fechaValida=Date.parse(fechaProgramada);
+      if(!Number.isFinite(fechaValida))return false;
+      const fechaPartidoCO=new Intl.DateTimeFormat("en-CA",{
+        timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"
+      }).format(new Date(fechaValida));
+      if(fechaPartidoCO!==fechaMananaCOVista)return false;
       // Las predicciones enviadas a Telegram son registros oficiales: no se ocultan por una marca local antigua.
       // Así se recuperan también las tarjetas originales aunque se hayan cerrado/ocultado en este navegador.
       if(ocultas[clave])return false;
