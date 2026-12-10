@@ -1025,7 +1025,7 @@ def construir_motor():
         estado_modelo = "Datos insuficientes"
         explicacion = (
              "No se publican probabilidades: faltan al menos 3 partidos "
-             "previos del local jugando en casa, 4 del visitante jugando "
+             "previos del local jugando en casa, 3 del visitante jugando "
             "fuera y 8 partidos previos de la misma competición."
         )
 
