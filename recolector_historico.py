@@ -313,27 +313,54 @@ def obtener_partidos_equipo(team_id, clave):
     )
 
 
-def ordenar_candidatos_estadisticas(candidatos, equipos_prioritarios):
-    """Prioriza estadísticas de partidos que involucraron a equipos próximos.
+def ordenar_candidatos_estadisticas(
+    candidatos, equipos_prioritarios, ligas_proximas=None
+):
+    """Prioriza completar muestras faltantes de equipos y ligas próximos.
 
-    Mantiene la fecha más reciente como segundo criterio y no descarta
-    estadísticas de equipos que no estén en el calendario inmediato.
+    La ordenación anterior favorecía partidos con dos equipos del calendario,
+    pero podía consultar repetidamente equipos que ya tenían muestras mientras
+    otros seguían con cero o una. Esta versión calcula la cobertura existente
+    por equipo/rol/competición y favorece primero los huecos hasta 3 muestras;
+    después completa la referencia de cada liga hasta 8 partidos.
     """
     prioritarios = {str(x) for x in (equipos_prioritarios or set())}
-    recientes = sorted(
-        candidatos,
-        key=lambda x: str(x.get("fecha") or ""),
-        reverse=True
-    )
+    ligas_objetivo = {str(x) for x in (ligas_proximas or set())}
+    muestras = {}
+    referencias = {}
 
-    def coincidencias(registro):
-        ids = {
-            str(registro.get("local_id")),
-            str(registro.get("visitante_id")),
-        }
-        return len((ids - {"None", ""}) & prioritarios)
+    for registro in candidatos:
+        if estado_estadisticas(registro.get("estadisticas")) != "disponibles":
+            continue
+        liga_id = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
+        if liga_id is None:
+            continue
+        referencias[liga_id] = referencias.get(liga_id, 0) + 1
+        local_id = registro.get("local_id")
+        visitante_id = registro.get("visitante_id")
+        if local_id is not None:
+            clave = (str(local_id), "local", liga_id)
+            muestras[clave] = muestras.get(clave, 0) + 1
+        if visitante_id is not None:
+            clave = (str(visitante_id), "visitante", liga_id)
+            muestras[clave] = muestras.get(clave, 0) + 1
 
-    return sorted(recientes, key=coincidencias, reverse=True)
+    def puntuacion(registro):
+        liga_id = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
+        puntos = 0
+        if liga_id in ligas_objetivo:
+            puntos += max(0, 8 - referencias.get(liga_id, 0)) * 2
+        for equipo_id, rol in (
+            (registro.get("local_id"), "local"),
+            (registro.get("visitante_id"), "visitante"),
+        ):
+            if equipo_id is None or str(equipo_id) not in prioritarios:
+                continue
+            cantidad = muestras.get((str(equipo_id), rol, liga_id), 0)
+            puntos += max(0, 3 - cantidad) * 10
+        return (puntos, str(registro.get("fecha") or ""))
+
+    return sorted(candidatos, key=puntuacion, reverse=True)
 
 
 def main():
@@ -390,11 +417,15 @@ def main():
     # Prioriza los equipos de partidos próximos para completar primero sus
     # últimos 10 encuentros y habilitar mercados adicionales con datos reales.
     equipos_proximos = set()
+    ligas_proximas = set()
     for partido in partidos_actuales:
         fixture = partido.get("fixture") or {}
         estado_partido = str((fixture.get("status") or {}).get("short") or "").upper()
         if estado_partido not in {"NS", "TBD"}:
             continue
+        liga_id = (partido.get("league") or {}).get("id")
+        if liga_id is not None:
+            ligas_proximas.add(str(liga_id))
         equipos = partido.get("teams") or {}
         for lado in ("home", "away"):
             team_id = (equipos.get(lado) or {}).get("id")
@@ -485,7 +516,7 @@ def main():
         if isinstance(registro, dict) and registro.get("liga_id") is not None
     ]
     candidatos = ordenar_candidatos_estadisticas(
-        candidatos_prioritarios, equipos_proximos
+        candidatos_prioritarios, equipos_proximos, ligas_proximas
     )
     for registro in candidatos:
         if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
