@@ -3969,6 +3969,34 @@ function mostrarCentroOportunidades(){
     const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
     if(enVivo||finalizado)mapa.set(clave,{...r,_enVivo:enVivo,_codigoEstado:codigo});
   });
+
+  // Archivo persistente del navegador: una tarjeta que ya apareció no desaparece
+  // cuando el motor publica nuevos pronósticos. Solo se retira al pulsar QUITAR.
+  const CLAVE_ARCHIVO_OPORTUNIDADES="vortex_oportunidades_archivadas_v1";
+  let archivoOportunidades={};
+  try{
+    archivoOportunidades=JSON.parse(localStorage.getItem(CLAVE_ARCHIVO_OPORTUNIDADES)||"{}")||{};
+    if(Array.isArray(archivoOportunidades))archivoOportunidades={};
+  }catch(_){archivoOportunidades={};}
+  mapa.forEach((o,clave)=>{
+    const datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
+    const precio=Number(datoCuota?.cuota),prob=Number(o.probabilidad);
+    const ev=Number.isFinite(prob)&&Number.isFinite(precio)?(prob/100*precio-1)*100:-Infinity;
+    const liquidada=["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado);
+    const elegible=Boolean(o._seguimientoTelegram)||liquidada||
+      (prob>=65&&cuotaBetanoVigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
+    if(!elegible)return;
+    archivoOportunidades[clave]={...(archivoOportunidades[clave]||{}),...o,_archivada:true};
+  });
+  // Actualizar estado/resultados de tarjetas archivadas sin borrar ninguna anterior.
+  Object.entries(archivoOportunidades).forEach(([clave,guardada])=>{
+    const actual=mapa.get(clave);
+    if(actual)archivoOportunidades[clave]={...guardada,...actual,_archivada:true};
+    else archivoOportunidades[clave]={...guardada,_archivada:true};
+  });
+  try{localStorage.setItem(CLAVE_ARCHIVO_OPORTUNIDADES,JSON.stringify(archivoOportunidades));}catch(_){}
+  mapa.clear();
+  Object.entries(archivoOportunidades).forEach(([clave,o])=>mapa.set(clave,o));
   // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
   // Solo publicar oportunidades con probabilidad >= 65%, cuota Betano 1.50-2.20 y EV >= 3%.
@@ -3977,11 +4005,10 @@ function mostrarCentroOportunidades(){
     .filter(([clave,o])=>{
       // Las predicciones enviadas a Telegram son registros oficiales: no se ocultan por una marca local antigua.
       // Así se recuperan también las tarjetas originales aunque se hayan cerrado/ocultado en este navegador.
-      if(ocultas[clave]&&!o._seguimientoTelegram)return false;
-      if(["Acertada","Fallida"].includes(o.estado))return true;
-      // Una predicción ya enviada a Telegram debe seguir visible aunque
-      // la cuota en vivo ya no esté disponible o haya cambiado de formato.
-      // Su cuota guardada se conserva como referencia histórica, no como precio vigente.
+      if(ocultas[clave])return false;
+      if(o._archivada)return true;
+      if(["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado))return true;
+      // Las tarjetas archivadas permanecen aunque la cuota cambie o el partido termine.
       if(o._seguimientoTelegram)return true;
       const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
@@ -4001,7 +4028,7 @@ function mostrarCentroOportunidades(){
       const pa=Number(a.probabilidad),pb=Number(b.probabilidad);
       return (Number.isFinite(pb)?pb:-1)-(Number.isFinite(pa)?pa:-1);
     });
-    vigentes.push(...grupo.slice(0,3));
+    vigentes.push(...grupo);
   });
   vigentes.sort((a,b)=>{
     const ac=["Acertada","Fallida"].includes(a.estado),bc=["Acertada","Fallida"].includes(b.estado);
@@ -4011,8 +4038,8 @@ function mostrarCentroOportunidades(){
   });
   // Mantener todos los resultados ya liquidados y mostrar como máximo
   // las 12 mejores oportunidades abiertas, priorizadas por valor esperado.
-  const resultadosCerrados=vigentes.filter(o=>["Acertada","Fallida"].includes(o.estado));
-  const oportunidadesAbiertas=vigentes.filter(o=>!["Acertada","Fallida"].includes(o.estado));
+  const resultadosCerrados=vigentes.filter(o=>["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
+  const oportunidadesAbiertas=vigentes.filter(o=>!["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
   const calcularEV=o=>{
     const dato=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
     return cuotaBetanoVigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
@@ -4021,7 +4048,8 @@ function mostrarCentroOportunidades(){
   oportunidadesAbiertas.sort((a,b)=>
     calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
   );
-  vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas.slice(0,12));
+  // No recortar a 12: las tarjetas ya archivadas se mantienen hasta que el usuario las quite.
+  vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">No hay oportunidades pendientes, en directo o finalizadas por revisar. Los próximos pronósticos aparecerán aquí automáticamente.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const fechaHoyCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -4048,7 +4076,7 @@ function mostrarCentroOportunidades(){
       const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida",terminado=ganado||perdido,codigo=String(o._codigoEstado||"").toUpperCase();
       const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':o._enVivo?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigo,"EN DIRECTO"))+'</span>':tipoEstado(codigo)==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
       const marcador=o.resultado_real&&o.resultado_real.goles_local!==undefined?'<div class="meta">Marcador final: <strong>'+escapar(o.resultado_real.goles_local)+' - '+escapar(o.resultado_real.goles_visitante)+'</strong></div>':"";
-      const clave=claveOportunidad(o),botonCerrar=terminado?'<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">CERRAR · QUITAR DE LA VISTA</button>':"";
+      const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+
@@ -4059,7 +4087,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">VORTEX muestra como máximo las 12 mejores oportunidades abiertas del día: probabilidad mínima 65%, cuota Betano confirmada entre 1.50 y 2.20 y valor esperado estimado mínimo de 3%. Se priorizan por valor esperado y, en caso de empate, por probabilidad. Si hay menos oportunidades válidas, muestra solo las disponibles; nunca rellena el cupo con pronósticos débiles. Los resultados ya liquidados permanecen visibles y se actualizan con la auditoría. CERRAR solo retira la tarjeta de esta pantalla: el pronóstico, el resultado y las estadísticas permanecen guardados.</p>';
+    '<p class="rendimiento-nota">Las tarjetas que cumplen los criterios se archivan en este navegador y permanecen aunque lleguen nuevos pronósticos o cambien las cuotas. No hay límite de tarjetas visibles ni se sustituyen entre sí. Usa QUITAR TARJETA para retirarla de esta pantalla; el historial de auditoría no se borra.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
