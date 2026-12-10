@@ -3944,6 +3944,8 @@ function mostrarCentroOportunidades(){
   // Este registro es la fuente persistente de las tarjetas; no depende de que
   // el motor vuelva a generar la oportunidad ni de que el partido siga futuro.
   (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+    // Solo considerar envíos con marca de tiempo de entrega registrada.
+    if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
     const clave=claveOportunidad(p);
     const auditoria=auditoriaPorClave.get(clave);
     const partido=partidosPorId.get(String(p.fixture_id));
@@ -4220,7 +4222,9 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
   // Limitar el historial visible a partidos/mercados que constan en el registro de envíos Telegram.
   // El archivo de auditoría completo permanece intacto en datos/auditoria_predicciones.json.
-  const clavesTelegram=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).map(p=>
+  const clavesTelegram=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>
+    p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime())
+  ).map(p=>
     String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||"")
   ));
   const registros=registrosBase.filter(r=>
