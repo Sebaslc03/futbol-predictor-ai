@@ -451,28 +451,23 @@ def construir_historial(partidos):
         cl = numero(loc.get("corners"))
         cv = numero(vis.get("corners"))
 
+        # Cero es un valor estadístico válido. La presencia de ambos valores
+        # de córners en la respuesta basta para incluir la muestra; no se debe
+        # descartar un partido porque todas sus estadísticas hayan sido cero.
         if cl is not None and cv is not None:
-            indicadores = []
-            for bloque in (loc, vis):
-                for campo in ("corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas"):
-                    valor = numero(bloque.get(campo))
-                    if valor is not None:
-                        indicadores.append(valor)
-            verificable = bool(indicadores) and not all(v == 0 for v in indicadores)
-            if verificable:
-                # La competición queda guardada en cada muestra individual.
-                corners_equipos.setdefault(p["local_id"], []).append({
-                    "fecha": fecha, "rol": "local", "favor": cl, "contra": cv,
-                    "liga_id": lid,
-                })
-                corners_equipos.setdefault(p["visitante_id"], []).append({
-                    "fecha": fecha, "rol": "visitante", "favor": cv, "contra": cl,
-                    "liga_id": lid,
-                })
-                registro_corner = {"fecha": fecha, "total": cl + cv}
-                if lid is not None:
-                    corners_ligas.setdefault(lid, []).append(registro_corner)
-                corners_ligas.setdefault("__global__", []).append(registro_corner)
+            # La competición queda guardada en cada muestra individual.
+            corners_equipos.setdefault(p["local_id"], []).append({
+                "fecha": fecha, "rol": "local", "favor": cl, "contra": cv,
+                "liga_id": lid,
+            })
+            corners_equipos.setdefault(p["visitante_id"], []).append({
+                "fecha": fecha, "rol": "visitante", "favor": cv, "contra": cl,
+                "liga_id": lid,
+            })
+            registro_corner = {"fecha": fecha, "total": cl + cv}
+            if lid is not None:
+                corners_ligas.setdefault(lid, []).append(registro_corner)
+            corners_ligas.setdefault("__global__", []).append(registro_corner)
 
     return equipos, ligas, corners_equipos, corners_ligas
 
