@@ -3910,6 +3910,24 @@ function mostrarCentroOportunidades(){
   const claveOportunidad=o=>String(o.fixture_id??"")+"|"+normalizarTexto(o.mercado||"");
   let ocultas={};
   try{ocultas=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
+  // Restaurar una sola vez por jornada las tarjetas oficiales de Telegram cuyos
+  // partidos se juegan hoy. Después de esta recuperación, QUITAR vuelve a ser
+  // respetado normalmente y no se reutilizan números de tarjeta.
+  const fechaHoyRestauracion=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const claveRestauracionHoy="vortex_tarjetas_hoy_restauradas_v1";
+  try{
+    if(localStorage.getItem(claveRestauracionHoy)!==fechaHoyRestauracion){
+      (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+        if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
+        const fechaPartido=new Date(p.fecha||"");
+        if(Number.isNaN(fechaPartido.getTime()))return;
+        const diaPartido=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido);
+        if(diaPartido===fechaHoyRestauracion)delete ocultas[claveOportunidad(p)];
+      });
+      localStorage.setItem("vortex_seguimiento_ocultas_v1",JSON.stringify(ocultas));
+      localStorage.setItem(claveRestauracionHoy,fechaHoyRestauracion);
+    }
+  }catch(_){}
   const auditoriaPorClave=new Map();
   (Array.isArray(listaAuditoria)?listaAuditoria:[]).filter(r=>Number(r.probabilidad)>=65).forEach(r=>{
     const clave=claveOportunidad(r),anterior=auditoriaPorClave.get(clave);
