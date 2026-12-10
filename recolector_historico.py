@@ -547,12 +547,26 @@ def main():
     # Cobertura real del recolector: equipos identificados que ya tienen
     # al menos un partido histórico guardado en las ligas prioritarias.
     equipos_con_historial = set()
-    for registro in historial_prioritario.values():
+    # Recalcular sobre el historial YA actualizado en esta ejecución.
+    # Usar historial_prioritario (snapshot anterior al lote) dejaba el avance atrasado.
+    for registro in historial.values():
+        if not isinstance(registro, dict) or registro.get("liga_id") is None:
+            continue
         if registro.get("local_id") is not None:
             equipos_con_historial.add(str(registro["local_id"]))
         if registro.get("visitante_id") is not None:
             equipos_con_historial.add(str(registro["visitante_id"]))
     equipos_con_historial_identificados = len(equipos_con_historial.intersection(ids_equipos))
+    intentos_estadisticas_acumulados = sum(
+        max(0, int(registro.get("estadisticas_intentos") or 0))
+        for registro in historial.values()
+        if isinstance(registro, dict)
+    )
+    partidos_pendientes_estadisticas = sum(
+        1 for registro in historial.values()
+        if isinstance(registro, dict)
+        and estado_estadisticas(registro.get("estadisticas")) != "disponibles"
+    )
     avance_recoleccion_pct = (
         round(equipos_con_historial_identificados / len(ids_equipos) * 100, 1)
         if ids_equipos else 0.0
@@ -574,6 +588,9 @@ def main():
             "partidos_recibidos_esta_ejecucion": partidos_recibidos,
             "resultados_nuevos_esta_ejecucion": nuevos,
             "estadisticas_recibidas_esta_ejecucion": stats_recibidas,
+            "intentos_estadisticas_acumulados": intentos_estadisticas_acumulados,
+            "partidos_pendientes_estadisticas": partidos_pendientes_estadisticas,
+            "politica_reintentos_estadisticas_dias": list(DIAS_REINTENTO_ESTADISTICAS),
         },
     )
 
@@ -588,6 +605,9 @@ def main():
     print("Historial acumulado:", len(resultados))
     print("Consultas de estadísticas:", consultas_stats)
     print("Partidos con estadísticas recibidas:", stats_recibidas)
+    print("Intentos históricos de estadísticas:", intentos_estadisticas_acumulados)
+    print("Partidos pendientes de estadísticas:", partidos_pendientes_estadisticas)
+    print("Espera progresiva de reintentos (días):", DIAS_REINTENTO_ESTADISTICAS)
     print("Solicitudes restantes reportadas:", restantes)
     print("Límite alcanzado:", "SÍ" if cuota_alcanzada else "NO")
     print("Último equipo procesado:", ultimo_procesado)
