@@ -1,6 +1,7 @@
 import unittest
 from datetime import datetime, timezone, timedelta
 from detectar_errores_cuota import analizar
+from actualizar_cuotas_betano import limpiar_partidos_anteriores
 
 
 class DetectorErroresCuotaTests(unittest.TestCase):
@@ -27,6 +28,23 @@ class DetectorErroresCuotaTests(unittest.TestCase):
             {"casa": "Casa A", "cuota": cuota_a, "actualizada_en": sello},
             {"casa": "Casa B", "cuota": cuota_b, "actualizada_en": sello},
         ]
+
+    def test_limpia_detalle_bruto_de_cuotas_anteriores(self):
+        partidos = {
+            "123": {
+                "estado": "cuotas_confirmadas",
+                "cuotas": {"Más de 1.5 goles": {"cuota": 1.4}},
+                "referencias_mercado": {"Más de 1.5 goles": []},
+                "detalle": [{"mercado_fuente": "Player shots", "seleccion": "Player A"}],
+            },
+            "456": {"estado": "sin_cuotas", "detalle": [{"dato": "innecesario"}]},
+        }
+        limpios = limpiar_partidos_anteriores(partidos)
+        self.assertEqual(set(limpios), {"123", "456"})
+        self.assertNotIn("detalle", limpios["123"])
+        self.assertNotIn("detalle", limpios["456"])
+        self.assertIn("cuotas", limpios["123"])
+        self.assertEqual(limpios["123"]["cuotas"]["Más de 1.5 goles"]["cuota"], 1.4)
 
     def test_detecta_anomalia_modelo_sin_confirmar_error(self):
         r = analizar(self.pred, self.odds(2.2), self.ahora)
