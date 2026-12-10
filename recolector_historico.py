@@ -316,17 +316,19 @@ def obtener_partidos_equipo(team_id, clave):
 def ordenar_candidatos_estadisticas(
     candidatos, equipos_prioritarios, ligas_proximas=None, ligas_prioritarias=None
 ):
-    """Prioriza muestras estadísticas útiles por mercado, equipo y competición.
+    """Consulta primero fixtures de ligas donde ya existe cobertura demostrada.
 
-    Cuenta cada mercado por separado. Un partido con córners y tiros válidos
-    sigue aportando esas muestras aunque le falten tarjetas o faltas.
+    La prioridad de una liga popular o próxima solo desempata: nunca debe
+    desplazar sistemáticamente competiciones con datos estadísticos reales.
+    Las ligas sin muestras conservan una puntuación pequeña para permitir
+    consultas exploratorias, pero no reciben bonificaciones por carecer de datos.
     """
     prioritarios = {str(x) for x in (equipos_prioritarios or set())}
     ligas_proximas = {str(x) for x in (ligas_proximas or set())}
     ligas_prioritarias = {str(x) for x in (ligas_prioritarias or set())}
     campos_objetivo = ("corners", "amarillas", "tiros_arco", "tiros_totales")
-    muestras_equipo = {}
     referencias_liga = {}
+    muestras_equipo = {}
 
     for registro in candidatos:
         stats = registro.get("estadisticas")
@@ -354,33 +356,39 @@ def ordenar_candidatos_estadisticas(
 
     def puntuacion(registro):
         liga_id = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
-        stats = registro.get("estadisticas") if isinstance(registro.get("estadisticas"), dict) else {}
-        local = stats.get("local") if isinstance(stats.get("local"), dict) else {}
-        visitante = stats.get("visitante") if isinstance(stats.get("visitante"), dict) else {}
         puntos = 0
-        if liga_id in ligas_proximas:
-            puntos += 80
-        elif liga_id in ligas_prioritarias:
-            puntos += 35
+        referencias = sum(
+            referencias_liga.get((liga_id, campo), 0)
+            for campo in campos_objetivo
+        )
+        # La cobertura observada pesa más que la popularidad o proximidad.
+        puntos += min(100, referencias * 3)
+        if referencias:
+            if liga_id in ligas_proximas:
+                puntos += 25
+            if liga_id in ligas_prioritarias:
+                puntos += 15
+        else:
+            # Permite explorar una liga sin historial estadístico, sin dejar
+            # que cientos de fixtures sin cobertura consuman todo el cupo.
+            if liga_id in ligas_proximas:
+                puntos += 5
+            if liga_id in ligas_prioritarias:
+                puntos += 5
 
-        for campo in campos_objetivo:
-            if numero(local.get(campo)) is None or numero(visitante.get(campo)) is None:
-                referencia = referencias_liga.get((liga_id, campo), 0)
-                if liga_id in ligas_proximas and referencia < 8:
-                    puntos += (8 - referencia) * 2
-            for equipo_id, rol in (
-                (registro.get("local_id"), "local"),
-                (registro.get("visitante_id"), "visitante"),
-            ):
-                if equipo_id is None or str(equipo_id) not in prioritarios:
-                    continue
-                bloque = local if rol == "local" else visitante
-                if numero(bloque.get(campo)) is not None:
-                    continue
-                cantidad = muestras_equipo.get((str(equipo_id), rol, liga_id, campo), 0)
-                puntos += max(0, 3 - cantidad) * 12
+        for equipo_id, rol in (
+            (registro.get("local_id"), "local"),
+            (registro.get("visitante_id"), "visitante"),
+        ):
+            if equipo_id is None or str(equipo_id) not in prioritarios:
+                continue
+            muestras = sum(
+                muestras_equipo.get((str(equipo_id), rol, liga_id, campo), 0)
+                for campo in campos_objetivo
+            )
+            if muestras:
+                puntos += min(12, muestras * 2)
 
-        # Desempate determinista: preferir encuentros recientes.
         return (puntos, str(registro.get("fecha") or ""))
 
     return sorted(candidatos, key=puntuacion, reverse=True)
@@ -587,6 +595,29 @@ def main():
                     respuestas_estadisticas_parciales += 1
             elif respuesta:
                 respuestas_sin_bloques_equipos += 1
+
+            # Diagnóstico por fixture: permite identificar si la ausencia
+            # corresponde a una liga, temporada o partido sin cobertura API.
+            bloques = respuesta if isinstance(respuesta, list) else []
+            equipos_api = [
+                str((bloque.get("team") or {}).get("id"))
+                for bloque in bloques if isinstance(bloque, dict)
+            ]
+            tiene_local = str(registro.get("local_id")) in equipos_api
+            tiene_visitante = str(registro.get("visitante_id")) in equipos_api
+            print(
+                "DIAG_ESTADISTICAS",
+                "fixture=", fid,
+                "fecha=", registro.get("fecha"),
+                "liga_id=", registro.get("liga_id"),
+                "liga=", registro.get("liga"),
+                "local=", registro.get("local_id"), registro.get("local"),
+                "visitante=", registro.get("visitante_id"), registro.get("visitante"),
+                "bloques_api=", len(bloques),
+                "local_api=", tiene_local,
+                "visitante_api=", tiene_visitante,
+                "estado=", registro.get("estadisticas_estado", "sin_datos"),
+            )
             registro["estadisticas_consultadas_en"] = ahora
             try:
                 intentos_previos = int(registro.get("estadisticas_intentos") or 0)
