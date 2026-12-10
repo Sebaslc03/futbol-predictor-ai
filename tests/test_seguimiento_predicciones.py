@@ -241,22 +241,36 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registro['valor_esperado_pct'], 12.5)
 
 
-    def test_registro_no_importa_candidatos_del_motor_que_no_se_enviaron(self):
+    def test_registro_archiva_oportunidades_del_motor_aunque_no_vayan_a_telegram(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
             audit = base/'auditoria.json'
             seguimiento = base/'telegram.json'
             seguimiento.write_text(json.dumps({'predicciones': []}), encoding='utf-8')
             (base/'predicciones.json').write_text(json.dumps({
-                'predicciones': [{'fixture_id': 890, 'mercados': [
-                    {'mercado': 'Más de 1.5 goles', 'probabilidad': 95}
-                ]}]
+                'generado_en': '2026-12-10T10:00:00-05:00',
+                'oportunidades': [
+                    {'fixture_id': 890, 'fecha': '2026-12-11T15:00:00-05:00',
+                     'local': 'Local', 'visitante': 'Visitante',
+                     'mercado': 'Más de 1.5 goles', 'probabilidad': 75,
+                     'confianza_modelo': 'Media', 'probabilidad_validada': False},
+                    {'fixture_id': 891, 'fecha': '2026-12-11T16:00:00-05:00',
+                     'local': 'Local B', 'visitante': 'Visitante B',
+                     'mercado': 'Más de 8.5 córners', 'probabilidad': 68,
+                     'confianza_modelo': 'Alta', 'probabilidad_validada': False}
+                ]
             }), encoding='utf-8')
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PRED=base/'predicciones.json',
                                 ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
                 seg.registrar()
+                seg.registrar()
             registros = json.loads(audit.read_text(encoding='utf-8'))['registros']
-            self.assertEqual(registros, [])
+            self.assertEqual(len(registros), 2)
+            self.assertEqual({r['origen'] for r in registros}, {'Motor VORTEX'})
+            self.assertEqual(registros[0]['generada_en'], '2026-12-10T10:00:00-05:00')
+            self.assertFalse(registros[0]['probabilidad_validada'])
+            self.assertTrue(all(r['estado'] == 'Pendiente' for r in registros))
 
 
     def test_registro_es_idempotente(self):
