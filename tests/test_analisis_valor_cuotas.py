@@ -52,6 +52,21 @@ class PruebasAnalisisValorCuotas(unittest.TestCase):
         self.assertEqual(r["cruce_probabilidad_cuota"]["75–79.9%"]["1.50–1.79"]["muestra"], 1)
         self.assertEqual(r["cruce_probabilidad_cuota"]["80–89.9%"]["2.10–2.49"]["muestra"], 1)
 
+    def test_separa_rendimiento_por_mercado_y_rango_de_cuota(self):
+        primero = self.registro(11, cuota=1.7, prob=78, acierto=True)
+        segundo = self.registro(12, cuota=2.2, prob=82, acierto=False)
+        segundo["mercado"] = "Ambos marcan: Sí"
+        resultado = analizar({"registros": [primero, segundo]})
+        self.assertEqual(
+            resultado["por_mercado"]["Más de 1.5 goles"]["global"]["muestra"], 1
+        )
+        self.assertEqual(
+            resultado["por_mercado"]["Ambos marcan: Sí"]["por_rango_cuota"]["2.10–2.49"]["muestra"], 1
+        )
+        self.assertEqual(
+            resultado["por_mercado"]["Ambos marcan: Sí"]["global"]["roi_unidad_pct"], -100.0
+        )
+
     def test_no_habilita_decisiones_con_muestra_pequena(self):
         r = analizar({"registros": [self.registro(1)]})
         self.assertFalse(r["politica"]["muestra_global_suficiente"])
