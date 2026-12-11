@@ -59,6 +59,7 @@ jobs:
         run: python -u descargar_partidos.py
 
       - name: Acumular historial de todas las competiciones disponibles
+        if: env.VORTEX_API_QUOTA_EXHAUSTED != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_EQUIPOS_POR_EJECUCION: "20"
@@ -81,6 +82,7 @@ jobs:
         run: python -u motor_predicciones.py
 
       - name: Sincronizar cuotas reales de Betano antes de archivar pronósticos
+        if: env.VORTEX_API_QUOTA_EXHAUSTED != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u actualizar_cuotas_betano.py
