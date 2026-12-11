@@ -70,6 +70,9 @@ class AlertasTelegramTests(unittest.TestCase):
         seleccionadas = self.seleccionar()
         self.assertEqual(len(seleccionadas), 1)
         self.assertEqual(seleccionadas[0]["cuota_betano"], 1.75)
+        sello_esperado = self.cuotas["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]["confirmada_en"]
+        self.assertEqual(seleccionadas[0]["cuota_betano_capturada_en"], sello_esperado)
+        self.assertEqual(seleccionadas[0]["cuota_betano_confirmada_en"], sello_esperado)
 
     def test_acepta_cuota_exacta_de_170(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
