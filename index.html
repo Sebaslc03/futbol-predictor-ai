@@ -2088,6 +2088,7 @@ footer{color:#7087a5;font-size:10px}
 
 const URL_PARTIDOS="./datos/partidos.json";
 const URL_PREDICCIONES="./datos/predicciones.json";
+const URL_CALIBRACION="./datos/calibracion_probabilidades.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
 const URL_EN_DIRECTO="./datos/en_directo.json";
 const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
@@ -2108,6 +2109,7 @@ let listaAuditoria=[];
 let listaSeguimientoTelegram=[];
 let listaHistorica=[];
 let datosMotor={};
+let datosCalibracion={};
 let datosRecolector={};
 let datosCuotasBetano={};
 let datosAlertasCuota={};
@@ -4196,6 +4198,16 @@ function mostrarRendimientoModelo(){
   const oportunidades=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades.length:0;
   const cobertura=datosMotor.cobertura_progresiva?.modelos||{};
   const live=listaEnDirecto.length;
+  const cal=datosCalibracion||{};
+  const mercadosCal=Object.entries(cal.mercados||{});
+  const estadoCal=cal.estado||"sin_diagnostico";
+  const etiquetaCal=estadoCal==="calibracion_validada"?"Calibración validada":estadoCal==="calibracion_no_validada"?"Calibración no validada":estadoCal==="recopilando_muestra"?"Recopilando muestra":"Diagnóstico no disponible";
+  const detalleMercados=mercadosCal.map(([nombre,m])=>{
+    const mejora=Number(m.mejora_brier_relativa);
+    const mejoraTxt=Number.isFinite(mejora)?(mejora*100).toFixed(2)+"%":"Sin dato";
+    const estado=m.calibracion_activa===true?"VALIDADO":"NO VALIDADO";
+    return '<article class="oportunidad-pro"><strong>'+escapar(nombre)+'</strong><div class="meta">'+estado+' · Muestra: '+Number(m.muestra_total||0)+' · Entrenamiento: '+Number(m.muestra_entrenamiento||0)+' · Prueba temporal: '+Number(m.muestra_prueba_temporal||0)+'</div><div class="meta">Mejora Brier fuera de muestra: '+mejoraTxt+'</div></article>';
+  }).join("");
   destino.innerHTML='<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+total.toLocaleString("es-CO")+'</strong><span>Partidos evaluados</span></div>'+
     '<div class="kpi-pro"><strong>'+calculados.toLocaleString("es-CO")+'</strong><span>Partidos con modelo de goles</span></div>'+
@@ -4212,7 +4224,11 @@ function mostrarRendimientoModelo(){
     '<div class="kpi-pro"><strong>'+live+'</strong><span>Partidos en feed directo</span></div>'+
     '<div class="kpi-pro"><strong>'+Number(datosMotor.partidos_con_datos_de_corners??0).toLocaleString("es-CO")+'</strong><span>Partidos con datos de córners en el diagnóstico</span></div>'+
     '</div>'+
-    '<p class="rendimiento-nota">Este panel mide cobertura y disponibilidad, no precisión predictiva. No se calcula tasa de acierto porque el archivo actual no contiene una evaluación retrospectiva validada de cada pronóstico contra su resultado final.</p>';
+    '<h3 style="margin:18px 0 8px">Validación histórica de probabilidades</h3>'+
+    '<article class="oportunidad-pro"><strong>'+escapar(etiquetaCal)+'</strong><div class="meta">Fuente: '+escapar(cal.fuente_calibracion||"No disponible")+' · Mercados que superaron validación: '+Number(cal.mercados_calibrados||0)+' de '+mercadosCal.length+'</div><div class="meta">'+escapar(cal.motivo_global||"Aún no hay un diagnóstico de calibración.")+'</div></article>'+
+    '<div class="lista-oportunidades">'+(detalleMercados||'<p class="rendimiento-nota">No hay resultados por mercado disponibles.</p>')+'</div>'+
+    '<p class="rendimiento-nota">El backtest mide el comportamiento histórico del modelo. No garantiza resultados futuros ni equivale al rendimiento de las apuestas enviadas a Telegram. Los mercados no validados permanecen experimentales y no deben tratarse como probabilidades confirmadas.</p>';
+
 }
 
 
@@ -4726,6 +4742,7 @@ async function iniciar(){
 
     const [
       predicciones,
+      calibracion,
       historico,
       directo,
       prediccionesDirecto,
@@ -4737,6 +4754,8 @@ async function iniciar(){
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
+
+      cargarJson(URL_CALIBRACION,false),
 
       cargarJson(URL_HISTORIAL,false),
 
@@ -4767,6 +4786,10 @@ async function iniciar(){
 
     datosMotor=predicciones&&typeof predicciones==="object"
       ?predicciones
+      :{};
+
+    datosCalibracion=calibracion&&typeof calibracion==="object"
+      ?calibracion
       :{};
 
     datosRecolector=estadoRecolector&&typeof estadoRecolector==="object"
