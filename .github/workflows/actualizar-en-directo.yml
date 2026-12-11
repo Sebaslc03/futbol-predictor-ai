@@ -109,9 +109,12 @@ jobs:
           try:
               partidos, restantes = consultar(url_fecha)
           except Exception as error:
-              sys.exit(
-                  "ERROR consultando partidos del día: " + str(error)
-              )
+              detalle = str(error)
+              detalle_min = detalle.lower()
+              if "request limit for the day" in detalle_min or "rate limit" in detalle_min:
+                  print("AVISO: API-Football agotó el cupo diario. Se conservan intactos los últimos datos publicados; no se genera un archivo vacío.")
+                  sys.exit(0)
+              sys.exit("ERROR consultando partidos del día: " + detalle)
 
           if not isinstance(partidos, list):
               sys.exit("ERROR: Respuesta de partidos inválida.")
