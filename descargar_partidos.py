@@ -22,6 +22,20 @@ def filtrar_partidos_por_liga(partidos, league_ids):
     ]
 
 
+def marcar_cupo_agotado(detalle):
+    mensaje = "API_FOOTBALL_KEY alcanzó el límite diario; se conservan los últimos datos descargados."
+    print("AVISO:", mensaje, detalle)
+    ruta_env = os.environ.get("GITHUB_ENV")
+    if ruta_env:
+        with open(ruta_env, "a", encoding="utf-8") as archivo:
+            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\\n")
+
+
+def es_limite_diario(detalle):
+    texto = str(detalle).lower()
+    return "request limit for the day" in texto or "rate limit" in texto
+
+
 def main():
     clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not clave:
@@ -44,12 +58,19 @@ def main():
                 restantes = respuesta.headers.get("x-ratelimit-requests-remaining", restantes)
         except HTTPError as error:
             cuerpo = error.read().decode("utf-8", errors="replace")
+            if es_limite_diario(cuerpo):
+                marcar_cupo_agotado(cuerpo[:300])
+                return
             sys.exit(f"ERROR HTTP {error.code} en {fecha_texto}: {cuerpo[:500]}")
         except URLError as error:
             sys.exit(f"ERROR DE CONEXION: {error.reason}")
 
         if datos.get("errors"):
-            sys.exit(f"ERROR API en {fecha_texto}: {datos['errors']}")
+            detalle = datos["errors"]
+            if es_limite_diario(detalle):
+                marcar_cupo_agotado(detalle)
+                return
+            sys.exit(f"ERROR API en {fecha_texto}: {detalle}")
         resultados = datos.get("response", [])
         if not isinstance(resultados, list):
             sys.exit("ERROR: Respuesta de partidos no válida.")
