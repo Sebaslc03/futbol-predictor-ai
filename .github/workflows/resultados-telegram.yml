@@ -5,6 +5,13 @@ name: Resultados de pronósticos VORTEX AI por Telegram
   schedule:
     # Revisa los partidos terminados durante todo el día.
     - cron: '*/15 * * * *'
+  workflow_run:
+    # Ejecutar también cuando se publiquen nuevos resultados o se cierre el motor.
+    workflows:
+      - Ejecutar motor VORTEX AI
+      - Actualizar partidos, historial y predicciones
+    types:
+      - completed
 
 permissions:
   contents: write
@@ -16,6 +23,7 @@ concurrency:
 
 jobs:
   evaluar-y-notificar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
