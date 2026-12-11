@@ -135,10 +135,10 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add datos/
-          # Los archivos derivados de predicciones/auditoría/calibración los publica
-          # exclusivamente el workflow del motor VORTEX. Evita conflictos al guardar
-          # el historial y el diagnóstico mientras el motor recalcula esos archivos.
-          git reset -q -- datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json
+          # Cada workflow publica sus propios archivos para evitar conflictos:
+          # el motor gestiona predicciones/auditoría/calibración y el workflow de cuotas
+          # gestiona cuotas Betano y alertas de anomalías.
+          git reset -q -- datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/cuotas_betano.json datos/alertas_errores_cuota.json
           if git diff --cached --quiet; then
             echo 'No hay cambios nuevos para guardar.'
             exit 0
