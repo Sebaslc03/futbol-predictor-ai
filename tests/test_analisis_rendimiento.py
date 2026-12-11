@@ -16,9 +16,21 @@ class PruebasAnalisisRendimiento(unittest.TestCase):
         ]}
         r = analizar(datos)
         self.assertEqual(r["telegram"]["total_cerrados_validos"], 1)
-        self.assertEqual(r["motor"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["motor"]["total_cerrados_validos"], 2)
         self.assertEqual(r["telegram"]["metricas"]["acierto_pct"], 100.0)
-        self.assertEqual(r["motor"]["metricas"]["acierto_pct"], 0.0)
+        self.assertEqual(r["motor"]["metricas"]["acierto_pct"], 50.0)
+
+    def test_un_pronostico_enviado_cuenta_en_motor_y_en_telegram(self):
+        datos = {"registros": [{
+            "fixture_id": 9, "mercado": "Más de 1.5 goles", "liga": "Liga A",
+            "estado": "Acertada", "acierto": True, "probabilidad": 75,
+            "origen": "Motor VORTEX", "telegram_enviado": True,
+            "cuota_betano": 1.80, "cuota_betano_estado": "confirmada",
+        }]}
+        r = analizar(datos)
+        self.assertEqual(r["motor"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["telegram"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["global"]["metricas"]["muestra"], 1)
 
     def test_ignora_pendientes_y_probabilidades_invalidas(self):
         datos = {"registros": [
@@ -49,11 +61,19 @@ class PruebasAnalisisRendimiento(unittest.TestCase):
 
     def test_roi_usa_cuota_real_guardada(self):
         r = metricas([
-            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0},
-            {"_prob": 70, "_acierto": 0, "cuota_betano": 2.0},
+            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0, "cuota_betano_estado": "confirmada"},
+            {"_prob": 70, "_acierto": 0, "cuota_betano": 2.0, "cuota_betano_estado": "confirmada"},
         ])
         self.assertEqual(r["roi_unidad_pct"], 0.0)
         self.assertEqual(r["muestra_cuotas_roi"], 2)
+
+    def test_roi_excluye_cuotas_no_confirmadas(self):
+        r = metricas([
+            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0,
+             "cuota_betano_estado": "no_confirmada"},
+        ])
+        self.assertIsNone(r["roi_unidad_pct"])
+        self.assertEqual(r["muestra_cuotas_roi"], 0)
 
 
 if __name__ == "__main__":

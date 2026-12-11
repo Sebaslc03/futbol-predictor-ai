@@ -361,5 +361,37 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(stats["por_equipo"]["local"]["corners"], 4)
             self.assertEqual(stats["por_equipo"]["visitante"]["tiros_arco"], 3)
 
+    def test_envio_telegram_se_marca_en_registro_motor_sin_duplicarlo(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit = base / "auditoria.json"
+            pred = base / "predicciones.json"
+            seguimiento = base / "telegram.json"
+            audit.write_text(json.dumps({"registros": [{
+                "fixture_id": 990, "mercado": "Más de 1.5 goles",
+                "probabilidad": 76, "estado": "Pendiente",
+                "origen": "Motor VORTEX", "cuota_betano_estado": "no_confirmada"
+            }]}), encoding="utf-8")
+            pred.write_text(json.dumps({"generado_en": "2026-12-10T10:00:00+00:00",
+                                        "oportunidades": []}), encoding="utf-8")
+            seguimiento.write_text(json.dumps({"predicciones": [{
+                "fixture_id": 990, "fecha": "2026-12-11T15:00:00+00:00",
+                "local": "Local", "visitante": "Visitante",
+                "mercado": "Más de 1.5 goles", "probabilidad": 76,
+                "cuota_betano": 1.85,
+                "cuota_betano_confirmada_en": "2026-12-10T10:05:00+00:00",
+                "valor_esperado_pct": 40,
+                "enviada_en": "2026-12-10T10:06:00+00:00"
+            }]}), encoding="utf-8")
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PRED=pred,
+                                ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
+                seg.registrar()
+            registros = json.loads(audit.read_text(encoding="utf-8"))["registros"]
+            self.assertEqual(len(registros), 1)
+            self.assertTrue(registros[0]["telegram_enviado"])
+            self.assertEqual(registros[0]["cuota_betano"], 1.85)
+            self.assertEqual(registros[0]["cuota_betano_estado"], "confirmada")
+
 if __name__ == "__main__":
     unittest.main()

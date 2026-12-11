@@ -3,6 +3,7 @@
 """Informe reproducible de rendimiento por origen, mercado y competición.
 
 VORTEX rendimiento v1: salida informativa, sin bloquear selecciones automáticamente.
+ROI solo usa cuotas confirmadas; Telegram se informa como subconjunto del motor.
 
 No cambia pronósticos, cuotas, tarjetas ni filtros de Telegram. Los segmentos
 con poca muestra se describen como insuficientes y nunca se bloquean solos.
@@ -64,8 +65,17 @@ def metricas(registros):
         ll += -(y * math.log(p) + (1-y) * math.log(1-p))
     profit = []
     for r in registros:
+        # ROI solo con snapshots de cuota confirmados por la fuente o con
+        # envíos Telegram, que necesariamente pasaron la validación de cuota.
+        estado_cuota = str(r.get("cuota_betano_estado") or "").lower()
+        cuota_verificada = (
+            estado_cuota == "confirmada"
+            or r.get("origen") == "Telegram"
+            or r.get("telegram_enviado") is True
+            or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+        )
         odds = numero(r.get("cuota_betano"))
-        if odds is not None and odds > 1:
+        if cuota_verificada and odds is not None and odds > 1:
             profit.append((odds - 1) if r["_acierto"] else -1.0)
     roi = (sum(profit) / len(profit) * 100) if profit else None
     suficiente = n >= MIN_MUESTRA_ALERTA
@@ -96,8 +106,14 @@ def agrupar(registros, campo, etiqueta_sin_dato):
 
 def analizar(datos):
     registros = cerrados_validos(datos)
-    telegram = [r for r in registros if r.get("origen") == "Telegram"
-                or r.get("modelo_origen") == "Oportunidad enviada por Telegram"]
+    # Telegram es un subconjunto de los pronósticos del motor, no una
+    # categoría excluyente. Un mismo pronóstico cuenta una vez en Motor y,
+    # si fue enviado, también una vez en Telegram.
+    telegram = [r for r in registros if (
+        r.get("origen") == "Telegram"
+        or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+        or r.get("telegram_enviado") is True
+    )]
     return {
         "version": 1,
         "generado_en": datetime.now(timezone.utc).isoformat(),
@@ -111,10 +127,11 @@ def analizar(datos):
             "por_liga": agrupar(telegram, "liga", "Liga no especificada"),
         },
         "motor": {
-            "total_cerrados_validos": len(registros)-len(telegram),
-            "metricas": metricas([r for r in registros if r not in telegram]),
-            "por_mercado": agrupar([r for r in registros if r not in telegram], "mercado", "Sin mercado"),
-            "por_liga": agrupar([r for r in registros if r not in telegram], "liga", "Liga no especificada"),
+            "total_cerrados_validos": len(registros),
+            "metricas": metricas(registros),
+            "por_mercado": agrupar(registros, "mercado", "Sin mercado"),
+            "por_liga": agrupar(registros, "liga", "Liga no especificada"),
+            "nota": "Incluye todas las oportunidades evaluadas por el motor, también las que posteriormente se enviaron a Telegram.",
         },
         "global": {
             "metricas": metricas(registros),

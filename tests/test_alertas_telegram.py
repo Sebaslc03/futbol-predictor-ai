@@ -52,6 +52,20 @@ class AlertasTelegramTests(unittest.TestCase):
             self.datos(oportunidades, generado), self.ahora, datos_cuotas
         )
 
+    def test_marcar_cuota_antigua_como_caducada_sin_borrar_precio(self):
+        ahora = self.ahora
+        resultado = {"partidos": {"123": {"cuotas": {
+            "Más de 1.5 goles": {
+                "cuota": 1.85, "estado": "confirmada",
+                "confirmada_en": (ahora - timedelta(hours=2)).isoformat()
+            }
+        }}}}
+        actualizado = actualizar_cuotas_betano.marcar_cuotas_caducadas(resultado, ahora)
+        dato = actualizado["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]
+        self.assertEqual(dato["estado"], "caducada")
+        self.assertEqual(dato["cuota"], 1.85)
+        self.assertIn("caducada_en", dato)
+
     def test_acepta_cuota_confirmada_superior_al_minimo(self):
         seleccionadas = self.seleccionar()
         self.assertEqual(len(seleccionadas), 1)
