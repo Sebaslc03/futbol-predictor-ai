@@ -567,7 +567,8 @@ def registrar():
                             "valor_esperado_pct"
                         )
                         # La cuota del envío es un snapshot real y verificable.
-                        if not (numero(existente.get("cuota_betano")) or 0) > 1:
+                        if (existente.get("cuota_betano_estado") != "confirmada"
+                                or not (numero(existente.get("cuota_betano")) or 0) > 1):
                             existente["cuota_betano"] = round(cuota_telegram, 3)
                             existente["cuota_betano_estado"] = "confirmada"
                             existente["cuota_betano_capturada_en"] = p.get(
