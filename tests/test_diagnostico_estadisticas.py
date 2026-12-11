@@ -3,7 +3,8 @@
 """Pruebas del conteo de estados sin duplicar fixtures entre fuentes."""
 
 import unittest
-from diagnostico_estadisticas import contar_estados_deduplicados
+from datetime import datetime, timezone, timedelta
+from diagnostico_estadisticas import contar_estados_deduplicados, resumir_consultas_por_liga
 
 
 class PruebasEstadosDeduplicados(unittest.TestCase):
@@ -39,3 +40,39 @@ class PruebasEstadosDeduplicados(unittest.TestCase):
         self.assertEqual(estados["incompletas"], 1)
 
 
+
+
+class PruebasCoberturaConsultasPorLiga(unittest.TestCase):
+    def test_separa_completos_parciales_sin_datos_y_no_consultados(self):
+        ahora = datetime(2026, 12, 11, tzinfo=timezone.utc)
+        partidos = [
+            {"liga_id": 39, "liga": "Premier League", "estadisticas_estado": "disponibles",
+             "estadisticas": {"local": {"corners": 4}, "visitante": {"corners": 3}}},
+            {"liga_id": 39, "liga": "Premier League", "estadisticas_estado": "incompletas",
+             "estadisticas": {"local": {"corners": 2}}, "estadisticas_consultadas_en": ahora.isoformat(),
+             "estadisticas_intentos": 1},
+            {"liga_id": 39, "liga": "Premier League", "estadisticas_estado": "sin_datos",
+             "estadisticas_consultadas_en": (ahora - timedelta(days=2)).isoformat(),
+             "estadisticas_intentos": 1},
+            {"liga_id": 39, "liga": "Premier League", "estadisticas_estado": "sin_datos"},
+        ]
+        resultado = resumir_consultas_por_liga(partidos, ahora)[0]
+        self.assertEqual(resultado["total"], 4)
+        self.assertEqual(resultado["con_estadisticas_completas"], 1)
+        self.assertEqual(resultado["con_estadisticas_parciales"], 1)
+        self.assertEqual(resultado["consultados_sin_datos"], 1)
+        self.assertEqual(resultado["nunca_consultados"], 1)
+        self.assertEqual(resultado["reintento_pendiente"], 1)
+        self.assertEqual(resultado["reintento_vencido"], 1)
+
+    def test_reintentos_respetan_espera_progresiva(self):
+        ahora = datetime(2026, 12, 11, tzinfo=timezone.utc)
+        partidos = [
+            {"liga_id": 1, "estadisticas_consultadas_en":
+             (ahora - timedelta(days=3)).isoformat(), "estadisticas_intentos": 2},
+            {"liga_id": 1, "estadisticas_consultadas_en":
+             (ahora - timedelta(days=8)).isoformat(), "estadisticas_intentos": 2},
+        ]
+        resultado = resumir_consultas_por_liga(partidos, ahora)[0]
+        self.assertEqual(resultado["reintento_pendiente"], 1)
+        self.assertEqual(resultado["reintento_vencido"], 1)
