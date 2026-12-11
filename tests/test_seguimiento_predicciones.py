@@ -228,6 +228,7 @@ class PruebasAuditoria(unittest.TestCase):
                 'mercado': 'Más de 1.5 goles', 'probabilidad': 80,
                 'confianza': 'Media', 'cuota_betano': 1.91,
                 'valor_esperado_pct': 12.5,
+                'cuota_betano_confirmada_en': '2026-12-09T10:00:00+00:00',
                 'enviada_en': '2026-12-09T10:00:00+00:00'
             }]}), encoding='utf-8')
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
