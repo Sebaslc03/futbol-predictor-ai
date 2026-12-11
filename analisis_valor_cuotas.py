@@ -161,6 +161,21 @@ def agrupar_rangos(registros, rangos, campo):
     return salida
 
 
+def agrupar_por_mercado(registros):
+    """Separa mercados exactos para evitar que el rendimiento global oculte pérdidas."""
+    grupos = {}
+    for registro in registros:
+        nombre = str(registro.get("mercado") or "Mercado sin nombre").strip()
+        grupos.setdefault(nombre, []).append(registro)
+    salida = {}
+    for nombre, filas in sorted(grupos.items(), key=lambda par: (-len(par[1]), par[0].casefold())):
+        salida[nombre] = {
+            "global": metricas(filas),
+            "por_rango_cuota": agrupar_rangos(filas, RANGOS_CUOTA, "cuota"),
+        }
+    return salida
+
+
 def analizar(datos):
     cerrados = [
         r for r in (datos.get("registros", []) if isinstance(datos, dict) else [])
@@ -187,6 +202,7 @@ def analizar(datos):
         "global": metricas(evaluables),
         "por_rango_cuota": agrupar_rangos(evaluables, RANGOS_CUOTA, "cuota"),
         "por_rango_probabilidad": agrupar_rangos(evaluables, RANGOS_PROBABILIDAD, "probabilidad"),
+        "por_mercado": agrupar_por_mercado(evaluables),
         "cruce_probabilidad_cuota": {
             p_label: {
                 q_label: metricas([
