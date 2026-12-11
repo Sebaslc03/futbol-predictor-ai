@@ -376,7 +376,9 @@ def ordenar_candidatos_estadisticas(
         for elementos in grupos.values():
             elementos.sort(key=lambda x: (puntuacion(x), str(x.get("fecha") or "")), reverse=True)
         ligas = sorted(grupos, key=lambda liga: (
-            puntuacion(grupos[liga][0]), str(grupos[liga][0].get("fecha") or ""), liga
+            -puntuacion(grupos[liga][0]),
+            str(grupos[liga][0].get("fecha") or ""),
+            liga,
         ), reverse=True)
         salida = []
         while ligas:
