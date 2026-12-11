@@ -222,8 +222,14 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
 
         oportunidad = dict(item)
         oportunidad["cuota_betano"] = cuota["cuota"]
-        oportunidad["cuota_betano_confirmada_en"] = cuota["confirmada_en"]
-        oportunidad["cuota_betano_capturada_en"] = cuota["capturada_en"]
+        # El proveedor conserva confirmada_en como sello de la captura consultada.
+        # Guardar ambos alias evita perder la hora al pasar entre módulos.
+        sello_captura = cuota.get("capturada_en") or cuota.get("confirmada_en")
+        if not sello_captura:
+            descartadas_cuota += 1
+            continue
+        oportunidad["cuota_betano_confirmada_en"] = sello_captura
+        oportunidad["cuota_betano_capturada_en"] = sello_captura
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
@@ -435,8 +441,14 @@ def registrar_prediccion_enviada(item):
         "probabilidad": float(item.get("probabilidad", 0)),
         "confianza": item.get("confianza_modelo", item.get("confianza")),
         "cuota_betano": item.get("cuota_betano"),
-        "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
-        "cuota_betano_capturada_en": item.get("cuota_betano_capturada_en"),
+        "cuota_betano_confirmada_en": (
+            item.get("cuota_betano_capturada_en")
+            or item.get("cuota_betano_confirmada_en")
+        ),
+        "cuota_betano_capturada_en": (
+            item.get("cuota_betano_capturada_en")
+            or item.get("cuota_betano_confirmada_en")
+        ),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "puntuacion_calidad": item.get("puntuacion_calidad"),
         "criterios_calidad": item.get("criterios_calidad"),
