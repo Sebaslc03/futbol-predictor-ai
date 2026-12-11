@@ -11,6 +11,12 @@ MIN_TOTAL=200
 MIN_TRAIN=100
 MIN_TEST=30
 MIN_IMPROVEMENT=0.02
+MIN_PREDICTIVE_TEST=100
+MIN_PREDICTIVE_SKILL=0.02
+MIN_PREDICTIVE_ECE=0.08
+MIN_HIGH_PROB_SAMPLE=30
+MIN_HIGH_PROB_HIT=65.0
+MAX_HIGH_PROB_GAP_PP=10.0
 BINS=((0,50),(50,60),(60,70),(70,80),(80,90),(90,101))
 
 def fecha(v):
@@ -149,6 +155,58 @@ def analizar(datos, backtest=None):
                          "calibracion_activa":improvement>=MIN_IMPROVEMENT,
                          "motivo":"Validada en bloque temporal separado." if improvement>=MIN_IMPROVEMENT else "No mejora Brier al menos 2%; se conserva modelo original."})
             if info["calibracion_activa"]:info["nodos"]=nodes;activos+=1
+        # Validación predictiva del modelo original, independiente de que
+        # el ajuste isotónico mejore o no. Compara Brier contra una referencia
+        # constante (tasa base del bloque temporal), nunca contra el entrenamiento.
+        base_rate = (sum(int(r["acierto"]) for r in test) / len(test)) if test else None
+        brier_base = (
+            sum((base_rate - int(r["acierto"])) ** 2 for r in test) / len(test)
+            if test and base_rate is not None else None
+        )
+        brier_original = brier(test)
+        skill_brier = (
+            1 - brier_original / brier_base
+            if brier_base is not None and brier_base > 0 and brier_original is not None
+            else None
+        )
+        alta = [r for r in test if float(r["probabilidad"]) >= 65]
+        alta_n = len(alta)
+        alta_acierto = (
+            sum(int(r["acierto"]) for r in alta) / alta_n * 100
+            if alta_n else None
+        )
+        alta_prob_media = (
+            sum(float(r["probabilidad"]) for r in alta) / alta_n
+            if alta_n else None
+        )
+        brecha_alta = (
+            alta_acierto - alta_prob_media
+            if alta_acierto is not None and alta_prob_media is not None else None
+        )
+        ece_test = ece(test)
+        validacion_predictiva = bool(
+            len(test) >= MIN_PREDICTIVE_TEST
+            and skill_brier is not None and skill_brier >= MIN_PREDICTIVE_SKILL
+            and ece_test is not None and ece_test <= MIN_PREDICTIVE_ECE
+            and alta_n >= MIN_HIGH_PROB_SAMPLE
+            and alta_acierto is not None and alta_acierto >= MIN_HIGH_PROB_HIT
+            and brecha_alta is not None and abs(brecha_alta) <= MAX_HIGH_PROB_GAP_PP
+        )
+        info.update({
+            "brier_referencia_tasa_base": round(brier_base, 6) if brier_base is not None else None,
+            "skill_brier_vs_tasa_base": round(skill_brier, 4) if skill_brier is not None else None,
+            "ece_prueba_original": ece_test,
+            "muestra_probabilidad_65_o_mas": alta_n,
+            "acierto_probabilidad_65_o_mas_pct": round(alta_acierto, 1) if alta_acierto is not None else None,
+            "probabilidad_media_65_o_mas_pct": round(alta_prob_media, 1) if alta_prob_media is not None else None,
+            "brecha_acierto_vs_probabilidad_65_o_mas_pp": round(brecha_alta, 1) if brecha_alta is not None else None,
+            "validacion_predictiva_activa": validacion_predictiva,
+            "motivo_validacion_predictiva": (
+                "Modelo original supera referencia temporal y controles de fiabilidad."
+                if validacion_predictiva else
+                "No supera todos los controles de habilidad predictiva, ECE y muestra en el bloque temporal."
+            ),
+        })
         minimo_mercado = max(math.ceil(MIN_TEST / 0.2), math.ceil(MIN_TRAIN / 0.8))
         info.update({
             "muestra_minima_para_validar": minimo_mercado,
@@ -174,7 +232,10 @@ def analizar(datos, backtest=None):
         "motivo_global":motivo_global,
         "mercados_evaluados_con_muestra_suficiente":evaluados_suficientes,
         "calibracion_global_activa":active,
-        "calibracion_por_mercado_activa":active,"total_pronosticos_cerrados_validos":len(rs),
+        "calibracion_por_mercado_activa":active,
+        "validacion_predictiva_global_activa":any(x.get("validacion_predictiva_activa") for x in mercados.values()),
+        "mercados_validados_predictivamente":[n for n,x in mercados.items() if x.get("validacion_predictiva_activa")],
+        "total_pronosticos_cerrados_validos":len(rs),
         "progreso_global_pct":round(min(100, len(rs) / MIN_TOTAL * 100), 1),
         "pronosticos_faltantes_para_minimo_global":max(0, MIN_TOTAL - len(rs)),
         "total_mercados_evaluados":len(grupos),"mercados_calibrados":activos,
