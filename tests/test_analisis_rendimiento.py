@@ -61,11 +61,19 @@ class PruebasAnalisisRendimiento(unittest.TestCase):
 
     def test_roi_usa_cuota_real_guardada(self):
         r = metricas([
-            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0},
-            {"_prob": 70, "_acierto": 0, "cuota_betano": 2.0},
+            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0, "cuota_betano_estado": "confirmada"},
+            {"_prob": 70, "_acierto": 0, "cuota_betano": 2.0, "cuota_betano_estado": "confirmada"},
         ])
         self.assertEqual(r["roi_unidad_pct"], 0.0)
         self.assertEqual(r["muestra_cuotas_roi"], 2)
+
+    def test_roi_excluye_cuotas_no_confirmadas(self):
+        r = metricas([
+            {"_prob": 70, "_acierto": 1, "cuota_betano": 2.0,
+             "cuota_betano_estado": "no_confirmada"},
+        ])
+        self.assertIsNone(r["roi_unidad_pct"])
+        self.assertEqual(r["muestra_cuotas_roi"], 0)
 
 
 if __name__ == "__main__":
