@@ -316,10 +316,10 @@ def obtener_partidos_equipo(team_id, clave):
 def ordenar_candidatos_estadisticas(
     candidatos, equipos_prioritarios, ligas_proximas=None, ligas_prioritarias=None
 ):
-    """Prioriza cobertura real y reserva 20% del cupo a ligas exploratorias.
+    """Prioriza cobertura por mercado y reserva 20% a ligas con mercados incompletos.
 
-    Dentro de cada grupo distribuye turnos por competición (round-robin).
-    La exploración se limita a ligas sin estadísticas completas observadas.
+    Una liga solo se considera cubierta cuando hay muestras de los cuatro
+    mercados principales. Dentro de cada grupo distribuye turnos por competición.
     """
     prioritarios = {str(x) for x in (equipos_prioritarios or set())}
     ligas_proximas = {str(x) for x in (ligas_proximas or set())}
@@ -369,16 +369,45 @@ def ordenar_candidatos_estadisticas(
                 puntos += min(9, (3 - muestras) * 3)
         return puntos
 
-    def round_robin(registros):
+    def mercados_con_cobertura(liga):
+        return sum(
+            1 for campo in campos_objetivo
+            if referencias_liga.get((str(liga), campo), 0) > 0
+        )
+
+    def round_robin(registros, exploratoria=False):
         grupos = {}
         for registro in registros:
             grupos.setdefault(str(registro.get("liga_id") or "sin_liga"), []).append(registro)
-        for elementos in grupos.values():
-            elementos.sort(key=lambda x: (puntuacion(x), str(x.get("fecha") or "")), reverse=True)
-        ligas = sorted(
-            grupos,
-            key=lambda liga: (-puntuacion(grupos[liga][0]), liga),
-        )
+        for liga, elementos in grupos.items():
+            if exploratoria:
+                # Explora primero ligas con más mercados primarios aún sin cobertura.
+                elementos.sort(
+                    key=lambda x: (
+                        mercados_con_cobertura(liga),
+                        -puntuacion(x),
+                        str(x.get("fecha") or ""),
+                    )
+                )
+            else:
+                elementos.sort(
+                    key=lambda x: (puntuacion(x), str(x.get("fecha") or "")),
+                    reverse=True,
+                )
+        if exploratoria:
+            ligas = sorted(
+                grupos,
+                key=lambda liga: (
+                    mercados_con_cobertura(liga),
+                    -puntuacion(grupos[liga][0]),
+                    liga,
+                ),
+            )
+        else:
+            ligas = sorted(
+                grupos,
+                key=lambda liga: (-puntuacion(grupos[liga][0]), liga),
+            )
         salida = []
         while ligas:
             siguientes = []
@@ -394,9 +423,12 @@ def ordenar_candidatos_estadisticas(
     cubiertas, exploratorias = [], []
     for registro in candidatos:
         liga = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
-        (cubiertas if any(referencias_liga.get((liga, c), 0) for c in campos_objetivo)
+        # Una liga solo sale del grupo exploratorio cuando los cuatro mercados
+        # principales tienen al menos una muestra completa (ambos equipos).
+        (cubiertas if mercados_con_cobertura(liga) == len(campos_objetivo)
          else exploratorias).append(registro)
-    cubiertas, exploratorias = round_robin(cubiertas), round_robin(exploratorias)
+    cubiertas = round_robin(cubiertas)
+    exploratorias = round_robin(exploratorias, exploratoria=True)
 
     # Cuatro consultas con cobertura por cada consulta exploratoria (20%).
     salida, ic, ie = [], 0, 0
