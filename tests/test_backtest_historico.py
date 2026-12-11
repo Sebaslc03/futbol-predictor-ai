@@ -56,6 +56,28 @@ class BacktestCronologicoTests(unittest.TestCase):
         self.assertEqual(objetivo["muestras_previas"]["local"], 4)
         self.assertEqual(objetivo["muestras_previas"]["referencia"], 8)
 
+    def test_metricas_incluyen_fiabilidad_por_bandas_y_log_loss(self):
+        mercado = backtest_historico.MERCADOS[0]
+        registros = [
+            {"probabilidades": {mercado: 80}, "resultados": {mercado: True}},
+            {"probabilidades": {mercado: 80}, "resultados": {mercado: False}},
+            {"probabilidades": {mercado: 20}, "resultados": {mercado: False}},
+            {"probabilidades": {mercado: 20}, "resultados": {mercado: False}},
+        ]
+        resultado = backtest_historico.metricas(registros)[mercado]
+        self.assertEqual(resultado["muestra"], 4)
+        self.assertAlmostEqual(resultado["brier"], 0.19, places=6)
+        self.assertIsNotNone(resultado["log_loss"])
+        self.assertAlmostEqual(resultado["error_calibracion_ece"], 0.25, places=6)
+        self.assertEqual(sum(b["muestra"] for b in resultado["bandas_fiabilidad"]), 4)
+        self.assertEqual(len(resultado["bandas_fiabilidad"]), 2)
+
+    def test_metricas_vacias_no_inventan_fiabilidad(self):
+        resultado = backtest_historico.metricas([])[backtest_historico.MERCADOS[0]]
+        self.assertEqual(resultado["muestra"], 0)
+        self.assertIsNone(resultado["error_calibracion_ece"])
+        self.assertEqual(resultado["bandas_fiabilidad"], [])
+
     def test_backtest_no_declara_roi_ni_mezcla_auditorias(self):
         partidos, fecha_objetivo = self.historial_base()
         partidos.append(self.crear_partido(999, fecha_objetivo, 1, 2, 2, 1))
