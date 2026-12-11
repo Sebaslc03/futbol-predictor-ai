@@ -285,6 +285,7 @@ button.activo{
   font-weight:bold;
   font-size:13px;
 }
+.minuto-retrasado{color:var(--amarillo);font-size:10px;}
 
 .probabilidades{
   display:grid;
@@ -2492,6 +2493,33 @@ function obtenerFiltrados(){
 }
 
 
+// MINUTO EN DIRECTO: avanza solo con una captura reciente del proveedor.
+// El marcador nunca se simula ni se modifica en el navegador.
+function calcularMinutoVisible(codigo,elapsed){
+  const base=Number(elapsed);
+  if(!Number.isFinite(base))return {texto:"",retrasado:false};
+  const status=String(codigo||"").toUpperCase();
+  const sello=Date.parse(datosActualizacionDirecto||"");
+  const edadMs=Number.isFinite(sello)?Math.max(0,Date.now()-sello):Infinity;
+  const puedeAvanzar=["1H","2H","ET"].includes(status);
+  if(!puedeAvanzar)return {texto:Math.floor(base)+"'",retrasado:false};
+  // Pasados 5 minutos sin una nueva captura, se congela el minuto y se advierte.
+  if(edadMs>300000)return {texto:Math.floor(base)+"' · DATOS RETRASADOS",retrasado:true};
+  const avance=Math.floor(edadMs/60000);
+  return {texto:Math.floor(base+avance)+"'",retrasado:false};
+}
+
+function actualizarMinutosEnDirecto(){
+  document.querySelectorAll(".minuto-vivo[data-base-elapsed]").forEach(nodo=>{
+    const valor=calcularMinutoVisible(nodo.dataset.status,nodo.dataset.baseElapsed);
+    nodo.textContent=valor.texto;
+    nodo.classList.toggle("minuto-retrasado",valor.retrasado);
+    nodo.title=valor.retrasado
+      ?"El minuto no avanza porque el último dato recibido tiene más de 5 minutos."
+      :"Minuto estimado desde la última captura del proveedor.";
+  });
+}
+
 // TARJETA DE PARTIDO
 
 function tarjetaPartido(p){
@@ -2658,7 +2686,7 @@ function tarjetaPartido(p){
   }
 
   const minuto=estado.elapsed!==null&&estado.elapsed!==undefined
-    ?estado.elapsed+"'"
+    ?'<span class="minuto-vivo" data-base-elapsed="'+escapar(estado.elapsed)+'" data-status="'+escapar(estado.short||"")+'">'+escapar(calcularMinutoVisible(estado.short,estado.elapsed).texto)+'</span>'
     :"";
 
   return `
@@ -5120,6 +5148,11 @@ setInterval(()=>{
   }
 
 },120000);
+
+// Actualiza el contador visual cada 15 segundos sin inventar datos del marcador.
+setInterval(()=>{
+  if(document.visibilityState==="visible")actualizarMinutosEnDirecto();
+},15000);
 
 
 // REFRESCAR CUOTAS PUBLICADAS
