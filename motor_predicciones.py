@@ -856,6 +856,21 @@ def cargar_calibracion_activa():
         return {}
 
 
+def cargar_validaciones_predictivas():
+    """Mercados cuyo modelo original superó controles walk-forward independientes."""
+    ruta = CARPETA / "calibracion_probabilidades.json"
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if not isinstance(datos, dict):
+            return set()
+        return {
+            nombre for nombre, info in (datos.get("mercados") or {}).items()
+            if isinstance(info, dict) and info.get("validacion_predictiva_activa") is True
+        }
+    except (OSError, json.JSONDecodeError, TypeError):
+        return set()
+
+
 def probabilidad_calibrada(probabilidad, nodos):
     """Interpola nodos isotónicos [probabilidad, frecuencia, muestra]."""
     if not nodos:
@@ -885,6 +900,7 @@ def probabilidad_conservadora(probabilidad, confianza):
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
     """Usa calibración validada; si no existe, aplica reducción conservadora."""
     calibraciones = cargar_calibracion_activa()
+    validaciones_predictivas = cargar_validaciones_predictivas()
     preparados = []
     for candidato in candidatos:
         original = numero(candidato.get("probabilidad"))
@@ -892,19 +908,27 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
             continue
         nivel_confianza = candidato.get("confianza_modelo", confianza)
         nodos = calibraciones.get(candidato["mercado"], [])
+        validacion_predictiva = candidato["mercado"] in validaciones_predictivas
         if nodos:
             ajustada = probabilidad_calibrada(original, nodos)
-            metodo = "Calibración histórica validada por mercado"
+            metodo = "Calibración isotónica validada fuera de muestra"
+        elif validacion_predictiva:
+            # Se conserva la probabilidad original: no se presenta como calibrada.
+            ajustada = round(original, 1)
+            metodo = "Modelo validado por desempeño walk-forward; sin ajuste isotónico"
         else:
             ajustada = probabilidad_conservadora(original, nivel_confianza)
-            metodo = "Ajuste conservador experimental; pendiente de calibración"
+            metodo = "Ajuste conservador experimental; pendiente de validación"
         copia = dict(candidato)
         copia["probabilidad_original"] = round(original, 1)
         copia["probabilidad"] = ajustada
         copia["calibracion_aplicada"] = bool(nodos)
-        copia["probabilidad_validada"] = bool(nodos)
+        copia["validacion_predictiva_activa"] = bool(nodos) or validacion_predictiva
+        copia["probabilidad_validada"] = bool(nodos) or validacion_predictiva
         copia["estado_probabilidad"] = (
-            "Validada históricamente" if nodos
+            "Calibrada históricamente" if nodos
+            else "Validada por desempeño walk-forward; sin calibración isotónica"
+            if validacion_predictiva
             else "Experimental: pendiente de validación histórica"
         )
         copia["metodo_probabilidad"] = metodo
@@ -923,6 +947,7 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "probabilidad": round(float(c["probabilidad"]), 1),
         "probabilidad_original": c["probabilidad_original"],
         "calibracion_aplicada": c["calibracion_aplicada"],
+        "validacion_predictiva_activa": c["validacion_predictiva_activa"],
         "probabilidad_validada": c["probabilidad_validada"],
         "estado_probabilidad": c["estado_probabilidad"],
         "metodo_probabilidad": c.get("metodo_probabilidad"),
