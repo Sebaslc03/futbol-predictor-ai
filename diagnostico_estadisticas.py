@@ -75,7 +75,10 @@ def main():
     presentes = Counter()
     no_cero = Counter()
     ambos_lados = Counter()
-    por_liga = defaultdict(lambda: {"total": 0, "corners": 0, "con_datos": 0})
+    por_liga = defaultdict(lambda: {
+        "total": 0, "corners": 0, "con_datos": 0,
+        "mercados": {campo: 0 for campo in CAMPOS},
+    })
     nombres_ligas = {}
     for fuente in (historico_bruto, partidos_brutos):
         for bruto in obtener_lista(fuente):
@@ -123,6 +126,10 @@ def main():
                     no_cero[campo] += 1
             if ok_local and ok_visitante:
                 ambos_lados[campo] += 1
+                # Cobertura por competición y mercado: cuenta solo cuando
+                # ambos equipos tienen un valor numérico real (incluido cero).
+                liga_registro = str(partido.get("liga_id") or "sin_id")
+                por_liga[liga_registro]["mercados"][campo] += 1
 
         if tiene_alguna:
             con_estadisticas += 1
@@ -167,6 +174,15 @@ def main():
             "cobertura_corners_pct": round(
                 conteo["corners"] / conteo["total"] * 100, 1
             ) if conteo["total"] else 0.0,
+            "cobertura_mercados": {
+                campo: {
+                    "nombre": CAMPOS[campo],
+                    "partidos_completos": cantidad,
+                    "cobertura_pct": round(cantidad / conteo["total"] * 100, 1)
+                    if conteo["total"] else 0.0,
+                }
+                for campo, cantidad in conteo["mercados"].items()
+            },
         })
 
     informe = {
@@ -208,6 +224,14 @@ def main():
         completos = ambos_lados[campo]
         pct = completos / total * 100 if total else 0
         print(f"{etiqueta}: {completos}/{total} ({pct:.1f}%)")
+    print("-" * 58)
+    print("COBERTURA POR COMPETICIÓN Y MERCADO (primeras 15 ligas)")
+    for liga in resumen_ligas[:15]:
+        mercados = ", ".join(
+            f"{CAMPOS[campo]}={dato['partidos_completos']}/{liga['total']} ({dato['cobertura_pct']:.1f}%)"
+            for campo, dato in liga["cobertura_mercados"].items()
+        )
+        print(f"{liga['liga']} [{liga['liga_id']}]: {mercados}")
     print("=" * 58)
     print("Informe guardado:", RUTA_SALIDA)
 
