@@ -2,6 +2,8 @@
 # -*- coding: utf-8 -*-
 """Informe reproducible de rendimiento por origen, mercado y competición.
 
+VORTEX rendimiento v1: salida informativa, sin bloquear selecciones automáticamente.
+
 No cambia pronósticos, cuotas, tarjetas ni filtros de Telegram. Los segmentos
 con poca muestra se describen como insuficientes y nunca se bloquean solos.
 """
