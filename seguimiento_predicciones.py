@@ -422,11 +422,82 @@ def cerrar():
         cerrados += 1
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
+    sincronizar_seguimiento_telegram(auditoria)
     print(
         f"Auditoría: {cerrados} predicciones evaluadas; "
         f"{clasificados} aplazadas/canceladas clasificadas; "
         f"{len(auditoria['registros'])} registros totales."
     )
+
+def sincronizar_seguimiento_telegram(auditoria):
+    """Mantiene las tarjetas de Telegram alineadas con la evaluación oficial de auditoría.
+
+    No vuelve a notificar resultados ni cambia probabilidades, cuotas o IDs.
+    Solo sincroniza estado, marcador y estadísticas finales ya verificados.
+    """
+    seguimiento = leer(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
+    if not isinstance(seguimiento, dict) or not isinstance(seguimiento.get("predicciones"), list):
+        raise RuntimeError("El seguimiento de Telegram tiene una estructura inválida.")
+
+    estados = {
+        "Acertada": "GANADA",
+        "Fallida": "PERDIDA",
+        "Pendiente": "PENDIENTE",
+        "Pendiente de estadística": "PENDIENTE_ESTADISTICA",
+        "Aplazada": "APLAZADA",
+        "Cancelada": "CANCELADA",
+        "Abandonada": "ABANDONADA",
+        "Sin datos para evaluar": "PENDIENTE_ESTADISTICA",
+    }
+    por_clave = {}
+    for registro in auditoria.get("registros", []):
+        if not isinstance(registro, dict):
+            continue
+        if registro.get("origen") != "Telegram" and registro.get("modelo_origen") != "Oportunidad enviada por Telegram":
+            continue
+        clave = (str(registro.get("fixture_id")), normalizar_mercado(registro.get("mercado")))
+        por_clave[clave] = registro
+
+    cambios = 0
+    for tarjeta in seguimiento["predicciones"]:
+        if not isinstance(tarjeta, dict):
+            continue
+        clave = (str(tarjeta.get("fixture_id")), normalizar_mercado(tarjeta.get("mercado")))
+        fuente = por_clave.get(clave)
+        if not fuente or fuente.get("estado") not in estados:
+            continue
+        nuevo_estado = estados[fuente["estado"]]
+        if tarjeta.get("estado") != nuevo_estado:
+            tarjeta["estado"] = nuevo_estado
+            cambios += 1
+        resultado = fuente.get("resultado_real")
+        if isinstance(resultado, dict):
+            marcador = {
+                "local": resultado.get("goles_local"),
+                "visitante": resultado.get("goles_visitante"),
+            }
+            if marcador["local"] is not None and marcador["visitante"] is not None:
+                if tarjeta.get("marcador_final") != marcador:
+                    tarjeta["marcador_final"] = marcador
+                    cambios += 1
+            estadisticas = resultado.get("estadisticas")
+            if isinstance(estadisticas, dict) and tarjeta.get("estadisticas_finales") != estadisticas:
+                tarjeta["estadisticas_finales"] = estadisticas
+                cambios += 1
+        if fuente.get("estado") == "Pendiente de estadística":
+            detalle = "Partido finalizado, pero faltan estadísticas verificables para evaluar este mercado."
+            if tarjeta.get("detalle_estado") != detalle:
+                tarjeta["detalle_estado"] = detalle
+                cambios += 1
+
+    if cambios:
+        seguimiento["actualizado_en"] = ahora()
+        temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
+        temporal.write_text(json.dumps(seguimiento, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporal.replace(ARCHIVO_SEGUIMIENTO_TELEGRAM)
+    print(f"Sincronización Telegram: {cambios} campos actualizados desde la auditoría oficial.")
+    return cambios
+
 
 def registrar():
     """Archiva oportunidades del motor para medir su rendimiento real.
