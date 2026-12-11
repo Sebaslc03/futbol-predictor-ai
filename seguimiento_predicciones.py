@@ -453,7 +453,9 @@ def sincronizar_seguimiento_telegram(auditoria):
     for registro in auditoria.get("registros", []):
         if not isinstance(registro, dict):
             continue
-        if registro.get("origen") != "Telegram" and registro.get("modelo_origen") != "Oportunidad enviada por Telegram":
+        if (registro.get("origen") != "Telegram"
+                and registro.get("modelo_origen") != "Oportunidad enviada por Telegram"
+                and registro.get("telegram_enviado") is not True):
             continue
         clave = (str(registro.get("fixture_id")), normalizar_mercado(registro.get("mercado")))
         por_clave[clave] = registro
@@ -543,6 +545,37 @@ def registrar():
             return
         clave = (str(fid), normalizar_mercado(mercado))
         if clave in existentes:
+            # Una selección del motor que luego fue enviada por Telegram sigue
+            # siendo un único pronóstico; se marca como subconjunto Telegram.
+            if origen == "Telegram":
+                existente = next((
+                    r for r in auditoria["registros"]
+                    if (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado"))) == clave
+                ), None)
+                if existente is not None:
+                    existente["telegram_enviado"] = True
+                    existente["telegram_enviado_en"] = (
+                        p.get("enviada_en") or p.get("generada_en") or ahora()
+                    )
+                    cuota_telegram = numero(p.get("cuota_betano"))
+                    if cuota_telegram is not None and cuota_telegram > 1:
+                        existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
+                        existente["telegram_cuota_confirmada_en"] = p.get(
+                            "cuota_betano_confirmada_en"
+                        )
+                        existente["telegram_valor_esperado_pct"] = p.get(
+                            "valor_esperado_pct"
+                        )
+                        # La cuota del envío es un snapshot real y verificable.
+                        if not (numero(existente.get("cuota_betano")) or 0) > 1:
+                            existente["cuota_betano"] = round(cuota_telegram, 3)
+                            existente["cuota_betano_estado"] = "confirmada"
+                            existente["cuota_betano_capturada_en"] = p.get(
+                                "cuota_betano_confirmada_en"
+                            )
+                    existente["telegram_probabilidad"] = numero(
+                        p.get("probabilidad")
+                    )
             return
         fecha_partido = p.get("fecha")
         if not fecha_partido:
@@ -560,6 +593,10 @@ def registrar():
             "generada_en": generada_en or sello_generacion,
             "estado": "Pendiente",
             "origen": origen,
+            "telegram_enviado": origen == "Telegram",
+            "telegram_enviado_en": (
+                p.get("enviada_en") if origen == "Telegram" else None
+            ),
             "probabilidad_validada": p.get("probabilidad_validada") is True,
             "estado_probabilidad": p.get(
                 "estado_probabilidad", "Experimental: pendiente de validación histórica"
