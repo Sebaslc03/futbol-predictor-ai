@@ -4201,7 +4201,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||o.confianza||"No indicada")+'</div>'+
         '<div class="meta">'+escapar(o.metodo_probabilidad||"Probabilidad experimental pendiente de calibración")+'</div>'+
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
-        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+marcador+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
+        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
     '<p class="rendimiento-nota">Esta pantalla muestra exclusivamente pronósticos registrados como enviados a Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
   destino.onclick=event=>{
