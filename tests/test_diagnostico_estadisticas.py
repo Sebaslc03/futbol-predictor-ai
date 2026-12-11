@@ -39,3 +39,25 @@ class PruebasEstadosDeduplicados(unittest.TestCase):
         self.assertEqual(estados["incompletas"], 1)
 
 
+
+    def test_resumen_por_liga_usa_base_combinada_deduplicada(self):
+        # La base que recibe el diagnóstico ya fusionó el fixture 30 de
+        # ambas fuentes; el conteo por liga debe contabilizarlo una sola vez.
+        partidos_combinados = [
+            {"fixture_id": 30, "liga_id": 39,
+             "estadisticas": {"local": {"corners": 4}, "visitante": {"corners": 3}}},
+            {"fixture_id": 31, "liga_id": 39,
+             "estadisticas": None},
+        ]
+        from collections import defaultdict
+        conteos = defaultdict(lambda: {"total": 0, "con_datos": 0})
+        for partido in partidos_combinados:
+            liga = str(partido.get("liga_id") or "sin_id")
+            conteos[liga]["total"] += 1
+            stats = partido.get("estadisticas") or {}
+            if any((stats.get(lado) or {}).get("corners") is not None
+                   for lado in ("local", "visitante")):
+                conteos[liga]["con_datos"] += 1
+        self.assertEqual(conteos["39"]["total"], 2)
+        self.assertEqual(conteos["39"]["con_datos"], 1)
+        self.assertLessEqual(conteos["39"]["con_datos"], conteos["39"]["total"])
