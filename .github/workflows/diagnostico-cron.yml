@@ -1,0 +1,22 @@
+name: Diagnóstico independiente del cron
+
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '13,28,43,58 * * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar-programador:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Registrar ejecución programada
+        run: |
+          echo "DIAGNOSTICO_CRON_OK"
+          echo "Evento: ${GITHUB_EVENT_NAME}"
+          echo "Rama: ${GITHUB_REF_NAME}"
+          echo "Commit: ${GITHUB_SHA}"
+          echo "UTC: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
