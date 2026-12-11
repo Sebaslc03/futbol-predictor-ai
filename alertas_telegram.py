@@ -489,6 +489,27 @@ def main():
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
+
+    # No volver a alertar otro mercado del mismo partido en días posteriores.
+    fixtures_ya_alertados = {
+        str(registro.get("fixture_id"))
+        for registro in historial_envios
+        if isinstance(registro, dict) and registro.get("fixture_id") is not None
+    }
+    seguimiento_telegram = leer_json(
+        ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []}
+    )
+    registros_telegram = seguimiento_telegram.get("predicciones", [])
+    if isinstance(registros_telegram, list):
+        fixtures_ya_alertados.update(
+            str(registro.get("fixture_id"))
+            for registro in registros_telegram
+            if isinstance(registro, dict) and registro.get("fixture_id") is not None
+        )
+    nuevas = [
+        item for item in nuevas
+        if str(item.get("fixture_id")) not in fixtures_ya_alertados
+    ]
     nuevas = aplicar_filtro_elite(nuevas)
     enviadas_hoy = contar_enviadas_hoy(historial_envios)
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
