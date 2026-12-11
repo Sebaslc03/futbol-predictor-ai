@@ -359,14 +359,30 @@ def ordenar_candidatos_estadisticas(
             puntos += (25 if liga in ligas_proximas else 0) + (15 if liga in ligas_prioritarias else 0)
         else:
             puntos += (5 if liga in ligas_proximas else 0) + (5 if liga in ligas_prioritarias else 0)
+        # Premia explícitamente las muestras que faltan por rol y mercado.
+        # Esto ayuda a completar el mínimo de 3 partidos en casa/fuera, no solo
+        # a acumular estadísticas de cualquier equipo.
         for equipo_id, rol in ((registro.get("local_id"), "local"),
                                (registro.get("visitante_id"), "visitante")):
-            if equipo_id is None or str(equipo_id) not in prioritarios:
+            if equipo_id is None:
                 continue
-            muestras = sum(muestras_equipo.get((str(equipo_id), rol, liga, campo), 0)
-                           for campo in campos_objetivo)
-            if muestras < 3:
-                puntos += min(9, (3 - muestras) * 3)
+            equipo = str(equipo_id)
+            es_proximo = equipo in prioritarios
+            for campo in campos_objetivo:
+                muestras = muestras_equipo.get((equipo, rol, liga, campo), 0)
+                faltantes = max(0, 3 - muestras)
+                if faltantes:
+                    puntos += min(12, faltantes * 2)
+                    if es_proximo:
+                        puntos += min(12, faltantes * 3)
+        # Mantiene la exploración de ligas sin cobertura, pero favorece
+        # partidos recientes dentro de la misma prioridad.
+        try:
+            fecha_partido = str(registro.get("fecha") or "")
+        except Exception:
+            fecha_partido = ""
+        if fecha_partido:
+            puntos += 1
         return puntos
 
     def mercados_con_cobertura(liga):
@@ -600,6 +616,8 @@ def main():
     respuestas_estadisticas_vacias = 0
     respuestas_sin_bloques_equipos = 0
     respuestas_estadisticas_parciales = 0
+    consultas_por_liga = {}
+    resultados_por_liga = {}
     candidatos_prioritarios = [
         registro for registro in historial.values()
         if isinstance(registro, dict) and registro.get("liga_id") is not None
@@ -632,9 +650,13 @@ def main():
             cuota_alcanzada = True
             print("Límite alcanzado durante estadísticas.")
             break
+        liga_clave = str(registro.get("liga_id") or "sin_liga")
+        consultas_por_liga[liga_clave] = consultas_por_liga.get(liga_clave, 0) + 1
         if respuesta is not None:
             if not respuesta:
                 respuestas_estadisticas_vacias += 1
+                resultados_por_liga.setdefault(liga_clave, {"con_datos": 0, "vacias": 0, "parciales": 0})
+                resultados_por_liga[liga_clave]["vacias"] += 1
             nuevas_stats = extraer_estadisticas(
                 respuesta, registro.get("local_id"), registro.get("visitante_id")
             )
@@ -646,8 +668,11 @@ def main():
                     registro.get("estadisticas")
                 )
                 stats_recibidas += 1
+                resultados_por_liga.setdefault(liga_clave, {"con_datos": 0, "vacias": 0, "parciales": 0})
+                resultados_por_liga[liga_clave]["con_datos"] += 1
                 if registro["estadisticas_estado"] != "disponibles":
                     respuestas_estadisticas_parciales += 1
+                    resultados_por_liga[liga_clave]["parciales"] += 1
             elif respuesta:
                 respuestas_sin_bloques_equipos += 1
 
@@ -765,6 +790,18 @@ def main():
     print("Partidos pendientes de estadísticas:", partidos_pendientes_estadisticas)
     print("Espera progresiva de reintentos (días):", DIAS_REINTENTO_ESTADISTICAS)
     print("Solicitudes restantes reportadas:", restantes)
+    print("RESULTADO DE ESTADÍSTICAS POR COMPETICIÓN:")
+    for liga_id, cantidad_liga in sorted(consultas_por_liga.items()):
+        detalle = resultados_por_liga.get(liga_id, {})
+        print(
+            "LIGA", liga_id,
+            "consultas=", cantidad_liga,
+            "con_datos=", detalle.get("con_datos", 0),
+            "vacias=", detalle.get("vacias", 0),
+            "parciales=", detalle.get("parciales", 0),
+        )
+    print("Política de reintento: 1 día, 7 días y luego 30 días; "
+          "los fallos de conexión transitorios no consumen intento.")
     print("Límite alcanzado:", "SÍ" if cuota_alcanzada else "NO")
     print("Último equipo procesado:", ultimo_procesado)
     print("Copia de seguridad:", ARCHIVO_HISTORIAL.with_suffix(".json.bak"))
