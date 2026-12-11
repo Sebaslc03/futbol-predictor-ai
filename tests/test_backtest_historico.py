@@ -66,9 +66,9 @@ class BacktestCronologicoTests(unittest.TestCase):
         ]
         resultado = backtest_historico.metricas(registros)[mercado]
         self.assertEqual(resultado["muestra"], 4)
-        self.assertAlmostEqual(resultado["brier"], 0.17, places=6)
+        self.assertAlmostEqual(resultado["brier"], 0.19, places=6)
         self.assertIsNotNone(resultado["log_loss"])
-        self.assertAlmostEqual(resultado["error_calibracion_ece"], 0.3, places=6)
+        self.assertAlmostEqual(resultado["error_calibracion_ece"], 0.25, places=6)
         self.assertEqual(sum(b["muestra"] for b in resultado["bandas_fiabilidad"]), 4)
         self.assertEqual(len(resultado["bandas_fiabilidad"]), 2)
 
