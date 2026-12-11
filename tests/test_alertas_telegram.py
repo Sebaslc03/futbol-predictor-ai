@@ -284,5 +284,57 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(self.seleccionar([item], cuotas=cuotas), [])
 
 
+    def test_filtro_elite_prioriza_mayor_valor_esperado(self):
+        baja = {
+            "fixture_id": 201, "probabilidad": 80, "valor_esperado_pct": 8,
+            "confianza_modelo": "Alta", "fecha": "2026-12-08T12:00:00+00:00",
+        }
+        alta = {
+            "fixture_id": 202, "probabilidad": 80, "valor_esperado_pct": 25,
+            "confianza_modelo": "Alta", "fecha": "2026-12-08T13:00:00+00:00",
+        }
+        resultado = alertas_telegram.aplicar_filtro_elite([baja, alta])
+        self.assertEqual([x["fixture_id"] for x in resultado], [202, 201])
+        self.assertGreater(resultado[0]["puntuacion_calidad"], resultado[1]["puntuacion_calidad"])
+
+    def test_filtro_elite_prioriza_confianza_y_probabilidad(self):
+        media = {
+            "fixture_id": 301, "probabilidad": 75, "valor_esperado_pct": 15,
+            "confianza_modelo": "Media",
+        }
+        alta = {
+            "fixture_id": 302, "probabilidad": 85, "valor_esperado_pct": 15,
+            "confianza_modelo": "Muy alta",
+        }
+        resultado = alertas_telegram.aplicar_filtro_elite([media, alta])
+        self.assertEqual(resultado[0]["fixture_id"], 302)
+        self.assertIn("criterios_calidad", resultado[0])
+        self.assertEqual(resultado[0]["criterios_calidad"]["ponderacion"],
+                         "EV 45% + probabilidad 35% + confianza 20%")
+
+    def test_filtro_elite_deja_una_sola_oportunidad_por_partido(self):
+        items = [
+            {"fixture_id": 401, "probabilidad": 80, "valor_esperado_pct": 10,
+             "confianza_modelo": "Alta", "mercado": "Más de 1.5 goles"},
+            {"fixture_id": 401, "probabilidad": 85, "valor_esperado_pct": 20,
+             "confianza_modelo": "Muy alta", "mercado": "Ambos marcan"},
+            {"fixture_id": 402, "probabilidad": 75, "valor_esperado_pct": 12,
+             "confianza_modelo": "Alta", "mercado": "Doble oportunidad"},
+        ]
+        resultado = alertas_telegram.aplicar_filtro_elite(items)
+        self.assertEqual(len(resultado), 2)
+        self.assertEqual(len({x["fixture_id"] for x in resultado}), 2)
+        self.assertEqual(resultado[0]["mercado"], "Ambos marcan")
+
+    def test_filtro_elite_ignora_oportunidades_sin_fixture_id(self):
+        items = [
+            {"probabilidad": 90, "valor_esperado_pct": 25, "confianza_modelo": "Muy alta"},
+            {"fixture_id": 502, "probabilidad": 75, "valor_esperado_pct": 12,
+             "confianza_modelo": "Alta"},
+        ]
+        resultado = alertas_telegram.aplicar_filtro_elite(items)
+        self.assertEqual([x["fixture_id"] for x in resultado], [502])
+
+
 if __name__ == "__main__":
     unittest.main()
