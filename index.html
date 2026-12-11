@@ -4715,6 +4715,11 @@ async function refrescarEnDirecto(){
     mostrarPartidos();
     mostrarPartidosPopulares();
 
+    // Las tarjetas de Telegram dependen del estado del partido en listaPartidos.
+    // Volver a dibujarlas después de fusionar la captura nueva evita conservar
+    // marcador, minuto o estado anteriores en las oportunidades guardadas.
+    mostrarCentroOportunidades();
+
     if(detalleActualId!==null){
       mostrarDetalle(detalleActualId,false);
     }
