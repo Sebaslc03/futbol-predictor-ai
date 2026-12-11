@@ -45,18 +45,32 @@ def cargar_base_combinada():
     return combinados, diagnostico, historico_bruto, partidos_brutos
 
 
-def main():
-    partidos, diagnostico_motor, historico_bruto, partidos_brutos = cargar_base_combinada()
-    estados = Counter()
-    for fuente in (historico_bruto, partidos_brutos):
-        registros = obtener_lista(fuente)
-        for partido in registros:
+
+def contar_estados_deduplicados(fuentes):
+    """Cuenta estados una sola vez por fixture, combinando ambas fuentes."""
+    por_fixture = {}
+    sin_id = 0
+    for fuente in fuentes:
+        for partido in obtener_lista(fuente):
             if not isinstance(partido, dict):
                 continue
-            estado = partido.get("estadisticas_estado")
-            if estado is None:
-                estado = ((partido.get("fixture") or {}).get("status") or {}).get("short")
-            estados[str(estado or "sin_estado")] += 1
+            fixture = partido.get("fixture") or {}
+            estado_fixture = (fixture.get("status") or {}).get("short")
+            estado = estado_fixture or partido.get("estadisticas_estado")
+            fid = fixture.get("id", partido.get("fixture_id"))
+            if fid is None:
+                sin_id += 1
+                por_fixture[f"__sin_id_{sin_id}"] = str(estado or "sin_estado")
+                continue
+            clave = str(fid)
+            if clave not in por_fixture or estado_fixture:
+                por_fixture[clave] = str(estado or "sin_estado")
+    return Counter(por_fixture.values())
+
+
+def main():
+    partidos, diagnostico_motor, historico_bruto, partidos_brutos = cargar_base_combinada()
+    estados = contar_estados_deduplicados((historico_bruto, partidos_brutos))
 
     presentes = Counter()
     no_cero = Counter()
