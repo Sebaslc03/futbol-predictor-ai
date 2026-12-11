@@ -336,5 +336,12 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual([x["fixture_id"] for x in resultado], [502])
 
 
+    def test_rechaza_cuota_de_25_minutos_aunque_este_confirmada(self):
+        cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+            "cuota": 1.90, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=25)).isoformat()
+        }}}}}
+        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
 if __name__ == "__main__":
     unittest.main()
