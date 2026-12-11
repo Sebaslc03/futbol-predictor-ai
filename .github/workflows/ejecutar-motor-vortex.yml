@@ -114,10 +114,10 @@ jobs:
             python -u analisis_rendimiento.py
             python -u analisis_valor_cuotas.py
 
-            python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py
+            python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
             python -m unittest discover -s tests -v
 
-            git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json
+            git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json
             if git diff --cached --quiet; then
               echo "La última versión remota ya contiene los resultados vigentes."
               exit 0
