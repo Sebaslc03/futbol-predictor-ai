@@ -387,8 +387,9 @@ def construir_estados_partidos():
 def estado_terminal_sin_resultado(estado):
     """Clasifica estados terminales sin inventar un resultado deportivo."""
     codigo = str(estado or "").upper()
+    # PST es un aplazamiento provisional: el fixture puede recibir una nueva
+    # fecha y volver a NS. No se cierra ni se notifica como resultado definitivo.
     clasificacion = {
-        "PST": "Aplazada",
         "CANC": "Cancelada",
         "ABD": "Abandonada",
     }
