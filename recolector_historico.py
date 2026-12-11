@@ -382,11 +382,16 @@ def ordenar_candidatos_estadisticas(
         for liga, elementos in grupos.items():
             if exploratoria:
                 # Explora primero ligas con más mercados primarios aún sin cobertura.
+                # En igualdad de cobertura y prioridad, conserva el criterio histórico:
+                # consultar primero el partido más reciente.
+                elementos.sort(
+                    key=lambda x: str(x.get("fecha") or ""),
+                    reverse=True,
+                )
                 elementos.sort(
                     key=lambda x: (
                         mercados_con_cobertura(liga),
                         -puntuacion(x),
-                        str(x.get("fecha") or ""),
                     )
                 )
             else:
