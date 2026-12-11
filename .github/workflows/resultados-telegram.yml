@@ -33,6 +33,9 @@ jobs:
       - name: Cerrar auditoría estadística
         run: python seguimiento_predicciones.py cerrar
 
+      - name: Actualizar rentabilidad con cuotas y horas verificables
+        run: python analisis_valor_cuotas.py
+
       - name: Enviar resultados de pronósticos realmente notificados
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -42,12 +45,12 @@ jobs:
       - name: Guardar estados y evitar notificaciones duplicadas
         if: always()
         run: |
-          if [ -z "$(git status --porcelain -- datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json)" ]; then
+          if [ -z "$(git status --porcelain -- datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json datos/analisis_valor_cuotas.json)" ]; then
             echo "No hay cambios que guardar."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json
+          git add datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json datos/analisis_valor_cuotas.json
           git commit -m "Actualizar resultados de pronósticos Telegram"
           git push
