@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Backtest walk-forward independiente para mercados estadísticos VORTEX AI."""
+import json, math
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+import motor_predicciones as motor
+
+ENTRADA=Path("datos/historico_resultados.json")
+SALIDA=Path("datos/backtest_estadisticas.json")
+CAMPOS={
+ "tarjetas_amarillas":("amarillas","Tarjetas amarillas",(3.5,4.5,5.5,6.5,7.5)),
+ "tiros_a_puerta":("tiros_arco","disparos a puerta",(7.5,8.5,9.5,10.5,11.5,12.5)),
+ "tiros_totales":("tiros_totales","tiros totales",(18.5,20.5,22.5,24.5,26.5,28.5)),
+ "faltas":("faltas","faltas",(18.5,20.5,22.5,24.5,26.5,28.5,30.5)),
+}
+
+def valores(partido,campo):
+ est=partido.get("estadisticas") or {}
+ a=motor.numero((est.get("local") or {}).get(campo))
+ b=motor.numero((est.get("visitante") or {}).get(campo))
+ return (a,b) if a is not None and b is not None else None
+
+def agregar(equipos,ligas,partido,campo):
+ v=valores(partido,campo)
+ if v is None:return
+ a,b=v;fecha=partido["fecha"]
+ lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b}
+ if lid is not None:ligas[lid].append(fila)
+ ligas["__global__"].append(fila)
+
+def metricas(obs):
+ if not obs:return {"muestra":0,"aciertos":0,"fallos":0,"acierto_pct":None,"brier":None,"log_loss":None,"error_calibracion_ece":None,"bandas_fiabilidad":[],"muestra_suficiente_para_estudio":False}
+ n=len(obs);aciertos=sum(y for p,y in obs)
+ brier=sum((p-y)**2 for p,y in obs)/n;eps=1e-15
+ ll=-sum(y*math.log(max(eps,p))+(1-y)*math.log(max(eps,1-p)) for p,y in obs)/n
+ bandas=[];ece=0
+ for i in range(10):
+  g=[(p,y) for p,y in obs if i/10<=p<(i+1)/10 or (i==9 and p==1)]
+  if not g:continue
+  mp=sum(p for p,y in g)/len(g);fr=sum(y for p,y in g)/len(g);err=abs(mp-fr)
+  ece+=len(g)/n*err
+  bandas.append({"rango":f"{i*10}-{(i+1)*10}%","muestra":len(g),"probabilidad_media_pct":round(mp*100,2),"frecuencia_real_pct":round(fr*100,2),"error_absoluto_pct":round(err*100,2)})
+ return {"muestra":n,"aciertos":aciertos,"fallos":n-aciertos,"acierto_pct":round(aciertos/n*100,1),"brier":round(brier,6),"log_loss":round(ll,6),"error_calibracion_ece":round(ece,6),"bandas_fiabilidad":bandas,"muestra_suficiente_para_estudio":n>=100,"nota":"Métricas retrospectivas; no prueban rentabilidad ni autorizan por sí solas la calibración."}
+
+def ejecutar_backtest(datos):
+ brutos=datos if isinstance(datos,list) else datos.get("partidos",[])
+ partidos=[];vistos=set()
+ for bruto in brutos:
+  p=motor.normalizar_historico(bruto)
+  if p is None or not p.get("estadisticas"):continue
+  fid=p.get("fixture_id")
+  if fid is not None and str(fid) in vistos:continue
+  if fid is not None:vistos.add(str(fid))
+  partidos.append(p)
+ partidos.sort(key=lambda p:(p["fecha"],str(p.get("fixture_id") or "")))
+ equipos={k:defaultdict(list) for k in CAMPOS};ligas={k:defaultdict(list) for k in CAMPOS}
+ corners_equipos=defaultdict(list);corners_ligas=defaultdict(list)
+ registros=[];omitidos=0;i=0
+ while i<len(partidos):
+  fecha=partidos[i]["fecha"];j=i
+  while j<len(partidos) and partidos[j]["fecha"]==fecha:j+=1
+  bloque=partidos[i:j]
+  # Se evalúa todo el bloque antes de añadir resultados de esa fecha.
+  for p in bloque:
+   probs={};reales={};muestras={}
+   ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos,corners_ligas)
+   v=valores(p,"corners")
+   if ac.get("disponible") and v:
+    total=sum(v);muestras["corners"]=ac.get("muestras",{})
+    for fila in ac.get("mercados",[]):
+     linea=float(fila["linea"])
+     for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
+      nombre=f"{lado} {linea:g} córners";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
+   for key,(campo,nombre_base,lineas) in CAMPOS.items():
+    analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos[key],ligas[key],lineas)
+    v=valores(p,campo)
+    if not analisis.get("disponible") or not v:continue
+    total=sum(v);muestras[key]=analisis.get("muestras",{})
+    for fila in analisis.get("mercados",[]):
+     linea=float(fila["linea"])
+     for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
+      nombre=f"{lado} {linea:g} {nombre_base}";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
+   if probs:
+    registros.append({"fixture_id":p.get("fixture_id"),"fecha":fecha.isoformat(),"liga_id":p.get("liga_id"),"local_id":p["local_id"],"visitante_id":p["visitante_id"],"local":p.get("local"),"visitante":p.get("visitante"),"probabilidades":probs,"resultados":reales,"muestras_previas":muestras,"fuente":"backtest_estadisticas_walk_forward"})
+   else:omitidos+=1
+  for p in bloque:
+   agregar(corners_equipos,corners_ligas,p,"corners")
+   for key,(campo,_,_) in CAMPOS.items():agregar(equipos[key],ligas[key],p,campo)
+  i=j
+ nombres=sorted({m for r in registros for m in r["probabilidades"]});resumen={}
+ for nombre in nombres:
+  obs=[]
+  for r in registros:
+   prob=r["probabilidades"].get(nombre);ok=r["resultados"].get(nombre)
+   if isinstance(prob,(int,float)) and not isinstance(prob,bool) and isinstance(ok,bool):
+    x=float(prob)/100
+    if math.isfinite(x) and 0<=x<=1:obs.append((x,int(ok)))
+  resumen[nombre]=metricas(obs)
+ return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas de fechas anteriores","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad."]}
+
+def main():
+ if not ENTRADA.exists():raise SystemExit(f"Falta {ENTRADA}")
+ datos=json.loads(ENTRADA.read_text(encoding="utf-8"));resultado=ejecutar_backtest(datos)
+ SALIDA.parent.mkdir(parents=True,exist_ok=True);tmp=SALIDA.with_suffix(".tmp")
+ tmp.write_text(json.dumps(resultado,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(SALIDA)
+ print("Partidos con estadísticas:",resultado["partidos_historicos_con_estadisticas"])
+ print("Partidos con pronósticos:",resultado["partidos_con_pronosticos_generados"])
+ print("Sin muestra suficiente:",resultado["partidos_sin_muestra_suficiente"])
+ for m,x in resultado["mercados"].items():print(f"{m}: {x['muestra']} muestras | acierto {x['acierto_pct']}% | Brier {x['brier']}")
+ print("Salida independiente:",SALIDA)
+if __name__=="__main__":main()
