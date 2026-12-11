@@ -102,26 +102,85 @@ def agregar_partido(partido, equipos, ligas):
 
 
 def metricas(registros):
+    """Métricas de resultado y fiabilidad; no convierten el backtest en ROI."""
     salida = {}
     for mercado in MERCADOS:
-        grupo = [r for r in registros if mercado in r["probabilidades"]]
+        grupo = [
+            r for r in registros
+            if mercado in r.get("probabilidades", {})
+            and isinstance(r.get("resultados", {}).get(mercado), bool)
+        ]
         if not grupo:
             salida[mercado] = {
                 "muestra": 0, "aciertos": 0, "fallos": 0,
-                "acierto_pct": None, "brier": None,
+                "acierto_pct": None, "brier": None, "log_loss": None,
+                "error_calibracion_ece": None, "bandas_fiabilidad": [],
             }
             continue
-        aciertos = sum(r["resultados"][mercado] for r in grupo)
-        brier = sum(
-            (r["probabilidades"][mercado] / 100 - int(r["resultados"][mercado])) ** 2
-            for r in grupo
-        ) / len(grupo)
+
+        observaciones = []
+        for registro in grupo:
+            p = float(registro["probabilidades"][mercado]) / 100.0
+            if not math.isfinite(p) or not 0 <= p <= 1:
+                continue
+            y = int(registro["resultados"][mercado])
+            observaciones.append((p, y))
+
+        if not observaciones:
+            salida[mercado] = {
+                "muestra": 0, "aciertos": 0, "fallos": 0,
+                "acierto_pct": None, "brier": None, "log_loss": None,
+                "error_calibracion_ece": None, "bandas_fiabilidad": [],
+            }
+            continue
+
+        n = len(observaciones)
+        aciertos = sum(y for _, y in observaciones)
+        brier = sum((p - y) ** 2 for p, y in observaciones) / n
+        epsilon = 1e-15
+        log_loss = -sum(
+            y * math.log(max(epsilon, p))
+            + (1 - y) * math.log(max(epsilon, 1 - p))
+            for p, y in observaciones
+        ) / n
+
+        bandas = []
+        error_calibracion = 0.0
+        for indice in range(10):
+            inferior = indice / 10
+            superior = (indice + 1) / 10
+            bloque = [
+                (p, y) for p, y in observaciones
+                if inferior <= p < superior
+                or (indice == 9 and p == 1.0)
+            ]
+            if not bloque:
+                continue
+            media_predicha = sum(p for p, _ in bloque) / len(bloque)
+            frecuencia_real = sum(y for _, y in bloque) / len(bloque)
+            error = abs(media_predicha - frecuencia_real)
+            error_calibracion += len(bloque) / n * error
+            bandas.append({
+                "rango": f"{indice * 10}-{(indice + 1) * 10}%",
+                "muestra": len(bloque),
+                "probabilidad_media_pct": round(media_predicha * 100, 2),
+                "frecuencia_real_pct": round(frecuencia_real * 100, 2),
+                "error_absoluto_pct": round(error * 100, 2),
+            })
+
         salida[mercado] = {
-            "muestra": len(grupo),
+            "muestra": n,
             "aciertos": aciertos,
-            "fallos": len(grupo) - aciertos,
-            "acierto_pct": round(aciertos / len(grupo) * 100, 1),
+            "fallos": n - aciertos,
+            "acierto_pct": round(aciertos / n * 100, 1),
             "brier": round(brier, 6),
+            "log_loss": round(log_loss, 6),
+            "error_calibracion_ece": round(error_calibracion, 6),
+            "bandas_fiabilidad": bandas,
+            "nota_fiabilidad": (
+                "ECE y bandas son diagnósticos retrospectivos; con muestras pequeñas "
+                "pueden variar mucho y no demuestran rentabilidad."
+            ),
         }
     return salida
 
