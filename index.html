@@ -3775,7 +3775,8 @@ function obtenerCuotaBetano(fixtureId, mercado){
 function cuotaBetanoVigente(dato){
   if(!dato||dato.estado!=="confirmada"||!dato.confirmada_en)return false;
   const t=Date.parse(dato.confirmada_en);
-  return Number.isFinite(t)&&(Date.now()-t)<=90*60*1000;
+  const edad=Date.now()-t;
+  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=90*60*1000;
 }
 
 function textoEstadoCuota(dato){
@@ -3786,6 +3787,14 @@ function textoEstadoCuota(dato){
     return "Betano confirmada: "+valor.toFixed(2)+" · "+fechaHora(sello);
   }
   if(sello){
+    const t=Date.parse(sello);
+    const edad=Date.now()-t;
+    if(dato.estado==="caducada"||(Number.isFinite(t)&&edad>90*60*1000)){
+      return "Cuota caducada: "+valor.toFixed(2)+" · solo referencia histórica ("+fechaHora(sello)+")";
+    }
+    if(Number.isFinite(t)&&edad< -2*60*1000){
+      return "Fecha de confirmación no válida · cuota no utilizable";
+    }
     return "Última cuota guardada: "+valor.toFixed(2)+" · esperando reconfirmación ("+fechaHora(sello)+")";
   }
   return "Cuota guardada: "+valor.toFixed(2)+" · sin fecha de confirmación";
