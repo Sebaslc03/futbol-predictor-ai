@@ -64,8 +64,17 @@ def metricas(registros):
         ll += -(y * math.log(p) + (1-y) * math.log(1-p))
     profit = []
     for r in registros:
+        # ROI solo con snapshots de cuota confirmados por la fuente o con
+        # envíos Telegram, que necesariamente pasaron la validación de cuota.
+        estado_cuota = str(r.get("cuota_betano_estado") or "").lower()
+        cuota_verificada = (
+            estado_cuota == "confirmada"
+            or r.get("origen") == "Telegram"
+            or r.get("telegram_enviado") is True
+            or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+        )
         odds = numero(r.get("cuota_betano"))
-        if odds is not None and odds > 1:
+        if cuota_verificada and odds is not None and odds > 1:
             profit.append((odds - 1) if r["_acierto"] else -1.0)
     roi = (sum(profit) / len(profit) * 100) if profit else None
     suficiente = n >= MIN_MUESTRA_ALERTA
