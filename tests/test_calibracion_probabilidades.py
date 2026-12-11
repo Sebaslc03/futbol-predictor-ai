@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
+from datetime import datetime, timedelta, timezone
 from calibrar_probabilidades import analizar, fit_isotonic, apply_nodes
 
 
@@ -128,11 +129,12 @@ class PruebasCalibracionVortex(unittest.TestCase):
     def test_valida_modelo_original_si_supera_referencia_temporal_y_filtros(self):
         registros=[]
         for i in range(500):
-            acierto = (i % 5 != 0) if i >= 400 else (i % 2 == 0)
+            acierto = (i % 20 != 0) if i % 2 == 0 else (i % 20 in (1,3,5,7,9,11))
+            probabilidad = 90 if i % 2 == 0 else 60
             registros.append({
                 "fixture_id":str(i),
-                "fecha":f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T12:00:00Z",
-                "probabilidades":{"Más de 2.5 goles":75},
+                "fecha":(datetime(2024,1,1,tzinfo=timezone.utc)+timedelta(days=i)).isoformat(),
+                "probabilidades":{"Más de 2.5 goles":probabilidad},
                 "resultados":{"Más de 2.5 goles":acierto},
             })
         backtest={"metodo":"walk-forward cronológico","registros":registros}
@@ -147,7 +149,7 @@ class PruebasCalibracionVortex(unittest.TestCase):
         for i in range(500):
             registros.append({
                 "fixture_id":str(i),
-                "fecha":f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T12:00:00Z",
+                "fecha":(datetime(2024,1,1,tzinfo=timezone.utc)+timedelta(days=i)).isoformat(),
                 "probabilidades":{"Ambos marcan: Sí":75},
                 "resultados":{"Ambos marcan: Sí":i % 2 == 0},
             })
