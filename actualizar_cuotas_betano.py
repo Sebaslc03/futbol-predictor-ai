@@ -269,6 +269,8 @@ def main():
             # Sin parámetro bookmaker: una llamada recupera todas las casas disponibles
             # para el partido y evita multiplicar el consumo por número de casas.
             response, restantes = consultar("/odds", {"fixture": fid}, key)
+            # El sello se toma al recibir cada respuesta, no al inicio del lote.
+            capturado_en = datetime.now(timezone.utc).isoformat()
         except Exception as exc:
             errores += 1
             resultado["partidos"][fid] = {
@@ -304,13 +306,13 @@ def main():
                             nuevas_betano[market] = {
                                 "cuota": odd, "mercado_fuente": bet.get("name"),
                                 "seleccion": selection.get("value"), "estado": "confirmada",
-                                "confirmada_en": sello, "actualizada_en": sello,
+                                "confirmada_en": capturado_en, "actualizada_en": capturado_en,
                                 "bookmaker_id": bookmaker_id, "fixture_id": fid,
                             }
                         else:
                             referencias.setdefault(market, []).append({
                                 "casa": bname, "bookmaker_id": bid, "cuota": odd,
-                                "actualizada_en": sello, "mercado_fuente": bet.get("name"),
+                                "actualizada_en": capturado_en, "mercado_fuente": bet.get("name"),
                                 "seleccion": selection.get("value"),
                             })
                             nombres_referencia.add(bname)
@@ -324,7 +326,7 @@ def main():
             "cuotas_guardadas_sin_reconfirmar" if fusionadas else "sin_cuotas_para_mercados_mapeados"
         )
         resultado["partidos"][fid] = {
-            **previo, **meta, "estado": estado_partido, "ultima_consulta_en": sello,
+            **previo, **meta, "estado": estado_partido, "ultima_consulta_en": capturado_en,
             "cuotas": fusionadas,
             "referencias_mercado": referencias,
             "casas_referencia_consultadas": sorted(nombres_referencia),
