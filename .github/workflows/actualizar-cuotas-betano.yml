@@ -11,6 +11,13 @@ name: Actualizar cuotas reales Betano
       - '.github/workflows/actualizar-cuotas-betano.yml'
   schedule:
     - cron: '*/30 * * * *'
+  workflow_run:
+    # Refrescar cuotas justo después de que el motor publique nuevas predicciones.
+    # Los commits realizados con GITHUB_TOKEN no disparan otros workflows por push.
+    workflows:
+      - Ejecutar motor VORTEX AI
+    types:
+      - completed
 
 permissions:
   contents: write
@@ -24,6 +31,7 @@ concurrency:
 
 jobs:
   actualizar-cuotas:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
