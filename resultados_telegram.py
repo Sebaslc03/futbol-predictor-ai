@@ -107,7 +107,15 @@ def main():
     for registro in datos["predicciones"]:
         if not isinstance(registro, dict) or registro.get("notificada"):
             continue
-        if registro.get("estado") not in ("PENDIENTE", "PENDIENTE_ESTADISTICA"):
+        # cerrar() sincroniza primero el estado oficial desde la auditoría.
+        # Por eso también debemos procesar GANADA/PERDIDA ya sincronizadas,
+        # aunque todavía no se haya enviado su mensaje a Telegram.
+        estados_procesables = {
+            "PENDIENTE", "PENDIENTE_ESTADISTICA",
+            "GANADA", "PERDIDA", "CANCELADA", "ABANDONADA",
+        }
+        estado_guardado = str(registro.get("estado") or "").upper()
+        if estado_guardado not in estados_procesables:
             continue
 
         fid = str(registro.get("fixture_id"))
@@ -135,6 +143,10 @@ def main():
                 registro["detalle_estado"] = "El proveedor marca el partido como finalizado, pero no hay datos suficientes."
                 pendientes += 1
                 continue
+            elif estado_guardado in ("GANADA", "PERDIDA", "CANCELADA", "ABANDONADA"):
+                # Respaldo para estados terminales ya sincronizados desde la
+                # auditoría cuando el resultado no está en el índice local.
+                estado_final = estado_guardado
             else:
                 pendientes += 1
                 continue
