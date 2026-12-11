@@ -316,19 +316,16 @@ def obtener_partidos_equipo(team_id, clave):
 def ordenar_candidatos_estadisticas(
     candidatos, equipos_prioritarios, ligas_proximas=None, ligas_prioritarias=None
 ):
-    """Consulta primero fixtures de ligas donde ya existe cobertura demostrada.
+    """Prioriza cobertura real y reserva 20% del cupo a ligas exploratorias.
 
-    La prioridad de una liga popular o próxima solo desempata: nunca debe
-    desplazar sistemáticamente competiciones con datos estadísticos reales.
-    Las ligas sin muestras conservan una puntuación pequeña para permitir
-    consultas exploratorias, pero no reciben bonificaciones por carecer de datos.
+    Dentro de cada grupo distribuye turnos por competición (round-robin).
+    La exploración se limita a ligas sin estadísticas completas observadas.
     """
     prioritarios = {str(x) for x in (equipos_prioritarios or set())}
     ligas_proximas = {str(x) for x in (ligas_proximas or set())}
     ligas_prioritarias = {str(x) for x in (ligas_prioritarias or set())}
     campos_objetivo = ("corners", "amarillas", "tiros_arco", "tiros_totales")
-    referencias_liga = {}
-    muestras_equipo = {}
+    referencias_liga, muestras_equipo = {}, {}
 
     for registro in candidatos:
         stats = registro.get("estadisticas")
@@ -341,8 +338,8 @@ def ordenar_candidatos_estadisticas(
         visitante = stats.get("visitante") if isinstance(stats.get("visitante"), dict) else {}
         for campo in campos_objetivo:
             if numero(local.get(campo)) is not None and numero(visitante.get(campo)) is not None:
-                clave_ref = (liga_id, campo)
-                referencias_liga[clave_ref] = referencias_liga.get(clave_ref, 0) + 1
+                clave = (liga_id, campo)
+                referencias_liga[clave] = referencias_liga.get(clave, 0) + 1
         for equipo_id, rol, bloque in (
             (registro.get("local_id"), "local", local),
             (registro.get("visitante_id"), "visitante", visitante),
@@ -351,50 +348,68 @@ def ordenar_candidatos_estadisticas(
                 continue
             for campo in campos_objetivo:
                 if numero(bloque.get(campo)) is not None:
-                    clave_muestra = (str(equipo_id), rol, liga_id, campo)
-                    muestras_equipo[clave_muestra] = muestras_equipo.get(clave_muestra, 0) + 1
+                    clave = (str(equipo_id), rol, liga_id, campo)
+                    muestras_equipo[clave] = muestras_equipo.get(clave, 0) + 1
 
     def puntuacion(registro):
-        liga_id = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
-        puntos = 0
-        referencias = sum(
-            referencias_liga.get((liga_id, campo), 0)
-            for campo in campos_objetivo
-        )
-        # La cobertura observada pesa más que la popularidad o proximidad.
-        puntos += min(120, referencias * 10)
+        liga = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
+        referencias = sum(referencias_liga.get((liga, campo), 0) for campo in campos_objetivo)
+        puntos = min(120, referencias * 10)
         if referencias:
-            if liga_id in ligas_proximas:
-                puntos += 25
-            if liga_id in ligas_prioritarias:
-                puntos += 15
+            puntos += (25 if liga in ligas_proximas else 0) + (15 if liga in ligas_prioritarias else 0)
         else:
-            # Permite explorar una liga sin historial estadístico, sin dejar
-            # que cientos de fixtures sin cobertura consuman todo el cupo.
-            if liga_id in ligas_proximas:
-                puntos += 5
-            if liga_id in ligas_prioritarias:
-                puntos += 5
-
-        for equipo_id, rol in (
-            (registro.get("local_id"), "local"),
-            (registro.get("visitante_id"), "visitante"),
-        ):
+            puntos += (5 if liga in ligas_proximas else 0) + (5 if liga in ligas_prioritarias else 0)
+        for equipo_id, rol in ((registro.get("local_id"), "local"),
+                               (registro.get("visitante_id"), "visitante")):
             if equipo_id is None or str(equipo_id) not in prioritarios:
                 continue
-            muestras = sum(
-                muestras_equipo.get((str(equipo_id), rol, liga_id, campo), 0)
-                for campo in campos_objetivo
-            )
+            muestras = sum(muestras_equipo.get((str(equipo_id), rol, liga, campo), 0)
+                           for campo in campos_objetivo)
             if muestras < 3:
-                # La prioridad del equipo ayuda a explorar sus fixtures,
-                # pero pesa menos que la cobertura estadística demostrada.
                 puntos += min(9, (3 - muestras) * 3)
+        return puntos
 
-        return (puntos, str(registro.get("fecha") or ""))
+    def round_robin(registros):
+        grupos = {}
+        for registro in registros:
+            grupos.setdefault(str(registro.get("liga_id") or "sin_liga"), []).append(registro)
+        for elementos in grupos.values():
+            elementos.sort(key=lambda x: (puntuacion(x), str(x.get("fecha") or "")), reverse=True)
+        ligas = sorted(grupos, key=lambda liga: (
+            puntuacion(grupos[liga][0]), str(grupos[liga][0].get("fecha") or ""), liga
+        ), reverse=True)
+        salida = []
+        while ligas:
+            siguientes = []
+            for liga in ligas:
+                elementos = grupos[liga]
+                if elementos:
+                    salida.append(elementos.pop(0))
+                if elementos:
+                    siguientes.append(liga)
+            ligas = siguientes
+        return salida
 
-    return sorted(candidatos, key=puntuacion, reverse=True)
+    cubiertas, exploratorias = [], []
+    for registro in candidatos:
+        liga = str(registro.get("liga_id")) if registro.get("liga_id") is not None else None
+        (cubiertas if any(referencias_liga.get((liga, c), 0) for c in campos_objetivo)
+         else exploratorias).append(registro)
+    cubiertas, exploratorias = round_robin(cubiertas), round_robin(exploratorias)
 
+    # Cuatro consultas con cobertura por cada consulta exploratoria (20%).
+    salida, ic, ie = [], 0, 0
+    while ic < len(cubiertas) or ie < len(exploratorias):
+        for _ in range(4):
+            if ic < len(cubiertas):
+                salida.append(cubiertas[ic]); ic += 1
+        if ie < len(exploratorias):
+            salida.append(exploratorias[ie]); ie += 1
+        if ic >= len(cubiertas):
+            salida.extend(exploratorias[ie:]); break
+        if ie >= len(exploratorias):
+            salida.extend(cubiertas[ic:]); break
+    return salida
 
 def main():
     if "--solo-local" in sys.argv:
