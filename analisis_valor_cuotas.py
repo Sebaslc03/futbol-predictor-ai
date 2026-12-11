@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cruza resultados cerrados con cuotas Betano archivadas y confirmadas.
+"""Cruza resultados cerrados con snapshots históricos de cuotas Betano.
 
-Informe exclusivamente diagnóstico: no modifica predicciones, mercados ni filtros
-de Telegram. Solo calcula ROI cuando la auditoría conserva una cuota Betano
-explícitamente confirmada para esa selección.
+Solo incluye cuotas cuyo instante de captura puede vincularse temporalmente
+al envío real de Telegram o a la generación del pronóstico del motor.
+No modifica filtros, mercados ni decisiones automáticas.
 """
 import json
 import math
-from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,6 +15,7 @@ AUDITORIA = Path("datos/auditoria_predicciones.json")
 SALIDA = Path("datos/analisis_valor_cuotas.json")
 MIN_MUESTRA_SEGMENTO = 30
 MIN_MUESTRA_GLOBAL = 100
+MAX_DIFERENCIA_SNAPSHOT_MINUTOS = 20
 
 RANGOS_CUOTA = [
     ("1.01–1.49", 1.01, 1.50),
@@ -40,8 +40,56 @@ def numero(valor):
     try:
         n = float(valor)
         return n if math.isfinite(n) else None
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
+
+
+def fecha(valor):
+    if not valor:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def seleccionar_snapshot(r):
+    """Prefiere la cuota guardada al enviar Telegram; nunca usa cuotas posteriores."""
+    es_telegram = (
+        r.get("origen") == "Telegram"
+        or r.get("telegram_enviado") is True
+        or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+    )
+    if es_telegram:
+        cuota = numero(r.get("telegram_cuota_betano"))
+        capturada = fecha(r.get("telegram_cuota_confirmada_en"))
+        enviada = fecha(r.get("telegram_enviado_en"))
+        if cuota is not None and cuota > 1 and capturada and enviada:
+            diferencia = abs((capturada - enviada).total_seconds()) / 60
+            if diferencia <= MAX_DIFERENCIA_SNAPSHOT_MINUTOS:
+                return cuota, capturada.isoformat(), "snapshot_telegram"
+        # Compatibilidad con registros Telegram antiguos: solo aceptar el campo
+        # principal si su sello también está presente y cercano al envío.
+        cuota = numero(r.get("cuota_betano"))
+        capturada = fecha(r.get("cuota_betano_capturada_en"))
+        if cuota is not None and cuota > 1 and capturada and enviada:
+            diferencia = abs((capturada - enviada).total_seconds()) / 60
+            if diferencia <= MAX_DIFERENCIA_SNAPSHOT_MINUTOS:
+                return cuota, capturada.isoformat(), "snapshot_telegram_legacy"
+        return None
+
+    cuota = numero(r.get("cuota_betano"))
+    capturada = fecha(r.get("cuota_betano_capturada_en"))
+    generada = fecha(r.get("generada_en"))
+    if cuota is None or cuota <= 1 or not capturada or not generada:
+        return None
+    diferencia = abs((capturada - generada).total_seconds()) / 60
+    if diferencia > MAX_DIFERENCIA_SNAPSHOT_MINUTOS:
+        return None
+    return cuota, capturada.isoformat(), "snapshot_motor"
 
 
 def registros_cerrados(datos):
@@ -52,12 +100,15 @@ def registros_cerrados(datos):
             continue
         if not isinstance(r.get("acierto"), bool):
             continue
-        p = numero(r.get("probabilidad"))
-        cuota = numero(r.get("cuota_betano"))
-        # No inferir que una cuota fue confirmada por ser una alerta Telegram.
-        if p is None or not 0 < p < 100 or cuota is None or cuota <= 1:
-            continue
         if str(r.get("cuota_betano_estado") or "").strip().lower() != "confirmada":
+            continue
+        snapshot = seleccionar_snapshot(r)
+        if snapshot is None:
+            continue
+        p = numero(r.get("telegram_probabilidad")) if snapshot[2].startswith("snapshot_telegram") else None
+        if p is None:
+            p = numero(r.get("probabilidad"))
+        if p is None or not 0 < p < 100:
             continue
         fid = str(r.get("fixture_id") or "").strip()
         mercado = str(r.get("mercado") or "").strip().casefold()
@@ -65,7 +116,10 @@ def registros_cerrados(datos):
         if clave in vistos:
             continue
         vistos.add(clave)
-        salida.append({**r, "_p": p / 100, "_cuota": cuota, "_y": int(r["acierto"])})
+        salida.append({
+            **r, "_p": p / 100, "_cuota": snapshot[0], "_y": int(r["acierto"]),
+            "_snapshot_en": snapshot[1], "_fuente_snapshot": snapshot[2],
+        })
     return salida
 
 
@@ -80,19 +134,18 @@ def metricas(registros):
             "muestra_suficiente": False,
         }
     wins = sum(r["_y"] for r in registros)
-    roi_unidad = sum((r["_cuota"] - 1) if r["_y"] else -1 for r in registros) / n * 100
-    ev_medio = sum(r["_p"] * r["_cuota"] - 1 for r in registros) / n * 100
-    cuota_media = sum(r["_cuota"] for r in registros) / n
+    roi = sum((r["_cuota"] - 1) if r["_y"] else -1 for r in registros) / n * 100
+    ev = sum(r["_p"] * r["_cuota"] - 1 for r in registros) / n * 100
     return {
         "muestra": n,
         "aciertos": wins,
         "fallos": n - wins,
         "acierto_observado_pct": round(wins / n * 100, 2),
         "probabilidad_media_pct": round(sum(r["_p"] for r in registros) / n * 100, 2),
-        "cuota_media": round(cuota_media, 3),
+        "cuota_media": round(sum(r["_cuota"] for r in registros) / n, 3),
         "acierto_necesario_pct": round(sum(1 / r["_cuota"] for r in registros) / n * 100, 2),
-        "valor_esperado_medio_pct": round(ev_medio, 2),
-        "roi_unidad_pct": round(roi_unidad, 2),
+        "valor_esperado_medio_pct": round(ev, 2),
+        "roi_unidad_pct": round(roi, 2),
         "muestra_suficiente": n >= MIN_MUESTRA_SEGMENTO,
     }
 
@@ -115,22 +168,23 @@ def analizar(datos):
         and isinstance(r.get("acierto"), bool)
     ]
     evaluables = registros_cerrados(datos)
-    telegram = [r for r in evaluables if (
-        r.get("origen") == "Telegram"
-        or r.get("telegram_enviado") is True
-        or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
-    )]
-    global_metricas = metricas(evaluables)
+    telegram = [r for r in evaluables if r["_fuente_snapshot"].startswith("snapshot_telegram")]
     return {
-        "version": 1,
+        "version": 2,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuente": "datos/auditoria_predicciones.json",
         "casa": "Betano",
-        "criterio": "Solo pronósticos cerrados con cuota_betano_estado=confirmada y cuota archivada válida; deduplicado por fixture y mercado.",
+        "criterio": (
+            "Solo resultados cerrados con cuota confirmada y timestamp verificable. "
+            "Para Telegram se usa el snapshot guardado al envío y se exige proximidad "
+            "máxima de 20 minutos entre captura y envío. Para el motor, entre captura "
+            "y generación. No se reutilizan cuotas actuales en partidos pasados."
+        ),
         "total_cerrados_con_resultado": len(cerrados),
-        "total_cerrados_con_cuota_confirmada": len(evaluables),
-        "telegram_con_cuota_confirmada": len(telegram),
-        "global": global_metricas,
+        "total_cerrados_con_cuota_y_hora_verificables": len(evaluables),
+        "telegram_con_snapshot_verificable": len(telegram),
+        "snapshots_excluidos_por_falta_de_hora_o_desfase": max(0, len(cerrados) - len(evaluables)),
+        "global": metricas(evaluables),
         "por_rango_cuota": agrupar_rangos(evaluables, RANGOS_CUOTA, "cuota"),
         "por_rango_probabilidad": agrupar_rangos(evaluables, RANGOS_PROBABILIDAD, "probabilidad"),
         "cruce_probabilidad_cuota": {
@@ -151,7 +205,7 @@ def analizar(datos):
             "decision_automatica_habilitada": False,
             "modifica_filtros_telegram": False,
             "activa_mercados_nuevos": False,
-            "nota": "EV es una estimación basada en la probabilidad registrada, no una garantía. No se toma ninguna decisión si falta muestra o cuota histórica confirmada.",
+            "nota": "El EV usa la probabilidad registrada; no garantiza rentabilidad. No se habilitan cambios sin muestra y validación temporal.",
         },
     }
 
@@ -167,7 +221,7 @@ def main():
     temporal.replace(SALIDA)
     print("Análisis de valor por cuotas Betano actualizado.")
     print("Pronósticos cerrados:", resultado["total_cerrados_con_resultado"])
-    print("Con cuota Betano confirmada:", resultado["total_cerrados_con_cuota_confirmada"])
+    print("Con cuota y hora verificables:", resultado["total_cerrados_con_cuota_y_hora_verificables"])
     print("ROI histórico:", resultado["global"]["roi_unidad_pct"])
     print("Decisiones automáticas: desactivadas; filtros Telegram intactos.")
 
