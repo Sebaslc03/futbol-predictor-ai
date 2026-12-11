@@ -232,9 +232,10 @@ def analizar(datos):
     ]
     evaluables = registros_cerrados(datos)
     telegram = [r for r in evaluables if r["_fuente_snapshot"].startswith("snapshot_telegram")]
+    motor = [r for r in evaluables if r["_fuente_snapshot"] == "snapshot_motor"]
     telegram_sin_hora = registros_telegram_sin_hora(datos)
     return {
-        "version": 2,
+        "version": 3,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuente": "datos/auditoria_predicciones.json",
         "casa": "Betano",
@@ -259,10 +260,26 @@ def analizar(datos):
             ),
         },
         "snapshots_excluidos_por_falta_de_hora_o_desfase": max(0, len(cerrados) - len(evaluables)),
+        # Poblaciones separadas: el rendimiento general no debe ocultar
+        # el comportamiento de los avisos realmente enviados por Telegram.
         "global": metricas(evaluables),
         "por_rango_cuota": agrupar_rangos(evaluables, RANGOS_CUOTA, "cuota"),
         "por_rango_probabilidad": agrupar_rangos(evaluables, RANGOS_PROBABILIDAD, "probabilidad"),
         "por_mercado": agrupar_por_mercado(evaluables),
+        "telegram_verificado": {
+            "muestra": len(telegram),
+            "global": metricas(telegram),
+            "por_rango_cuota": agrupar_rangos(telegram, RANGOS_CUOTA, "cuota"),
+            "por_rango_probabilidad": agrupar_rangos(telegram, RANGOS_PROBABILIDAD, "probabilidad"),
+            "por_mercado": agrupar_por_mercado(telegram),
+        },
+        "motor_verificado": {
+            "muestra": len(motor),
+            "global": metricas(motor),
+            "por_rango_cuota": agrupar_rangos(motor, RANGOS_CUOTA, "cuota"),
+            "por_rango_probabilidad": agrupar_rangos(motor, RANGOS_PROBABILIDAD, "probabilidad"),
+            "por_mercado": agrupar_por_mercado(motor),
+        },
         "cruce_probabilidad_cuota": {
             p_label: {
                 q_label: metricas([
