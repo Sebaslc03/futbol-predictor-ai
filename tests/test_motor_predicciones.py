@@ -414,5 +414,20 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(equipos_corners["2"][0]["favor"], 0)
         self.assertEqual(ligas_corners["39"][0]["total"], 0)
 
+    def test_mercado_predictivamente_validado_no_se_marca_como_isotonico(self):
+        from unittest.mock import patch
+        with patch.object(motor, "cargar_calibracion_activa", return_value={}):
+            with patch.object(motor, "cargar_validaciones_predictivas",
+                              return_value={"Más de 2.5 goles"}):
+                oportunidades = motor.construir_oportunidades(
+                    {"fixture_id": 999},
+                    [{"mercado":"Más de 2.5 goles","probabilidad":72.0}],
+                    {}, "Media"
+                )
+        self.assertEqual(len(oportunidades), 1)
+        self.assertTrue(oportunidades[0]["probabilidad_validada"])
+        self.assertFalse(oportunidades[0]["calibracion_aplicada"])
+        self.assertIn("walk-forward",oportunidades[0]["estado_probabilidad"])
+
 if __name__ == "__main__":
     unittest.main()
