@@ -125,7 +125,7 @@ def analizar(datos, backtest=None):
         fuente_calibracion="auditoria_real"
     grupos={}
     for r in rs:grupos.setdefault(str(r.get("mercado") or "Sin mercado"),[]).append(r)
-    mercados={};activos=0
+    mercados={};activos=0;evaluados_suficientes=0
     for nombre,g in grupos.items():
         corte=int(len(g)*.8)
         if 0 < corte < len(g):
@@ -140,6 +140,7 @@ def analizar(datos, backtest=None):
               "motivo":"Muestra insuficiente: se mantienen las probabilidades originales.",
               "evaluacion":"Bloque temporal reservado; métricas calculadas solo sobre la prueba."}
         if len(train)>=MIN_TRAIN and len(test)>=MIN_TEST:
+            evaluados_suficientes+=1
             nodes=fit_isotonic(train)
             scored=[{**r,"probabilidad":apply_nodes(r["probabilidad"],nodes)} for r in test]
             new=brier(scored);old=brier(test)
@@ -158,9 +159,20 @@ def analizar(datos, backtest=None):
     # Cada mercado ya supera sus propios mínimos temporales; no bloquearlo
     # por un mínimo global adicional de pronósticos de otros mercados.
     active=activos>0
+    if active:
+        estado_global="calibracion_validada"
+        motivo_global="Al menos un mercado superó la prueba temporal y la mejora mínima del Brier."
+    elif evaluados_suficientes:
+        estado_global="calibracion_no_validada"
+        motivo_global="La muestra es suficiente, pero ningún mercado mejoró el Brier al menos 2% fuera de muestra."
+    else:
+        estado_global="recopilando_muestra"
+        motivo_global="Aún faltan observaciones válidas para completar entrenamiento y prueba temporal por mercado."
     return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),
         "fuente_calibracion":fuente_calibracion,
-        "estado":"calibracion_validada" if active else "recopilando_muestra",
+        "estado":estado_global,
+        "motivo_global":motivo_global,
+        "mercados_evaluados_con_muestra_suficiente":evaluados_suficientes,
         "calibracion_global_activa":active,
         "calibracion_por_mercado_activa":active,"total_pronosticos_cerrados_validos":len(rs),
         "progreso_global_pct":round(min(100, len(rs) / MIN_TOTAL * 100), 1),
