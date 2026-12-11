@@ -80,6 +80,25 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertEqual(resultado["fuente_calibracion"],"auditoria_real")
         self.assertEqual(resultado["total_pronosticos_cerrados_validos"],0)
 
+    def test_muestra_suficiente_sin_mejora_no_se_confunde_con_falta_de_datos(self):
+        registros=[]
+        for i in range(150):
+            registros.append({
+                "estado":"Acertada" if i % 2 == 0 else "Fallida",
+                "acierto":i % 2 == 0,
+                "probabilidad":50,
+                "mercado":"Más de 1.5 goles",
+                "evaluado_en":f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}T12:00:00Z",
+            })
+        resultado=analizar({"registros":registros})
+        mercado=resultado["mercados"]["Más de 1.5 goles"]
+        self.assertEqual(mercado["muestra_entrenamiento"],120)
+        self.assertEqual(mercado["muestra_prueba_temporal"],30)
+        self.assertFalse(mercado["calibracion_activa"])
+        self.assertEqual(resultado["estado"],"calibracion_no_validada")
+        self.assertEqual(resultado["mercados_evaluados_con_muestra_suficiente"],1)
+        self.assertIn("ningún mercado mejoró",resultado["motivo_global"])
+
     def test_registros_pendientes_se_ignoran(self):
         resultado=analizar({"registros":[
             {"estado":"Pendiente","probabilidad":90,"acierto":False,"mercado":"X"}
