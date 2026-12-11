@@ -127,6 +127,43 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         }
         self.assertFalse(recolector.necesita_consulta_estadisticas(registro, self.fecha(0)))
 
+    def test_reserva_una_de_cada_cinco_consultas_para_ligas_exploratorias(self):
+        completa = {
+            "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 5, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 11},
+        }
+        candidatos = [{
+            "fixture_id": 1, "liga_id": 100, "fecha": "2026-12-10",
+            "local_id": 1, "visitante_id": 2, "estadisticas": completa,
+        }]
+        candidatos.extend({
+            "fixture_id": i, "liga_id": 100, "fecha": f"2026-12-{i:02d}",
+            "local_id": 1, "visitante_id": 2, "estadisticas": None,
+        } for i in range(2, 7))
+        candidatos.extend({
+            "fixture_id": 100 + i, "liga_id": 200 + i, "fecha": "2026-12-10",
+            "local_id": 30 + i, "visitante_id": 40 + i, "estadisticas": None,
+        } for i in range(1, 4))
+        ordenados = recolector.ordenar_candidatos_estadisticas(candidatos, set(), set(), set())
+        self.assertEqual(ordenados[0]["liga_id"], 100)
+        self.assertEqual(ordenados[4]["liga_id"], 201)
+
+    def test_distribuye_ligas_cubiertas_en_turnos_alternos(self):
+        completa = {
+            "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 5, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 11},
+        }
+        candidatos = []
+        for liga in (100, 200):
+            candidatos.append({"fixture_id": liga, "liga_id": liga, "fecha": "2026-12-01",
+                                "local_id": liga, "visitante_id": liga + 1, "estadisticas": completa})
+            for i in range(3):
+                candidatos.append({"fixture_id": liga * 10 + i, "liga_id": liga,
+                                   "fecha": f"2026-12-0{i + 2}", "local_id": liga,
+                                   "visitante_id": liga + 1, "estadisticas": None})
+        ordenados = recolector.ordenar_candidatos_estadisticas(candidatos, set())
+        self.assertEqual({x["liga_id"] for x in ordenados[:2]}, {100, 200})
+
 
 if __name__ == "__main__":
     unittest.main()
