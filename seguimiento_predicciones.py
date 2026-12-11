@@ -609,6 +609,17 @@ def registrar():
             registro["cuota_betano_estado"] = (
                 "confirmada" if (origen == "Telegram" or p.get("valor_confirmado")) else "no_confirmada"
             )
+            sello_cuota = (
+                p.get("cuota_betano_confirmada_en")
+                or p.get("cuota_betano_capturada_en")
+            )
+            if sello_cuota:
+                registro["cuota_betano_capturada_en"] = sello_cuota
+            if origen == "Telegram":
+                # Snapshot independiente del precio exactamente enviado.
+                registro["telegram_cuota_betano"] = round(cuota, 3)
+                registro["telegram_cuota_confirmada_en"] = sello_cuota
+                registro["telegram_probabilidad"] = round(prob, 1)
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
         auditoria["registros"].append(registro)
