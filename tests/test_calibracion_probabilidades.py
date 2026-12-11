@@ -35,6 +35,51 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertTrue(resultado["calibracion_global_activa"])
         self.assertEqual(resultado["mercados_calibrados"],1)
 
+    def test_prioriza_backtest_walk_forward_y_no_mezcla_auditoria(self):
+        registros=[]
+        for i in range(150):
+            fecha=f"2026-{(i // 28) + 1:02d}-{(i % 28) + 1:02d}T12:00:00Z"
+            registros.append({
+                "fixture_id":str(1000+i),
+                "fecha":fecha,
+                "probabilidades":{
+                    "Más de 1.5 goles":80,
+                    "Más de 2.5 goles":80,
+                    "Menos de 3.5 goles":80,
+                    "Ambos marcan: Sí":80,
+                },
+                "resultados":{
+                    "Más de 1.5 goles":False,
+                    "Más de 2.5 goles":False,
+                    "Menos de 3.5 goles":False,
+                    "Ambos marcan: Sí":False,
+                },
+            })
+        backtest={"metodo":"walk-forward cronológico; sin fuga temporal","registros":registros}
+        auditoria={"registros":[{
+            "estado":"Acertada","acierto":True,"probabilidad":99,
+            "mercado":"Más de 1.5 goles","evaluado_en":"2026-12-10T00:00:00Z"
+        }]}
+        resultado=analizar(auditoria,backtest)
+        mercado=resultado["mercados"]["Más de 1.5 goles"]
+        self.assertEqual(resultado["fuente_calibracion"],"backtest_walk_forward")
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"],600)
+        self.assertEqual(mercado["muestra_total"],150)
+        self.assertEqual(mercado["muestra_entrenamiento"],120)
+        self.assertEqual(mercado["muestra_prueba_temporal"],30)
+        self.assertTrue(mercado["calibracion_activa"])
+
+    def test_backtest_sin_metodo_walk_forward_no_se_usa(self):
+        datos={"registros":[]}
+        backtest={"metodo":"evaluacion aleatoria","registros":[{
+            "fixture_id":"1","fecha":"2026-12-01T00:00:00Z",
+            "probabilidades":{"Más de 1.5 goles":80},
+            "resultados":{"Más de 1.5 goles":False},
+        }]}
+        resultado=analizar(datos,backtest)
+        self.assertEqual(resultado["fuente_calibracion"],"auditoria_real")
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"],0)
+
     def test_registros_pendientes_se_ignoran(self):
         resultado=analizar({"registros":[
             {"estado":"Pendiente","probabilidad":90,"acierto":False,"mercado":"X"}
