@@ -120,8 +120,50 @@ def mapear_mercado(nombre, valor):
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
     return None
 
+MAX_EDAD_CUOTA_MINUTOS = 90
+
+
+def marcar_cuotas_caducadas(resultado, ahora=None):
+    """Marca precios antiguos sin borrar el snapshot histórico original."""
+    ahora = ahora or datetime.now(timezone.utc)
+    partidos = resultado.get("partidos", {}) if isinstance(resultado, dict) else {}
+    if not isinstance(partidos, dict):
+        return resultado
+    for partido in partidos.values():
+        if not isinstance(partido, dict):
+            continue
+        cuotas = partido.get("cuotas", {})
+        if not isinstance(cuotas, dict):
+            continue
+        for dato in cuotas.values():
+            if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+                continue
+            sello = dato.get("confirmada_en") or dato.get("actualizada_en")
+            try:
+                fecha = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+                if fecha.tzinfo is None:
+                    fecha = fecha.replace(tzinfo=timezone.utc)
+                edad = (ahora - fecha.astimezone(timezone.utc)).total_seconds() / 60
+            except (TypeError, ValueError, OverflowError):
+                edad = float("inf")
+            dato["edad_minutos_al_guardar"] = (
+                round(max(0, edad), 1) if edad != float("inf") else None
+            )
+            if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
+                dato["estado"] = "caducada"
+                dato["caducada_en"] = ahora.isoformat()
+                dato["motivo_estado"] = (
+                    "La última confirmación supera el límite de vigencia; "
+                    "se conserva el precio solo como dato histórico."
+                )
+            else:
+                dato["vigencia"] = "dentro_del_limite_temporal"
+    return resultado
+
+
 def guardar(resultado):
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
+    marcar_cuotas_caducadas(resultado)
     temporal = SALIDA.with_suffix(".tmp")
     temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(SALIDA)
