@@ -96,8 +96,14 @@ def agrupar(registros, campo, etiqueta_sin_dato):
 
 def analizar(datos):
     registros = cerrados_validos(datos)
-    telegram = [r for r in registros if r.get("origen") == "Telegram"
-                or r.get("modelo_origen") == "Oportunidad enviada por Telegram"]
+    # Telegram es un subconjunto de los pronósticos del motor, no una
+    # categoría excluyente. Un mismo pronóstico cuenta una vez en Motor y,
+    # si fue enviado, también una vez en Telegram.
+    telegram = [r for r in registros if (
+        r.get("origen") == "Telegram"
+        or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+        or r.get("telegram_enviado") is True
+    )]
     return {
         "version": 1,
         "generado_en": datetime.now(timezone.utc).isoformat(),
@@ -111,10 +117,11 @@ def analizar(datos):
             "por_liga": agrupar(telegram, "liga", "Liga no especificada"),
         },
         "motor": {
-            "total_cerrados_validos": len(registros)-len(telegram),
-            "metricas": metricas([r for r in registros if r not in telegram]),
-            "por_mercado": agrupar([r for r in registros if r not in telegram], "mercado", "Sin mercado"),
-            "por_liga": agrupar([r for r in registros if r not in telegram], "liga", "Liga no especificada"),
+            "total_cerrados_validos": len(registros),
+            "metricas": metricas(registros),
+            "por_mercado": agrupar(registros, "mercado", "Sin mercado"),
+            "por_liga": agrupar(registros, "liga", "Liga no especificada"),
+            "nota": "Incluye todas las oportunidades evaluadas por el motor, también las que posteriormente se enviaron a Telegram.",
         },
         "global": {
             "metricas": metricas(registros),
