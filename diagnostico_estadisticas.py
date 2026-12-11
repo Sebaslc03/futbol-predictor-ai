@@ -77,6 +77,8 @@ def main():
     ambos_lados = Counter()
     por_liga = defaultdict(lambda: {"total": 0, "corners": 0, "con_datos": 0})
     nombres_ligas = {}
+    # Los nombres pueden leerse de ambas fuentes, pero los conteos deben
+    # calcularse exclusivamente sobre la base combinada y deduplicada.
     for fuente in (historico_bruto, partidos_brutos):
         for bruto in obtener_lista(fuente):
             if not isinstance(bruto, dict):
@@ -128,6 +130,8 @@ def main():
             con_estadisticas += 1
 
         liga_id = str(partido.get("liga_id") or "sin_id")
+        # 'partidos' ya está deduplicado por fixture_id mediante
+        # combinar_historiales(); cada fixture aporta una sola unidad a la liga.
         por_liga[liga_id]["total"] += 1
         if tiene_alguna:
             por_liga[liga_id]["con_datos"] += 1
