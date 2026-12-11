@@ -148,6 +148,38 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         self.assertEqual(ordenados[0]["liga_id"], 100)
         self.assertEqual(ordenados[4]["liga_id"], 201)
 
+
+    def test_explora_liga_sin_corners_aunque_tenga_otros_mercados(self):
+        completa = {
+            "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": 5, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 11},
+        }
+        sin_corners = {
+            "local": {"corners": None, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
+            "visitante": {"corners": None, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 11},
+        }
+        candidatos = []
+        for i in range(1, 6):
+            candidatos.append({
+                "fixture_id": i, "liga_id": 100, "fecha": f"2026-12-{i:02d}",
+                "local_id": 10 + i, "visitante_id": 20 + i,
+                "estadisticas": completa,
+            })
+        for i in range(6, 10):
+            candidatos.append({
+                "fixture_id": i, "liga_id": 200, "fecha": f"2026-12-{i:02d}",
+                "local_id": 30 + i, "visitante_id": 40 + i,
+                "estadisticas": sin_corners,
+            })
+        candidatos.extend({
+            "fixture_id": 100 + i, "liga_id": 100, "fecha": "2026-12-10",
+            "local_id": 50 + i, "visitante_id": 60 + i, "estadisticas": None,
+        } for i in range(6, 11))
+        ordenados = recolector.ordenar_candidatos_estadisticas(
+            candidatos, set(), set(), set()
+        )
+        self.assertEqual(ordenados[4]["liga_id"], 200)
+
     def test_distribuye_ligas_cubiertas_en_turnos_alternos(self):
         completa = {
             "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
