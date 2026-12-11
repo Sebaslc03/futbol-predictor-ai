@@ -358,6 +358,7 @@ def construir_mensaje(item):
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
         f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
         f"📈 <b>Valor esperado estimado:</b> {valor_esperado_txt}\n"
+        f"🏅 <b>Puntuación élite:</b> {float(item.get('puntuacion_calidad', 0)):.1f}/100\n"
         f"🕒 <b>Inicio:</b> {fecha_txt}\n\n"
         f"ℹ️ {estado}\n"
         "⚠️ Estimación estadística, no garantía de acierto. Verifica que el mercado "
@@ -435,6 +436,8 @@ def registrar_prediccion_enviada(item):
         "cuota_betano": item.get("cuota_betano"),
         "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
+        "puntuacion_calidad": item.get("puntuacion_calidad"),
+        "criterios_calidad": item.get("criterios_calidad"),
         "enviada_en": datetime.now(timezone.utc).isoformat(),
         "estado": "PENDIENTE",
         "notificada": False,
