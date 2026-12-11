@@ -3565,7 +3565,7 @@ function mostrarDetalle(id,desplazar=true){
 
     ${
       enJuego
-      ?`<p class="minuto">⏱ Minuto: ${escapar(estado.elapsed??"No disponible")}</p>`
+      ?`<p class="minuto">⏱ Minuto: <span class="minuto-vivo" data-base-elapsed="${escapar(estado.elapsed??"")}" data-status="${escapar(estado.short||"")}">${escapar(calcularMinutoVisible(estado.short,estado.elapsed).texto||"No disponible")}</span></p>`
       :""
     }
 
@@ -4186,7 +4186,9 @@ function mostrarCentroOportunidades(){
         ?{home:o.resultado_real.goles_local,away:o.resultado_real.goles_visitante}
         :golesActuales;
       const tieneMarcadorReal=marcadorReal.home!==null&&marcadorReal.home!==undefined&&marcadorReal.away!==null&&marcadorReal.away!==undefined;
-      const marcador='<div class="meta tarjeta-marcador"><strong>MARCADOR: '+(tieneMarcadorReal?escapar(marcadorReal.home)+' - '+escapar(marcadorReal.away):tipoPartido==="proximos"?"Por jugar":"No disponible")+'</strong>'+(tipoPartido==="vivos"&&partidoActual?.fixture?.status?.elapsed!==null&&partidoActual?.fixture?.status?.elapsed!==undefined?' · '+escapar(partidoActual.fixture.status.elapsed)+"′":"")+'</div>';
+      const estadoFixture=partidoActual?.fixture?.status||{};
+      const minutoOportunidad=tipoPartido==="vivos"&&estadoFixture.elapsed!==null&&estadoFixture.elapsed!==undefined?' · <span class="minuto-vivo" data-base-elapsed="'+escapar(estadoFixture.elapsed)+'" data-status="'+escapar(estadoFixture.short||codigoActual)+'">'+escapar(calcularMinutoVisible(estadoFixture.short||codigoActual,estadoFixture.elapsed).texto)+'</span>':"";
+      const marcador='<div class="meta tarjeta-marcador"><strong>MARCADOR: '+(tieneMarcadorReal?escapar(marcadorReal.home)+' - '+escapar(marcadorReal.away):tipoPartido==="proximos"?"Por jugar":"No disponible")+'</strong>'+minutoOportunidad+"</div>";
       const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
       const numeroTarjeta=Number.isSafeInteger(Number(o._numeroTarjeta))?String(Number(o._numeroTarjeta)).padStart(3,"0"):"---";
