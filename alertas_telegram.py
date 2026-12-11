@@ -252,6 +252,68 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     return salida
 
 
+def aplicar_filtro_elite(oportunidades):
+    """Ordena por calidad cuantificable y evita concentrar alertas en un solo partido.
+
+    Ponderación: valor esperado 45%, probabilidad 35%, confianza 20%.
+    No modifica ni sustituye los filtros de calibración, cuota o probabilidad.
+    """
+    pesos_confianza = {
+        "muy alta": 1.0,
+        "alta": 0.85,
+        "media-alta": 0.75,
+        "media": 0.60,
+    }
+    puntuadas = []
+    for item in oportunidades:
+        oportunidad = dict(item)
+        prob = float(oportunidad.get("probabilidad", 0))
+        ev = float(oportunidad.get("valor_esperado_pct", 0))
+        confianza = str(
+            oportunidad.get("confianza_modelo", oportunidad.get("confianza", ""))
+        ).strip().lower()
+
+        # Escalas acotadas: valores extremos no dominan indefinidamente el ranking.
+        score_ev = min(30.0, max(3.0, ev)) / 30.0 * 45.0
+        score_prob = min(90.0, max(65.0, prob))
+        score_prob = (score_prob - 65.0) / 25.0 * 35.0
+        score_confianza = pesos_confianza.get(confianza, 0.0) * 20.0
+        puntuacion = round(score_ev + score_prob + score_confianza, 2)
+
+        oportunidad["puntuacion_calidad"] = puntuacion
+        oportunidad["criterios_calidad"] = {
+            "valor_esperado_pct": round(ev, 2),
+            "probabilidad_pct": round(prob, 2),
+            "confianza": confianza,
+            "ponderacion": "EV 45% + probabilidad 35% + confianza 20%",
+        }
+        puntuadas.append(oportunidad)
+
+    puntuadas.sort(key=lambda x: (
+        -float(x.get("puntuacion_calidad", 0)),
+        -float(x.get("valor_esperado_pct", 0)),
+        -float(x.get("probabilidad", 0)),
+        fecha_iso(x.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc),
+    ))
+
+    # Una sola selección por partido: evita enviar varias apuestas correlacionadas
+    # del mismo encuentro dentro del cupo diario.
+    mejores = []
+    fixtures_usados = set()
+    for item in puntuadas:
+        fixture = str(item.get("fixture_id", ""))
+        if not fixture or fixture in fixtures_usados:
+            continue
+        fixtures_usados.add(fixture)
+        mejores.append(item)
+
+    print(
+        f"Filtro élite: {len(oportunidades)} candidatas aptas, "
+        f"{len(mejores)} partidos únicos tras priorizar calidad."
+    )
+    return mejores
+
+
 def contar_enviadas_hoy(historial_envios, ahora=None):
     """Cuenta alertas ya confirmadas durante el día calendario de Colombia."""
     ahora = ahora or datetime.now(timezone.utc)
@@ -427,6 +489,7 @@ def main():
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
+    nuevas = aplicar_filtro_elite(nuevas)
     enviadas_hoy = contar_enviadas_hoy(historial_envios)
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
     cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
