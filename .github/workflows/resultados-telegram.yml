@@ -28,7 +28,7 @@ jobs:
           python-version: '3.11'
 
       - name: Validar sintaxis
-        run: python -m py_compile seguimiento_predicciones.py resultados_telegram.py
+        run: python -m py_compile seguimiento_predicciones.py analisis_valor_cuotas.py resultados_telegram.py
 
       - name: Cerrar auditoría estadística
         run: python seguimiento_predicciones.py cerrar
