@@ -30,7 +30,7 @@ CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
 MAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "12"))
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
-MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "90"))
+MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "20"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
@@ -142,7 +142,7 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     edad_minutos = (ahora - confirmada).total_seconds() / 60
     if edad_minutos < -2 or edad_minutos > MAX_EDAD_CUOTA_MINUTOS:
         return None
-    return {"cuota": cuota, "confirmada_en": dato.get("confirmada_en")}
+    return {"cuota": cuota, "confirmada_en": dato.get("confirmada_en"), "capturada_en": dato.get("confirmada_en")}
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
@@ -223,6 +223,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad = dict(item)
         oportunidad["cuota_betano"] = cuota["cuota"]
         oportunidad["cuota_betano_confirmada_en"] = cuota["confirmada_en"]
+        oportunidad["cuota_betano_capturada_en"] = cuota["capturada_en"]
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
@@ -435,6 +436,7 @@ def registrar_prediccion_enviada(item):
         "confianza": item.get("confianza_modelo", item.get("confianza")),
         "cuota_betano": item.get("cuota_betano"),
         "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
+        "cuota_betano_capturada_en": item.get("cuota_betano_capturada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "puntuacion_calidad": item.get("puntuacion_calidad"),
         "criterios_calidad": item.get("criterios_calidad"),
