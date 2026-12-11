@@ -146,8 +146,8 @@ class PruebasAuditoria(unittest.TestCase):
         r = {"goles_local": 1, "goles_visitante": 0, "estadisticas": {}}
         self.assertIsNone(seg.evaluar("Más de 8.5 córners", r))
 
-    def test_estado_aplazado_no_queda_pendiente(self):
-        self.assertEqual(seg.estado_terminal_sin_resultado("PST"), "Aplazada")
+    def test_partido_aplazado_permanece_pendiente_hasta_reprogramacion(self):
+        self.assertIsNone(seg.estado_terminal_sin_resultado("PST"))
         self.assertEqual(seg.estado_terminal_sin_resultado("CANC"), "Cancelada")
         self.assertEqual(seg.estado_terminal_sin_resultado("ABD"), "Abandonada")
         self.assertIsNone(seg.estado_terminal_sin_resultado("NS"))
