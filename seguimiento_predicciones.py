@@ -575,7 +575,10 @@ def registrar():
                         p.get("enviada_en") or p.get("generada_en") or ahora()
                     )
                     cuota_telegram = numero(p.get("cuota_betano"))
-                    sello_telegram = p.get("cuota_betano_confirmada_en")
+                    sello_telegram = (
+                        p.get("cuota_betano_capturada_en")
+                        or p.get("cuota_betano_confirmada_en")
+                    )
                     envio_telegram = p.get("enviada_en")
                     snapshot_valido = (
                         cuota_telegram is not None and cuota_telegram > 1
