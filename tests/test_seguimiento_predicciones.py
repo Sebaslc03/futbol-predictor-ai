@@ -37,7 +37,10 @@ class PruebasAuditoria(unittest.TestCase):
             {"mercado": "Doble oportunidad 1X", "probabilidad": 86.1, "cuota_justa": 1.16},
             {"mercado": "Más de 2.5 goles", "probabilidad": 81.0, "cuota_justa": 1.23},
         ]
-        resultado = motor.construir_oportunidades(partido, candidatos, {}, "Media")
+        from unittest.mock import patch
+        with patch.object(motor, "cargar_calibracion_activa", return_value={}):
+            with patch.object(motor, "cargar_validaciones_predictivas", return_value=set()):
+                resultado = motor.construir_oportunidades(partido, candidatos, {}, "Media")
         self.assertEqual(len(resultado), 3)
         self.assertEqual(resultado[0]["mercado"], "Más de 1.5 goles")
 
