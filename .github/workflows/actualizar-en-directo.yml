@@ -605,22 +605,30 @@ jobs:
                   continue
 
               previo = indice[clave]
-              combinado = dict(previo)
-              combinado.update(nuevo)
+              local_es_mas_reciente = fecha(local.get("actualizado_en")) >= fecha(remoto.get("actualizado_en"))
+              ganador = nuevo if local_es_mas_reciente else previo
+              respaldo_partido = previo if local_es_mas_reciente else nuevo
+              combinado = dict(respaldo_partido)
+              combinado.update(ganador)
 
-              # Nunca degradar un resultado final ya publicado.
+              # Un resultado final prevalece sobre cualquier estado no final.
               if estado(previo) in finales and estado(nuevo) not in finales:
                   combinado["fixture"] = dict(combinado.get("fixture") or {})
                   combinado["fixture"]["status"] = (previo.get("fixture") or {}).get("status", {})
                   combinado["goals"] = previo.get("goals", combinado.get("goals"))
                   combinado["score"] = previo.get("score", combinado.get("score"))
+              elif estado(nuevo) in finales and estado(previo) not in finales:
+                  combinado["fixture"] = dict(combinado.get("fixture") or {})
+                  combinado["fixture"]["status"] = (nuevo.get("fixture") or {}).get("status", {})
+                  combinado["goals"] = nuevo.get("goals", combinado.get("goals"))
+                  combinado["score"] = nuevo.get("score", combinado.get("score"))
 
-              # Estadísticas y eventos válidos no se borran con respuestas vacías.
-              if tiene_stats(previo) and not tiene_stats(nuevo):
-                  combinado["estadisticas"] = previo["estadisticas"]
-                  combinado["estadisticas_estado"] = previo.get("estadisticas_estado", "disponibles")
-              if previo.get("events") and not nuevo.get("events"):
-                  combinado["events"] = previo["events"]
+              # No descartar estadísticas/eventos válidos del otro snapshot.
+              if tiene_stats(respaldo_partido) and not tiene_stats(ganador):
+                  combinado["estadisticas"] = respaldo_partido["estadisticas"]
+                  combinado["estadisticas_estado"] = respaldo_partido.get("estadisticas_estado", "disponibles")
+              if respaldo_partido.get("events") and not ganador.get("events"):
+                  combinado["events"] = respaldo_partido["events"]
 
               sellos = [
                   x for x in (
