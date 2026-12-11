@@ -197,6 +197,11 @@ jobs:
               if (
                   str((p.get("league") or {}).get("id")) in ligas_prioritarias
                   or str((p.get("fixture") or {}).get("id")) in ids_telegram_pendientes
+                  # Todos los partidos que estén realmente en juego deben
+                  # llegar al archivo en_directo.json, aunque su liga no sea
+                  # prioritaria para predicciones o alertas.
+                  or str((p.get("fixture") or {}).get("status", {}).get("short", "")).upper()
+                  in {"1H", "HT", "2H", "ET", "BT", "P", "LIVE", "INT"}
               )
           ]
 
