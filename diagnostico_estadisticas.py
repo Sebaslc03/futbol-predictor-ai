@@ -6,7 +6,7 @@
 import json
 import math
 from collections import Counter, defaultdict
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from motor_predicciones import cargar_json, obtener_lista, combinar_historiales
@@ -68,9 +68,86 @@ def contar_estados_deduplicados(fuentes):
     return Counter(por_fixture.values())
 
 
+
+def resumir_consultas_por_liga(partidos, ahora=None):
+    """Clasifica la cobertura y el estado de consulta por liga sin llamar a la API."""
+    ahora = ahora or datetime.now(timezone.utc)
+    if isinstance(ahora, str):
+        ahora = datetime.fromisoformat(ahora)
+    if ahora.tzinfo is None:
+        ahora = ahora.replace(tzinfo=timezone.utc)
+
+    resumen = {}
+    for partido in partidos:
+        if not isinstance(partido, dict):
+            continue
+        liga_id = str(partido.get("liga_id") or "sin_id")
+        liga_nombre = str(partido.get("liga") or f"Competición {liga_id}")
+        item = resumen.setdefault(liga_id, {
+            "liga_id": liga_id, "liga": liga_nombre, "total": 0,
+            "con_estadisticas_completas": 0, "con_estadisticas_parciales": 0,
+            "consultados_sin_datos": 0, "nunca_consultados": 0,
+            "reintento_pendiente": 0, "reintento_vencido": 0,
+            "intentos_acumulados": 0, "ultima_consulta": None,
+        })
+        item["total"] += 1
+        stats = partido.get("estadisticas")
+        stats = stats if isinstance(stats, dict) else {}
+        bloques = [stats.get("local") or {}, stats.get("visitante") or {}]
+        tiene_datos = any(
+            es_numero_presente(bloque.get(campo))
+            for bloque in bloques if isinstance(bloque, dict)
+            for campo in CAMPOS
+        )
+        estado = partido.get("estadisticas_estado")
+        if estado == "disponibles":
+            item["con_estadisticas_completas"] += 1
+        elif tiene_datos:
+            item["con_estadisticas_parciales"] += 1
+
+        consultada = partido.get("estadisticas_consultadas_en")
+        try:
+            intentos = max(0, int(partido.get("estadisticas_intentos") or 0))
+        except (TypeError, ValueError):
+            intentos = 0
+        item["intentos_acumulados"] += intentos
+        if not consultada:
+            item["nunca_consultados"] += 1
+            continue
+
+        if not tiene_datos:
+            item["consultados_sin_datos"] += 1
+        if not item["ultima_consulta"] or str(consultada) > item["ultima_consulta"]:
+            item["ultima_consulta"] = str(consultada)
+
+        try:
+            fecha = datetime.fromisoformat(str(consultada))
+            if fecha.tzinfo is None:
+                fecha = fecha.replace(tzinfo=timezone.utc)
+            espera = (1, 7, 30)[min(max(intentos, 1) - 1, 2)]
+            if ahora - fecha >= timedelta(days=espera):
+                item["reintento_vencido"] += 1
+            else:
+                item["reintento_pendiente"] += 1
+        except (TypeError, ValueError):
+            item["reintento_vencido"] += 1
+
+    return sorted(
+        resumen.values(),
+        key=lambda item: (
+            item["con_estadisticas_completas"],
+            item["reintento_vencido"],
+            item["nunca_consultados"],
+            item["total"],
+        ),
+        reverse=True,
+    )
+
+
 def main():
     partidos, diagnostico_motor, historico_bruto, partidos_brutos = cargar_base_combinada()
     estados = contar_estados_deduplicados((historico_bruto, partidos_brutos))
+    consultas_por_liga = resumir_consultas_por_liga(partidos)
 
     presentes = Counter()
     no_cero = Counter()
@@ -181,6 +258,7 @@ def main():
         "partidos_con_datos_de_corners": corners_modelo,
         "mercados": cobertura_mercados,
         "ligas": resumen_ligas,
+        "cobertura_consultas_ligas": consultas_por_liga,
         "nota": (
             "El diagnóstico usa la misma combinación y deduplicación que el motor V17: "
             "histórico_resultados.json más partidos finalizados de partidos.json. "
@@ -209,6 +287,7 @@ def main():
         pct = completos / total * 100 if total else 0
         print(f"{etiqueta}: {completos}/{total} ({pct:.1f}%)")
     print("=" * 58)
+    print("Competiciones clasificadas por estado de consulta:", len(consultas_por_liga))
     print("Informe guardado:", RUTA_SALIDA)
 
 
