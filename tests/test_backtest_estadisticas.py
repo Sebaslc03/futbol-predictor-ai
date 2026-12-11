@@ -23,7 +23,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
         ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
         out=backtest_estadisticas.ejecutar_backtest(ps)
         target=next(x for x in out["registros"] if x["fixture_id"]==999)
-        for name in ("Más de 8.5 córners","Más de 4.5 Tarjetas amarillas",
+        for name in ("Más de 8.5 córners","Más de 4.5 tarjetas amarillas",
                      "Más de 8.5 disparos a puerta","Más de 20.5 tiros totales",
                      "Más de 20.5 faltas"):
             self.assertIn(name,target["probabilidades"])
