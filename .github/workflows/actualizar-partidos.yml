@@ -136,32 +136,143 @@ jobs:
 
       - name: Guardar información en GitHub
         if: success()
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add datos/
-          # Cada workflow publica sus propios archivos para evitar conflictos:
-          # el motor gestiona predicciones/auditoría/calibración y el workflow de cuotas
-          # gestiona cuotas Betano y alertas de anomalías.
-          git reset -q -- datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/cuotas_betano.json datos/alertas_errores_cuota.json
-          if git diff --cached --quiet; then
-            echo 'No hay cambios nuevos para guardar.'
-            exit 0
-          fi
-          git commit -m 'Actualizar partidos, historial y predicciones'
-          for i in 1 2 3; do
-            if git push origin HEAD:${{ github.ref_name }}; then
-              echo 'INFORMACION GUARDADA CORRECTAMENTE.'
-              exit 0
-            else
-              echo "Push fallido. Intento $i."
-              if ! git pull --rebase --autostash origin ${{ github.ref_name }}; then
-                echo "ERROR: Conflicto al sincronizar datos. Se detiene para no sobrescribir datos más recientes."
-                git rebase --abort || true
-                exit 1
-              fi
-              sleep 3
-            fi
+
+          RAMA="${GITHUB_REF_NAME}"
+          RESPALDO="/tmp/vortex-partidos-local"
+          mkdir -p "$RESPALDO"
+          for archivo in partidos.json historico_resultados.json estado_recolector.json; do
+            cp "datos/$archivo" "$RESPALDO/$archivo"
           done
-          echo 'ERROR: No se pudo guardar la información.'
+
+          integrar_datos() {
+            git fetch origin "$RAMA"
+            git reset --hard "origin/$RAMA"
+
+            python - "$RESPALDO" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from datetime import datetime
+
+          respaldo = Path(sys.argv[1])
+          datos = Path("datos")
+          def leer(ruta):
+              try:
+                  return json.loads(ruta.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  return {}
+          def marca(valor):
+              try:
+                  return datetime.fromisoformat(str(valor).replace("Z","+00:00")).timestamp()
+              except Exception:
+                  return 0
+          def fusionar_lista(base, nuevos, clave):
+              salida, posiciones = [], {}
+              for item in list(base or []) + list(nuevos or []):
+                  if not isinstance(item, dict) or item.get(clave) is None:
+                      continue
+                  k = str(item[clave])
+                  if k not in posiciones:
+                      posiciones[k] = len(salida)
+                      salida.append(item)
+                      continue
+                  anterior = salida[posiciones[k]]
+                  combinado = dict(anterior)
+                  combinado.update(item)
+                  # Para históricos, nunca reemplazar estadísticas reales por nulas/vacías.
+                  if clave == "fixture_id":
+                      stats_a = anterior.get("estadisticas")
+                      stats_b = item.get("estadisticas")
+                      if stats_a and not stats_b:
+                          combinado["estadisticas"] = stats_a
+                          combinado["estadisticas_estado"] = anterior.get("estadisticas_estado")
+                      if marca(anterior.get("capturado_en")) > marca(item.get("capturado_en")):
+                          combinado["capturado_en"] = anterior.get("capturado_en")
+                  salida[posiciones[k]] = combinado
+              return salida
+
+          remoto = leer(datos/"partidos.json")
+          local = leer(respaldo/"partidos.json")
+          remoto["partidos"] = fusionar_lista(
+              remoto.get("partidos", []),
+              local.get("partidos", []),
+              "fixture_id"  # se adapta abajo: fixture.id
+          ) if False else fusionar_lista(
+              [{**p, "fixture_id": (p.get("fixture") or {}).get("id")} for p in remoto.get("partidos", [])],
+              [{**p, "fixture_id": (p.get("fixture") or {}).get("id")} for p in local.get("partidos", [])],
+              "fixture_id"
+          )
+          for p in remoto["partidos"]:
+              p.pop("fixture_id", None)
+          remoto["total"] = len(remoto["partidos"])
+          if marca(local.get("actualizado_en")) > marca(remoto.get("actualizado_en")):
+              for k,v in local.items():
+                  if k != "partidos":
+                      remoto[k] = v
+          tmp = datos/"partidos.merge.tmp"
+          tmp.write_text(json.dumps(remoto, ensure_ascii=False, indent=2), encoding="utf-8")
+          tmp.replace(datos/"partidos.json")
+
+          hist_remoto = leer(datos/"historico_resultados.json")
+          hist_local = leer(respaldo/"historico_resultados.json")
+          hist_remoto["partidos"] = fusionar_lista(
+              hist_remoto.get("partidos", []), hist_local.get("partidos", []), "fixture_id"
+          )
+          hist_remoto["total"] = len(hist_remoto["partidos"])
+          if marca(hist_local.get("actualizado_en")) > marca(hist_remoto.get("actualizado_en")):
+              for k,v in hist_local.items():
+                  if k != "partidos":
+                      hist_remoto[k] = v
+          tmp = datos/"historico.merge.tmp"
+          tmp.write_text(json.dumps(hist_remoto, ensure_ascii=False, indent=2), encoding="utf-8")
+          tmp.replace(datos/"historico_resultados.json")
+
+          estado_remoto = leer(datos/"estado_recolector.json")
+          estado_local = leer(respaldo/"estado_recolector.json")
+          if marca(estado_local.get("actualizado_en")) >= marca(estado_remoto.get("actualizado_en")):
+              estado_local.update({k:v for k,v in estado_remoto.items() if k not in estado_local})
+              estado_final = estado_local
+          else:
+              estado_final = estado_remoto
+          tmp = datos/"estado.merge.tmp"
+          tmp.write_text(json.dumps(estado_final, ensure_ascii=False, indent=2), encoding="utf-8")
+          tmp.replace(datos/"estado_recolector.json")
+          print("Fusión segura completada:", len(remoto["partidos"]), "partidos;", len(hist_remoto["partidos"]), "históricos.")
+          PY
+
+            # Diagnósticos y backtests son derivados: regenerarlos desde el histórico fusionado.
+            python -u diagnostico_estadisticas.py
+            python -u backtest_historico.py
+            python -u backtest_estadisticas.py
+
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          for nombre in ("partidos.json","historico_resultados.json","estado_recolector.json","diagnostico_estadisticas.json","backtest_historico.json","backtest_estadisticas.json"):
+              ruta=Path("datos")/nombre
+              with ruta.open(encoding="utf-8") as f: json.load(f)
+              print("JSON OK:", ruta)
+          PY
+          }
+
+          for intento in 1 2 3 4; do
+            integrar_datos
+            git add datos/partidos.json datos/historico_resultados.json datos/estado_recolector.json datos/diagnostico_estadisticas.json datos/backtest_historico.json datos/backtest_estadisticas.json
+            if git diff --cached --quiet; then
+              echo "No hay cambios de partidos/historial para publicar."
+              exit 0
+            fi
+            git commit -m "Actualizar partidos, historial y cobertura estadística"
+            if git push origin "HEAD:$RAMA"; then
+              echo "DATOS DE PARTIDOS E HISTORIAL GUARDADOS CORRECTAMENTE."
+              exit 0
+            fi
+            echo "Push concurrente rechazado; se volverá a fusionar sobre main (intento $intento/4)."
+            sleep 2
+          done
+          echo "ERROR: No se pudo publicar tras cuatro fusiones seguras."
           exit 1
