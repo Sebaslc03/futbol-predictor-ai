@@ -125,5 +125,35 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertLessEqual(a,b)
 
 
+    def test_valida_modelo_original_si_supera_referencia_temporal_y_filtros(self):
+        registros=[]
+        for i in range(500):
+            acierto = (i % 5 != 0) if i >= 400 else (i % 2 == 0)
+            registros.append({
+                "fixture_id":str(i),
+                "fecha":f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T12:00:00Z",
+                "probabilidades":{"Más de 2.5 goles":75},
+                "resultados":{"Más de 2.5 goles":acierto},
+            })
+        backtest={"metodo":"walk-forward cronológico","registros":registros}
+        resultado=analizar({"registros":[]},backtest)
+        mercado=resultado["mercados"]["Más de 2.5 goles"]
+        self.assertTrue(mercado["validacion_predictiva_activa"])
+        self.assertFalse(mercado["calibracion_activa"])
+        self.assertIn("Más de 2.5 goles",resultado["mercados_validados_predictivamente"])
+
+    def test_no_valida_modelo_sin_habilidad_frente_a_tasa_base(self):
+        registros=[]
+        for i in range(500):
+            registros.append({
+                "fixture_id":str(i),
+                "fecha":f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}T12:00:00Z",
+                "probabilidades":{"Ambos marcan: Sí":75},
+                "resultados":{"Ambos marcan: Sí":i % 2 == 0},
+            })
+        backtest={"metodo":"walk-forward cronológico","registros":registros}
+        resultado=analizar({"registros":[]},backtest)
+        self.assertFalse(resultado["mercados"]["Ambos marcan: Sí"]["validacion_predictiva_activa"])
+
 if __name__=="__main__":
     unittest.main()
