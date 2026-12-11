@@ -16,9 +16,21 @@ class PruebasAnalisisRendimiento(unittest.TestCase):
         ]}
         r = analizar(datos)
         self.assertEqual(r["telegram"]["total_cerrados_validos"], 1)
-        self.assertEqual(r["motor"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["motor"]["total_cerrados_validos"], 2)
         self.assertEqual(r["telegram"]["metricas"]["acierto_pct"], 100.0)
-        self.assertEqual(r["motor"]["metricas"]["acierto_pct"], 0.0)
+        self.assertEqual(r["motor"]["metricas"]["acierto_pct"], 50.0)
+
+    def test_un_pronostico_enviado_cuenta_en_motor_y_en_telegram(self):
+        datos = {"registros": [{
+            "fixture_id": 9, "mercado": "Más de 1.5 goles", "liga": "Liga A",
+            "estado": "Acertada", "acierto": True, "probabilidad": 75,
+            "origen": "Motor VORTEX", "telegram_enviado": True,
+            "cuota_betano": 1.80, "cuota_betano_estado": "confirmada",
+        }]}
+        r = analizar(datos)
+        self.assertEqual(r["motor"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["telegram"]["total_cerrados_validos"], 1)
+        self.assertEqual(r["global"]["metricas"]["muestra"], 1)
 
     def test_ignora_pendientes_y_probabilidades_invalidas(self):
         datos = {"registros": [
