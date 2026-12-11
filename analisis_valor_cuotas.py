@@ -123,6 +123,54 @@ def registros_cerrados(datos):
     return salida
 
 
+
+def registros_telegram_sin_hora(datos):
+    """Métricas provisionales: cuota guardada y resultado cerrado, pero sin sello de captura.
+
+    Se mantienen separadas del rendimiento verificable. Nunca se atribuye la hora
+    de envío a la captura de cuota ni se usa una cuota actual para completar el dato.
+    """
+    registros = datos.get("registros", []) if isinstance(datos, dict) else []
+    salida, vistos = [], set()
+    for r in registros if isinstance(registros, list) else []:
+        if not isinstance(r, dict):
+            continue
+        es_telegram = (
+            r.get("origen") == "Telegram"
+            or r.get("telegram_enviado") is True
+            or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
+        )
+        if not es_telegram or r.get("estado") not in ("Acertada", "Fallida"):
+            continue
+        if not isinstance(r.get("acierto"), bool):
+            continue
+        if seleccionar_snapshot(r) is not None:
+            continue
+        if str(r.get("cuota_betano_estado") or "").strip().lower() != "confirmada":
+            continue
+        cuota = numero(r.get("telegram_cuota_betano"))
+        if cuota is None:
+            cuota = numero(r.get("cuota_betano"))
+        prob = numero(r.get("telegram_probabilidad"))
+        if prob is None:
+            prob = numero(r.get("probabilidad"))
+        if cuota is None or cuota <= 1 or prob is None or not 0 < prob < 100:
+            continue
+        fid = str(r.get("fixture_id") or "").strip()
+        mercado = str(r.get("mercado") or "").strip().casefold()
+        clave = (fid, mercado)
+        if clave in vistos:
+            continue
+        vistos.add(clave)
+        salida.append({
+            **r,
+            "_p": prob / 100,
+            "_cuota": cuota,
+            "_y": int(r["acierto"]),
+        })
+    return salida
+
+
 def metricas(registros):
     n = len(registros)
     if not n:
@@ -184,6 +232,7 @@ def analizar(datos):
     ]
     evaluables = registros_cerrados(datos)
     telegram = [r for r in evaluables if r["_fuente_snapshot"].startswith("snapshot_telegram")]
+    telegram_sin_hora = registros_telegram_sin_hora(datos)
     return {
         "version": 2,
         "generado_en": datetime.now(timezone.utc).isoformat(),
@@ -198,6 +247,17 @@ def analizar(datos):
         "total_cerrados_con_resultado": len(cerrados),
         "total_cerrados_con_cuota_y_hora_verificables": len(evaluables),
         "telegram_con_snapshot_verificable": len(telegram),
+        "telegram_con_cuota_confirmada_pero_sin_hora_captura": {
+            "muestra": len(telegram_sin_hora),
+            "metricas_provisionales_no_verificadas": metricas(telegram_sin_hora),
+            "por_rango_cuota": agrupar_rangos(telegram_sin_hora, RANGOS_CUOTA, "cuota"),
+            "por_mercado": agrupar_por_mercado(telegram_sin_hora),
+            "nota": (
+                "Cuotas registradas como confirmadas, pero sin timestamp de captura. "
+                "Se muestran solo como diagnóstico provisional; no forman parte del ROI "
+                "verificado ni justifican cambios de filtros."
+            ),
+        },
         "snapshots_excluidos_por_falta_de_hora_o_desfase": max(0, len(cerrados) - len(evaluables)),
         "global": metricas(evaluables),
         "por_rango_cuota": agrupar_rangos(evaluables, RANGOS_CUOTA, "cuota"),
