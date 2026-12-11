@@ -126,9 +126,7 @@ def main():
         else:
             codigo = estados_partidos.get(fid, {}).get("estado")
             terminal = estado_terminal_sin_resultado(codigo)
-            if terminal == "Aplazada":
-                estado_final = "APLAZADA"
-            elif terminal == "Cancelada":
+            if terminal == "Cancelada":
                 estado_final = "CANCELADA"
             elif terminal == "Abandonada":
                 estado_final = "ABANDONADA"
