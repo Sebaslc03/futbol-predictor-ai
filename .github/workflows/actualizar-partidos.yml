@@ -11,6 +11,7 @@ name: Actualizar partidos, historial y predicciones
       - 'tests/test_recolector_historico.py'
       - 'diagnostico_estadisticas.py'
       - 'motor_predicciones.py'
+      - 'backtest_historico.py'
       - 'actualizar_cuotas_betano.py'
       - 'detectar_errores_cuota.py'
       - 'seguimiento_predicciones.py'
@@ -64,6 +65,9 @@ jobs:
       - name: Diagnosticar cobertura estadística histórica
         run: python -u diagnostico_estadisticas.py
 
+      - name: Ejecutar backtest histórico cronológico independiente
+        run: python -u backtest_historico.py
+
       - name: Evaluar predicciones anteriores con resultados finales
         run: python -u seguimiento_predicciones.py cerrar
 
@@ -83,7 +87,7 @@ jobs:
 
       - name: Validar código y archivos JSON
         run: |
-          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py
+          python -m py_compile descargar_partidos.py recolector_historico.py diagnostico_estadisticas.py motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py backtest_historico.py
           python -m unittest discover -s tests -v
           python - <<'PY'
           import json
@@ -110,6 +114,7 @@ jobs:
               'predicciones.json': ('predicciones', list),
               'cuotas_betano.json': ('partidos', dict),
               'auditoria_predicciones.json': ('registros', list),
+              'backtest_historico.json': ('registros', list),
               'en_directo.json': ('partidos', list),
           }
           for nombre, (campo, tipo) in esquemas.items():
