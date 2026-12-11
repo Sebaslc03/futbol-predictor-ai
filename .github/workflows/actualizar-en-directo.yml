@@ -172,9 +172,32 @@ jobs:
               sys.exit("ERROR leyendo ligas prioritarias: " + str(error))
           if not ligas_prioritarias:
               sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
+          # Mantener las ligas prioritarias y añadir los fixtures de alertas
+          # Telegram pendientes del día, aunque su competición no sea prioritaria.
+          ruta_telegram = Path("datos/predicciones_telegram_enviadas.json")
+          ids_telegram_pendientes = set()
+          if ruta_telegram.exists():
+              try:
+                  seguimiento = json.loads(ruta_telegram.read_text(encoding="utf-8"))
+                  for registro in seguimiento.get("predicciones", []):
+                      if not isinstance(registro, dict):
+                          continue
+                      estado_telegram = str(registro.get("estado") or "").upper()
+                      if (
+                          estado_telegram in {"PENDIENTE", "PENDIENTE_ESTADISTICA"}
+                          and not registro.get("notificada")
+                          and registro.get("fixture_id") is not None
+                      ):
+                          ids_telegram_pendientes.add(str(registro["fixture_id"]))
+              except (OSError, json.JSONDecodeError) as error:
+                  sys.exit("ERROR leyendo seguimiento Telegram: " + str(error))
+
           partidos = [
               p for p in partidos
-              if str((p.get("league") or {}).get("id")) in ligas_prioritarias
+              if (
+                  str((p.get("league") or {}).get("id")) in ligas_prioritarias
+                  or str((p.get("fixture") or {}).get("id")) in ids_telegram_pendientes
+              )
           ]
 
           # 2. Proteger estadísticas y estados finales ya registrados.
