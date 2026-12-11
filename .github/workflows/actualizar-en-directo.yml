@@ -529,33 +529,165 @@ jobs:
 
       - name: Guardar partidos y estadísticas
         if: success()
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json datos/auditoria_predicciones.json
+          RAMA="$GITHUB_REF_NAME"
+          RESPALDO="/tmp/vortex-directo-local"
+          mkdir -p "$RESPALDO"
+          cp datos/partidos.json "$RESPALDO/partidos.json"
+          cp datos/en_directo.json "$RESPALDO/en_directo.json"
+          cp datos/en_directo_estado.json "$RESPALDO/en_directo_estado.json"
 
-          if git diff --cached --quiet; then
-            echo "No hay cambios nuevos para guardar."
-            exit 0
-          fi
+          integrar_version_remota() {
+            git fetch origin "$RAMA"
+            git reset --hard "origin/$RAMA"
 
-          git commit -m "Actualizar partidos y estadísticas en directo"
+            # Fusionar por fixture ID: nunca reemplazar el histórico completo
+            # con el lote limitado del ciclo en directo.
+            python - "$RESPALDO" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          from datetime import datetime
 
-          for i in 1 2 3; do
-            if git push origin HEAD:${{ github.ref_name }}; then
+          respaldo = Path(sys.argv[1])
+          datos = Path("datos")
+
+          def cargar(ruta):
+              try:
+                  return json.loads(ruta.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError):
+                  return {}
+
+          def fecha(valor):
+              try:
+                  return datetime.fromisoformat(str(valor).replace("Z", "+00:00")).timestamp()
+              except Exception:
+                  return 0
+
+          def estado(p):
+              return str((p.get("fixture") or {}).get("status", {}).get("short", "")).upper()
+
+          finales = {"FT", "AET", "PEN", "AWD", "WO"}
+
+          def tiene_stats(p):
+              for equipo in p.get("estadisticas") or []:
+                  for dato in equipo.get("statistics") or []:
+                      if dato.get("value") not in (None, ""):
+                          return True
+              return False
+
+          remoto = cargar(datos / "partidos.json")
+          local = cargar(respaldo / "partidos.json")
+          indice = {}
+          orden = []
+          for partido in remoto.get("partidos", []):
+              fid = (partido.get("fixture") or {}).get("id")
+              if fid is None:
+                  continue
+              clave = str(fid)
+              if clave not in indice:
+                  indice[clave] = partido
+                  orden.append(clave)
+
+          for nuevo in local.get("partidos", []):
+              fid = (nuevo.get("fixture") or {}).get("id")
+              if fid is None:
+                  continue
+              clave = str(fid)
+              if clave not in indice:
+                  indice[clave] = nuevo
+                  orden.append(clave)
+                  continue
+
+              previo = indice[clave]
+              combinado = dict(previo)
+              combinado.update(nuevo)
+
+              # Nunca degradar un resultado final ya publicado.
+              if estado(previo) in finales and estado(nuevo) not in finales:
+                  combinado["fixture"] = dict(combinado.get("fixture") or {})
+                  combinado["fixture"]["status"] = (previo.get("fixture") or {}).get("status", {})
+                  combinado["goals"] = previo.get("goals", combinado.get("goals"))
+                  combinado["score"] = previo.get("score", combinado.get("score"))
+
+              # Estadísticas y eventos válidos no se borran con respuestas vacías.
+              if tiene_stats(previo) and not tiene_stats(nuevo):
+                  combinado["estadisticas"] = previo["estadisticas"]
+                  combinado["estadisticas_estado"] = previo.get("estadisticas_estado", "disponibles")
+              if previo.get("events") and not nuevo.get("events"):
+                  combinado["events"] = previo["events"]
+
+              sellos = [
+                  x for x in (
+                      previo.get("estadisticas_actualizadas_en"),
+                      nuevo.get("estadisticas_actualizadas_en")
+                  ) if x
+              ]
+              if sellos:
+                  combinado["estadisticas_actualizadas_en"] = max(sellos, key=fecha)
+              indice[clave] = combinado
+
+          remoto["partidos"] = [indice[k] for k in orden]
+          remoto["total"] = len(remoto["partidos"])
+          marcas = [x for x in (remoto.get("actualizado_en"), local.get("actualizado_en")) if x]
+          if marcas:
+              remoto["actualizado_en"] = max(marcas, key=fecha)
+          temporal = datos / "partidos.merge.tmp"
+          temporal.write_text(json.dumps(remoto, ensure_ascii=False, indent=2), encoding="utf-8")
+          temporal.replace(datos / "partidos.json")
+          print("Historial y partidos en directo fusionados:", len(remoto["partidos"]))
+
+          # Conservar el snapshot en directo más reciente, comparando timestamps.
+          for nombre in ("en_directo.json", "en_directo_estado.json"):
+              remoto_d = cargar(datos / nombre)
+              local_d = cargar(respaldo / nombre)
+              if fecha(local_d.get("actualizado_en")) > fecha(remoto_d.get("actualizado_en")):
+                  temporal = datos / (nombre + ".merge.tmp")
+                  temporal.write_text(json.dumps(local_d, ensure_ascii=False, indent=2), encoding="utf-8")
+                  temporal.replace(datos / nombre)
+                  print("Snapshot directo más reciente restaurado:", nombre)
+              else:
+                  print("Se conserva snapshot remoto más reciente:", nombre)
+          PY
+
+            # Recalcular dependencias sobre la versión remota ya integrada.
+            python -u seguimiento_predicciones.py cerrar
+            python -u motor_en_directo.py
+
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          for nombre in ("partidos.json", "en_directo.json", "en_directo_estado.json", "predicciones_en_directo.json", "auditoria_predicciones.json"):
+              ruta = Path("datos") / nombre
+              if not ruta.exists():
+                  raise SystemExit(f"Falta archivo requerido: {ruta}")
+              with ruta.open(encoding="utf-8") as f:
+                  json.load(f)
+              print("JSON OK:", ruta)
+          PY
+          }
+
+          for intento in 1 2 3; do
+            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json datos/auditoria_predicciones.json
+            if git diff --cached --quiet; then
+              echo "No hay cambios nuevos para guardar."
+              exit 0
+            fi
+
+            git commit -m "Actualizar partidos y estadísticas en directo"
+            if git push origin "HEAD:$RAMA"; then
               echo "DATOS EN DIRECTO GUARDADOS CORRECTAMENTE."
               exit 0
-            else
-              echo "Push fallido. Intento $i."
-              if ! git pull --rebase origin ${{ github.ref_name }}; then
-                echo "ERROR: Conflicto al sincronizar datos. Se detiene para no sobrescribir datos más recientes."
-                git rebase --abort || true
-                exit 1
-              fi
-              sleep 3
             fi
+
+            echo "Push rechazado por cambios remotos. Se fusionarán los fixtures sobre la última versión (intento $intento/3)."
+            integrar_version_remota
           done
 
-          echo "ERROR: No se pudo guardar la información."
+          echo "ERROR: No se pudo publicar después de tres integraciones seguras."
           exit 1
