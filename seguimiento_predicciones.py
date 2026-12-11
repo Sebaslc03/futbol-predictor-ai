@@ -56,6 +56,23 @@ def numero(v):
     except (TypeError, ValueError, OverflowError):
         return None
 
+def snapshot_cuota_verificable(sello, referencia):
+    """Valida que el timestamp de captura sea real y cercano al envío/generación."""
+    if not sello or not referencia:
+        return False
+    try:
+        captura = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+        referencia_dt = datetime.fromisoformat(str(referencia).replace("Z", "+00:00"))
+        if captura.tzinfo is None:
+            captura = captura.replace(tzinfo=timezone.utc)
+        if referencia_dt.tzinfo is None:
+            referencia_dt = referencia_dt.replace(tzinfo=timezone.utc)
+        diferencia = (captura.astimezone(timezone.utc) -
+                      referencia_dt.astimezone(timezone.utc)).total_seconds() / 60
+        return -2 <= diferencia <= 20
+    except (TypeError, ValueError, OverflowError):
+        return False
+
 def estadisticas_api(partido):
     """Normaliza estadísticas conservando cada equipo y el total del partido.
 
@@ -558,22 +575,23 @@ def registrar():
                         p.get("enviada_en") or p.get("generada_en") or ahora()
                     )
                     cuota_telegram = numero(p.get("cuota_betano"))
-                    if cuota_telegram is not None and cuota_telegram > 1:
+                    sello_telegram = p.get("cuota_betano_confirmada_en")
+                    envio_telegram = p.get("enviada_en")
+                    snapshot_valido = (
+                        cuota_telegram is not None and cuota_telegram > 1
+                        and snapshot_cuota_verificable(sello_telegram, envio_telegram)
+                    )
+                    if snapshot_valido:
                         existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
-                        existente["telegram_cuota_confirmada_en"] = p.get(
-                            "cuota_betano_confirmada_en"
-                        )
+                        existente["telegram_cuota_confirmada_en"] = sello_telegram
                         existente["telegram_valor_esperado_pct"] = p.get(
                             "valor_esperado_pct"
                         )
-                        # La cuota del envío es un snapshot real y verificable.
                         if (existente.get("cuota_betano_estado") != "confirmada"
                                 or not (numero(existente.get("cuota_betano")) or 0) > 1):
                             existente["cuota_betano"] = round(cuota_telegram, 3)
                             existente["cuota_betano_estado"] = "confirmada"
-                            existente["cuota_betano_capturada_en"] = p.get(
-                                "cuota_betano_confirmada_en"
-                            )
+                            existente["cuota_betano_capturada_en"] = sello_telegram
                     existente["telegram_probabilidad"] = numero(
                         p.get("probabilidad")
                     )
@@ -606,20 +624,30 @@ def registrar():
         cuota = numero(p.get("cuota_betano"))
         if cuota is not None and cuota > 1:
             registro["cuota_betano"] = round(cuota, 3)
-            registro["cuota_betano_estado"] = (
-                "confirmada" if (origen == "Telegram" or p.get("valor_confirmado")) else "no_confirmada"
-            )
             sello_cuota = (
                 p.get("cuota_betano_confirmada_en")
                 or p.get("cuota_betano_capturada_en")
             )
-            if sello_cuota:
+            referencia_cuota = (
+                p.get("enviada_en") if origen == "Telegram"
+                else (generada_en or sello_generacion)
+            )
+            snapshot_valido = snapshot_cuota_verificable(
+                sello_cuota, referencia_cuota
+            )
+            registro["cuota_betano_estado"] = (
+                "confirmada" if snapshot_valido and (
+                    origen == "Telegram" or p.get("valor_confirmado")
+                ) else "no_confirmada"
+            )
+            if snapshot_valido:
                 registro["cuota_betano_capturada_en"] = sello_cuota
             if origen == "Telegram":
-                # Snapshot independiente del precio exactamente enviado.
-                registro["telegram_cuota_betano"] = round(cuota, 3)
-                registro["telegram_cuota_confirmada_en"] = sello_cuota
                 registro["telegram_probabilidad"] = round(prob, 1)
+                if snapshot_valido:
+                    # Solo se archiva como snapshot la cuota con hora verificable.
+                    registro["telegram_cuota_betano"] = round(cuota, 3)
+                    registro["telegram_cuota_confirmada_en"] = sello_cuota
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
         auditoria["registros"].append(registro)
