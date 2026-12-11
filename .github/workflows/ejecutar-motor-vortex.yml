@@ -10,6 +10,7 @@ on:
       - 'diagnostico_estadisticas.py'
       - 'seguimiento_predicciones.py'
       - 'calibrar_probabilidades.py'
+      - 'analisis_rendimiento.py'
       - 'detectar_errores_cuota.py'
       - 'tests/**'
       - '.github/workflows/ejecutar-motor-vortex.yml'
@@ -61,9 +62,12 @@ jobs:
       - name: Actualizar métricas de calibración tras cerrar pronósticos
         run: python -u calibrar_probabilidades.py
 
+      - name: Generar análisis de rendimiento por mercado y liga
+        run: python -u analisis_rendimiento.py
+
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py
+          python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
@@ -71,7 +75,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json
+          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
@@ -102,6 +106,7 @@ jobs:
             python -u detectar_errores_cuota.py
             python -u seguimiento_predicciones.py registrar
             python -u calibrar_probabilidades.py
+            python -u analisis_rendimiento.py
 
             python -m py_compile motor_predicciones.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py
             python -m unittest discover -s tests -v
