@@ -252,6 +252,68 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     return salida
 
 
+def aplicar_filtro_elite(oportunidades):
+    """Ordena por calidad cuantificable y evita concentrar alertas en un solo partido.
+
+    Ponderación: valor esperado 45%, probabilidad 35%, confianza 20%.
+    No modifica ni sustituye los filtros de calibración, cuota o probabilidad.
+    """
+    pesos_confianza = {
+        "muy alta": 1.0,
+        "alta": 0.85,
+        "media-alta": 0.75,
+        "media": 0.60,
+    }
+    puntuadas = []
+    for item in oportunidades:
+        oportunidad = dict(item)
+        prob = float(oportunidad.get("probabilidad", 0))
+        ev = float(oportunidad.get("valor_esperado_pct", 0))
+        confianza = str(
+            oportunidad.get("confianza_modelo", oportunidad.get("confianza", ""))
+        ).strip().lower()
+
+        # Escalas acotadas: valores extremos no dominan indefinidamente el ranking.
+        score_ev = min(30.0, max(3.0, ev)) / 30.0 * 45.0
+        score_prob = min(90.0, max(65.0, prob))
+        score_prob = (score_prob - 65.0) / 25.0 * 35.0
+        score_confianza = pesos_confianza.get(confianza, 0.0) * 20.0
+        puntuacion = round(score_ev + score_prob + score_confianza, 2)
+
+        oportunidad["puntuacion_calidad"] = puntuacion
+        oportunidad["criterios_calidad"] = {
+            "valor_esperado_pct": round(ev, 2),
+            "probabilidad_pct": round(prob, 2),
+            "confianza": confianza,
+            "ponderacion": "EV 45% + probabilidad 35% + confianza 20%",
+        }
+        puntuadas.append(oportunidad)
+
+    puntuadas.sort(key=lambda x: (
+        -float(x.get("puntuacion_calidad", 0)),
+        -float(x.get("valor_esperado_pct", 0)),
+        -float(x.get("probabilidad", 0)),
+        fecha_iso(x.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc),
+    ))
+
+    # Una sola selección por partido: evita enviar varias apuestas correlacionadas
+    # del mismo encuentro dentro del cupo diario.
+    mejores = []
+    fixtures_usados = set()
+    for item in puntuadas:
+        fixture = str(item.get("fixture_id", ""))
+        if not fixture or fixture in fixtures_usados:
+            continue
+        fixtures_usados.add(fixture)
+        mejores.append(item)
+
+    print(
+        f"Filtro élite: {len(oportunidades)} candidatas aptas, "
+        f"{len(mejores)} partidos únicos tras priorizar calidad."
+    )
+    return mejores
+
+
 def contar_enviadas_hoy(historial_envios, ahora=None):
     """Cuenta alertas ya confirmadas durante el día calendario de Colombia."""
     ahora = ahora or datetime.now(timezone.utc)
@@ -296,6 +358,7 @@ def construir_mensaje(item):
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
         f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
         f"📈 <b>Valor esperado estimado:</b> {valor_esperado_txt}\n"
+        f"🏅 <b>Puntuación élite:</b> {float(item.get('puntuacion_calidad', 0)):.1f}/100\n"
         f"🕒 <b>Inicio:</b> {fecha_txt}\n\n"
         f"ℹ️ {estado}\n"
         "⚠️ Estimación estadística, no garantía de acierto. Verifica que el mercado "
@@ -373,6 +436,8 @@ def registrar_prediccion_enviada(item):
         "cuota_betano": item.get("cuota_betano"),
         "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
+        "puntuacion_calidad": item.get("puntuacion_calidad"),
+        "criterios_calidad": item.get("criterios_calidad"),
         "enviada_en": datetime.now(timezone.utc).isoformat(),
         "estado": "PENDIENTE",
         "notificada": False,
@@ -427,6 +492,28 @@ def main():
         item for item in candidatas
         if clave_oportunidad(item) not in enviadas
     ]
+
+    # No volver a alertar otro mercado del mismo partido en días posteriores.
+    fixtures_ya_alertados = {
+        str(registro.get("fixture_id"))
+        for registro in historial_envios
+        if isinstance(registro, dict) and registro.get("fixture_id") is not None
+    }
+    seguimiento_telegram = leer_json(
+        ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []}
+    )
+    registros_telegram = seguimiento_telegram.get("predicciones", [])
+    if isinstance(registros_telegram, list):
+        fixtures_ya_alertados.update(
+            str(registro.get("fixture_id"))
+            for registro in registros_telegram
+            if isinstance(registro, dict) and registro.get("fixture_id") is not None
+        )
+    nuevas = [
+        item for item in nuevas
+        if str(item.get("fixture_id")) not in fixtures_ya_alertados
+    ]
+    nuevas = aplicar_filtro_elite(nuevas)
     enviadas_hoy = contar_enviadas_hoy(historial_envios)
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
     cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
