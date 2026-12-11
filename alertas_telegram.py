@@ -371,6 +371,7 @@ def registrar_prediccion_enviada(item):
         "probabilidad": float(item.get("probabilidad", 0)),
         "confianza": item.get("confianza_modelo", item.get("confianza")),
         "cuota_betano": item.get("cuota_betano"),
+        "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "enviada_en": datetime.now(timezone.utc).isoformat(),
         "estado": "PENDIENTE",
