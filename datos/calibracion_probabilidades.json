@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "generado_en": "2026-12-11T15:01:55.519429+00:00",
+  "generado_en": "2026-12-11T15:12:23.350893+00:00",
   "fuente_calibracion": "backtest_walk_forward",
   "estado": "calibracion_no_validada",
   "motivo_global": "La muestra es suficiente, pero ningún mercado mejoró el Brier al menos 2% fuera de muestra.",
   "mercados_evaluados_con_muestra_suficiente": 4,
   "calibracion_global_activa": false,
   "calibracion_por_mercado_activa": false,
-  "total_pronosticos_cerrados_validos": 5000,
+  "total_pronosticos_cerrados_validos": 5084,
   "progreso_global_pct": 100,
   "pronosticos_faltantes_para_minimo_global": 0,
   "total_mercados_evaluados": 4,
@@ -19,44 +19,44 @@
     "mejora_brier_relativa": 0.02
   },
   "metricas": {
-    "brier_global": 0.217029,
-    "log_loss_global": 0.623931,
-    "ece_global": 0.018676,
+    "brier_global": 0.217691,
+    "log_loss_global": 0.625427,
+    "ece_global": 0.019244,
     "fiabilidad_global": [
       {
         "rango": "0-50%",
-        "muestra": 868,
-        "probabilidad_media_pct": 43.3,
-        "acierto_observado_pct": 46.9,
-        "diferencia_pp": 3.6
+        "muestra": 878,
+        "probabilidad_media_pct": 43.4,
+        "acierto_observado_pct": 47.0,
+        "diferencia_pp": 3.7
       },
       {
         "rango": "50-60%",
-        "muestra": 1155,
+        "muestra": 1180,
         "probabilidad_media_pct": 55.1,
-        "acierto_observado_pct": 55.4,
-        "diferencia_pp": 0.3
+        "acierto_observado_pct": 55.3,
+        "diferencia_pp": 0.2
       },
       {
         "rango": "60-70%",
-        "muestra": 1216,
-        "probabilidad_media_pct": 65.1,
+        "muestra": 1243,
+        "probabilidad_media_pct": 65.2,
         "acierto_observado_pct": 66.7,
-        "diferencia_pp": 1.6
+        "diferencia_pp": 1.5
       },
       {
         "rango": "70-80%",
-        "muestra": 1104,
+        "muestra": 1122,
         "probabilidad_media_pct": 74.8,
-        "acierto_observado_pct": 72.5,
-        "diferencia_pp": -2.3
+        "acierto_observado_pct": 72.3,
+        "diferencia_pp": -2.5
       },
       {
         "rango": "80-90%",
-        "muestra": 600,
+        "muestra": 604,
         "probabilidad_media_pct": 84.1,
-        "acierto_observado_pct": 82.5,
-        "diferencia_pp": -1.6
+        "acierto_observado_pct": 82.1,
+        "diferencia_pp": -2.0
       },
       {
         "rango": "90-100%",
@@ -69,12 +69,12 @@
   },
   "mercados": {
     "Más de 1.5 goles": {
-      "muestra_total": 1250,
-      "muestra_entrenamiento": 999,
-      "muestra_prueba_temporal": 251,
-      "brier_prueba_original": 0.189634,
-      "log_loss": 0.571617,
-      "ece": 0.040514,
+      "muestra_total": 1271,
+      "muestra_entrenamiento": 1011,
+      "muestra_prueba_temporal": 260,
+      "brier_prueba_original": 0.188826,
+      "log_loss": 0.569445,
+      "ece": 0.040615,
       "fiabilidad": [
         {
           "rango": "50-60%",
@@ -85,17 +85,17 @@
         },
         {
           "rango": "60-70%",
-          "muestra": 34,
-          "probabilidad_media_pct": 66.6,
-          "acierto_observado_pct": 67.6,
-          "diferencia_pp": 1.0
+          "muestra": 35,
+          "probabilidad_media_pct": 66.8,
+          "acierto_observado_pct": 68.6,
+          "diferencia_pp": 1.7
         },
         {
           "rango": "70-80%",
-          "muestra": 104,
-          "probabilidad_media_pct": 75.2,
-          "acierto_observado_pct": 72.1,
-          "diferencia_pp": -3.1
+          "muestra": 112,
+          "probabilidad_media_pct": 75.3,
+          "acierto_observado_pct": 72.3,
+          "diferencia_pp": -3.0
         },
         {
           "rango": "80-90%",
@@ -115,33 +115,33 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.191877,
-      "mejora_brier_relativa": -0.0118,
+      "brier_prueba_calibrado": 0.190724,
+      "mejora_brier_relativa": -0.0101,
       "muestra_minima_para_validar": 150,
       "progreso_muestra_pct": 100,
       "pronosticos_faltantes_para_validar": 0
     },
     "Más de 2.5 goles": {
-      "muestra_total": 1250,
-      "muestra_entrenamiento": 999,
-      "muestra_prueba_temporal": 251,
-      "brier_prueba_original": 0.234123,
-      "log_loss": 0.660115,
-      "ece": 0.053402,
+      "muestra_total": 1271,
+      "muestra_entrenamiento": 1011,
+      "muestra_prueba_temporal": 260,
+      "brier_prueba_original": 0.235156,
+      "log_loss": 0.662246,
+      "ece": 0.051269,
       "fiabilidad": [
         {
           "rango": "0-50%",
-          "muestra": 82,
-          "probabilidad_media_pct": 43.5,
-          "acierto_observado_pct": 47.6,
-          "diferencia_pp": 4.0
+          "muestra": 85,
+          "probabilidad_media_pct": 43.7,
+          "acierto_observado_pct": 47.1,
+          "diferencia_pp": 3.4
         },
         {
           "rango": "50-60%",
-          "muestra": 77,
-          "probabilidad_media_pct": 55.0,
-          "acierto_observado_pct": 44.2,
-          "diferencia_pp": -10.8
+          "muestra": 83,
+          "probabilidad_media_pct": 54.9,
+          "acierto_observado_pct": 44.6,
+          "diferencia_pp": -10.4
         },
         {
           "rango": "60-70%",
@@ -168,19 +168,19 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.234915,
-      "mejora_brier_relativa": -0.0034,
+      "brier_prueba_calibrado": 0.235891,
+      "mejora_brier_relativa": -0.0031,
       "muestra_minima_para_validar": 150,
       "progreso_muestra_pct": 100,
       "pronosticos_faltantes_para_validar": 0
     },
     "Menos de 3.5 goles": {
-      "muestra_total": 1250,
-      "muestra_entrenamiento": 999,
-      "muestra_prueba_temporal": 251,
-      "brier_prueba_original": 0.216678,
-      "log_loss": 0.623352,
-      "ece": 0.077486,
+      "muestra_total": 1271,
+      "muestra_entrenamiento": 1011,
+      "muestra_prueba_temporal": 260,
+      "brier_prueba_original": 0.218752,
+      "log_loss": 0.627992,
+      "ece": 0.078031,
       "fiabilidad": [
         {
           "rango": "0-50%",
@@ -198,56 +198,56 @@
         },
         {
           "rango": "60-70%",
-          "muestra": 70,
-          "probabilidad_media_pct": 65.3,
-          "acierto_observado_pct": 75.7,
-          "diferencia_pp": 10.4
+          "muestra": 76,
+          "probabilidad_media_pct": 65.5,
+          "acierto_observado_pct": 75.0,
+          "diferencia_pp": 9.5
         },
         {
           "rango": "70-80%",
-          "muestra": 82,
-          "probabilidad_media_pct": 74.6,
-          "acierto_observado_pct": 67.1,
-          "diferencia_pp": -7.5
+          "muestra": 86,
+          "probabilidad_media_pct": 74.7,
+          "acierto_observado_pct": 66.3,
+          "diferencia_pp": -8.4
         },
         {
           "rango": "80-90%",
-          "muestra": 19,
+          "muestra": 18,
           "probabilidad_media_pct": 82.9,
-          "acierto_observado_pct": 84.2,
-          "diferencia_pp": 1.3
+          "acierto_observado_pct": 83.3,
+          "diferencia_pp": 0.4
         }
       ],
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.217162,
-      "mejora_brier_relativa": -0.0022,
+      "brier_prueba_calibrado": 0.219573,
+      "mejora_brier_relativa": -0.0038,
       "muestra_minima_para_validar": 150,
       "progreso_muestra_pct": 100,
       "pronosticos_faltantes_para_validar": 0
     },
     "Ambos marcan: Sí": {
-      "muestra_total": 1250,
-      "muestra_entrenamiento": 999,
-      "muestra_prueba_temporal": 251,
-      "brier_prueba_original": 0.253189,
-      "log_loss": 0.700547,
-      "ece": 0.044092,
+      "muestra_total": 1271,
+      "muestra_entrenamiento": 1011,
+      "muestra_prueba_temporal": 260,
+      "brier_prueba_original": 0.253658,
+      "log_loss": 0.701457,
+      "ece": 0.049885,
       "fiabilidad": [
         {
           "rango": "0-50%",
-          "muestra": 58,
-          "probabilidad_media_pct": 46.0,
-          "acierto_observado_pct": 50.0,
-          "diferencia_pp": 4.0
+          "muestra": 59,
+          "probabilidad_media_pct": 46.1,
+          "acierto_observado_pct": 50.8,
+          "diferencia_pp": 4.7
         },
         {
           "rango": "50-60%",
-          "muestra": 95,
-          "probabilidad_media_pct": 54.8,
-          "acierto_observado_pct": 54.7,
-          "diferencia_pp": -0.1
+          "muestra": 103,
+          "probabilidad_media_pct": 54.9,
+          "acierto_observado_pct": 53.4,
+          "diferencia_pp": -1.5
         },
         {
           "rango": "60-70%",
@@ -267,8 +267,8 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.256887,
-      "mejora_brier_relativa": -0.0146,
+      "brier_prueba_calibrado": 0.257065,
+      "mejora_brier_relativa": -0.0134,
       "muestra_minima_para_validar": 150,
       "progreso_muestra_pct": 100,
       "pronosticos_faltantes_para_validar": 0
