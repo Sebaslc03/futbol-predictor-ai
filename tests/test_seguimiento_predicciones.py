@@ -242,6 +242,29 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registro['valor_esperado_pct'], 12.5)
 
 
+    def test_registro_no_confirma_cuota_telegram_sin_timestamp_verificable(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit = base/'auditoria.json'
+            seguimiento = base/'telegram.json'
+            seguimiento.write_text(json.dumps({'predicciones': [{
+                'fixture_id': 1889, 'fecha': '2026-12-10T15:00:00+00:00',
+                'local': 'Local', 'visitante': 'Visitante',
+                'mercado': 'Más de 1.5 goles', 'probabilidad': 80,
+                'cuota_betano': 1.91,
+                'enviada_en': '2026-12-09T10:00:00+00:00'
+            }]}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PRED=base/'predicciones.json',
+                                ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
+                seg.registrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['cuota_betano'], 1.91)
+            self.assertEqual(registro['cuota_betano_estado'], 'no_confirmada')
+            self.assertNotIn('telegram_cuota_betano', registro)
+            self.assertNotIn('telegram_cuota_confirmada_en', registro)
+
+
     def test_registro_archiva_oportunidades_del_motor_aunque_no_vayan_a_telegram(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
