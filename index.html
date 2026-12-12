@@ -4643,7 +4643,7 @@ async function cargarJson(url,obligatorio=true){
   }catch(error){
     if(!obligatorio)return {};
     if(error&&error.name==="AbortError"){
-      throw new Error("Tiempo de espera agotado al conectar con "+url+" (15 segundos).");
+      throw new Error("Tiempo de espera agotado al conectar con "+url+" (60 segundos).");
     }
     throw error;
   }finally{
@@ -5013,7 +5013,7 @@ async function iniciar(){
   }catch(error){
 
     $("estadoSistema").textContent=
-      "● Error de conexión";
+      "● "+(error&&error.message?error.message:"Error de conexión");
 
     $("estadoSistema").className="error";
 
