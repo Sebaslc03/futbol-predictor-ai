@@ -18,15 +18,25 @@ from seguimiento_predicciones import (
 )
 
 ROOT = Path(__file__).resolve().parent
-ARCHIVO = ROOT / "datos" / "predicciones_telegram_enviadas.json"
+ARCHIVO_ORIGEN = ROOT / "datos" / "predicciones_telegram_enviadas.json"
+ARCHIVO_ESTADO = ROOT / "datos" / "resultados_telegram_estado.json"
+
+
+def cargar_origen():
+    if not ARCHIVO_ORIGEN.exists():
+        return {"predicciones": []}
+    datos = json.loads(ARCHIVO_ORIGEN.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict) or not isinstance(datos.get("predicciones"), list):
+        raise RuntimeError("El archivo de alertas Telegram tiene una estructura inválida.")
+    return datos
 
 
 def cargar():
-    if not ARCHIVO.exists():
+    if not ARCHIVO_ESTADO.exists():
         return {"predicciones": []}
-    datos = json.loads(ARCHIVO.read_text(encoding="utf-8"))
+    datos = json.loads(ARCHIVO_ESTADO.read_text(encoding="utf-8"))
     if not isinstance(datos, dict) or not isinstance(datos.get("predicciones"), list):
-        raise RuntimeError("El archivo de seguimiento Telegram tiene una estructura inválida.")
+        raise RuntimeError("El archivo de resultados Telegram tiene una estructura inválida.")
     return datos
 
 
@@ -87,9 +97,9 @@ def mensaje_resultado(registro, resultado, estado):
 
 def guardar(datos):
     datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
-    temporal = ARCHIVO.with_suffix(".tmp")
+    temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
     temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
-    temporal.replace(ARCHIVO)
+    temporal.replace(ARCHIVO_ESTADO)
 
 
 def main():
@@ -98,14 +108,31 @@ def main():
     if not token or not chat_id:
         raise RuntimeError("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID en GitHub Secrets.")
 
+    origen = cargar_origen()
     datos = cargar()
     resultados = construir_resultados()
     estados_partidos = construir_estados_partidos()
     evaluadas = 0
     pendientes = 0
 
-    for registro in datos["predicciones"]:
-        if not isinstance(registro, dict) or registro.get("notificada"):
+    estados_guardados = {
+        str(r.get("id")): r
+        for r in datos["predicciones"]
+        if isinstance(r, dict) and r.get("id") is not None
+    }
+    for original in origen["predicciones"]:
+        if not isinstance(original, dict):
+            continue
+        clave = str(original.get("id") or "")
+        if not clave:
+            continue
+        registro = estados_guardados.get(clave)
+        if registro is None:
+            registro = dict(original)
+            registro["notificada"] = False
+            datos["predicciones"].append(registro)
+            estados_guardados[clave] = registro
+        if registro.get("notificada"):
             continue
         # cerrar() sincroniza primero el estado oficial desde la auditoría.
         # Por eso también debemos procesar GANADA/PERDIDA ya sincronizadas,
