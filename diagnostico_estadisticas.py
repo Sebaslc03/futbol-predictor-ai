@@ -185,6 +185,45 @@ def main():
             },
         })
 
+    # Trazabilidad acumulada de consultas API por competición.
+    recoleccion_por_liga = defaultdict(lambda: {
+        "liga_id": "", "liga": "", "partidos_registrados": 0,
+        "consultas_api_acumuladas": 0, "consultas_sin_datos": 0,
+        "respuestas_sin_bloques_equipos": 0, "respuestas_con_datos": 0,
+        "respuestas_completas": 0, "respuestas_parciales": 0,
+        "valores_nuevos_ultima_consulta_acumulados": 0,
+    })
+    for partido in partidos:
+        liga_id = str(partido.get("liga_id") or "sin_id")
+        fila = recoleccion_por_liga[liga_id]
+        fila["liga_id"] = liga_id
+        fila["liga"] = nombres_ligas.get(liga_id, str(partido.get("liga") or f"Competición {liga_id}"))
+        fila["partidos_registrados"] += 1
+        try:
+            fila["consultas_api_acumuladas"] += max(0, int(partido.get("estadisticas_intentos") or 0))
+        except (TypeError, ValueError):
+            pass
+        resultado = partido.get("estadisticas_resultado_ultima_consulta")
+        if resultado == "vacia":
+            fila["consultas_sin_datos"] += 1
+        elif resultado == "sin_bloques_equipos":
+            fila["respuestas_sin_bloques_equipos"] += 1
+        elif resultado in ("completas", "parciales"):
+            fila["respuestas_con_datos"] += 1
+            fila["respuestas_completas" if resultado == "completas" else "respuestas_parciales"] += 1
+        try:
+            fila["valores_nuevos_ultima_consulta_acumulados"] += max(
+                0, int(partido.get("estadisticas_valores_nuevos_ultima_consulta") or 0)
+            )
+        except (TypeError, ValueError):
+            pass
+
+    resumen_recoleccion_ligas = sorted(
+        recoleccion_por_liga.values(),
+        key=lambda x: (x["consultas_api_acumuladas"], x["partidos_registrados"]),
+        reverse=True,
+    )
+
     informe = {
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuentes": [str(RUTA_HISTORIAL), str(RUTA_PARTIDOS)],
@@ -197,6 +236,7 @@ def main():
         "partidos_con_datos_de_corners": corners_modelo,
         "mercados": cobertura_mercados,
         "ligas": resumen_ligas,
+        "recoleccion_estadisticas_por_liga": resumen_recoleccion_ligas,
         "nota": (
             "El diagnóstico usa la misma combinación y deduplicación que el motor V17: "
             "histórico_resultados.json más partidos finalizados de partidos.json. "
@@ -232,6 +272,18 @@ def main():
             for campo, dato in liga["cobertura_mercados"].items()
         )
         print(f"{liga['liga']} [{liga['liga_id']}]: {mercados}")
+    print("-" * 58)
+    print("TRAZABILIDAD ACUMULADA DE CONSULTAS POR COMPETICIÓN")
+    for liga in resumen_recoleccion_ligas[:20]:
+        print(
+            f"{liga['liga']} [{liga['liga_id']}]: "
+            f"intentos={liga['consultas_api_acumuladas']}, "
+            f"vacías={liga['consultas_sin_datos']}, "
+            f"sin_bloques={liga['respuestas_sin_bloques_equipos']}, "
+            f"completas={liga['respuestas_completas']}, "
+            f"parciales={liga['respuestas_parciales']}, "
+            f"valores_nuevos_última_consulta={liga['valores_nuevos_ultima_consulta_acumulados']}"
+        )
     print("=" * 58)
     print("Informe guardado:", RUTA_SALIDA)
 
