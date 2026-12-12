@@ -59,4 +59,21 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add datos/alertas_telegram_enviadas.json datos/predicciones_telegram_enviadas.json
           git commit -m "Actualizar registro de alertas Telegram"
-          git push
+
+          # El motor puede publicar archivos distintos al mismo tiempo.
+          # Integrar main antes de publicar; nunca usar force push.
+          for intento in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Conflicto al integrar el registro de alertas; no se sobrescribieron datos."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Registro de alertas Telegram publicado correctamente."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::No fue posible publicar el registro de alertas tras 3 intentos."
+          exit 1
