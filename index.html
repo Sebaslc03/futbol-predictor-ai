@@ -4294,8 +4294,15 @@ function mostrarRendimientoModelo(){
 
 
 
-function resumenRentabilidadDiariaTelegram(datos){
-  const registros=Array.isArray(datos?.predicciones)?datos.predicciones:[];
+function resumenRentabilidadDiariaTelegram(datos, resultados){
+  const registrosBase=Array.isArray(datos?.predicciones)?datos.predicciones:[];
+  const registrosResultado=Array.isArray(resultados?.predicciones)?resultados.predicciones:[];
+  const porId=new Map(registrosResultado.filter(r=>r?.id).map(r=>[String(r.id),r]));
+  const porClave=new Map(registrosResultado.map(r=>[String(r.fixture_id??\"\")+\"|\"+normalizarTexto(r.mercado||\"\"),r]));
+  const registros=registrosBase.map(r=>{
+    const resultado=(r?.id&&porId.get(String(r.id)))||porClave.get(String(r.fixture_id??\"\")+\"|\"+normalizarTexto(r.mercado||\"\"));
+    return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
+  });
   const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
   const hoy=dia(new Date());
   const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en);return !Number.isNaN(f.getTime())&&dia(f)===hoy;});
@@ -4358,7 +4365,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const resumenAyerCO=resumenDiaCO(ayerCO),resumenHoyCO=resumenDiaCO(hoyCO);
   const pintarDiaCO=(titulo,fecha,m)=>'<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+titulo+'</strong><span class="audit-sample provisional">'+fecha+'</span></div><div class="audit-market-performance-pct">'+m.total+'</div><div class="audit-market-performance-meta">'+m.ganadas+' ganadas · '+m.perdidas+' perdidas · '+m.pendientes+' pendientes'+(m.anuladas?' · '+m.anuladas+' anuladas':'')+'</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div><div class="audit-market-performance-meta">'+(m.pct===null?'Sin resultados liquidados':m.pct.toFixed(1)+'% de acierto sobre '+(m.ganadas+m.perdidas)+' evaluadas')+'</div></article>';
   const panelDiasCO='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">SEGUIMIENTO POR FECHA DE ENVÍO · COLOMBIA</span><h3>Ayer y hoy, por separado</h3><p>Los estados se sincronizan desde el registro de resultados de Telegram.</p></div><span class="audit-total">'+(resumenAyerCO.total+resumenHoyCO.total)+' REGISTROS</span></div><div class="audit-performance-grid">'+pintarDiaCO("Ayer",ayerCO,resumenAyerCO)+pintarDiaCO("Hoy",hoyCO,resumenHoyCO)+'</div></section>';
-  const panelRentabilidadDiaria=resumenRentabilidadDiariaTelegram(seguimientoTelegram);
+  const panelRentabilidadDiaria=resumenRentabilidadDiariaTelegram(seguimientoTelegram,resultadosTelegram);
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
   for(const r of registros.filter(x=>Number(x.probabilidad)>=75)){
