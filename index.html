@@ -4163,35 +4163,17 @@ function mostrarCentroOportunidades(){
   oportunidadesAbiertas.sort((a,b)=>
     calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
   );
-  // Mostrar todas las tarjetas correspondientes a hoy y ayer; ocultar una no borra el historial ni la auditoría.
+  // Mostrar las tarjetas sin clasificarlas por fecha; ocultar una no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
-  const fechaDiaCO=fecha=>{
-    const valor=new Date(fecha||"");
-    return Number.isNaN(valor.getTime())?"":new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(valor);
-  };
-  const hoyPanel=fechaDiaCO(new Date());
-  const ayerPanel=fechaDiaCO(new Date(Date.now()-24*60*60*1000));
-  const tarjetasHoyAyer=vigentes.filter(o=>[hoyPanel,ayerPanel].includes(fechaDiaCO(o.fecha)));
-  tarjetasHoyAyer.sort((a,b)=>fechaDiaCO(b.fecha).localeCompare(fechaDiaCO(a.fecha))||new Date(a.fecha)-new Date(b.fecha));
-  vigentes.splice(0,vigentes.length,...tarjetasHoyAyer);
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
-  const fechaHoyTelegram=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const confirmadasHoy=(Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>{
-    if(!p?.enviada_en)return false;
-    const fecha=new Date(p.enviada_en);
-    return !Number.isNaN(fecha.getTime())&&new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha)===fechaHoyTelegram;
-  }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+confirmadasHoy+'</strong><span>Registros de hoy</span></div>'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
     '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map((o,indiceTarjeta)=>{
-      const diaTarjeta=fechaDiaCO(o.fecha);
-      const encabezadoDia=(indiceTarjeta===0||fechaDiaCO(vigentes[indiceTarjeta-1]?.fecha)!==diaTarjeta)?'<div class="oportunidades-dia"><strong>'+(diaTarjeta===hoyPanel?'HOY':'AYER')+'</strong><span>'+escapar(diaTarjeta)+'</span></div>':'';
       const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
       const fecha=fechaHora(o.fecha),datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(datoCuota?.cuota);
       const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
@@ -4213,7 +4195,7 @@ function mostrarCentroOportunidades(){
       const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
       const numeroTarjeta=indiceTarjeta+1;
-      return encabezadoDia+'<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
+      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="oportunidad-identificador">'+numeroTarjeta+'</div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+etiquetaTipo+marcador+
@@ -4224,7 +4206,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Esta pantalla muestra las tarjetas de hoy y ayer registradas en el seguimiento de Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
+    '<p class="rendimiento-nota">Esta pantalla muestra las tarjetas registradas en el seguimiento de Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
