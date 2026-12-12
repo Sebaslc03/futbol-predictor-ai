@@ -4324,14 +4324,40 @@ function mostrarAuditoria(datos, seguimientoTelegram){
   const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
   // Limitar el historial visible a partidos/mercados que constan en el registro de envíos Telegram.
   // El archivo de auditoría completo permanece intacto en datos/auditoria_predicciones.json.
-  const clavesTelegram=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>
-    p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime())
-  ).map(p=>
-    String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||"")
-  ));
+  // Telegram es la fuente prioritaria para estado y fecha de envío. La auditoría aporta
+  // el detalle histórico, pero sus estados pueden quedar desfasados respecto al seguimiento.
+  const telegramPorClave=new Map((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
+    .filter(p=>p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime()))
+    .map(p=>[String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||""),p]));
   const registros=registrosBase.filter(r=>
-    clavesTelegram.has(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""))
-  );
+    telegramPorClave.has(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""))
+  ).map(r=>{
+    const p=telegramPorClave.get(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""));
+    const estadoTelegram=String(p._estadoEvaluacion||p.estado||"").toUpperCase();
+    const estadoSincronizado=estadoTelegram==="GANADA"?"Acertada":
+      estadoTelegram==="PERDIDA"?"Fallida":
+      ["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(estadoTelegram)?"Anulada":
+      estadoTelegram==="SIN DATOS PARA EVALUAR"?"Sin datos para evaluar":
+      "Pendiente";
+    return {...r,estado:estadoSincronizado,origen:"Telegram",enviada_en:p.enviada_en,
+      ...(p.marcador_final?{marcador_final:p.marcador_final}:{}),
+      ...(p.estadisticas_finales?{estadisticas_finales:p.estadisticas_finales}:{})};
+  });
+  const fechaLocalCO=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
+  const hoyCO=fechaLocalCO(new Date());
+  const [anioCO,mesCO,diaCO]=hoyCO.split("-").map(Number);
+  const ayerCO=new Date(Date.UTC(anioCO,mesCO-1,diaCO)-86400000).toISOString().slice(0,10);
+  const resumenDiaCO=fecha=>{
+    const grupo=registros.filter(r=>r.enviada_en&&fechaLocalCO(new Date(r.enviada_en))===fecha);
+    const ganadas=grupo.filter(r=>r.estado==="Acertada").length;
+    const perdidas=grupo.filter(r=>r.estado==="Fallida").length;
+    const anuladas=grupo.filter(r=>r.estado==="Anulada").length;
+    return {total:grupo.length,ganadas,perdidas,pendientes:grupo.length-ganadas-perdidas-anuladas,anuladas,
+      pct:ganadas+perdidas?(ganadas/(ganadas+perdidas)*100):null};
+  };
+  const resumenAyerCO=resumenDiaCO(ayerCO),resumenHoyCO=resumenDiaCO(hoyCO);
+  const pintarDiaCO=(titulo,fecha,m)=>'<article class="audit-market-performance"><div class="audit-market-performance-top"><strong>'+titulo+'</strong><span class="audit-sample provisional">'+fecha+'</span></div><div class="audit-market-performance-pct">'+m.total+'</div><div class="audit-market-performance-meta">'+m.ganadas+' ganadas · '+m.perdidas+' perdidas · '+m.pendientes+' pendientes'+(m.anuladas?' · '+m.anuladas+' anuladas':'')+'</div><div class="audit-performance-bar"><i style="width:'+Math.max(0,Math.min(100,m.pct||0))+'%"></i></div><div class="audit-market-performance-meta">'+(m.pct===null?'Sin resultados liquidados':m.pct.toFixed(1)+'% de acierto sobre '+(m.ganadas+m.perdidas)+' evaluadas')+'</div></article>';
+  const panelDiasCO='<section class="audit-performance"><div class="audit-section-head"><div><span class="audit-eyebrow">SEGUIMIENTO POR FECHA DE ENVÍO · COLOMBIA</span><h3>Ayer y hoy, por separado</h3><p>Los estados se sincronizan desde el registro de resultados de Telegram.</p></div><span class="audit-total">'+(resumenAyerCO.total+resumenHoyCO.total)+' REGISTROS</span></div><div class="audit-performance-grid">'+pintarDiaCO("Ayer",ayerCO,resumenAyerCO)+pintarDiaCO("Hoy",hoyCO,resumenHoyCO)+'</div></section>';
   const panelRentabilidadDiaria=resumenRentabilidadDiariaTelegram(seguimientoTelegram);
   // En destacados se muestra una sola fila por partido y mercado; el archivo completo conserva cada captura.
   const mapaDestacadas=new Map();
@@ -4420,7 +4446,7 @@ function mostrarAuditoria(datos, seguimientoTelegram){
     return;
   }
 
-  destino.innerHTML=panelRentabilidadDiaria+`
+  destino.innerHTML=panelRentabilidadDiaria+panelDiasCO+`
     <div class="audit-overview">
       <div class="audit-score">
         <div class="audit-score-ring" style="--audit-progress:${tasaAncho}%">
