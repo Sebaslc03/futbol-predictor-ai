@@ -226,9 +226,9 @@ def mercado_cotizable(mercado):
     if nombre in exactos:
         return True
     patrones = (
-        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? goles",
-        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? córners(?: del (?:local|visitante))?",
-        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? (?:tiros totales|disparos a puerta)",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? goles",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? córners(?: del (?:local|visitante))?",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? (?:tiros totales|disparos a puerta)",
     )
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
@@ -400,12 +400,6 @@ def main():
             return
     else:
         restantes = "No consultado (Betano verificado en caché)"
-    except Exception as exc:
-        resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
-        resultado["detalle_error"] = str(exc)
-        guardar(resultado)
-        print("RADAR BETANO: consulta fallida; cuotas anteriores conservadas:", str(exc))
-        return
 
     resultado["bookmaker_id"] = bookmaker_id
     resultado["casa_confirmada_por_api"] = bookmaker_name
