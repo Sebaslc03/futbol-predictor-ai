@@ -4,6 +4,7 @@ name: Actualizar partidos en directo
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: write
 
 concurrency:
@@ -17,15 +18,75 @@ jobs:
     timeout-minutes: 10
 
     steps:
+      # Cron-job.org ha enviado solicitudes duplicadas con pocos segundos de diferencia.
+      # Esta barrera detecta otra ejecución del mismo workflow_dispatch en la misma
+      # ventana de 90 segundos y con el mismo commit, antes de consumir API-Football.
+      - name: Evitar ejecuciones duplicadas de Cron-job.org
+        id: dedupe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import urllib.request
+          from datetime import datetime
+
+          run_id = str(os.environ["RUN_ID"])
+          repo = os.environ["REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          endpoint = f"https://api.github.com/repos/{repo}/actions/workflows/actualizar-en-directo.yml/runs?per_page=30"
+          request = urllib.request.Request(
+              endpoint,
+              headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  runs = json.loads(response.read().decode("utf-8")).get("workflow_runs", [])
+              actual = next((r for r in runs if str(r.get("id")) == run_id), None)
+              if actual:
+                  fecha_actual = datetime.fromisoformat(actual["created_at"].replace("Z", "+00:00"))
+                  sha_actual = actual.get("head_sha")
+                  for previo in runs:
+                      if str(previo.get("id")) == run_id:
+                          continue
+                      if previo.get("event") != "workflow_dispatch" or previo.get("head_sha") != sha_actual:
+                          continue
+                      fecha_previa = datetime.fromisoformat(previo["created_at"].replace("Z", "+00:00"))
+                      diferencia = (fecha_actual - fecha_previa).total_seconds()
+                      if 0 < diferencia <= 90:
+                          print(
+                              f"Duplicado detectado: run {previo.get('id')} "
+                              f"fue creado {diferencia:.1f} segundos antes. "
+                              "Se omite esta ejecución sin consultar API-Football."
+                          )
+                          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as salida:
+                              salida.write("skip=true\n")
+                          break
+          except Exception as error:
+              # La protección no debe detener una actualización legítima si GitHub
+              # no permite consultar temporalmente el historial de ejecuciones.
+              print(f"AVISO: no se pudo comprobar duplicados; se continúa normalmente: {error}")
+          PY
+
       - name: Descargar proyecto
+        if: steps.dedupe.outputs.skip != 'true'
         uses: actions/checkout@v4
 
       - name: Preparar Python
+        if: steps.dedupe.outputs.skip != 'true'
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
       - name: Consultar partidos y estadísticas en directo
+        if: steps.dedupe.outputs.skip != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_LIVE_STATS_PER_RUN: "2"
@@ -531,9 +592,11 @@ jobs:
           PY
 
       - name: Calcular mercados de goles en directo
+        if: steps.dedupe.outputs.skip != 'true'
         run: python -u motor_en_directo.py
 
       - name: Validar JSON publicados
+        if: steps.dedupe.outputs.skip != 'true'
         run: |
           python - <<'PY'
           import json
@@ -554,6 +617,7 @@ jobs:
           PY
 
       - name: Guardar partidos y estadísticas
+        if: steps.dedupe.outputs.skip != 'true'
         if: success()
         shell: bash
         run: |
