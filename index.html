@@ -4265,10 +4265,10 @@ function mostrarRendimientoModelo(){
     '<div class="kpi-pro"><strong>'+live+'</strong><span>Partidos en feed directo</span></div>'+
     '<div class="kpi-pro"><strong>'+Number(datosMotor.partidos_con_datos_de_corners??0).toLocaleString("es-CO")+'</strong><span>Partidos con datos de córners en el diagnóstico</span></div>'+
     '</div>'+
-    '<h3 style="margin:18px 0 8px">Validación histórica de probabilidades</h3>'+
+    '<div style="display:none!important" aria-hidden="true" hidden>'+    '<h3 style="margin:18px 0 8px">Validación histórica de probabilidades</h3>'+
     '<article class="oportunidad-pro"><strong>'+escapar(etiquetaCal)+'</strong><div class="meta">Fuente: '+escapar(cal.fuente_calibracion||"No disponible")+' · Mercados que superaron validación: '+Number(cal.mercados_calibrados||0)+' de '+mercadosCal.length+'</div><div class="meta">'+escapar(cal.motivo_global||"Aún no hay un diagnóstico de calibración.")+'</div></article>'+
     '<div class="lista-oportunidades">'+(detalleMercados||'<p class="rendimiento-nota">No hay resultados por mercado disponibles.</p>')+'</div>'+
-    '<h3 style="margin:18px 0 8px">Fiabilidad histórica por mercado (backtest)</h3>'+
+    '</div>'+    '<h3 style="margin:18px 0 8px">Fiabilidad histórica por mercado (backtest)</h3>'+
     (Array.isArray(datosBacktest.registros)&&datosBacktest.registros.length
       ?'<div class="panel-kpis">'+
         '<div class="kpi-pro"><strong>'+Number(datosBacktest.partidos_historicos_validos||0).toLocaleString("es-CO")+'</strong><span>Partidos históricos válidos</span></div>'+
