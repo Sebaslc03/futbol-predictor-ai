@@ -205,7 +205,7 @@ def main():
             str(registro.get("estadisticas_consultadas_en") or ""),
             numero_no_negativo(registro.get("estadisticas_intentos")),
             numero_no_negativo(registro.get("estadisticas_valores_nuevos_ultima_consulta")),
-            1 if registro.get("estadisticas_resultado_ultima_consulta) else 0,
+            1 if registro.get("estadisticas_resultado_ultima_consulta") else 0,
         )
 
     registros_por_fixture = {}
