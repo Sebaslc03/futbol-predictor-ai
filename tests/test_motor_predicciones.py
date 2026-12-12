@@ -10,6 +10,18 @@ import recolector_historico as recolector
 
 
 class PruebasMotorVortex(unittest.TestCase):
+    def test_cobertura_cuenta_solo_oportunidades_publicadas(self):
+        cobertura = {
+            "goles_resultados": {"mercados_elegibles": 0},
+            "tiros_a_puerta": {"mercados_elegibles": 0},
+        }
+        motor.contar_oportunidades_publicadas(cobertura, [
+            {"mercado": "Más de 2.5 goles", "modelo_origen": "Goles y resultados"},
+            {"mercado": "Más de 8.5 tiros", "modelo_origen": "Disparos a puerta"},
+        ])
+        self.assertEqual(cobertura["goles_resultados"]["mercados_elegibles"], 1)
+        self.assertEqual(cobertura["tiros_a_puerta"]["mercados_elegibles"], 1)
+
     def test_probabilidades_1x2_suman_uno(self):
         _, mercados = motor.calcular_probabilidades(1.35, 0.95)
         total = sum(mercados[k] for k in (
