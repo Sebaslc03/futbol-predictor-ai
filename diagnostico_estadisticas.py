@@ -185,7 +185,7 @@ def main():
             },
         })
 
-    # Trazabilidad acumulada de consultas API por competición.
+    # Trazabilidad desde las fuentes originales; el combinador elimina estos metadatos.
     recoleccion_por_liga = defaultdict(lambda: {
         "liga_id": "", "liga": "", "partidos_registrados": 0,
         "consultas_api_acumuladas": 0, "consultas_sin_datos": 0,
@@ -193,16 +193,52 @@ def main():
         "respuestas_completas": 0, "respuestas_parciales": 0,
         "valores_nuevos_registrados_por_fixture": 0,
     })
-    for partido in partidos:
-        liga_id = str(partido.get("liga_id") or "sin_id")
+
+    def numero_no_negativo(valor):
+        try:
+            return max(0, int(valor or 0))
+        except (TypeError, ValueError):
+            return 0
+
+    def clave_actualizacion(registro):
+        return (
+            str(registro.get("estadisticas_consultadas_en") or ""),
+            numero_no_negativo(registro.get("estadisticas_intentos")),
+            numero_no_negativo(registro.get("estadisticas_valores_nuevos_ultima_consulta")),
+            1 if registro.get("estadisticas_resultado_ultima_consulta) else 0,
+        )
+
+    registros_por_fixture = {}
+    for fuente in (historico_bruto, partidos_brutos):
+        for registro in obtener_lista(fuente):
+            if not isinstance(registro, dict):
+                continue
+            fixture = registro.get("fixture") or {}
+            fixture_id = registro.get("fixture_id")
+            if fixture_id is None:
+                fixture_id = fixture.get("id")
+            if fixture_id is None:
+                continue
+            liga = registro.get("league") or {}
+            liga_id = registro.get("liga_id")
+            if liga_id is None:
+                liga_id = liga.get("id")
+            if liga_id is None:
+                continue
+            clave = str(fixture_id)
+            anterior = registros_por_fixture.get(clave)
+            if anterior is None or clave_actualizacion(registro) > clave_actualizacion(anterior):
+                registros_por_fixture[clave] = registro
+
+    for partido in registros_por_fixture.values():
+        liga = partido.get("league") or {}
+        liga_id = str(partido.get("liga_id") or liga.get("id") or "sin_id")
         fila = recoleccion_por_liga[liga_id]
         fila["liga_id"] = liga_id
-        fila["liga"] = nombres_ligas.get(liga_id, str(partido.get("liga") or f"Competición {liga_id}"))
+        nombre_liga = partido.get("liga") or liga.get("name")
+        fila["liga"] = nombres_ligas.get(liga_id, str(nombre_liga or f"Competición {liga_id}"))
         fila["partidos_registrados"] += 1
-        try:
-            fila["consultas_api_acumuladas"] += max(0, int(partido.get("estadisticas_intentos") or 0))
-        except (TypeError, ValueError):
-            pass
+        fila["consultas_api_acumuladas"] += numero_no_negativo(partido.get("estadisticas_intentos"))
         resultado = partido.get("estadisticas_resultado_ultima_consulta")
         if resultado == "vacia":
             fila["consultas_sin_datos"] += 1
@@ -211,12 +247,9 @@ def main():
         elif resultado in ("completas", "parciales"):
             fila["respuestas_con_datos"] += 1
             fila["respuestas_completas" if resultado == "completas" else "respuestas_parciales"] += 1
-        try:
-            fila["valores_nuevos_registrados_por_fixture"] += max(
-                0, int(partido.get("estadisticas_valores_nuevos_ultima_consulta") or 0)
-            )
-        except (TypeError, ValueError):
-            pass
+        fila["valores_nuevos_registrados_por_fixture"] += numero_no_negativo(
+            partido.get("estadisticas_valores_nuevos_ultima_consulta")
+        )
 
     resumen_recoleccion_ligas = sorted(
         recoleccion_por_liga.values(),
