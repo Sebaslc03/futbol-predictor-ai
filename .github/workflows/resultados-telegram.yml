@@ -30,13 +30,7 @@ jobs:
           python-version: '3.11'
 
       - name: Validar sintaxis
-        run: python -m py_compile seguimiento_predicciones.py analisis_valor_cuotas.py resultados_telegram.py
-
-      - name: Cerrar auditoría estadística
-        run: python seguimiento_predicciones.py cerrar
-
-      - name: Actualizar rentabilidad con cuotas y horas verificables
-        run: python analisis_valor_cuotas.py
+        run: python -m py_compile seguimiento_predicciones.py resultados_telegram.py
 
       - name: Enviar resultados de pronósticos realmente notificados
         env:
@@ -47,33 +41,29 @@ jobs:
       - name: Guardar estados y evitar notificaciones duplicadas
         if: always()
         run: |
-          if [ -z "$(git status --porcelain -- datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json datos/analisis_valor_cuotas.json)" ]; then
+          if [ -z "$(git status --porcelain -- datos/resultados_telegram_estado.json)" ]; then
             echo "No hay cambios que guardar."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/auditoria_predicciones.json datos/predicciones_telegram_enviadas.json datos/analisis_valor_cuotas.json
-          git commit -m "Actualizar resultados de pronósticos Telegram"
+          git add datos/resultados_telegram_estado.json
+          git commit -m "Actualizar estado de resultados Telegram"
 
-          # Integrar commits que otros workflows hayan publicado después del checkout.
-          # Nunca forzar el push: si hay conflicto, detenerse sin sobrescribir datos.
+          # Este workflow es el único escritor del estado de resultados Telegram.
+          # Rebase seguro: los otros procesos ya no modifican este archivo.
           for intento in 1 2 3; do
             git fetch origin main
             if ! git rebase origin/main; then
               git rebase --abort || true
-              echo "::error::Conflicto al integrar cambios remotos; se conserva el repositorio remoto sin sobrescribirlo."
+              echo "::error::No se pudo integrar el estado de resultados sin conflicto."
               exit 1
             fi
-
             if git push origin HEAD:main; then
-              echo "Cambios de auditoría publicados correctamente."
+              echo "Estado de resultados Telegram publicado correctamente."
               exit 0
             fi
-
-            echo "Push rechazado por un cambio concurrente. Reintentando ($intento/3)..."
             sleep 3
           done
-
-          echo "::error::No fue posible publicar después de 3 intentos."
+          echo "::error::No fue posible publicar el estado de resultados tras 3 intentos."
           exit 1
