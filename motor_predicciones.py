@@ -963,7 +963,7 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
 
 # ==========================================================
 def contar_oportunidades_publicadas(cobertura, oportunidades):
-    """Cuenta solo mercados que superaron el ajuste y el filtro de confianza."""
+    """Cuenta mercados elegibles después del filtro de calidad; aún pueden esperar cuota Betano."""
     claves = {
         "Goles y resultados": "goles_resultados",
         "Córners": "corners",
@@ -1273,13 +1273,6 @@ def construir_motor():
         resumen_goles["evaluados"] += 1
         if goles_esperados is not None:
             resumen_goles["disponibles"] += 1
-        resumen_goles["mercados_elegibles"] += sum(
-            1 for c in candidatos
-            if c.get("modelo_origen", "Goles y resultados") == "Goles y resultados"
-            and numero(c.get("probabilidad")) is not None
-            and float(c["probabilidad"]) >= UMBRAL_OPORTUNIDAD
-        )
-
         candidatos.sort(key=lambda x: x.get("probabilidad", 0), reverse=True)
         oportunidades = construir_oportunidades(
             datos_partido, candidatos, prioridad, confianza
