@@ -4012,9 +4012,11 @@ function mostrarCentroOportunidades(){
     const codigoPartido=String(partido?.fixture?.status?.short||"").toUpperCase();
     const estadoAuditoria=String(auditoria?.estado||"");
     const estadoGuardado=String(p.estado||"PENDIENTE");
-    const estadoFinal=["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)
-      ?estadoAuditoria
-      :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoGuardado)?estadoGuardado:"Pendiente");
+    // La liquidación del registro Telegram prevalece sobre auditoría general,
+    // que puede seguir pendiente o corresponder a otra selección del mismo partido.
+    const estadoFinal=["Acertada","Fallida","Sin datos para evaluar"].includes(estadoGuardado)
+      ?estadoGuardado
+      :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)?estadoAuditoria:"Pendiente");
     mapa.set(clave,{
       ...p,
       ...(auditoria||{}),
