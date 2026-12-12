@@ -653,16 +653,28 @@ def main():
         liga_clave = str(registro.get("liga_id") or "sin_liga")
         consultas_por_liga[liga_clave] = consultas_por_liga.get(liga_clave, 0) + 1
         if respuesta is not None:
-            if not respuesta:
-                respuestas_estadisticas_vacias += 1
-                resultados_por_liga.setdefault(liga_clave, {"con_datos": 0, "vacias": 0, "parciales": 0})
-                resultados_por_liga[liga_clave]["vacias"] += 1
             nuevas_stats = extraer_estadisticas(
                 respuesta, registro.get("local_id"), registro.get("visitante_id")
             )
-            if nuevas_stats is not None:
+            if not respuesta:
+                resultado_consulta = "vacia"
+                respuestas_estadisticas_vacias += 1
+                resultados_por_liga.setdefault(liga_clave, {"con_datos": 0, "vacias": 0, "parciales": 0})
+                resultados_por_liga[liga_clave]["vacias"] += 1
+            elif nuevas_stats is None:
+                resultado_consulta = "sin_bloques_equipos"
+                respuestas_sin_bloques_equipos += 1
+            else:
+                anteriores_stats = registro.get("estadisticas") or {}
+                valores_nuevos = sum(
+                    1
+                    for lado in ("local", "visitante")
+                    for campo in CAMPOS_ESTADISTICAS
+                    if numero((anteriores_stats.get(lado) or {}).get(campo)) is None
+                    and numero((nuevas_stats.get(lado) or {}).get(campo)) is not None
+                )
                 registro["estadisticas"] = fusionar_estadisticas(
-                    registro.get("estadisticas"), nuevas_stats
+                    anteriores_stats, nuevas_stats
                 )
                 registro["estadisticas_estado"] = estado_estadisticas(
                     registro.get("estadisticas")
@@ -670,11 +682,14 @@ def main():
                 stats_recibidas += 1
                 resultados_por_liga.setdefault(liga_clave, {"con_datos": 0, "vacias": 0, "parciales": 0})
                 resultados_por_liga[liga_clave]["con_datos"] += 1
-                if registro["estadisticas_estado"] != "disponibles":
+                if registro["estadisticas_estado"] == "disponibles":
+                    resultado_consulta = "completas"
+                else:
+                    resultado_consulta = "parciales"
                     respuestas_estadisticas_parciales += 1
                     resultados_por_liga[liga_clave]["parciales"] += 1
-            elif respuesta:
-                respuestas_sin_bloques_equipos += 1
+                registro["estadisticas_valores_nuevos_ultima_consulta"] = valores_nuevos
+            registro["estadisticas_resultado_ultima_consulta"] = resultado_consulta
 
             # Diagnóstico por fixture: permite identificar si la ausencia
             # corresponde a una liga, temporada o partido sin cobertura API.
