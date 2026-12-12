@@ -4324,7 +4324,7 @@ function resumenRentabilidadDiariaTelegram(datos, resultados){
   '<p class="audit-footnote"><span>ⓘ</span><span>Ganada: suma cuota − 1 unidad. Perdida: resta 1 unidad. Pendientes y anuladas no cuentan. Es una simulación uniforme, no el registro de importes reales apostados.</span></p></section>';
 }
 
-function mostrarAuditoria(datos, seguimientoTelegram){
+function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
@@ -5007,7 +5007,7 @@ async function iniciar(){
 
     mostrarHistorial();
 
-    mostrarAuditoria(auditoria,seguimientoTelegram);
+    mostrarAuditoria(auditoria,seguimientoTelegram,resultadosTelegram);
 
 
   }catch(error){
