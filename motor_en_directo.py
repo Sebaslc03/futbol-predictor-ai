@@ -180,7 +180,7 @@ def analizar_estadisticas_en_directo(partido, referencias, ahora):
     estado = str((fixture.get("status") or {}).get("short") or "").upper()
     minuto = (fixture.get("status") or {}).get("elapsed")
     liga_id = (partido.get("league") or {}).get("id")
-    if estado not in ESTADOS_VALIDOS or not isinstance(minuto, int) or not 1 <= minuto < 90:
+    if estado not in ESTADOS_VALIDOS or not isinstance(minuto, int) or not 1 <= minuto <= 90:
         return {"disponible": False, "motivo": "Partido no está en juego."}
 
     sello = partido.get("estadisticas_actualizadas_en")
@@ -199,6 +199,15 @@ def analizar_estadisticas_en_directo(partido, referencias, ahora):
     actuales = extraer_stats_partido(partido)
     if not actuales:
         return {"disponible": False, "motivo": "La API todavía no entrega estadísticas utilizables."}
+    if minuto >= 90:
+        return {
+            "disponible": False,
+            "edad_estadisticas_minutos": round(max(0, edad), 1),
+            "actuales": actuales,
+            "mercados": [],
+            "campos_sin_muestra": list(CAMPOS_STATS),
+            "motivo": "Partido en minuto 90 o tiempo añadido: se muestran estadísticas actuales, pero no se proyectan mercados futuros.",
+        }
 
     liga_ref = referencias.get(str(liga_id), {})
     mercados = []
@@ -264,7 +273,7 @@ def analizar_partido(partido, historial_equipos, historial_ligas, ahora):
 
     if estado not in ESTADOS_VALIDOS:
         return None
-    if not isinstance(minuto, int) or minuto < 1 or minuto >= 90:
+    if not isinstance(minuto, int) or minuto < 1 or minuto > 90:
         return None
 
     local_id, visitante_id, liga_id = local.get("id"), visitante.get("id"), liga.get("id")
