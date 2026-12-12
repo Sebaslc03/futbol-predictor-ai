@@ -346,5 +346,46 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
+
+    def test_combo_agrupa_tres_partidos_y_multiplica_cuotas(self):
+        items = [
+            dict(self.base, fixture_id=i, local=f"Local {i}", visitante=f"Visitante {i}",
+                 cuota_betano=1.50 + (i * 0.10), valor_esperado_pct=20)
+            for i in (1, 2, 3)
+        ]
+        combos = alertas_telegram.construir_combos(items)
+        self.assertEqual(len(combos), 1)
+        self.assertEqual(len(combos[0]["selecciones"]), 3)
+        self.assertAlmostEqual(combos[0]["cuota_total"], 1.6 * 1.7 * 1.8, places=2)
+
+    def test_no_crea_combo_incompleto_con_menos_de_tres(self):
+        items = [dict(self.base, fixture_id=i, cuota_betano=1.80) for i in (1, 2)]
+        self.assertEqual(alertas_telegram.construir_combos(items), [])
+
+    def test_no_crea_combo_con_dos_selecciones_del_mismo_partido(self):
+        items = [
+            dict(self.base, fixture_id=777, mercado="Mercado A", cuota_betano=1.80),
+            dict(self.base, fixture_id=777, mercado="Mercado B", cuota_betano=1.90),
+            dict(self.base, fixture_id=778, mercado="Mercado C", cuota_betano=1.70),
+        ]
+        self.assertEqual(alertas_telegram.construir_combos(items), [])
+
+    def test_mensaje_combo_muestra_cuota_total_y_tres_selecciones(self):
+        items = [
+            dict(self.base, fixture_id=i, local=f"Local {i}", visitante=f"Visitante {i}",
+                 cuota_betano=1.80, probabilidad=75)
+            for i in (11, 12, 13)
+        ]
+        combo = alertas_telegram.construir_combos(items)[0]
+        mensaje = alertas_telegram.construir_mensaje_combo(combo, 1)
+        self.assertIn("COMBO 1", mensaje)
+        self.assertIn("3 selecciones", mensaje)
+        self.assertIn("5.83", mensaje)
+        self.assertIn("Local 11 vs Visitante 11", mensaje)
+
+    def test_limite_diario_predeterminado_es_doce_selecciones(self):
+        self.assertEqual(alertas_telegram.MAX_ALERTAS_DIARIAS, 12)
+        self.assertEqual(alertas_telegram.SELECCIONES_POR_COMBO, 3)
+
 if __name__ == "__main__":
     unittest.main()
