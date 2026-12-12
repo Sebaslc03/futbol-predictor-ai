@@ -4298,9 +4298,9 @@ function resumenRentabilidadDiariaTelegram(datos, resultados){
   const registrosBase=Array.isArray(datos?.predicciones)?datos.predicciones:[];
   const registrosResultado=Array.isArray(resultados?.predicciones)?resultados.predicciones:[];
   const porId=new Map(registrosResultado.filter(r=>r?.id).map(r=>[String(r.id),r]));
-  const porClave=new Map(registrosResultado.map(r=>[String(r.fixture_id??\"\")+\"|\"+normalizarTexto(r.mercado||\"\"),r]));
+  const porClave=new Map(registrosResultado.map(r=>[String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""),r]));
   const registros=registrosBase.map(r=>{
-    const resultado=(r?.id&&porId.get(String(r.id)))||porClave.get(String(r.fixture_id??\"\")+\"|\"+normalizarTexto(r.mercado||\"\"));
+    const resultado=(r?.id&&porId.get(String(r.id)))||porClave.get(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""));
     return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
   });
   const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
