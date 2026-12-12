@@ -7,15 +7,16 @@ permissions:
   actions: read
   contents: write
 
+# El disparador llega cada 5 minutos. Se conserva solo la ejecución más
+# reciente para evitar que una consulta lenta acumule una cola de ciclos obsoletos.
 concurrency:
   group: vortex-data-pipeline
-  cancel-in-progress: false
-  queue: max
+  cancel-in-progress: true
 
 jobs:
   actualizar-en-directo:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
 
     steps:
       # Cron-job.org ha enviado solicitudes duplicadas con pocos segundos de diferencia.
