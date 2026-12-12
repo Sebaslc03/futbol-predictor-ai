@@ -4953,7 +4953,7 @@ async function iniciar(){
       if(!evaluacion)return original;
       const estado=String(evaluacion.estado||original.estado||"").toUpperCase();
       const estadoVisible=estado==="GANADA"?"Acertada":estado==="PERDIDA"?"Fallida":estado;
-      return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
+      return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final,resultado_real:{goles_local:evaluacion.marcador_final.local,goles_visitante:evaluacion.marcador_final.visitante,estadisticas:evaluacion.estadisticas_finales||{}}}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
     });
 
     mostrarCentroOportunidades();
