@@ -532,9 +532,6 @@ jobs:
           print("--------------------------------")
           PY
 
-      - name: Liquidar pronósticos finalizados y guardar resultados
-        run: python -u seguimiento_predicciones.py cerrar
-
       - name: Calcular mercados de goles en directo
         run: python -u motor_en_directo.py
 
@@ -695,13 +692,14 @@ jobs:
           PY
 
             # Recalcular dependencias sobre la versión remota ya integrada.
-            python -u seguimiento_predicciones.py cerrar
+            # La auditoría se cierra únicamente en resultados-telegram.yml.
+            # Este workflow solo actualiza partidos y análisis en directo.
             python -u motor_en_directo.py
 
             python - <<'PY'
           import json
           from pathlib import Path
-          for nombre in ("partidos.json", "en_directo.json", "en_directo_estado.json", "predicciones_en_directo.json", "auditoria_predicciones.json"):
+          for nombre in ("partidos.json", "en_directo.json", "en_directo_estado.json", "predicciones_en_directo.json"):
               ruta = Path("datos") / nombre
               if not ruta.exists():
                   raise SystemExit(f"Falta archivo requerido: {ruta}")
@@ -712,7 +710,7 @@ jobs:
           }
 
           for intento in 1 2 3; do
-            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json datos/auditoria_predicciones.json
+            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json
             if git diff --cached --quiet; then
               echo "No hay cambios nuevos para guardar."
               exit 0
