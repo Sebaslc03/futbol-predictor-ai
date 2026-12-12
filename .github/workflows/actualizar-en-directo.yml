@@ -90,7 +90,7 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_LIVE_STATS_PER_RUN: "2"
+          VORTEX_LIVE_STATS_PER_RUN: "5"
         run: |
           python - <<'PY'
           import json
