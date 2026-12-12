@@ -4141,8 +4141,7 @@ function mostrarCentroOportunidades(){
     if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
     return Number(b.probabilidad)-Number(a.probabilidad);
   });
-  // Mantener todos los resultados ya liquidados y mostrar como máximo
-  // las 12 mejores oportunidades abiertas, priorizadas por valor esperado.
+  // Mantener todos los resultados liquidados y las oportunidades abiertas priorizadas por valor esperado.
   const resultadosCerrados=vigentes.filter(o=>["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
   const oportunidadesAbiertas=vigentes.filter(o=>!["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
   const calcularEV=o=>{
@@ -4153,7 +4152,7 @@ function mostrarCentroOportunidades(){
   oportunidadesAbiertas.sort((a,b)=>
     calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
   );
-  // Mostrar como máximo 12 tarjetas; ocultar del panel no borra el historial ni la auditoría.
+  // Mostrar todas las tarjetas correspondientes a hoy y ayer; ocultar una no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
   const fechaDiaCO=fecha=>{
     const valor=new Date(fecha||"");
@@ -4180,6 +4179,8 @@ function mostrarCentroOportunidades(){
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
     '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
     '</div><div class="lista-oportunidades">'+vigentes.map((o,indiceTarjeta)=>{
+      const diaTarjeta=fechaDiaCO(o.fecha);
+      const encabezadoDia=(indiceTarjeta===0||fechaDiaCO(vigentes[indiceTarjeta-1]?.fecha)!==diaTarjeta)?'<div class="oportunidades-dia"><strong>'+(diaTarjeta===hoyPanel?'HOY':'AYER')+'</strong><span>'+escapar(diaTarjeta)+'</span></div>':'';
       const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
       const fecha=fechaHora(o.fecha),datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(datoCuota?.cuota);
       const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
