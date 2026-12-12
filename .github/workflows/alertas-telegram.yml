@@ -6,17 +6,25 @@ name: Alertas VORTEX AI por Telegram
     # Revisión periódica de oportunidades.
     # Se ejecuta 5 minutos después del motor y 5 minutos antes de resultados.
     - cron: '5,20,35,50 * * * *'
+  workflow_run:
+    # Enviar oportunidades nuevas después de que el motor publique predicciones.
+    workflows:
+      - Ejecutar motor VORTEX AI
+    types:
+      - completed
 
 permissions:
   contents: write
 
 concurrency:
-  group: vortex-data-pipeline
+  # Solo escribe los dos registros de alertas; se aísla del motor y del actualizador.
+  group: vortex-alertas-telegram
   cancel-in-progress: false
   queue: max
 
 jobs:
   enviar-alertas:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
