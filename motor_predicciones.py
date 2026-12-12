@@ -967,6 +967,7 @@ def contar_oportunidades_publicadas(cobertura, oportunidades):
     claves = {
         "Goles y resultados": "goles_resultados",
         "Córners": "corners",
+        "corners": "corners",
         "Tarjetas amarillas": "tarjetas_amarillas",
         "Tarjetas rojas": "tarjetas_rojas",
         "Disparos a puerta": "tiros_a_puerta",
