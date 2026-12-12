@@ -4030,7 +4030,15 @@ function mostrarCentroOportunidades(){
     const codigo=String(partido?.fixture?.status?.short||r.estado_fuente||"").toUpperCase();
     const enVivo=tipoEstado(codigo)==="vivos";
     const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
-    if(enVivo||finalizado)mapa.set(clave,{...r,_enVivo:enVivo,_codigoEstado:codigo});
+    if(enVivo||finalizado){
+      const telegram=mapa.get(clave);
+      const telegramLiquidado=telegram?._seguimientoTelegram&&["Acertada","Fallida"].includes(String(telegram.estado||""));
+      // Una liquidación confirmada por Telegram tiene prioridad sobre la auditoría
+      // general, que puede seguir pendiente o contener otro mercado del mismo partido.
+      mapa.set(clave,telegramLiquidado
+        ?{...r,...telegram,_enVivo:enVivo,_codigoEstado:codigo}
+        :{...r,_enVivo:enVivo,_codigoEstado:codigo});
+    }
   });
 
   // Archivo persistente del navegador: una tarjeta que ya apareció no desaparece
