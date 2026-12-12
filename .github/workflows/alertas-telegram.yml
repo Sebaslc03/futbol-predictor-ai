@@ -4,16 +4,8 @@ name: Alertas VORTEX AI por Telegram
   workflow_dispatch:
   schedule:
     # Revisión periódica de oportunidades.
-    - cron: '*/15 * * * *'
-  workflow_run:
-    # También revisar cuando el motor o la actualización de cuotas terminan.
-    workflows:
-      - Ejecutar motor VORTEX AI
-      - Actualizar partidos, historial y predicciones
-      - Actualizar cuotas reales Betano
-      - Actualizar partidos en directo
-    types:
-      - completed
+    # Se ejecuta 5 minutos después del motor y 5 minutos antes de resultados.
+    - cron: '5,20,35,50 * * * *'
 
 permissions:
   contents: write
@@ -25,7 +17,6 @@ concurrency:
 
 jobs:
   enviar-alertas:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
