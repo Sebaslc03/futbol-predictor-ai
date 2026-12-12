@@ -191,7 +191,7 @@ def main():
         "consultas_api_acumuladas": 0, "consultas_sin_datos": 0,
         "respuestas_sin_bloques_equipos": 0, "respuestas_con_datos": 0,
         "respuestas_completas": 0, "respuestas_parciales": 0,
-        "valores_nuevos_ultima_consulta_acumulados": 0,
+        "valores_nuevos_registrados_por_fixture": 0,
     })
     for partido in partidos:
         liga_id = str(partido.get("liga_id") or "sin_id")
@@ -212,7 +212,7 @@ def main():
             fila["respuestas_con_datos"] += 1
             fila["respuestas_completas" if resultado == "completas" else "respuestas_parciales"] += 1
         try:
-            fila["valores_nuevos_ultima_consulta_acumulados"] += max(
+            fila["valores_nuevos_registrados_por_fixture"] += max(
                 0, int(partido.get("estadisticas_valores_nuevos_ultima_consulta") or 0)
             )
         except (TypeError, ValueError):
@@ -282,7 +282,7 @@ def main():
             f"sin_bloques={liga['respuestas_sin_bloques_equipos']}, "
             f"completas={liga['respuestas_completas']}, "
             f"parciales={liga['respuestas_parciales']}, "
-            f"valores_nuevos_última_consulta={liga['valores_nuevos_ultima_consulta_acumulados']}"
+            f"valores_nuevos_registrados={liga['valores_nuevos_registrados_por_fixture']}"
         )
     print("=" * 58)
     print("Informe guardado:", RUTA_SALIDA)
