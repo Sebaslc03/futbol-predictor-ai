@@ -12,7 +12,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-data-pipeline
+  # Este proceso solo escribe resultados_telegram_estado.json.
+  # Se aísla del pipeline principal para no competir por su cola de publicación.
+  group: vortex-resultados-telegram
   cancel-in-progress: false
   queue: max
 
