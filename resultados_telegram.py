@@ -129,7 +129,9 @@ def main():
         registro = estados_guardados.get(clave)
         if registro is None:
             registro = dict(original)
-            registro["notificada"] = False
+            # Migración sin duplicados: respetar notificaciones que el sistema
+            # anterior ya confirmó en el archivo de origen.
+            registro["notificada"] = bool(original.get("notificada"))
             datos["predicciones"].append(registro)
             estados_guardados[clave] = registro
         if registro.get("notificada"):
