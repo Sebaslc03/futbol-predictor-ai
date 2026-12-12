@@ -4268,7 +4268,7 @@ function mostrarRendimientoModelo(){
     '<div style="display:none!important" aria-hidden="true" hidden>'+    '<h3 style="margin:18px 0 8px">Validación histórica de probabilidades</h3>'+
     '<article class="oportunidad-pro"><strong>'+escapar(etiquetaCal)+'</strong><div class="meta">Fuente: '+escapar(cal.fuente_calibracion||"No disponible")+' · Mercados que superaron validación: '+Number(cal.mercados_calibrados||0)+' de '+mercadosCal.length+'</div><div class="meta">'+escapar(cal.motivo_global||"Aún no hay un diagnóstico de calibración.")+'</div></article>'+
     '<div class="lista-oportunidades">'+(detalleMercados||'<p class="rendimiento-nota">No hay resultados por mercado disponibles.</p>')+'</div>'+
-    '</div>'+    '<h3 style="margin:18px 0 8px">Fiabilidad histórica por mercado (backtest)</h3>'+
+    '</div>'+    '<div style="display:none!important" aria-hidden="true" hidden>'+ '<h3 style="margin:18px 0 8px">Fiabilidad histórica por mercado (backtest)</h3>'+
     (Array.isArray(datosBacktest.registros)&&datosBacktest.registros.length
       ?'<div class="panel-kpis">'+
         '<div class="kpi-pro"><strong>'+Number(datosBacktest.partidos_historicos_validos||0).toLocaleString("es-CO")+'</strong><span>Partidos históricos válidos</span></div>'+
@@ -4287,7 +4287,7 @@ function mostrarRendimientoModelo(){
         }).join('')+'</div>'+
         '<p class="rendimiento-nota">Generado: '+escapar(datosBacktest.generado_en||'Fecha no disponible')+'. Método: '+escapar(datosBacktest.metodo||'No especificado')+'. El ECE y las bandas son diagnósticos retrospectivos sensibles al tamaño de muestra.</p>'
       :'<p class="rendimiento-nota">El archivo de backtest aún no está disponible o no contiene registros evaluables. No se muestran métricas inventadas.</p>')+
-    '<p class="rendimiento-nota">El backtest es independiente de Telegram y de la calibración activa. No garantiza resultados futuros ni calcula rentabilidad: faltan cuotas históricas prepartido verificadas. Los mercados no validados permanecen experimentales y no se usan para habilitar alertas.</p>';
+    '<p class="rendimiento-nota">El backtest es independiente de Telegram y de la calibración activa. No garantiza resultados futuros ni calcula rentabilidad: faltan cuotas históricas prepartido verificadas. Los mercados no validados permanecen experimentales y no se usan para habilitar alertas.</p>'+ '</div>';
 
 }
 
