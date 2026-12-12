@@ -962,6 +962,23 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
     } for c in elegibles]
 
 # ==========================================================
+def contar_oportunidades_publicadas(cobertura, oportunidades):
+    """Cuenta solo mercados que superaron el ajuste y el filtro de confianza."""
+    claves = {
+        "Goles y resultados": "goles_resultados",
+        "Córners": "corners",
+        "Tarjetas amarillas": "tarjetas_amarillas",
+        "Tarjetas rojas": "tarjetas_rojas",
+        "Disparos a puerta": "tiros_a_puerta",
+        "Tiros totales": "tiros_totales",
+        "Faltas": "faltas",
+    }
+    for oportunidad in oportunidades:
+        clave = claves.get(oportunidad.get("modelo_origen", "Goles y resultados"))
+        if clave in cobertura:
+            cobertura[clave]["mercados_elegibles"] += 1
+
+
 # MOTOR PRINCIPAL
 # ==========================================================
 
@@ -1038,6 +1055,7 @@ def construir_motor():
     partidos_sin_datos_basicos = 0
     partidos_sin_referencia = 0
     partidos_con_candidatos = 0
+    partidos_con_oportunidades = 0
     partidos_con_datos_insuficientes = 0
 
     for partido in guardados:
@@ -1229,12 +1247,6 @@ def construir_motor():
                     resumen["disponibles_otras_competiciones_mismo_rol"] = resumen.get("disponibles_otras_competiciones_mismo_rol", 0) + 1
                 else:
                     resumen["disponibles_misma_competicion"] = resumen.get("disponibles_misma_competicion", 0) + 1
-            sugerencias_validas = [
-                s for s in analisis.get("sugerencias", [])
-                if numero(s.get("probabilidad")) is not None
-                and float(s["probabilidad"]) >= UMBRAL_OPORTUNIDAD
-            ]
-            resumen["mercados_elegibles"] += len(sugerencias_validas)
             muestras_modelo = analisis.get("muestras", {})
             confianza_modelo = (
                 "Baja"
@@ -1273,8 +1285,11 @@ def construir_motor():
             datos_partido, candidatos, prioridad, confianza
         )
         oportunidades_globales.extend(oportunidades)
+        contar_oportunidades_publicadas(cobertura_modelos, oportunidades)
         if candidatos:
             partidos_con_candidatos += 1
+        if oportunidades:
+            partidos_con_oportunidades += 1
 
         predicciones.append({
             "fixture_id": fixture.get("id"),
@@ -1341,6 +1356,7 @@ def construir_motor():
         "partidos_con_datos_insuficientes": partidos_con_datos_insuficientes,
         "partidos_sin_referencia": partidos_sin_referencia,
         "partidos_con_candidatos": partidos_con_candidatos,
+        "partidos_con_oportunidades": partidos_con_oportunidades,
         "total_competiciones_con_historial": total_ligas,
         "competiciones_destacadas_por_datos": total_destacadas,
         "modelos_respaldo_global": sum(
