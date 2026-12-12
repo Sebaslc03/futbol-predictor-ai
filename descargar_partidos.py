@@ -97,7 +97,7 @@ def main():
             "partidos": partidos,
         }
         temporal = ruta.with_suffix(".tmp")
-        temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporal.write_text(json.dumps(resultado, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         temporal.replace(ruta)
     else:
         print("No llegaron partidos. Se conserva el archivo anterior.")
