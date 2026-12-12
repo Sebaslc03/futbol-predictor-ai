@@ -2098,6 +2098,7 @@ const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 const URL_SEGUIMIENTO_TELEGRAM="./datos/predicciones_telegram_enviadas.json";
+const URL_RESULTADOS_TELEGRAM="./datos/resultados_telegram_estado.json";
 const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
 
 
@@ -4817,7 +4818,8 @@ async function iniciar(){
       alertasCuota,
       auditoria,
       estadoRecolector,
-      seguimientoTelegram
+      seguimientoTelegram,
+      resultadosTelegram
     ]=await Promise.all([
 
       cargarJson(URL_PREDICCIONES,false),
@@ -4839,7 +4841,8 @@ async function iniciar(){
       cargarJson(URL_AUDITORIA,false),
 
       cargarJson(URL_ESTADO_RECOLECTOR,false),
-      cargarJson(URL_SEGUIMIENTO_TELEGRAM,false)
+      cargarJson(URL_SEGUIMIENTO_TELEGRAM,false),
+      cargarJson(URL_RESULTADOS_TELEGRAM,false)
 
     ]);
 
@@ -4944,6 +4947,14 @@ async function iniciar(){
 
     listaAuditoria=Array.isArray(auditoria?.registros)?auditoria.registros:(Array.isArray(auditoria)?auditoria:[]);
     listaSeguimientoTelegram=Array.isArray(seguimientoTelegram?.predicciones)?seguimientoTelegram.predicciones:[];
+    const estadosTelegram=new Map((Array.isArray(resultadosTelegram?.predicciones)?resultadosTelegram.predicciones:[]).filter(r=>r&&r.id).map(r=>[String(r.id),r]));
+    listaSeguimientoTelegram=listaSeguimientoTelegram.map(original=>{
+      const evaluacion=estadosTelegram.get(String(original.id));
+      if(!evaluacion)return original;
+      const estado=String(evaluacion.estado||original.estado||"").toUpperCase();
+      const estadoVisible=estado==="GANADA"?"Acertada":estado==="PERDIDA"?"Fallida":estado;
+      return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
+    });
 
     mostrarCentroOportunidades();
 
