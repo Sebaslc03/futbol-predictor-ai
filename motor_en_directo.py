@@ -273,7 +273,7 @@ def analizar_partido(partido, historial_equipos, historial_ligas, ahora):
 
     if estado not in ESTADOS_VALIDOS:
         return None
-    if not isinstance(minuto, int) or minuto < 1 or minuto > 90:
+    if not isinstance(minuto, int) or minuto < 1 or minuto >= 90:
         return None
 
     local_id, visitante_id, liga_id = local.get("id"), visitante.get("id"), liga.get("id")
