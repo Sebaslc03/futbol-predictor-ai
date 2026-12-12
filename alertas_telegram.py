@@ -28,7 +28,8 @@ ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
-MAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "8"))
+MAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "12"))
+SELECCIONES_POR_COMBO = 3
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "20"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
@@ -335,6 +336,54 @@ def contar_enviadas_hoy(historial_envios, ahora=None):
     return total
 
 
+def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
+    """Agrupa selecciones aptas en bloques completos, sin repetir partidos."""
+    if tamano < 2:
+        raise ValueError("Un combo debe contener al menos dos selecciones.")
+    combos = []
+    for inicio in range(0, len(oportunidades) - tamano + 1, tamano):
+        grupo = oportunidades[inicio:inicio + tamano]
+        fixtures = [str(x.get("fixture_id")) for x in grupo]
+        if len(set(fixtures)) != tamano:
+            continue
+        ids = sorted(clave_oportunidad(x) for x in grupo)
+        combo_id = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()
+        cuota_total = 1.0
+        for item in grupo:
+            cuota = float(item.get("cuota_betano", 0))
+            if cuota <= 1:
+                raise ValueError("Combo contiene una cuota Betano inválida.")
+            cuota_total *= cuota
+        combos.append({"id": combo_id, "selecciones": grupo, "cuota_total": round(cuota_total, 2)})
+    return combos
+
+
+def construir_mensaje_combo(combo, numero):
+    partes = [
+        f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
+        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada Betano: {combo['cuota_total']:.2f}</b>",
+        "",
+    ]
+    for indice, item in enumerate(combo["selecciones"], 1):
+        local = html.escape(str(item.get("local", "Local")))
+        visitante = html.escape(str(item.get("visitante", "Visitante")))
+        liga = html.escape(str(item.get("liga", "Liga no especificada")))
+        mercado = html.escape(str(item.get("mercado", "Mercado")))
+        fecha = fecha_iso(item.get("fecha"))
+        fecha_txt = fecha.astimezone(timezone.utc).strftime("%d/%m %H:%M UTC") if fecha else "No disponible"
+        partes.extend([
+            f"<b>{indice}. {local} vs {visitante}</b>",
+            f"🏆 {liga}",
+            f"🎯 {mercado}",
+            f"📊 Probabilidad: {float(item.get('probabilidad', 0)):.1f}%",
+            f"💹 Cuota Betano: {float(item.get('cuota_betano', 0)):.2f}",
+            f"🕒 Inicio: {fecha_txt}",
+            "",
+        ])
+    partes.append("⚠️ Cuota combinada calculada multiplicando cuotas individuales confirmadas. No se presenta una probabilidad conjunta como calibrada. Verifica disponibilidad antes de apostar.")
+    return "\n".join(partes)
+
+
 def construir_mensaje(item):
     local = html.escape(str(item.get("local", "Local")))
     visitante = html.escape(str(item.get("visitante", "Visitante")))
@@ -422,7 +471,7 @@ def enviar_telegram(token, chat_id, mensaje):
     raise ultimo_error or RuntimeError("Telegram no confirmó el envío.")
 
 
-def registrar_prediccion_enviada(item):
+def registrar_prediccion_enviada(item, combo=None):
     """Conserva únicamente las selecciones realmente confirmadas por Telegram."""
     ARCHIVO_SEGUIMIENTO_TELEGRAM.parent.mkdir(parents=True, exist_ok=True)
     datos = leer_json(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
@@ -432,6 +481,9 @@ def registrar_prediccion_enviada(item):
         return
     registros.append({
         "id": clave,
+        "combo_id": combo.get("id") if combo else None,
+        "combo_cuota_total": combo.get("cuota_total") if combo else None,
+        "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
         "fixture_id": item.get("fixture_id"),
         "fecha": item.get("fecha"),
         "liga": item.get("liga"),
@@ -531,46 +583,45 @@ def main():
     enviadas_hoy = contar_enviadas_hoy(historial_envios)
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
     cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
-    seleccionadas = nuevas[:cupos_disponibles]
+    cupos_completos = (cupos_disponibles // SELECCIONES_POR_COMBO) * SELECCIONES_POR_COMBO
+    seleccionadas = nuevas[:cupos_completos]
+    combos = construir_combos(seleccionadas)
 
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
-        f"ya_enviadas={len(candidatas) - len(nuevas)}, "
-        f"nuevas_pendientes={len(nuevas)}, "
-        f"enviadas_hoy={enviadas_hoy}, "
-        f"cupo_diario={MAX_ALERTAS_DIARIAS}, "
-        f"bloqueo_legacy_hoy={bloqueo_activo}, "
-        f"seleccionadas_ahora={len(seleccionadas)}."
+        f"nuevas_pendientes={len(nuevas)}, selecciones_enviadas_hoy={enviadas_hoy}, "
+        f"cupo_diario_selecciones={MAX_ALERTAS_DIARIAS}, "
+        f"selecciones_por_combo={SELECCIONES_POR_COMBO}, combos_listos={len(combos)}, "
+        f"selecciones_sin_combo={len(nuevas) - len(seleccionadas)}, "
+        f"bloqueo_legacy_hoy={bloqueo_activo}."
     )
-
-    if not seleccionadas:
-        print("No hay nuevas oportunidades que cumplan los filtros.")
+    if not combos:
+        print("No hay suficientes selecciones nuevas aptas para formar un combo completo de tres.")
         return 0
 
-    total = 0
-    for item in seleccionadas:
-        enviar_telegram(token, chat_id, construir_mensaje(item))
-        # Guardar inmediatamente cada envío confirmado evita duplicados
-        # si falla una alerta posterior o el guardado final de GitHub.
-        clave = clave_oportunidad(item)
-        enviadas.add(clave)
-        historial_envios.append({
-            "id": clave,
-            "enviada_en": datetime.now(timezone.utc).isoformat(),
-            "fixture_id": item.get("fixture_id"),
-            "mercado": item.get("mercado"),
-        })
+    total_combos = 0
+    total_selecciones = 0
+    for numero, combo in enumerate(combos, 1):
+        enviar_telegram(token, chat_id, construir_mensaje_combo(combo, numero))
+        sello_envio = datetime.now(timezone.utc).isoformat()
+        for item in combo["selecciones"]:
+            clave = clave_oportunidad(item)
+            enviadas.add(clave)
+            historial_envios.append({
+                "id": clave,
+                "combo_id": combo["id"],
+                "combo_cuota_total": combo["cuota_total"],
+                "enviada_en": sello_envio,
+                "fixture_id": item.get("fixture_id"),
+                "mercado": item.get("mercado"),
+            })
+            registrar_prediccion_enviada(item, combo)
+            total_selecciones += 1
         guardar_estado(enviadas, historial_envios, bloqueo_legacy_dia)
-        registrar_prediccion_enviada(item)
-        total += 1
-        print(
-            f"Alerta enviada: {item.get('local')} vs "
-            f"{item.get('visitante')} | {item.get('mercado')} | "
-            f"{float(item.get('probabilidad', 0)):.1f}%"
-        )
+        total_combos += 1
+        print(f"Combo {numero} enviado: {len(combo['selecciones'])} selecciones | cuota total {combo['cuota_total']:.2f}.")
+    print(f"Total: {total_combos} combos enviados, {total_selecciones} selecciones registradas.")
 
-    print(f"Total de alertas nuevas enviadas: {total}")
-    return 0
 
 
 if __name__ == "__main__":
