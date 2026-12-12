@@ -9,8 +9,6 @@ name: Actualizar cuotas reales Betano
       - 'detectar_errores_cuota.py'
       - 'datos/predicciones.json'
       - '.github/workflows/actualizar-cuotas-betano.yml'
-  schedule:
-    - cron: '*/30 * * * *'
   workflow_run:
     # Refrescar cuotas justo después de que el motor publique nuevas predicciones.
     # Los commits realizados con GITHUB_TOKEN no disparan otros workflows por push.
@@ -25,7 +23,7 @@ permissions:
 concurrency:
   # Las cuotas escriben archivos exclusivos; no deben bloquear el pipeline
   # principal ni quedar bloqueadas por sus ejecuciones frecuentes.
-  group: vortex-data-pipeline
+  group: vortex-cuotas-betano
   cancel-in-progress: false
   queue: max
 
@@ -43,9 +41,14 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Validar selección y rotación de cuotas
+        run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
+
       - name: Consultar cuotas reales Betano
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '20'
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '15'
         run: python -u actualizar_cuotas_betano.py
 
       - name: Detectar posibles anomalías de precio

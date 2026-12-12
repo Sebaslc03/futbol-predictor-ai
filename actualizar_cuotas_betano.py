@@ -10,7 +10,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -199,6 +199,125 @@ def cargar_anterior():
         return {}
 
 
+
+def fecha_utc(valor):
+    """Normaliza fechas ISO a UTC; devuelve None si no se pueden verificar."""
+    if not valor:
+        return None
+    try:
+        fecha = valor if isinstance(valor, datetime) else datetime.fromisoformat(
+            str(valor).replace("Z", "+00:00")
+        )
+        if fecha.tzinfo is None:
+            fecha = fecha.replace(tzinfo=timezone.utc)
+        return fecha.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def mercado_cotizable(mercado):
+    """Solo mercados que el mapeador de API-Football puede traducir sin ambigüedad."""
+    nombre = str(mercado or "").strip()
+    exactos = {
+        "Victoria local", "Empate", "Victoria visitante",
+        "Doble oportunidad 1X", "Doble oportunidad X2", "Doble oportunidad 12",
+        "Ambos marcan: Sí", "Ambos marcan: No",
+    }
+    if nombre in exactos:
+        return True
+    patrones = (
+        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? goles",
+        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? córners(?: del (?:local|visitante))?",
+        r"(?:Más|Menos) de \\d+(?:\\.\\d+)? (?:tiros totales|disparos a puerta)",
+    )
+    return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
+
+
+def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=36, probabilidad_minima=65.0):
+    """Reduce consultas a pronósticos validados, cotizables y próximos a comenzar."""
+    ahora = fecha_utc(ahora)
+    if ahora is None or not isinstance(oportunidades, list):
+        return {}
+    limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
+    fixtures = {}
+    for item in oportunidades:
+        if not isinstance(item, dict) or item.get("probabilidad_validada") is not True:
+            continue
+        try:
+            probabilidad = float(item.get("probabilidad"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not 0 < probabilidad <= 100 or probabilidad < float(probabilidad_minima):
+            continue
+        fecha_partido = fecha_utc(item.get("fecha"))
+        fixture_id = item.get("fixture_id")
+        mercado = str(item.get("mercado") or "").strip()
+        if (
+            fecha_partido is None or not (ahora < fecha_partido <= limite)
+            or fixture_id is None or not mercado_cotizable(mercado)
+        ):
+            continue
+        clave = str(fixture_id)
+        meta = fixtures.setdefault(clave, {
+            "fixture_id": fixture_id,
+            "fecha": item.get("fecha"),
+            "local": item.get("local"),
+            "visitante": item.get("visitante"),
+            "mercados_solicitados": [],
+        })
+        if mercado not in meta["mercados_solicitados"]:
+            meta["mercados_solicitados"].append(mercado)
+    return fixtures
+
+
+def fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos=15):
+    """Actualiza si falta al menos una cuota solicitada o su captura ya está vieja."""
+    mercados = meta.get("mercados_solicitados") or []
+    if not mercados:
+        return False
+    cuotas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+    for mercado in mercados:
+        dato = cuotas.get(mercado) if isinstance(cuotas, dict) else None
+        if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+            return True
+        captura = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en"))
+        if captura is None:
+            return True
+        edad = (fecha_utc(ahora) - captura).total_seconds() / 60
+        if edad < -2 or edad >= float(max_edad_minutos):
+            return True
+    return False
+
+
+def antiguedad_snapshot_minima(meta, anterior):
+    """Clave de rotación: primero fixtures nunca consultados y luego snapshots más antiguos."""
+    mercados = meta.get("mercados_solicitados") or []
+    cuotas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+    capturas = []
+    for mercado in mercados:
+        dato = cuotas.get(mercado) if isinstance(cuotas, dict) else None
+        captura = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en")) if isinstance(dato, dict) else None
+        if captura is None or dato.get("estado") != "confirmada":
+            return datetime.min.replace(tzinfo=timezone.utc)
+        capturas.append(captura)
+    return min(capturas) if capturas else datetime.min.replace(tzinfo=timezone.utc)
+
+
+def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_minutos=15):
+    """Selecciona un lote acotado y rota por snapshots más antiguos."""
+    pendientes = []
+    for fixture_id, meta in fixtures.items():
+        anterior = anteriores.get(str(fixture_id), {})
+        if fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos):
+            fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
+            snapshot = antiguedad_snapshot_minima(meta, anterior)
+            pendientes.append((snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2]))
+    maximo = max(1, int(limite))
+    return {fila[2]: fila[3] for fila in pendientes[:maximo]}
+
+
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -214,23 +333,12 @@ def main():
     partidos_anteriores = limpiar_partidos_anteriores(anterior.get("partidos", {}))
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
-    fixtures = {}
-    for item in motor.get("oportunidades", []):
-        try:
-            fecha = datetime.fromisoformat(str(item.get("fecha", "")).replace("Z", "+00:00"))
-            fid = item.get("fixture_id")
-            if fid is not None and fecha > ahora:
-                clave = str(fid)
-                meta = fixtures.setdefault(clave, {
-                    "fixture_id": fid, "fecha": item.get("fecha"),
-                    "local": item.get("local"), "visitante": item.get("visitante"),
-                    "mercados_solicitados": [],
-                })
-                mercado = item.get("mercado")
-                if mercado and mercado not in meta["mercados_solicitados"]:
-                    meta["mercados_solicitados"].append(mercado)
-        except (TypeError, ValueError, AttributeError):
-            continue
+    fixtures = construir_fixtures_candidatos(
+        motor.get("oportunidades", []),
+        ahora,
+        horizonte_horas=36,
+        probabilidad_minima=65.0,
+    )
 
     resultado = dict(anterior)
     resultado.update({
@@ -241,14 +349,57 @@ def main():
         "partidos": dict(partidos_anteriores),
         "nota": "Betano y otras casas se consultan en la misma respuesta. Las referencias sirven para comparar precios; no confirman un error ni garantizan disponibilidad.",
     })
+    resultado["total_partidos_candidatos"] = len(fixtures)
+    resultado["total_partidos_pendientes"] = len(fixtures)
+    resultado["limite_por_ejecucion"] = 0
     if not fixtures:
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar(resultado)
-        print("No hay oportunidades futuras. Se conservaron cuotas y referencias.")
+        print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
         return
 
     try:
-        bookmaker_id, bookmaker_name, restantes = descubrir_betano(key)
+        max_lote = max(1, min(50, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "20"))))
+    except (TypeError, ValueError):
+        max_lote = 20
+    try:
+        max_edad_reconsulta = max(5.0, min(60.0, float(os.getenv("VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS", "15"))))
+    except (TypeError, ValueError):
+        max_edad_reconsulta = 15.0
+
+    candidatos = fixtures
+    lote = seleccionar_lote_cuotas(
+        candidatos, partidos_anteriores, ahora,
+        limite=max_lote, max_edad_minutos=max_edad_reconsulta,
+    )
+    resultado["limite_por_ejecucion"] = max_lote
+    resultado["total_partidos_pendientes"] = len(candidatos) - len(lote)
+    if not lote:
+        resultado["estado"] = "cuotas_recientes_sin_consultas"
+        resultado["total_partidos_consultados"] = 0
+        guardar(resultado)
+        print("Todas las cuotas solicitadas tienen snapshots recientes; no se consume API-Football.")
+        return
+    fixtures = lote
+    print(
+        "Candidatos validados:", len(candidatos),
+        "| lote de esta ejecución:", len(fixtures),
+        "| pendientes para rotación:", len(candidatos) - len(fixtures),
+    )
+
+    bookmaker_id = anterior.get("bookmaker_id")
+    bookmaker_name = anterior.get("casa_confirmada_por_api")
+    if bookmaker_id is None or str(bookmaker_name or "").strip().casefold() != NOMBRE_CASA.casefold():
+        try:
+            bookmaker_id, bookmaker_name, restantes = descubrir_betano(key)
+        except Exception as exc:
+            resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
+            resultado["detalle_error"] = str(exc)
+            guardar(resultado)
+            print("RADAR BETANO: consulta fallida; cuotas anteriores conservadas:", str(exc))
+            return
+    else:
+        restantes = "No consultado (Betano verificado en caché)"
     except Exception as exc:
         resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
         resultado["detalle_error"] = str(exc)
@@ -258,9 +409,12 @@ def main():
 
     resultado["bookmaker_id"] = bookmaker_id
     resultado["casa_confirmada_por_api"] = bookmaker_name
-    errores = confirmados = referencias_nuevas = 0
+    errores = confirmados = referencias_nuevas = consultados = 0
+    rate_limited = False
+    detalle_rate_limit = None
 
     for fid, meta in fixtures.items():
+        consultados += 1
         print(f"Consultando cuotas multi-casa: {meta['local']} vs {meta['visitante']} ({fid})")
         previo = partidos_anteriores.get(fid, {})
         if not isinstance(previo, dict):
@@ -281,7 +435,17 @@ def main():
                 "referencias_mercado": dict(previo.get("referencias_mercado", {})),
                 "error_ultima_consulta": str(exc),
             }
-            print("ADVERTENCIA; se conservan datos anteriores:", str(exc))
+            mensaje_error = str(exc)
+            print("ADVERTENCIA; se conservan datos anteriores:", mensaje_error)
+            if (
+                "429" in mensaje_error
+                or "ratelimit" in mensaje_error.casefold()
+                or "request limit for the day" in mensaje_error.casefold()
+            ):
+                rate_limited = True
+                detalle_rate_limit = mensaje_error
+                print("Límite de API detectado; se detiene el lote para no gastar más solicitudes.")
+                break
             continue
 
         nuevas_betano = {}
@@ -334,21 +498,26 @@ def main():
         print("Cuotas Betano nuevas:", len(nuevas_betano),
               "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
 
-    resultado["total_partidos_consultados"] = len(fixtures)
+    resultado["total_partidos_consultados"] = consultados
+    resultado["total_partidos_pendientes"] = max(0, len(candidatos) - consultados)
     resultado["total_partidos_con_cuotas"] = sum(
         1 for p in resultado["partidos"].values() if isinstance(p, dict) and p.get("cuotas")
     )
     resultado["total_cuotas_confirmadas_en_ejecucion"] = confirmados
     resultado["total_precios_referencia_en_ejecucion"] = referencias_nuevas
     resultado["solicitudes_restantes"] = restantes
-    resultado["estado"] = (
-        "cuotas_y_referencias_actualizadas" if confirmados or referencias_nuevas
-        else "sin_nuevas_cuotas_memoria_conservada"
-    )
+    if rate_limited:
+        resultado["estado"] = "limite_api_429_cuotas_conservadas"
+        resultado["detalle_error"] = detalle_rate_limit
+    else:
+        resultado["estado"] = (
+            "cuotas_y_referencias_actualizadas" if confirmados or referencias_nuevas
+            else "sin_nuevas_cuotas_memoria_conservada"
+        )
+        resultado.pop("detalle_error", None)
     if errores:
         resultado["errores_consulta"] = errores
     else:
-        resultado.pop("detalle_error", None)
         resultado.pop("errores_consulta", None)
     guardar(resultado)
     print("==============================================")
