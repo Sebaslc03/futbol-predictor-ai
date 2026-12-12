@@ -617,8 +617,7 @@ jobs:
           PY
 
       - name: Guardar partidos y estadísticas
-        if: steps.dedupe.outputs.skip != 'true'
-        if: success()
+        if: success() && steps.dedupe.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
