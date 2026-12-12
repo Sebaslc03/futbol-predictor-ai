@@ -1819,7 +1819,7 @@ footer{color:#7087a5;font-size:10px}
 }
 
 .oportunidad-identificador{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:5px 9px;border:1px solid rgba(53,213,245,.42);border-radius:7px;background:rgba(53,213,245,.10);color:#74e5ff;font-size:10px;font-weight:900;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-</style>
+.oportunidades-dia{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;margin:12px 0 2px;border:1px solid rgba(53,213,245,.35);border-radius:10px;background:rgba(53,213,245,.08);color:#74e5ff;font-size:12px;font-weight:900;letter-spacing:.08em}.oportunidades-dia span{font-size:11px;color:#b9c9d8;font-weight:700;letter-spacing:0}</style>
 </head>
 
 <body>
@@ -4155,7 +4155,15 @@ function mostrarCentroOportunidades(){
   );
   // Mostrar como máximo 12 tarjetas; ocultar del panel no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
-  vigentes.splice(12);
+  const fechaDiaCO=fecha=>{
+    const valor=new Date(fecha||"");
+    return Number.isNaN(valor.getTime())?"":new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(valor);
+  };
+  const hoyPanel=fechaDiaCO(new Date());
+  const ayerPanel=fechaDiaCO(new Date(Date.now()-24*60*60*1000));
+  const tarjetasHoyAyer=vigentes.filter(o=>[hoyPanel,ayerPanel].includes(fechaDiaCO(o.fecha)));
+  tarjetasHoyAyer.sort((a,b)=>fechaDiaCO(b.fecha).localeCompare(fechaDiaCO(a.fecha))||new Date(a.fecha)-new Date(b.fecha));
+  vigentes.splice(0,vigentes.length,...tarjetasHoyAyer);
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const fechaHoyTelegram=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -4166,7 +4174,7 @@ function mostrarCentroOportunidades(){
   }).length;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
   destino.innerHTML='<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+confirmadasHoy+'/12</strong><span>Seleccionadas hoy · máximo 12</span></div>'+
+    '<div class="kpi-pro"><strong>'+confirmadasHoy+'</strong><span>Registros de hoy</span></div>'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
@@ -4193,7 +4201,7 @@ function mostrarCentroOportunidades(){
       const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
       const numeroTarjeta=indiceTarjeta+1;
-      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
+      return encabezadoDia+'<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="oportunidad-identificador">'+numeroTarjeta+'</div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+etiquetaTipo+marcador+
@@ -4204,7 +4212,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
         '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
     }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Esta pantalla muestra exclusivamente pronósticos registrados como enviados a Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
+    '<p class="rendimiento-nota">Esta pantalla muestra las tarjetas de hoy y ayer registradas en el seguimiento de Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
   destino.onclick=event=>{
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
