@@ -4620,21 +4620,35 @@ function mostrarHistorial(){
 
 async function cargarJson(url,obligatorio=true){
 
-  const respuesta=await fetch(
-    url+"?actualizacion="+Date.now(),
-    {cache:"no-store"}
-  );
+  const controlador=new AbortController();
+  const limite=setTimeout(()=>controlador.abort(),15000);
 
-  if(!respuesta.ok){
+  try{
+    const respuesta=await fetch(
+      url+"?actualizacion="+Date.now(),
+      {cache:"no-store",signal:controlador.signal}
+    );
 
+    if(!respuesta.ok){
+      if(!obligatorio)return {};
+      throw new Error("No se pudo cargar "+url+" (HTTP "+respuesta.status+")");
+    }
+
+    try{
+      return await respuesta.json();
+    }catch(error){
+      if(!obligatorio)return {};
+      throw new Error("El archivo "+url+" no contiene JSON válido.");
+    }
+  }catch(error){
     if(!obligatorio)return {};
-
-    throw new Error("No se pudo cargar "+url);
-
+    if(error&&error.name==="AbortError"){
+      throw new Error("Tiempo de espera agotado al conectar con "+url+" (15 segundos).");
+    }
+    throw error;
+  }finally{
+    clearTimeout(limite);
   }
-
-  return respuesta.json();
-
 }
 
 
