@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generado_en": "2026-12-12T14:59:27.804049+00:00",
+  "generado_en": "2026-12-12T15:08:49.251310+00:00",
   "fuente_calibracion": "backtest_walk_forward",
   "estado": "calibracion_no_validada",
   "motivo_global": "La muestra es suficiente, pero ningún mercado mejoró el Brier al menos 2% fuera de muestra.",
@@ -12,7 +12,7 @@
     "Más de 2.5 goles",
     "Menos de 3.5 goles"
   ],
-  "total_pronosticos_cerrados_validos": 6456,
+  "total_pronosticos_cerrados_validos": 6588,
   "progreso_global_pct": 100,
   "pronosticos_faltantes_para_minimo_global": 0,
   "total_mercados_evaluados": 4,
@@ -24,83 +24,83 @@
     "mejora_brier_relativa": 0.02
   },
   "metricas": {
-    "brier_global": 0.21803,
-    "log_loss_global": 0.626305,
-    "ece_global": 0.0164,
+    "brier_global": 0.218339,
+    "log_loss_global": 0.627048,
+    "ece_global": 0.01794,
     "fiabilidad_global": [
       {
         "rango": "0-50%",
-        "muestra": 1155,
-        "probabilidad_media_pct": 42.4,
-        "acierto_observado_pct": 46.4,
-        "diferencia_pp": 4.0
+        "muestra": 1212,
+        "probabilidad_media_pct": 42.1,
+        "acierto_observado_pct": 46.8,
+        "diferencia_pp": 4.6
       },
       {
         "rango": "50-60%",
-        "muestra": 1471,
+        "muestra": 1485,
         "probabilidad_media_pct": 55.0,
-        "acierto_observado_pct": 55.1,
-        "diferencia_pp": 0.0
+        "acierto_observado_pct": 55.0,
+        "diferencia_pp": -0.0
       },
       {
         "rango": "60-70%",
-        "muestra": 1573,
+        "muestra": 1598,
         "probabilidad_media_pct": 65.1,
-        "acierto_observado_pct": 65.4,
-        "diferencia_pp": 0.3
+        "acierto_observado_pct": 65.5,
+        "diferencia_pp": 0.4
       },
       {
         "rango": "70-80%",
-        "muestra": 1375,
+        "muestra": 1386,
         "probabilidad_media_pct": 74.7,
         "acierto_observado_pct": 72.9,
-        "diferencia_pp": -1.9
+        "diferencia_pp": -1.8
       },
       {
         "rango": "80-90%",
-        "muestra": 789,
+        "muestra": 812,
         "probabilidad_media_pct": 84.3,
-        "acierto_observado_pct": 81.6,
-        "diferencia_pp": -2.7
+        "acierto_observado_pct": 81.5,
+        "diferencia_pp": -2.8
       },
       {
         "rango": "90-100%",
-        "muestra": 93,
-        "probabilidad_media_pct": 91.9,
-        "acierto_observado_pct": 83.9,
-        "diferencia_pp": -8.1
+        "muestra": 95,
+        "probabilidad_media_pct": 92.0,
+        "acierto_observado_pct": 83.2,
+        "diferencia_pp": -8.8
       }
     ]
   },
   "mercados": {
     "Más de 1.5 goles": {
-      "muestra_total": 1614,
-      "muestra_entrenamiento": 1286,
-      "muestra_prueba_temporal": 328,
-      "brier_prueba_original": 0.191179,
-      "log_loss": 0.572848,
-      "ece": 0.039591,
+      "muestra_total": 1647,
+      "muestra_entrenamiento": 1315,
+      "muestra_prueba_temporal": 332,
+      "brier_prueba_original": 0.19188,
+      "log_loss": 0.574241,
+      "ece": 0.040464,
       "fiabilidad": [
         {
           "rango": "0-50%",
-          "muestra": 3,
-          "probabilidad_media_pct": 40.8,
-          "acierto_observado_pct": 66.7,
-          "diferencia_pp": 25.9
+          "muestra": 4,
+          "probabilidad_media_pct": 41.7,
+          "acierto_observado_pct": 75.0,
+          "diferencia_pp": 33.3
         },
         {
           "rango": "50-60%",
-          "muestra": 4,
-          "probabilidad_media_pct": 56.3,
+          "muestra": 6,
+          "probabilidad_media_pct": 56.5,
           "acierto_observado_pct": 50.0,
-          "diferencia_pp": -6.3
+          "diferencia_pp": -6.5
         },
         {
           "rango": "60-70%",
-          "muestra": 51,
-          "probabilidad_media_pct": 66.3,
-          "acierto_observado_pct": 64.7,
-          "diferencia_pp": -1.5
+          "muestra": 52,
+          "probabilidad_media_pct": 66.4,
+          "acierto_observado_pct": 65.4,
+          "diferencia_pp": -1.0
         },
         {
           "rango": "70-80%",
@@ -127,15 +127,15 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.192402,
-      "mejora_brier_relativa": -0.0064,
-      "brier_referencia_tasa_base": 0.19199,
-      "skill_brier_vs_tasa_base": 0.0042,
-      "ece_prueba_original": 0.039591,
-      "muestra_probabilidad_65_o_mas": 305,
-      "acierto_probabilidad_65_o_mas_pct": 75.4,
+      "brier_prueba_calibrado": 0.192684,
+      "mejora_brier_relativa": -0.0042,
+      "brier_referencia_tasa_base": 0.191936,
+      "skill_brier_vs_tasa_base": 0.0003,
+      "ece_prueba_original": 0.040464,
+      "muestra_probabilidad_65_o_mas": 306,
+      "acierto_probabilidad_65_o_mas_pct": 75.2,
       "probabilidad_media_65_o_mas_pct": 79.0,
-      "brecha_acierto_vs_probabilidad_65_o_mas_pp": -3.6,
+      "brecha_acierto_vs_probabilidad_65_o_mas_pp": -3.8,
       "validacion_predictiva_activa": false,
       "motivo_validacion_predictiva": "No supera todos los controles de habilidad predictiva, ECE y muestra en el bloque temporal.",
       "muestra_minima_para_validar": 150,
@@ -143,19 +143,19 @@
       "pronosticos_faltantes_para_validar": 0
     },
     "Más de 2.5 goles": {
-      "muestra_total": 1614,
-      "muestra_entrenamiento": 1286,
-      "muestra_prueba_temporal": 328,
-      "brier_prueba_original": 0.23198,
-      "log_loss": 0.655024,
-      "ece": 0.033363,
+      "muestra_total": 1647,
+      "muestra_entrenamiento": 1315,
+      "muestra_prueba_temporal": 332,
+      "brier_prueba_original": 0.233041,
+      "log_loss": 0.657576,
+      "ece": 0.034979,
       "fiabilidad": [
         {
           "rango": "0-50%",
-          "muestra": 118,
-          "probabilidad_media_pct": 42.6,
-          "acierto_observado_pct": 44.1,
-          "diferencia_pp": 1.5
+          "muestra": 122,
+          "probabilidad_media_pct": 42.2,
+          "acierto_observado_pct": 44.3,
+          "diferencia_pp": 2.0
         },
         {
           "rango": "50-60%",
@@ -189,11 +189,11 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.232518,
-      "mejora_brier_relativa": -0.0023,
-      "brier_referencia_tasa_base": 0.248875,
-      "skill_brier_vs_tasa_base": 0.0679,
-      "ece_prueba_original": 0.033363,
+      "brier_prueba_calibrado": 0.23326,
+      "mejora_brier_relativa": -0.0009,
+      "brier_referencia_tasa_base": 0.248902,
+      "skill_brier_vs_tasa_base": 0.0637,
+      "ece_prueba_original": 0.034979,
       "muestra_probabilidad_65_o_mas": 77,
       "acierto_probabilidad_65_o_mas_pct": 71.4,
       "probabilidad_media_65_o_mas_pct": 71.3,
@@ -205,12 +205,12 @@
       "pronosticos_faltantes_para_validar": 0
     },
     "Menos de 3.5 goles": {
-      "muestra_total": 1614,
-      "muestra_entrenamiento": 1286,
-      "muestra_prueba_temporal": 328,
-      "brier_prueba_original": 0.206882,
-      "log_loss": 0.60072,
-      "ece": 0.047598,
+      "muestra_total": 1647,
+      "muestra_entrenamiento": 1315,
+      "muestra_prueba_temporal": 332,
+      "brier_prueba_original": 0.209213,
+      "log_loss": 0.607963,
+      "ece": 0.050449,
       "fiabilidad": [
         {
           "rango": "0-50%",
@@ -235,38 +235,38 @@
         },
         {
           "rango": "70-80%",
-          "muestra": 110,
-          "probabilidad_media_pct": 74.6,
-          "acierto_observado_pct": 71.8,
-          "diferencia_pp": -2.8
+          "muestra": 111,
+          "probabilidad_media_pct": 74.7,
+          "acierto_observado_pct": 72.1,
+          "diferencia_pp": -2.6
         },
         {
           "rango": "80-90%",
-          "muestra": 29,
-          "probabilidad_media_pct": 83.1,
-          "acierto_observado_pct": 82.8,
-          "diferencia_pp": -0.4
+          "muestra": 31,
+          "probabilidad_media_pct": 83.3,
+          "acierto_observado_pct": 80.6,
+          "diferencia_pp": -2.7
         },
         {
           "rango": "90-100%",
-          "muestra": 3,
-          "probabilidad_media_pct": 94.6,
-          "acierto_observado_pct": 100.0,
-          "diferencia_pp": 5.4
+          "muestra": 4,
+          "probabilidad_media_pct": 94.3,
+          "acierto_observado_pct": 75.0,
+          "diferencia_pp": -19.3
         }
       ],
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.209582,
-      "mejora_brier_relativa": -0.0131,
-      "brier_referencia_tasa_base": 0.220851,
-      "skill_brier_vs_tasa_base": 0.0632,
-      "ece_prueba_original": 0.047598,
-      "muestra_probabilidad_65_o_mas": 192,
-      "acierto_probabilidad_65_o_mas_pct": 76.0,
-      "probabilidad_media_65_o_mas_pct": 74.3,
-      "brecha_acierto_vs_probabilidad_65_o_mas_pp": 1.8,
+      "brier_prueba_calibrado": 0.210724,
+      "mejora_brier_relativa": -0.0072,
+      "brier_referencia_tasa_base": 0.221549,
+      "skill_brier_vs_tasa_base": 0.0557,
+      "ece_prueba_original": 0.050449,
+      "muestra_probabilidad_65_o_mas": 196,
+      "acierto_probabilidad_65_o_mas_pct": 75.5,
+      "probabilidad_media_65_o_mas_pct": 74.5,
+      "brecha_acierto_vs_probabilidad_65_o_mas_pp": 1.0,
       "validacion_predictiva_activa": true,
       "motivo_validacion_predictiva": "Modelo original supera referencia temporal y controles de fiabilidad.",
       "muestra_minima_para_validar": 150,
@@ -274,19 +274,19 @@
       "pronosticos_faltantes_para_validar": 0
     },
     "Ambos marcan: Sí": {
-      "muestra_total": 1614,
-      "muestra_entrenamiento": 1286,
-      "muestra_prueba_temporal": 328,
-      "brier_prueba_original": 0.252654,
-      "log_loss": 0.699208,
-      "ece": 0.051927,
+      "muestra_total": 1647,
+      "muestra_entrenamiento": 1315,
+      "muestra_prueba_temporal": 332,
+      "brier_prueba_original": 0.25317,
+      "log_loss": 0.700347,
+      "ece": 0.053253,
       "fiabilidad": [
         {
           "rango": "0-50%",
-          "muestra": 80,
-          "probabilidad_media_pct": 44.7,
-          "acierto_observado_pct": 46.2,
-          "diferencia_pp": 1.5
+          "muestra": 84,
+          "probabilidad_media_pct": 44.3,
+          "acierto_observado_pct": 46.4,
+          "diferencia_pp": 2.2
         },
         {
           "rango": "50-60%",
@@ -320,11 +320,11 @@
       "calibracion_activa": false,
       "motivo": "No mejora Brier al menos 2%; se conserva modelo original.",
       "evaluacion": "Bloque temporal reservado; métricas calculadas solo sobre la prueba.",
-      "brier_prueba_calibrado": 0.252773,
-      "mejora_brier_relativa": -0.0005,
-      "brier_referencia_tasa_base": 0.249405,
-      "skill_brier_vs_tasa_base": -0.013,
-      "ece_prueba_original": 0.051927,
+      "brier_prueba_calibrado": 0.252761,
+      "mejora_brier_relativa": 0.0016,
+      "brier_referencia_tasa_base": 0.249419,
+      "skill_brier_vs_tasa_base": -0.015,
+      "ece_prueba_original": 0.053253,
       "muestra_probabilidad_65_o_mas": 71,
       "acierto_probabilidad_65_o_mas_pct": 63.4,
       "probabilidad_media_65_o_mas_pct": 70.0,
