@@ -204,7 +204,7 @@ jobs:
                   if k != "partidos":
                       remoto[k] = v
           tmp = datos/"partidos.merge.tmp"
-          tmp.write_text(json.dumps(remoto, ensure_ascii=False, indent=2), encoding="utf-8")
+          tmp.write_text(json.dumps(remoto, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
           tmp.replace(datos/"partidos.json")
 
           hist_remoto = leer(datos/"historico_resultados.json")
