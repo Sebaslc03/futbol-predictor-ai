@@ -4153,8 +4153,9 @@ function mostrarCentroOportunidades(){
   oportunidadesAbiertas.sort((a,b)=>
     calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
   );
-  // No recortar a 12: las tarjetas ya archivadas se mantienen hasta que el usuario las quite.
+  // Mostrar como máximo 12 tarjetas; ocultar del panel no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
+  vigentes.splice(12);
   if(!vigentes.length){destino.innerHTML='<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const fechaHoyTelegram=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -4170,7 +4171,7 @@ function mostrarCentroOportunidades(){
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
     '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
-    '</div><div class="lista-oportunidades">'+vigentes.map(o=>{
+    '</div><div class="lista-oportunidades">'+vigentes.map((o,indiceTarjeta)=>{
       const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
       const fecha=fechaHora(o.fecha),datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(datoCuota?.cuota);
       const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
@@ -4191,9 +4192,9 @@ function mostrarCentroOportunidades(){
       const marcador='<div class="meta tarjeta-marcador"><strong>MARCADOR: '+(tieneMarcadorReal?escapar(marcadorReal.home)+' - '+escapar(marcadorReal.away):tipoPartido==="proximos"?"Por jugar":"No disponible")+'</strong>'+minutoOportunidad+"</div>";
       const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
       const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
-      const numeroTarjeta=Number.isSafeInteger(Number(o._numeroTarjeta))?String(Number(o._numeroTarjeta)).padStart(3,"0"):"---";
+      const numeroTarjeta=indiceTarjeta+1;
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
-        '<div class="oportunidad-identificador">TARJETA #'+numeroTarjeta+'</div>'+
+        '<div class="oportunidad-identificador">'+numeroTarjeta+'</div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
         '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+etiquetaTipo+marcador+
         '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
