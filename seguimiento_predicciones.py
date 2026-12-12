@@ -440,7 +440,6 @@ def cerrar():
         cerrados += 1
     auditoria["actualizado_en"] = ahora()
     guardar(auditoria)
-    sincronizar_seguimiento_telegram(auditoria)
     print(
         f"Auditoría: {cerrados} predicciones evaluadas; "
         f"{clasificados} aplazadas/canceladas clasificadas; "
