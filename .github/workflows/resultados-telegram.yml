@@ -66,6 +66,7 @@ jobs:
           # actualiza el mismo JSON, combina por ID en vez de descartar un lado.
           for intento in 1 2 3; do
             git fetch origin main
+            git reset --hard origin/main
             git checkout origin/main -- "$ARCHIVO"
             python - <<'PY'
           import json
