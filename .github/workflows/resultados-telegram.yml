@@ -111,7 +111,7 @@ jobs:
           salida.update({k: v for k, v in local.items() if k != "predicciones"})
           salida["predicciones"] = [combinados[k] for k in orden]
           remote_path.write_text(
-              json.dumps(salida, ensure_ascii=False, indent=2) + "\\n",
+              json.dumps(salida, ensure_ascii=False, indent=2) + "\n",
               encoding="utf-8"
           )
           local_path.write_text(remote_path.read_text(encoding="utf-8"), encoding="utf-8")
