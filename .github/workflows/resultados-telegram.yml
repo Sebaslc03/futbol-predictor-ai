@@ -50,32 +50,84 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u resultados_telegram.py
 
-      - name: Guardar estados y evitar notificaciones duplicadas
+      - name: Guardar estados sin perder actualizaciones concurrentes
         if: always()
         run: |
-          if [ -z "$(git status --porcelain -- datos/resultados_telegram_estado.json)" ]; then
+          ARCHIVO="datos/resultados_telegram_estado.json"
+          if [ ! -f "$ARCHIVO" ] || [ -z "$(git status --porcelain -- "$ARCHIVO")" ]; then
             echo "No hay cambios que guardar."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/resultados_telegram_estado.json
-          git commit -m "Actualizar estado de resultados Telegram"
+          cp "$ARCHIVO" /tmp/resultados-local.json
 
-          # Este workflow es el único escritor del estado de resultados Telegram.
-          # Rebase seguro: los otros procesos ya no modifican este archivo.
+          # Reintenta contra la versión más reciente de main. Si otro workflow
+          # actualiza el mismo JSON, combina por ID en vez de descartar un lado.
           for intento in 1 2 3; do
             git fetch origin main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              echo "::error::No se pudo integrar el estado de resultados sin conflicto."
-              exit 1
-            fi
-            if git push origin HEAD:main; then
-              echo "Estado de resultados Telegram publicado correctamente."
+            git checkout origin/main -- "$ARCHIVO"
+            python - <<'PY'
+          import json
+          from pathlib import Path
+
+          local_path = Path("/tmp/resultados-local.json")
+          remote_path = Path("datos/resultados_telegram_estado.json")
+          local = json.loads(local_path.read_text(encoding="utf-8"))
+          remote = json.loads(remote_path.read_text(encoding="utf-8"))
+          estados_finales = {"GANADA", "PERDIDA", "CANCELADA", "ABANDONADA", "ANULADA"}
+          combinados = {}
+          orden = []
+
+          for fuente in (remote, local):
+              for item in fuente.get("predicciones", []):
+                  if not isinstance(item, dict) or item.get("id") is None:
+                      continue
+                  clave = str(item["id"])
+                  if clave not in combinados:
+                      combinados[clave] = dict(item)
+                      orden.append(clave)
+                      continue
+                  anterior = combinados[clave]
+                  nuevo = {**anterior, **item}
+                  estado_a = str(anterior.get("estado", "")).upper()
+                  estado_b = str(item.get("estado", "")).upper()
+                  if estado_a in estados_finales and estado_b not in estados_finales:
+                      nuevo.update({k: v for k, v in anterior.items() if k in {
+                          "estado", "marcador_final", "estadisticas_finales", "estado_fuente"
+                      }})
+                  elif estado_b in estados_finales:
+                      nuevo.update({k: v for k, v in item.items() if k in {
+                          "estado", "marcador_final", "estadisticas_finales", "estado_fuente"
+                      }})
+                  if anterior.get("notificada") or item.get("notificada"):
+                      nuevo["notificada"] = True
+                      nuevo["notificada_en"] = (
+                          item.get("notificada_en") or anterior.get("notificada_en")
+                      )
+                  combinados[clave] = nuevo
+
+          salida = dict(remote)
+          salida.update({k: v for k, v in local.items() if k != "predicciones"})
+          salida["predicciones"] = [combinados[k] for k in orden]
+          remote_path.write_text(
+              json.dumps(salida, ensure_ascii=False, indent=2) + "\\n",
+              encoding="utf-8"
+          )
+          local_path.write_text(remote_path.read_text(encoding="utf-8"), encoding="utf-8")
+          PY
+            git add "$ARCHIVO"
+            if git diff --cached --quiet; then
+              echo "El estado local ya está integrado en main."
               exit 0
             fi
-            sleep 3
+            git commit -m "Actualizar estado de resultados Telegram"
+            if git push origin HEAD:main; then
+              echo "Estado de resultados Telegram publicado sin perder registros."
+              exit 0
+            fi
+            git fetch origin main
+            git reset --hard origin/main
           done
           echo "::error::No fue posible publicar el estado de resultados tras 3 intentos."
           exit 1
