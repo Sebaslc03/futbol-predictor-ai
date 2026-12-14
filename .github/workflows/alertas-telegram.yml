@@ -17,8 +17,8 @@ permissions:
   contents: write
 
 concurrency:
-  # Solo escribe los dos registros de alertas; se aísla del motor y del actualizador.
-  group: vortex-alertas-telegram
+  # Comparte exclusión mutua para evitar commits simultáneos sobre main.
+  group: vortex-data-pipeline
   cancel-in-progress: false
   queue: max
 

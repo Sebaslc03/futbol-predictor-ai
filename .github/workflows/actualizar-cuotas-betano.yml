@@ -7,9 +7,8 @@ permissions:
   contents: write
 
 concurrency:
-  # Las cuotas escriben archivos exclusivos; no deben bloquear el pipeline
-  # principal ni quedar bloqueadas por sus ejecuciones frecuentes.
-  group: vortex-cuotas-betano
+  # Comparte exclusión mutua con los demás procesos que publican archivos de datos.
+  group: vortex-data-pipeline
   cancel-in-progress: false
   queue: max
 
