@@ -41,7 +41,7 @@ jobs:
 
       - name: Enviar oportunidades nuevas
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOTTOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
           VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
