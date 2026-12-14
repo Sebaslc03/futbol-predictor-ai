@@ -3,7 +3,7 @@
 import unittest
 
 from descargar_partidos import filtrar_partidos_por_liga
-from motor_predicciones import filtrar_historial_prioritario
+from motor_predicciones import filtrar_historial_prioritario, puntuacion_prioridad_liga
 
 
 class PruebasLigasPrioritarias(unittest.TestCase):
@@ -21,6 +21,16 @@ class PruebasLigasPrioritarias(unittest.TestCase):
         self.assertEqual([x["fixture"]["id"] for x in g], [3])
         self.assertEqual(len(historicos), 2)
         self.assertEqual(len(guardados), 2)
+
+    def test_ligas_mas_populares_reciben_mayor_prioridad_sin_cambiar_filtros(self):
+        self.assertEqual(puntuacion_prioridad_liga(1), 5.0)
+        self.assertEqual(puntuacion_prioridad_liga(5), 5.0)
+        self.assertEqual(puntuacion_prioridad_liga(6), 3.0)
+        self.assertEqual(puntuacion_prioridad_liga(10), 3.0)
+        self.assertEqual(puntuacion_prioridad_liga(11), 1.5)
+        self.assertEqual(puntuacion_prioridad_liga(20), 1.5)
+        self.assertEqual(puntuacion_prioridad_liga(21), 0.0)
+        self.assertEqual(puntuacion_prioridad_liga(None), 0.0)
 
     def test_motor_falla_cerrado_si_no_hay_ligas(self):
         with self.assertRaises(ValueError):
