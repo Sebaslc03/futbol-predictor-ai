@@ -1,0 +1,32 @@
+name: Validar correcciones VORTEX
+
+'on':
+  push:
+    branches:
+      - fix/fixtures-validacion-betano
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          ref: fix/fixtures-validacion-betano
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Compilar módulos modificados
+        run: |
+          python -m py_compile descargar_partidos.py calibrar_probabilidades.py actualizar_cuotas_betano.py
+
+      - name: Ejecutar todas las pruebas
+        run: python -m unittest discover -s tests -v
