@@ -897,8 +897,25 @@ def probabilidad_conservadora(probabilidad, confianza):
     return round(50.0 + (p - 50.0) * factor, 1)
 
 
+def puntuacion_prioridad_liga(orden):
+    """Bono moderado por popularidad; nunca sustituye filtros ni calidad estadística."""
+    try:
+        posicion = int(orden)
+    except (TypeError, ValueError):
+        return 0.0
+    if posicion <= 0:
+        return 0.0
+    if posicion <= 5:
+        return 5.0
+    if posicion <= 10:
+        return 3.0
+    if posicion <= 20:
+        return 1.5
+    return 0.0
+
+
 def construir_oportunidades(partido, candidatos, prioridad, confianza):
-    """Usa calibración validada; si no existe, aplica reducción conservadora."""
+    """Usa calibración validada y añade preferencia moderada por ligas populares."""
     calibraciones = cargar_calibracion_activa()
     validaciones_predictivas = cargar_validaciones_predictivas()
     preparados = []
@@ -955,6 +972,8 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "clasificacion": c.get("clasificacion", clasificar_probabilidad(float(c["probabilidad"]))),
         "confianza_modelo": c.get("confianza_modelo", confianza),
         "prioridad_liga": prioridad.get("categoria", "Sin clasificación"),
+        "orden_prioridad_liga": prioridad.get("orden_prioridad_liga"),
+        "bono_prioridad_liga": puntuacion_prioridad_liga(prioridad.get("orden_prioridad_liga")),
         "modelo_origen": c.get("modelo_origen", "Goles y resultados"),
         "cuota_betano": None,
         "valor_confirmado": False,
@@ -1036,6 +1055,14 @@ def construir_motor():
         "faltas": construir_historial_conteos(partidos, "faltas"),
     }
     prioridad_ligas = construir_prioridad_ligas(historial_ligas)
+    orden_configurado = (
+        config_ligas.get("league_ids", [])
+        if isinstance(config_ligas, dict) else []
+    )
+    mapa_orden_ligas = {
+        str(league_id): indice + 1
+        for indice, league_id in enumerate(orden_configurado)
+    }
 
     predicciones = []
     oportunidades_globales = []
@@ -1192,11 +1219,15 @@ def construir_motor():
                     "válidas. No se aplicaron valores predeterminados."
                 )
 
-        prioridad = prioridad_ligas.get(str(liga_id), {
+        prioridad = dict(prioridad_ligas.get(str(liga_id), {
             "partidos_historicos": 0,
             "categoria": "Datos limitados",
             "destacada": False,
-        })
+        }))
+        prioridad["orden_prioridad_liga"] = mapa_orden_ligas.get(str(liga_id))
+        prioridad["bono_prioridad_liga"] = puntuacion_prioridad_liga(
+            prioridad["orden_prioridad_liga"]
+        )
 
         datos_partido = {
             "fixture_id": fixture.get("id"),
@@ -1319,7 +1350,11 @@ def construir_motor():
             "analisis_faltas": analisis_faltas,
         })
 
-    oportunidades_globales.sort(key=lambda x: x["probabilidad"], reverse=True)
+    oportunidades_globales.sort(key=lambda x: (
+        -float(x.get("bono_prioridad_liga", 0)),
+        -float(x.get("probabilidad", 0)),
+        str(x.get("fecha", "")),
+    ))
     for resumen in cobertura_modelos.values():
         evaluados = resumen["evaluados"]
         resumen["cobertura_pct"] = round(
@@ -1374,8 +1409,10 @@ def construir_motor():
             "confianza_minima": "Media",
             "maximo_por_partido": None,
             "maximo_global": None,
-            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; el límite diario de 12 se aplica tras validar cuotas Betano en Telegram",
+            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; la popularidad de la liga solo aporta un bono de ordenación de hasta 5 puntos; el límite diario de 12 se aplica tras validar cuotas Betano en Telegram",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
+            "prioridad_ligas_populares": "Bono de hasta 5 puntos para las cinco grandes ligas; 3 para puestos 6-10; 1.5 para puestos 11-20. No altera filtros ni valida cuotas.",
+            "orden_ligas_prioritarias": orden_configurado,
             "sin_respaldo_global": False,
             "respaldo_global_estadisticas": "Solo si faltan 8 muestras completas en la competición; confianza Baja y no apto para Telegram.",
             "perfil_muestra": "Mínimo 3 partidos previos por equipo en el mismo rol; respaldo global controlado cuando falten 8 referencias locales",
@@ -1409,7 +1446,7 @@ def construir_motor():
         "oportunidades_pendientes_de_cuota": len(oportunidades_globales),
         "oportunidades": oportunidades_globales,
         "nota": (
-             "V17 analiza todas las competiciones presentes en partidos e historial; la lista configurada solo marca prioridad y no excluye ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
+             "V17 analiza todas las competiciones presentes en partidos e historial; la lista configurada prioriza las ligas más populares sin excluir ligas. Exige muestras del mismo rol y competición, mantiene los modelos estadísticos independientes y publica todos los mercados elegibles sin límite. Solo utiliza partidos anteriores "
             "al encuentro y muestras del mismo rol. Prioriza referencias de la misma "
             "competición; si faltan 8 datos completos, usa referencia global "
             "histórica marcada con confianza Baja. No inventa medias. " 
