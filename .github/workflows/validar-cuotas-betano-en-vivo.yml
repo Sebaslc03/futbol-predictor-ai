@@ -1,0 +1,82 @@
+name: Validar flujo real fixtures, motor y cuotas Betano
+
+'on':
+  push:
+    branches:
+      - fix/fixtures-validacion-betano-v2
+    paths:
+      - '.github/workflows/validar-cuotas-betano-en-vivo.yml'
+      - 'descargar_partidos.py'
+      - 'calibrar_probabilidades.py'
+      - 'motor_predicciones.py'
+      - 'actualizar_cuotas_betano.py'
+      - 'datos/predicciones.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-flujo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+        with:
+          ref: fix/fixtures-validacion-betano-v2
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Probar reglas de fixtures, validación y cuotas
+        run: |
+          python -m unittest discover -s tests -p 'test_descargar_partidos.py' -v
+          python -m unittest discover -s tests -p 'test_calibracion_probabilidades.py' -v
+          python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
+
+      - name: Descargar fixtures de ayer y próximos siete días
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_FIXTURES_DIAS_FUTUROS: '7'
+        run: python -u descargar_partidos.py
+
+      - name: Calibrar con backtests independientes por mercado
+        run: python -u calibrar_probabilidades.py
+
+      - name: Generar oportunidades en entorno aislado (sin Telegram)
+        run: python -u motor_predicciones.py
+
+      - name: Consultar cuotas reales Betano sin publicar ni modificar historial
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '20'
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '15'
+        run: python -u actualizar_cuotas_betano.py
+
+      - name: Resumir cobertura y reconfirmaciones
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          pred = json.loads(Path("datos/predicciones.json").read_text(encoding="utf-8"))
+          opp = pred.get("oportunidades", [])
+          validas = [x for x in opp if x.get("probabilidad_validada") is True]
+          print(f"Partidos analizados por motor: {pred.get('partidos_analizados', 0)}")
+          print(f"Partidos con modelo: {pred.get('partidos_con_modelo', 0)}")
+          print(f"Oportunidades generadas: {len(opp)}")
+          print(f"Oportunidades validadas: {len(validas)}")
+          print(f"Oportunidades experimentales: {len(opp)-len(validas)}")
+          p = Path("datos/cuotas_betano.json")
+          if not p.exists():
+              raise SystemExit("No se generó el archivo de cuotas.")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          partidos = data.get("partidos", {})
+          confirmadas = sum(1 for x in partidos.values() for q in (x.get("cuotas") or {}).values() if q.get("estado") == "confirmada")
+          sin_reconfirmar = sum(1 for x in partidos.values() for q in (x.get("cuotas") or {}).values() if q.get("estado") == "sin_reconfirmar")
+          print(f"Partidos guardados en snapshot: {len(partidos)}")
+          print(f"Cuotas confirmadas en snapshot: {confirmadas}")
+          print(f"Cuotas sin reconfirmar: {sin_reconfirmar}")
+          PY
