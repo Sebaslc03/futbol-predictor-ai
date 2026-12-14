@@ -790,7 +790,9 @@ jobs:
           PY
           }
 
-          for intento in 1 2 3; do
+          # Varios procesos (motor, cuotas y Telegram) escriben en main.
+          # Reintentar con espera progresiva evita perder el snapshot por una carrera breve.
+          for intento in 1 2 3 4 5 6 7 8; do
             git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json
             if git diff --cached --quiet; then
               echo "No hay cambios nuevos para guardar."
@@ -803,9 +805,10 @@ jobs:
               exit 0
             fi
 
-            echo "Push rechazado por cambios remotos. Se fusionarán los fixtures sobre la última versión (intento $intento/3)."
+            echo "Push rechazado por cambios remotos. Se fusionarán los fixtures sobre la última versión (intento $intento/8)."
             integrar_version_remota
+            sleep $((intento * 2))
           done
 
-          echo "ERROR: No se pudo publicar después de tres integraciones seguras."
+          echo "ERROR: No se pudo publicar después de ocho integraciones seguras."
           exit 1
