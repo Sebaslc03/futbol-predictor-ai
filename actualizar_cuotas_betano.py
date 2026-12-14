@@ -233,7 +233,30 @@ def mercado_cotizable(mercado):
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
 
-def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=36, probabilidad_minima=65.0):
+def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confirmados, sello, motivo):
+    """Retira la vigencia actual de precios ausentes en la última consulta.
+
+    Conserva cuota y confirmada_en como histórico; solo una respuesta fresca
+    de Betano puede volver a establecer estado='confirmada'.
+    """
+    salida = dict(cuotas) if isinstance(cuotas, dict) else {}
+    confirmados = set(mercados_confirmados or [])
+    for mercado in mercados_solicitados or []:
+        if mercado in confirmados:
+            continue
+        dato = salida.get(mercado)
+        if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+            continue
+        actualizado = dict(dato)
+        actualizado["estado"] = "sin_reconfirmar"
+        actualizado["ultima_consulta_en"] = sello
+        actualizado["motivo_estado"] = motivo
+        salida[mercado] = actualizado
+    return salida
+
+
+
+def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
     """Reduce consultas a pronósticos validados, cotizables y próximos a comenzar."""
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(oportunidades, list):
@@ -336,7 +359,7 @@ def main():
     fixtures = construir_fixtures_candidatos(
         motor.get("oportunidades", []),
         ahora,
-        horizonte_horas=36,
+        horizonte_horas=168,
         probabilidad_minima=65.0,
     )
 
@@ -421,11 +444,18 @@ def main():
             capturado_en = datetime.now(timezone.utc).isoformat()
         except Exception as exc:
             errores += 1
+            cuotas_previas = marcar_cuotas_no_reconfirmadas(
+                previo.get("cuotas", {}),
+                meta.get("mercados_solicitados", []),
+                set(),
+                datetime.now(timezone.utc).isoformat(),
+                "La consulta falló; el precio anterior se conserva solo como histórico hasta reconfirmarlo.",
+            )
             resultado["partidos"][fid] = {
                 **previo, **meta,
                 "estado": "cuotas_guardadas_sin_reconfirmar" if previo.get("cuotas") else "error_consulta",
-                "ultima_consulta_en": sello,
-                "cuotas": dict(previo.get("cuotas", {})),
+                "ultima_consulta_en": datetime.now(timezone.utc).isoformat(),
+                "cuotas": cuotas_previas,
                 "referencias_mercado": dict(previo.get("referencias_mercado", {})),
                 "error_ultima_consulta": str(exc),
             }
@@ -477,6 +507,13 @@ def main():
 
         fusionadas = dict(previo.get("cuotas", {}))
         fusionadas.update(nuevas_betano)
+        fusionadas = marcar_cuotas_no_reconfirmadas(
+            fusionadas,
+            meta.get("mercados_solicitados", []),
+            set(nuevas_betano),
+            capturado_en,
+            "Betano no devolvió este mercado en la consulta más reciente; la cuota anterior queda como histórico.",
+        )
         if nuevas_betano:
             confirmados += len(nuevas_betano)
         referencias_nuevas += sum(len(v) for v in referencias.values())
