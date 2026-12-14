@@ -59,7 +59,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/cuotas_betano.json datos/alertas_errores_cuota.json
+          git add datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las cuotas."
             exit 0

@@ -1,4 +1,8 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 import actualizar_cuotas_betano as cuotas
@@ -116,6 +120,43 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         }
         self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
 
+
+    def test_guardar_cuotas_no_incluye_referencias_externas(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            destino = Path(carpeta) / "cuotas_betano.json"
+            datos = {
+                "partidos": {"10": {
+                    "cuotas": {"Menos de 3.5 goles": {"cuota": 1.91, "estado": "confirmada",
+                        "confirmada_en": datetime.now(timezone.utc).isoformat()}},
+                    "referencias_mercado": {"Menos de 3.5 goles": [
+                        {"casa": "Casa A", "cuota": 1.8}
+                    ]},
+                    "casas_referencia_consultadas": ["Casa A"],
+                }}
+            }
+            with patch.object(cuotas, "SALIDA", destino):
+                cuotas.guardar(datos)
+            guardado = json.loads(destino.read_text(encoding="utf-8"))
+            partido = guardado["partidos"]["10"]
+            self.assertEqual(partido["cuotas"]["Menos de 3.5 goles"]["cuota"], 1.91)
+            self.assertNotIn("referencias_mercado", partido)
+            self.assertNotIn("casas_referencia_consultadas", partido)
+            self.assertNotIn("\\n  ", destino.read_text(encoding="utf-8"))
+
+    def test_guardar_referencias_descarta_snapshots_vencidos(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            destino = Path(carpeta) / "referencias_cuotas.json"
+            ahora = datetime.now(timezone.utc)
+            datos = {"partidos": {"10": {"Victoria local": [
+                {"casa": "Casa reciente", "cuota": 1.8, "actualizada_en": ahora.isoformat()},
+                {"casa": "Casa antigua", "cuota": 1.9,
+                 "actualizada_en": (ahora - timedelta(minutes=25)).isoformat()},
+            ]}}}
+            with patch.object(cuotas, "SALIDA_REFERENCIAS", destino):
+                cuotas.guardar_referencias(datos)
+            guardado = json.loads(destino.read_text(encoding="utf-8"))
+            refs = guardado["partidos"]["10"]["Victoria local"]
+            self.assertEqual([x["casa"] for x in refs], ["Casa reciente"])
 
     def test_cuota_no_reconfirmada_conserva_precio_historico(self):
         anterior = {

@@ -20,6 +20,7 @@ BASE = "https://v3.football.api-sports.io"
 NOMBRE_CASA = "Betano"
 ENTRADA = Path("datos/predicciones.json")
 SALIDA = Path("datos/cuotas_betano.json")
+SALIDA_REFERENCIAS = Path("datos/referencias_cuotas.json")
 
 
 def consultar(endpoint, params, key):
@@ -162,10 +163,24 @@ def marcar_cuotas_caducadas(resultado, ahora=None):
 
 
 def guardar(resultado):
+    """Publica solo cuotas Betano; las referencias externas van en un archivo auxiliar."""
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
-    marcar_cuotas_caducadas(resultado)
+    compacto = dict(resultado)
+    partidos = {}
+    for fixture_id, partido in (resultado.get("partidos") or {}).items():
+        if not isinstance(partido, dict):
+            continue
+        registro = dict(partido)
+        registro.pop("referencias_mercado", None)
+        registro.pop("casas_referencia_consultadas", None)
+        partidos[str(fixture_id)] = registro
+    compacto["partidos"] = partidos
+    marcar_cuotas_caducadas(compacto)
     temporal = SALIDA.with_suffix(".tmp")
-    temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporal.write_text(
+        json.dumps(compacto, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
     temporal.replace(SALIDA)
 
 
@@ -184,6 +199,9 @@ def limpiar_partidos_anteriores(partidos):
             continue
         registro = dict(partido)
         registro.pop("detalle", None)
+        # Las referencias de otras casas se guardan aparte y solo durante su vigencia.
+        registro.pop("referencias_mercado", None)
+        registro.pop("casas_referencia_consultadas", None)
         limpios[str(fixture_id)] = registro
     return limpios
 
@@ -213,6 +231,87 @@ def fecha_utc(valor):
         return fecha.astimezone(timezone.utc)
     except (TypeError, ValueError, OverflowError):
         return None
+
+
+def cargar_referencias(max_edad_minutos=15):
+    """Carga referencias recientes de otras casas, separadas del JSON que descarga la web."""
+    if not SALIDA_REFERENCIAS.exists():
+        return {"partidos": {}}
+    try:
+        data = json.loads(SALIDA_REFERENCIAS.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        print("ADVERTENCIA: referencias auxiliares ilegibles; se inicia archivo de referencias vacío.")
+        return {"partidos": {}}
+    ahora = datetime.now(timezone.utc)
+    salida = {}
+    partidos = data.get("partidos", {}) if isinstance(data, dict) else {}
+    for fixture_id, mercados in partidos.items():
+        if not isinstance(mercados, dict):
+            continue
+        mercados_limpios = {}
+        for mercado, lista in mercados.items():
+            por_casa = {}
+            for item in lista if isinstance(lista, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                casa = str(item.get("casa") or "").strip()
+                sello = fecha_utc(item.get("actualizada_en"))
+                try:
+                    cuota = float(item.get("cuota"))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if not casa or casa.casefold() == NOMBRE_CASA.casefold() or cuota <= 1 or sello is None:
+                    continue
+                edad = (ahora - sello).total_seconds() / 60
+                if edad < -2 or edad > max_edad_minutos:
+                    continue
+                anterior = por_casa.get(casa.casefold())
+                if anterior is None or sello > fecha_utc(anterior.get("actualizada_en")):
+                    por_casa[casa.casefold()] = item
+            if por_casa:
+                mercados_limpios[mercado] = list(por_casa.values())
+        if mercados_limpios:
+            salida[str(fixture_id)] = mercados_limpios
+    return {"actualizado_en": data.get("actualizado_en") if isinstance(data, dict) else None, "partidos": salida}
+
+
+def guardar_referencias(datos, max_edad_minutos=15):
+    """Guarda solo referencias recientes; no conserva snapshots externos caducados."""
+    SALIDA_REFERENCIAS.parent.mkdir(parents=True, exist_ok=True)
+    ahora = datetime.now(timezone.utc)
+    salida = {}
+    for fixture_id, mercados in (datos.get("partidos") or {}).items():
+        mercados_limpios = {}
+        for mercado, lista in (mercados or {}).items():
+            por_casa = {}
+            for item in lista if isinstance(lista, list) else []:
+                if not isinstance(item, dict):
+                    continue
+                casa = str(item.get("casa") or "").strip()
+                sello = fecha_utc(item.get("actualizada_en"))
+                try:
+                    cuota = float(item.get("cuota"))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if not casa or casa.casefold() == NOMBRE_CASA.casefold() or cuota <= 1 or sello is None:
+                    continue
+                edad = (ahora - sello).total_seconds() / 60
+                if edad < -2 or edad > max_edad_minutos:
+                    continue
+                anterior = por_casa.get(casa.casefold())
+                if anterior is None or sello > fecha_utc(anterior.get("actualizada_en")):
+                    por_casa[casa.casefold()] = item
+            if por_casa:
+                mercados_limpios[mercado] = list(por_casa.values())
+        if mercados_limpios:
+            salida[str(fixture_id)] = mercados_limpios
+    payload = {"actualizado_en": ahora.isoformat(), "partidos": salida}
+    temporal = SALIDA_REFERENCIAS.with_suffix(".tmp")
+    temporal.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
+        encoding="utf-8",
+    )
+    temporal.replace(SALIDA_REFERENCIAS)
 
 
 def mercado_cotizable(mercado):
@@ -354,6 +453,7 @@ def main():
 
     anterior = cargar_anterior()
     partidos_anteriores = limpiar_partidos_anteriores(anterior.get("partidos", {}))
+    referencias_partidos = cargar_referencias().get("partidos", {})
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
     fixtures = construir_fixtures_candidatos(
@@ -377,6 +477,7 @@ def main():
     resultado["limite_por_ejecucion"] = 0
     if not fixtures:
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
+        guardar_referencias({"partidos": referencias_partidos})
         guardar(resultado)
         print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
         return
@@ -400,6 +501,7 @@ def main():
     if not lote:
         resultado["estado"] = "cuotas_recientes_sin_consultas"
         resultado["total_partidos_consultados"] = 0
+        guardar_referencias({"partidos": referencias_partidos})
         guardar(resultado)
         print("Todas las cuotas solicitadas tienen snapshots recientes; no se consume API-Football.")
         return
@@ -475,6 +577,7 @@ def main():
         nuevas_betano = {}
         referencias = {}
         nombres_referencia = set()
+        mercados_solicitados = set(meta.get("mercados_solicitados") or [])
         for event in response:
             for bookmaker in event.get("bookmakers", []):
                 bid = bookmaker.get("id")
@@ -488,7 +591,7 @@ def main():
                         if odd is None:
                             continue
                         market = mapear_mercado(bet.get("name"), selection.get("value"))
-                        if not market:
+                        if not market or market not in mercados_solicitados:
                             continue
                         if es_betano:
                             nuevas_betano[market] = {
@@ -523,12 +626,12 @@ def main():
         resultado["partidos"][fid] = {
             **previo, **meta, "estado": estado_partido, "ultima_consulta_en": capturado_en,
             "cuotas": fusionadas,
-            "referencias_mercado": referencias,
-            "casas_referencia_consultadas": sorted(nombres_referencia),
         }
+        referencias_partidos[fid] = referencias
         print("Cuotas Betano nuevas:", len(nuevas_betano),
               "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
 
+    guardar_referencias({"partidos": referencias_partidos})
     resultado["total_partidos_consultados"] = consultados
     resultado["total_partidos_pendientes"] = max(0, len(candidatos) - consultados)
     resultado["total_partidos_con_cuotas"] = sum(
