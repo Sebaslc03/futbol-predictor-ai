@@ -333,7 +333,7 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(resultado[0]["fixture_id"], 302)
         self.assertIn("criterios_calidad", resultado[0])
         self.assertEqual(resultado[0]["criterios_calidad"]["ponderacion"],
-                         "EV 45% + probabilidad 35% + confianza 20%")
+                         "EV 45% + probabilidad 35% + confianza 20% + bono de liga popular 0-5 puntos")
 
     def test_filtro_elite_deja_una_sola_oportunidad_por_partido(self):
         items = [
