@@ -8,6 +8,7 @@ from pathlib import Path
 
 PREDICCIONES = Path("datos/predicciones.json")
 CUOTAS = Path("datos/cuotas_betano.json")
+REFERENCIAS = Path("datos/referencias_cuotas.json")
 SALIDA = Path("datos/alertas_errores_cuota.json")
 UMBRAL_DESVIACION = 0.20
 ANTIGUEDAD_MAXIMA_ALERTA_MIN = 120
@@ -53,7 +54,7 @@ def referencias_validas(lista, ahora):
     return list(por_casa.values())
 
 
-def analizar(predicciones, cuotas, ahora=None):
+def analizar(predicciones, cuotas, ahora=None, referencias=None):
     ahora = (ahora or datetime.now(timezone.utc)).astimezone(timezone.utc)
     oportunidades = predicciones.get("oportunidades", []) if isinstance(predicciones, dict) else []
     partidos = cuotas.get("partidos", {}) if isinstance(cuotas, dict) else {}
@@ -94,9 +95,15 @@ def analizar(predicciones, cuotas, ahora=None):
         justa = 1 / (prob_pct / 100)
         desviacion_modelo = cuota / justa - 1
         ev = ((prob_pct / 100) * cuota - 1) * 100
-        refs = referencias_validas(
-            (partido.get("referencias_mercado") or {}).get(mercado, []), ahora
-        ) if isinstance(partido, dict) else []
+        referencias_partido = (
+            (referencias or {}).get("partidos", {}).get(fid, {})
+            if isinstance(referencias, dict) else {}
+        )
+        lista_referencias = referencias_partido.get(mercado)
+        if lista_referencias is None and isinstance(partido, dict):
+            # Compatibilidad temporal con archivos antiguos mientras se migra el JSON.
+            lista_referencias = (partido.get("referencias_mercado") or {}).get(mercado, [])
+        refs = referencias_validas(lista_referencias or [], ahora)
         consenso = statistics.median(x["cuota"] for x in refs) if refs else None
         desviacion_consenso = cuota / consenso - 1 if consenso else None
         corroborada = (
@@ -182,7 +189,13 @@ def main():
         try:
             pred = json.loads(PREDICCIONES.read_text(encoding="utf-8"))
             odds = json.loads(CUOTAS.read_text(encoding="utf-8"))
-            resultado = analizar(pred, odds)
+            referencias = {}
+            if REFERENCIAS.exists():
+                try:
+                    referencias = json.loads(REFERENCIAS.read_text(encoding="utf-8"))
+                except (OSError, json.JSONDecodeError):
+                    print("ADVERTENCIA: referencias auxiliares ilegibles; detector continuará sin consenso externo.")
+            resultado = analizar(pred, odds, referencias=referencias)
         except (OSError, json.JSONDecodeError) as exc:
             resultado = {"estado": "error_lectura_datos", "total_posibles_anomalias": 0,
                          "alertas": [], "detalle": str(exc)}
