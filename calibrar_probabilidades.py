@@ -80,49 +80,59 @@ def apply_nodes(pct,nodes):
     return round(min(.99,max(.01,y))*100,1)
 
 def registros_backtest(datos):
-    """Convierte solo resultados walk-forward en observaciones de calibración."""
-    if not isinstance(datos,dict) or "walk-forward" not in str(datos.get("metodo","")).lower():
-        return []
-    registros=datos.get("registros",[])
-    if not isinstance(registros,list):
-        return []
-    salida=[]
-    vistos=set()
-    for partido in registros:
-        if not isinstance(partido,dict):
+    """Convierte uno o varios backtests walk-forward en observaciones por mercado.
+
+    Los mercados se agrupan después por su nombre canónico y cada fixture/mercado
+    se cuenta una sola vez, aunque aparezca en más de un archivo de backtest.
+    """
+    fuentes = datos if isinstance(datos, (list, tuple)) else [datos]
+    salida = []
+    vistos = set()
+    for indice, fuente in enumerate(fuentes):
+        if not isinstance(fuente, dict) or "walk-forward" not in str(fuente.get("metodo", "")).lower():
             continue
-        fixture=str(partido.get("fixture_id") or "").strip()
-        fecha_partido=partido.get("fecha")
-        probabilidades=partido.get("probabilidades")
-        resultados=partido.get("resultados")
-        if not fixture or not fecha_partido or not isinstance(probabilidades,dict) or not isinstance(resultados,dict):
+        registros = fuente.get("registros", [])
+        if not isinstance(registros, list):
             continue
-        for mercado,probabilidad in probabilidades.items():
-            acierto=resultados.get(mercado)
-            if not isinstance(acierto,bool) or not isinstance(probabilidad,(int,float)) or isinstance(probabilidad,bool):
+        nombre_fuente = str(fuente.get("fuente") or (
+            "backtest_historico" if indice == 0 else "backtest_estadisticas"
+        ))
+        for partido in registros:
+            if not isinstance(partido, dict):
                 continue
-            if not 0<float(probabilidad)<100:
+            fixture = str(partido.get("fixture_id") or "").strip()
+            fecha_partido = partido.get("fecha")
+            probabilidades = partido.get("probabilidades")
+            resultados = partido.get("resultados")
+            if not fixture or not fecha_partido or not isinstance(probabilidades, dict) or not isinstance(resultados, dict):
                 continue
-            clave=(fixture,str(mercado))
-            if clave in vistos:
-                continue
-            vistos.add(clave)
-            salida.append({
-                "fixture_id":fixture,
-                "mercado":str(mercado),
-                "probabilidad":float(probabilidad),
-                "acierto":acierto,
-                "estado":"Acertada" if acierto else "Fallida",
-                "fecha":fecha_partido,
-                "evaluado_en":fecha_partido,
-                "generada_en":fecha_partido,
-                "fuente":"backtest_walk_forward",
-            })
+            for mercado, probabilidad in probabilidades.items():
+                acierto = resultados.get(mercado)
+                if not isinstance(acierto, bool) or not isinstance(probabilidad, (int, float)) or isinstance(probabilidad, bool):
+                    continue
+                if not 0 < float(probabilidad) < 100:
+                    continue
+                clave = (fixture, str(mercado))
+                if clave in vistos:
+                    continue
+                vistos.add(clave)
+                salida.append({
+                    "fixture_id": fixture,
+                    "mercado": str(mercado),
+                    "probabilidad": float(probabilidad),
+                    "acierto": acierto,
+                    "estado": "Acertada" if acierto else "Fallida",
+                    "fecha": fecha_partido,
+                    "evaluado_en": fecha_partido,
+                    "generada_en": fecha_partido,
+                    "fuente": "backtest_walk_forward",
+                    "fuente_backtest": nombre_fuente,
+                })
     return salida
 
 
 def analizar(datos, backtest=None):
-    rs_backtest=registros_backtest(backtest) if backtest is not None else []
+    rs_backtest = registros_backtest(backtest) if backtest is not None else []
     if rs_backtest:
         rs=validos({"registros":rs_backtest})
         fuente_calibracion="backtest_walk_forward"
@@ -228,6 +238,7 @@ def analizar(datos, backtest=None):
         motivo_global="Aún faltan observaciones válidas para completar entrenamiento y prueba temporal por mercado."
     return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),
         "fuente_calibracion":fuente_calibracion,
+        "fuentes_backtest":sorted({r.get("fuente_backtest") for r in rs_backtest if r.get("fuente_backtest")}),
         "estado":estado_global,
         "motivo_global":motivo_global,
         "mercados_evaluados_con_muestra_suficiente":evaluados_suficientes,
@@ -248,12 +259,18 @@ def analizar(datos, backtest=None):
 def main():
     if not AUDITORIA.exists():raise SystemExit("Falta datos/auditoria_predicciones.json")
     auditoria=json.loads(AUDITORIA.read_text(encoding="utf-8"))
-    backtest_path=Path("datos/backtest_historico.json")
-    backtest=json.loads(backtest_path.read_text(encoding="utf-8")) if backtest_path.exists() else None
-    result=analizar(auditoria,backtest)
+    rutas_backtest = (
+        Path("datos/backtest_historico.json"),
+        Path("datos/backtest_estadisticas.json"),
+    )
+    backtests = [
+        json.loads(ruta.read_text(encoding="utf-8"))
+        for ruta in rutas_backtest if ruta.exists()
+    ]
+    result=analizar(auditoria,backtests if backtests else None)
     SALIDA.parent.mkdir(parents=True,exist_ok=True)
     tmp=SALIDA.with_suffix(".tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(SALIDA)
-    print("Fuente de calibración:",result["fuente_calibracion"])
+    print("Fuente de calibración:",result["fuente_calibracion"], "| Backtests:", ", ".join(result.get("fuentes_backtest", [])) or "ninguno")
     print("Pronósticos cerrados:",result["total_pronosticos_cerrados_validos"])
     print("Mercados calibrados:",result["mercados_calibrados"],"| Estado:",result["estado"])
     print("Probabilidades históricas intactas.")
