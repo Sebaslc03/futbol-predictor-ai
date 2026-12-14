@@ -161,6 +161,28 @@ def necesita_consulta_estadisticas(registro, ahora):
         return True
 
 
+def ordenar_por_antiguedad_reintento(candidatos):
+    """Evita que los reintentos recientes monopolicen los lotes de estadísticas.
+
+    Los fixtures nunca consultados van primero; después, los que llevan más
+    tiempo esperando. El orden de prioridad por liga/mercado se conserva como
+    desempate estable.
+    """
+    def clave(registro):
+        ultimo = registro.get("estadisticas_consultadas_en")
+        if not ultimo:
+            return float("-inf")
+        try:
+            fecha = datetime.fromisoformat(str(ultimo).replace("Z", "+00:00"))
+            if fecha.tzinfo is None:
+                fecha = fecha.replace(tzinfo=ZoneInfo("UTC"))
+            return fecha.timestamp()
+        except (TypeError, ValueError, OverflowError):
+            return float("-inf")
+
+    return sorted(candidatos, key=clave)
+
+
 def combinar_registros(anterior, nuevo):
     resultado = dict(anterior or {})
     for campo, valor in (nuevo or {}).items():
@@ -626,11 +648,18 @@ def main():
         candidatos_prioritarios, equipos_proximos, ligas_proximas,
         ligas_configuradas
     )
-    for registro in candidatos:
+    candidatos_elegibles = [
+        registro for registro in candidatos
+        if necesita_consulta_estadisticas(registro, ahora)
+    ]
+    # Primero se recuperan fixtures nunca consultados y luego los más antiguos
+    # que ya cumplen su ventana de reintento. La prioridad por liga/mercado se
+    # conserva cuando dos registros tienen la misma fecha de consulta.
+    candidatos_elegibles = ordenar_por_antiguedad_reintento(candidatos_elegibles)
+    print("Partidos elegibles para recuperar estadísticas:", len(candidatos_elegibles))
+    for registro in candidatos_elegibles:
         if consultas_stats >= MAX_ESTADISTICAS_POR_EJECUCION or cuota_alcanzada:
             break
-        if not necesita_consulta_estadisticas(registro, ahora):
-            continue
         fid = registro.get("fixture_id")
         consultas_stats += 1
         try:
