@@ -52,6 +52,27 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         self.assertFalse(recolector.necesita_consulta_estadisticas(registro, self.fecha(29)))
         self.assertTrue(recolector.necesita_consulta_estadisticas(registro, self.fecha(30)))
 
+    def test_reintentos_mas_antiguos_no_quedan_atascados_al_final(self):
+        candidatos = [
+            {"fixture_id": 1, "estadisticas_consultadas_en": self.fecha(-1)},
+            {"fixture_id": 2, "estadisticas_consultadas_en": self.fecha(-10)},
+            {"fixture_id": 3},
+            {"fixture_id": 4, "estadisticas_consultadas_en": self.fecha(-4)},
+        ]
+        ordenados = recolector.ordenar_por_antiguedad_reintento(candidatos)
+        self.assertEqual(
+            [x["fixture_id"] for x in ordenados],
+            [3, 2, 4, 1],
+        )
+
+    def test_prioridad_original_se_conserva_en_empates_de_reintento(self):
+        candidatos = [
+            {"fixture_id": 10, "estadisticas_consultadas_en": self.fecha(-7)},
+            {"fixture_id": 20, "estadisticas_consultadas_en": self.fecha(-7)},
+        ]
+        ordenados = recolector.ordenar_por_antiguedad_reintento(candidatos)
+        self.assertEqual([x["fixture_id"] for x in ordenados], [10, 20])
+
     def test_prioriza_equipos_con_muestras_pendientes(self):
         completa = {
             "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9},
