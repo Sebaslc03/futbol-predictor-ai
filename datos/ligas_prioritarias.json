@@ -1,26 +1,26 @@
 {
   "version": 1,
-  "criterio": "Prioridad de ligas con cobertura estadística y relevancia internacional; la disponibilidad real depende de cada temporada y partido.",
+  "criterio": "Prioridad operativa por popularidad de la competición, sin excluir ligas por falta de preferencia; los filtros estadísticos y cuotas verificadas siguen siendo obligatorios.",
   "league_ids": [
-    2,
-    3,
-    848,
     39,
     140,
-    78,
     135,
+    78,
     61,
+    2,
+    13,
+    3,
+    848,
+    11,
     94,
     88,
     203,
-    253,
-    262,
-    128,
     71,
+    128,
     239,
+    262,
+    253,
     307,
-    13,
-    11,
     45,
     48,
     143,
@@ -28,8 +28,32 @@
   ],
   "ligas": [
     {
+      "id": 39,
+      "nombre": "Premier League"
+    },
+    {
+      "id": 140,
+      "nombre": "LaLiga"
+    },
+    {
+      "id": 135,
+      "nombre": "Serie A"
+    },
+    {
+      "id": 78,
+      "nombre": "Bundesliga"
+    },
+    {
+      "id": 61,
+      "nombre": "Ligue 1"
+    },
+    {
       "id": 2,
       "nombre": "UEFA Champions League"
+    },
+    {
+      "id": 13,
+      "nombre": "Copa Libertadores"
     },
     {
       "id": 3,
@@ -40,24 +64,8 @@
       "nombre": "UEFA Conference League"
     },
     {
-      "id": 39,
-      "nombre": "Premier League"
-    },
-    {
-      "id": 140,
-      "nombre": "LaLiga"
-    },
-    {
-      "id": 78,
-      "nombre": "Bundesliga"
-    },
-    {
-      "id": 135,
-      "nombre": "Serie A"
-    },
-    {
-      "id": 61,
-      "nombre": "Ligue 1"
+      "id": 11,
+      "nombre": "Copa Sudamericana"
     },
     {
       "id": 94,
@@ -72,36 +80,28 @@
       "nombre": "Süper Lig"
     },
     {
-      "id": 253,
-      "nombre": "MLS"
-    },
-    {
-      "id": 262,
-      "nombre": "Liga MX"
+      "id": 71,
+      "nombre": "Brasileirão Serie A"
     },
     {
       "id": 128,
       "nombre": "Liga Profesional Argentina"
     },
     {
-      "id": 71,
-      "nombre": "Brasileirão Serie A"
-    },
-    {
       "id": 239,
       "nombre": "Primera A Colombia"
     },
     {
+      "id": 262,
+      "nombre": "Liga MX"
+    },
+    {
+      "id": 253,
+      "nombre": "MLS"
+    },
+    {
       "id": 307,
       "nombre": "Saudi Pro League"
-    },
-    {
-      "id": 13,
-      "nombre": "Copa Libertadores"
-    },
-    {
-      "id": 11,
-      "nombre": "Copa Sudamericana"
     },
     {
       "id": 45,
@@ -119,5 +119,54 @@
       "id": 137,
       "nombre": "Coppa Italia"
     }
-  ]
+  ],
+  "niveles_prioridad": {
+    "maxima": {
+      "ordenes": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "ligas": [
+        "Premier League",
+        "LaLiga",
+        "Serie A",
+        "Bundesliga",
+        "Ligue 1"
+      ]
+    },
+    "alta": {
+      "ordenes": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "ligas": [
+        "UEFA Champions League",
+        "Copa Libertadores",
+        "UEFA Europa League",
+        "UEFA Conference League",
+        "Copa Sudamericana"
+      ]
+    },
+    "media": {
+      "ordenes": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "criterio": "Competiciones nacionales y regionales con interés relevante."
+    }
+  }
 }
