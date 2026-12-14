@@ -69,7 +69,8 @@ jobs:
 
       - name: Informar omisión del recolector por cuota diaria
         if: steps.descargar_partidos.outputs.quota_exhausted == 'true'
-        run: echo "Recolector omitido: API-Football confirmó el límite diario. Se conservan todos los datos históricos."
+        run: |
+          echo "Recolector omitido: API-Football confirmó el límite diario. Se conservan todos los datos históricos."
 
       - name: Diagnosticar cobertura estadística histórica
         run: python -u diagnostico_estadisticas.py
