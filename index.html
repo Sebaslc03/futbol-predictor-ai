@@ -2100,6 +2100,7 @@ const URL_AUDITORIA="./datos/auditoria_predicciones.json";
 const URL_SEGUIMIENTO_TELEGRAM="./datos/predicciones_telegram_enviadas.json";
 const URL_RESULTADOS_TELEGRAM="./datos/resultados_telegram_estado.json";
 const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
+const URL_DIAGNOSTICO_ESTADISTICAS="./datos/diagnostico_estadisticas.json";
 
 
 // DATOS DEL SISTEMA
@@ -2115,6 +2116,7 @@ let datosMotor={};
 let datosCalibracion={};
 let datosBacktest={};
 let datosRecolector={};
+let datosDiagnosticoEstadisticas={};
 let datosCuotasBetano={};
 let datosAlertasCuota={};
 
@@ -3656,49 +3658,54 @@ function mostrarDetalle(id,desplazar=true){
 function mostrarProgresoRecolector(){
   const destino=$("progresoRecolector");
   if(!destino)return;
-
   const total=Number(datosRecolector.total_equipos_identificados||0);
   const consultados=Number(datosRecolector.equipos_consultados_esta_ejecucion||0);
   const lote=Number(datosRecolector.tamano_lote_configurado||0);
   const acumulados=Number(datosRecolector.equipos_con_historial||0);
   const pct=Number(datosRecolector.avance_recoleccion_pct);
   const tieneProgreso=Number.isFinite(pct)&&total>0;
-  const fecha=datosRecolector.actualizado_en
-    ?fechaHora(datosRecolector.actualizado_en)
-    :"Sin ejecución registrada";
-
-  const barra=tieneProgreso
-    ?'<div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>'
-    :'<div class="sin-datos">El porcentaje real aparecerá después de la próxima ejecución del recolector actualizado. No se reutiliza el antiguo 3,7 % porque no está guardado en los datos actuales.</div>';
-
+  const fecha=datosRecolector.actualizado_en?fechaHora(datosRecolector.actualizado_en):"Sin ejecución registrada";
+  const mercados=datosDiagnosticoEstadisticas.mercados||{};
+  const numero=valor=>Number(valor||0).toLocaleString("es-CO");
+  const fechaDiagnostico=datosDiagnosticoEstadisticas.generado_en?fechaHora(datosDiagnosticoEstadisticas.generado_en):"Diagnóstico pendiente";
+  const consultasDiag=(datosDiagnosticoEstadisticas.recoleccion_estadisticas_por_liga||[]).reduce((s,x)=>s+Number(x.consultas_api_acumuladas||0),0);
+  const barra=tieneProgreso?'<div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>':'<div class="sin-datos">El porcentaje real aparecerá después de la próxima ejecución del recolector actualizado.</div>';
   destino.innerHTML=
-    '<div class="encabezado"><strong>🔄 Avance general de recolección</strong><strong>'+(tieneProgreso?pct.toFixed(1)+'%':'Calculando línea base')+'</strong></div>'+
-    barra+
+    '<div class="encabezado"><strong>🔄 Avance general de recolección</strong><strong>'+(tieneProgreso?pct.toFixed(1)+'%':'Calculando línea base')+'</strong></div>'+barra+
     '<div class="detalle-grid" style="margin-top:12px">'+
-      '<div class="dato">Equipos identificados<strong>'+total.toLocaleString("es-CO")+'</strong></div>'+
-      '<div class="dato">Equipos con historial<strong>'+(tieneProgreso?acumulados.toLocaleString("es-CO"):"Pendiente")+'</strong></div>'+
-      '<div class="dato">Consultados en última ejecución<strong>'+consultados.toLocaleString("es-CO")+(lote?' / '+lote:'')+'</strong></div>'+
-      '<div class="dato">Partidos históricos acumulados<strong>'+Number(datosRecolector.partidos_historicos_acumulados??listaHistorica.length).toLocaleString("es-CO")+'</strong></div>'+
-    '</div>'+
-    '<p class="pie">Última ejecución: '+escapar(fecha)+'. El porcentaje mide equipos identificados que tienen al menos un partido histórico en las ligas prioritarias; no representa precisión de pronósticos ni cobertura de mercados.</p>';
+    '<div class="dato">Equipos identificados<strong>'+numero(total)+'</strong></div>'+
+    '<div class="dato">Equipos con historial<strong>'+(tieneProgreso?numero(acumulados):"Pendiente")+'</strong></div>'+
+    '<div class="dato">Consultados en última ejecución<strong>'+numero(consultados)+(lote?' / '+numero(lote):'')+'</strong></div>'+
+    '<div class="dato">Partidos históricos acumulados<strong>'+numero(datosRecolector.partidos_historicos_acumulados??listaHistorica.length)+'</strong></div></div>'+
+    '<h3>📊 Estadísticas históricas acumuladas</h3><p class="secundario">Totales guardados; no son solo los datos nuevos de hoy.</p>'+
+    '<div class="detalle-grid">'+
+    '<div class="dato">Partidos con estadísticas<strong>'+numero(datosDiagnosticoEstadisticas.partidos_con_estadisticas)+'</strong></div>'+
+    '<div class="dato">Córners<strong>'+numero(mercados.corners?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Amarillas<strong>'+numero(mercados.amarillas?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Rojas<strong>'+numero(mercados.rojas?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Tiros a puerta<strong>'+numero(mercados.tiros_arco?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Tiros totales<strong>'+numero(mercados.tiros_totales?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Faltas<strong>'+numero(mercados.faltas?.partidos_completos)+'</strong></div>'+
+    '<div class="dato">Consultas estadísticas acumuladas<strong>'+numero(datosRecolector.intentos_estadisticas_acumulados||consultasDiag)+'</strong></div></div>'+
+    '<h3>Última ejecución del recolector histórico</h3><div class="detalle-grid">'+
+    '<div class="dato">Estadísticas recibidas<strong>'+numero(datosRecolector.estadisticas_recibidas_esta_ejecucion)+'</strong></div>'+
+    '<div class="dato">Consultas en esa ejecución<strong>'+numero(datosRecolector.consultas_estadisticas_esta_ejecucion||0)+'</strong></div>'+
+    '<div class="dato">Respuestas vacías<strong>'+numero(datosRecolector.respuestas_estadisticas_vacias_esta_ejecucion)+'</strong></div>'+
+    '<div class="dato">Pendientes de estadísticas<strong>'+numero(datosRecolector.partidos_pendientes_estadisticas)+'</strong></div></div>'+
+    '<p class="pie">Recolector: '+escapar(fecha)+'. Diagnóstico acumulado: '+escapar(fechaDiagnostico)+'. Un resultado bajo en la última ejecución no reduce el histórico.</p>';
 }
 
 async function refrescarEstadoRecolector(){
   try{
     const nuevo=await cargarJson(URL_ESTADO_RECOLECTOR,false);
-    if(nuevo&&typeof nuevo==="object"){
-      datosRecolector=nuevo;
-      mostrarProgresoRecolector();
-    }
-  }catch(error){
-    console.warn("No se pudo actualizar el estado del recolector:",error);
-  }
+    const diagnostico=await cargarJson(URL_DIAGNOSTICO_ESTADISTICAS,false);
+    if(nuevo&&typeof nuevo==="object")datosRecolector=nuevo;
+    if(diagnostico&&typeof diagnostico==="object")datosDiagnosticoEstadisticas=diagnostico;
+    mostrarProgresoRecolector();
+  }catch(error){console.warn("No se pudo actualizar el estado del recolector:",error);}
 }
 
-// Actualiza el indicador sin recargar la página.
-setInterval(()=>{
-  if(document.visibilityState==="visible")refrescarEstadoRecolector();
-},300000);
+setInterval(()=>{if(document.visibilityState==="visible")refrescarEstadoRecolector();},300000);
 
 
 // RESUMEN DEL MOTOR
@@ -4863,6 +4870,7 @@ async function iniciar(){
       alertasCuota,
       auditoria,
       estadoRecolector,
+      diagnosticoEstadisticas,
       seguimientoTelegram,
       resultadosTelegram
     ]=await Promise.all([
@@ -4886,6 +4894,7 @@ async function iniciar(){
       cargarJson(URL_AUDITORIA,false),
 
       cargarJson(URL_ESTADO_RECOLECTOR,false),
+      cargarJson(URL_DIAGNOSTICO_ESTADISTICAS,false),
       cargarJson(URL_SEGUIMIENTO_TELEGRAM,false),
       cargarJson(URL_RESULTADOS_TELEGRAM,false)
 
@@ -4915,6 +4924,10 @@ async function iniciar(){
 
     datosRecolector=estadoRecolector&&typeof estadoRecolector==="object"
       ?estadoRecolector
+      :{};
+
+    datosDiagnosticoEstadisticas=diagnosticoEstadisticas&&typeof diagnosticoEstadisticas==="object"
+      ?diagnosticoEstadisticas
       :{};
 
     datosCuotasBetano=cuotasBetano&&typeof cuotasBetano==="object"
