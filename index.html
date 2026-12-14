@@ -3661,43 +3661,27 @@ function mostrarProgresoRecolector(){
   const destino=$("progresoRecolector");
   if(!destino)return;
   const totalEquipos=Number(datosRecolector.total_equipos_identificados||0);
-  const consultados=Number(datosRecolector.equipos_consultados_esta_ejecucion||0);
-  const lote=Number(datosRecolector.tamano_lote_configurado||0);
   const equiposConHistorial=Number(datosRecolector.equipos_con_historial||0);
-  const pct=Number(datosRecolector.avance_recoleccion_pct);
-  const tieneProgreso=Number.isFinite(pct)&&totalEquipos>0;
-  const fecha=datosRecolector.actualizado_en?fechaHora(datosRecolector.actualizado_en):"Sin ejecución registrada";
-  const mercados=datosDiagnosticoEstadisticas.mercados||{};
-  const numero=valor=>Number(valor||0).toLocaleString("es-CO");
   const totalPartidos=Number(datosDiagnosticoEstadisticas.total_partidos??datosRecolector.partidos_historicos_acumulados??listaHistorica.length);
-  const partidosConEstadisticas=Number(datosDiagnosticoEstadisticas.partidos_con_estadisticas??0);
+  const mercados=datosDiagnosticoEstadisticas.mercados||{};
+  const clavesMercados=["corners","amarillas","rojas","tiros_arco","tiros_totales","faltas"];
+  const partidosCompletos=clavesMercados.reduce((s,k)=>s+Number(mercados[k]?.partidos_completos||0),0);
+  const capacidadTotal=totalPartidos*clavesMercados.length;
+  const porcentajeGeneral=capacidadTotal>0?Math.min(100,partidosCompletos/capacidadTotal*100):0;
+  const numero=valor=>Number(valor||0).toLocaleString("es-CO");
+  const fecha=datosRecolector.actualizado_en?fechaHora(datosRecolector.actualizado_en):"Sin ejecución registrada";
   const fechaDiagnostico=datosDiagnosticoEstadisticas.generado_en?fechaHora(datosDiagnosticoEstadisticas.generado_en):"Diagnóstico pendiente";
-  const barra=tieneProgreso?'<div class="barra-cobertura"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div>':'<div class="sin-datos">El porcentaje real aparecerá después de la próxima ejecución del recolector actualizado.</div>';
-  const tarjeta=(titulo,valor)=>'<div class="dato">'+titulo+'<strong>'+numero(valor)+'</strong></div>';
-  const mercado=(clave)=>Number(mercados[clave]?.partidos_completos??0);
+  const estadisticasNuevas=Number(datosRecolector.estadisticas_recibidas_esta_ejecucion||0);
   destino.innerHTML=
-    '<div class="encabezado"><strong>🔄 Avance general de recolección</strong><strong>'+(tieneProgreso?pct.toFixed(1)+'%':'Calculando línea base')+'</strong></div>'+barra+
+    '<div class="encabezado"><strong>🔄 Recolección histórica general</strong><strong>'+porcentajeGeneral.toFixed(1)+'%</strong></div>'+
+    '<div class="barra-cobertura" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+porcentajeGeneral.toFixed(1)+'"><i style="width:'+porcentajeGeneral.toFixed(1)+'%"></i></div>'+
+    '<p class="secundario">Porcentaje global calculado con todos los mercados estadísticos: córners, amarillas, rojas, tiros a puerta, tiros totales y faltas. Se mide sobre todos los partidos del diagnóstico.</p>'+
     '<div class="detalle-grid" style="margin-top:12px">'+
-    tarjeta('Equipos identificados',totalEquipos)+
-    tarjeta('Equipos con historial',equiposConHistorial)+
-    '<div class="dato">Consultados en última ejecución<strong>'+numero(consultados)+(lote?' / '+numero(lote):'')+'</strong></div>'+
-    tarjeta('Partidos del histórico de equipos',datosRecolector.partidos_historicos_acumulados??listaHistorica.length)+'</div>'+
-    '<h3>📚 TOTAL GENERAL ACUMULADO</h3><p class="secundario">Este total se conserva y se actualiza con cada diagnóstico de la recolección. No representa solo los datos nuevos de una ejecución.</p>'+
-    '<div class="detalle-grid">'+
-    tarjeta('Partidos registrados en el diagnóstico',totalPartidos)+
-    tarjeta('Partidos con estadísticas',partidosConEstadisticas)+
-    tarjeta('Córners: partidos completos',mercado('corners'))+
-    tarjeta('Amarillas: partidos completos',mercado('amarillas'))+
-    tarjeta('Rojas: partidos completos',mercado('rojas'))+
-    tarjeta('Tiros a puerta: partidos completos',mercado('tiros_arco'))+
-    tarjeta('Tiros totales: partidos completos',mercado('tiros_totales'))+
-    tarjeta('Faltas: partidos completos',mercado('faltas'))+'</div>'+
-    '<h3>📥 Resultado de la última recolección</h3><div class="detalle-grid">'+
-    tarjeta('Estadísticas nuevas recibidas',datosRecolector.estadisticas_recibidas_esta_ejecucion)+
-    tarjeta('Partidos recibidos',datosRecolector.partidos_recibidos_esta_ejecucion)+
-    tarjeta('Respuestas estadísticas vacías',datosRecolector.respuestas_estadisticas_vacias_esta_ejecucion)+
-    tarjeta('Partidos pendientes de estadísticas',datosRecolector.partidos_pendientes_estadisticas)+'</div>'+
-    '<p class="pie">Estado del recolector: '+escapar(fecha)+'. Diagnóstico acumulado: '+escapar(fechaDiagnostico)+'. Los totales generales se mantienen aunque una ejecución no reciba datos nuevos.</p>';
+    '<div class="dato">Partidos registrados<strong>'+numero(totalPartidos)+'</strong></div>'+
+    '<div class="dato">Equipos con historial<strong>'+numero(equiposConHistorial)+' / '+numero(totalEquipos)+'</strong></div>'+
+    '<div class="dato">Datos estadísticos completos acumulados<strong>'+numero(partidosCompletos)+' / '+numero(capacidadTotal)+'</strong></div>'+
+    '<div class="dato">Estadísticas nuevas en la última ejecución<strong>'+numero(estadisticasNuevas)+'</strong></div></div>'+
+    '<p class="pie">Último estado del recolector: '+escapar(fecha)+'. Diagnóstico acumulado: '+escapar(fechaDiagnostico)+'. La barra representa el acumulado general, no solo la última ejecución.</p>';
 }
 
 async function refrescarEstadoRecolector(){
