@@ -13,7 +13,7 @@ name: Actualizar partidos, historial y predicciones
       - 'backtest_historico.py'
       - 'backtest_estadisticas.py'
   schedule:
-    - cron: '0 1,7,13,19 * * *'
+    - cron: '17 1,7,13,19 * * *'
 
 permissions:
   contents: write
@@ -47,18 +47,29 @@ jobs:
             echo "OK: $archivo"
           done
 
+      - name: Registrar ciclo del recolector
+        run: |
+          echo "Evento: $GITHUB_EVENT_NAME"
+          echo "Hora UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "Hora Colombia: $(TZ=America/Bogota date +%Y-%m-%dT%H:%M:%S%:z)"
+
       - name: Descargar partidos de ayer, hoy y próximos siete días
+        id: descargar_partidos
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u descargar_partidos.py
 
       - name: Acumular historial de todas las competiciones disponibles
-        if: env.VORTEX_API_QUOTA_EXHAUSTED != 'true'
+        if: steps.descargar_partidos.outputs.quota_exhausted != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_EQUIPOS_POR_EJECUCION: "20"
           VORTEX_ESTADISTICAS_POR_EJECUCION: "150"
         run: python -u recolector_historico.py
+
+      - name: Informar omisión del recolector por cuota diaria
+        if: steps.descargar_partidos.outputs.quota_exhausted == 'true'
+        run: echo "Recolector omitido: API-Football confirmó el límite diario. Se conservan todos los datos históricos."
 
       - name: Diagnosticar cobertura estadística histórica
         run: python -u diagnostico_estadisticas.py
