@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football: cuotas Betano y casas de referencia; modelo VORTEX",
-  "generado_en": "2026-12-14T06:08:31.278480+00:00",
+  "generado_en": "2026-12-14T06:12:39.228149+00:00",
   "estado": "analisis_completado",
-  "cuotas_revisadas": 0,
-  "total_posibles_anomalias": 0,
+  "cuotas_revisadas": 87,
+  "total_posibles_anomalias": 2,
   "total_anomalias_corroborradas": 0,
-  "total_precios_recientes": 0,
+  "total_precios_recientes": 2,
   "omitidas": {
-    "sin_cuota_confirmada": 51,
+    "sin_cuota_confirmada": 6508,
     "cuota_antigua": 0,
     "datos_invalidos": 0
   },
@@ -22,5 +22,130 @@
     "razon": "Las cuotas comparadas son referencias de mercado; solo Betano puede confirmar aceptación y validez final del precio."
   },
   "nota": "Corroborada significa que al menos dos casas distintas ofrecen una cuota inferior de referencia reciente. No demuestra un error técnico de Betano ni garantiza que la apuesta sea aceptada.",
-  "alertas": []
+  "alertas": [
+    {
+      "fixture_id": 1584498,
+      "fecha": "2026-12-14T12:00:00-05:00",
+      "liga": "Süper Lig",
+      "local": "Gaziantep FK",
+      "visitante": "Beşiktaş",
+      "mercado": "Doble oportunidad 1X",
+      "probabilidad_vortex": 66.7,
+      "cuota_betano": 2.45,
+      "cuota_justa_modelo": 1.499,
+      "diferencia_vs_justa_pct": 63.4,
+      "valor_esperado_estimado_pct": 63.4,
+      "cuota_referencia_mediana": 2.45,
+      "diferencia_vs_referencia_pct": 0.0,
+      "casas_referencia": [
+        {
+          "casa": "William Hill",
+          "cuota": 2.45,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "Bet365",
+          "cuota": 2.38,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 2.48,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "Betfair",
+          "cuota": 2.5,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 2.4,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "SBO",
+          "cuota": 2.37,
+          "edad_min": 0.0663525
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 2.55,
+          "edad_min": 0.0663525
+        }
+      ],
+      "numero_casas_referencia": 7,
+      "confirmada_en": "2026-12-14T06:12:35.246999+00:00",
+      "edad_cuota_minutos": 0.1,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
+    {
+      "fixture_id": 1560297,
+      "fecha": "2026-12-14T13:30:00-05:00",
+      "liga": "NB I",
+      "local": "Ferencvarosi TC",
+      "visitante": "Puskas Academy",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_vortex": 73.4,
+      "cuota_betano": 1.8,
+      "cuota_justa_modelo": 1.362,
+      "diferencia_vs_justa_pct": 32.1,
+      "valor_esperado_estimado_pct": 32.1,
+      "cuota_referencia_mediana": 1.75,
+      "diferencia_vs_referencia_pct": 2.9,
+      "casas_referencia": [
+        {
+          "casa": "Bet365",
+          "cuota": 1.8,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 1.75,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "Betfair",
+          "cuota": 1.8,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 1.74,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "Pinnacle",
+          "cuota": 1.8,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "SBO",
+          "cuota": 1.7,
+          "edad_min": 0.049746816666666666
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 1.75,
+          "edad_min": 0.049746816666666666
+        }
+      ],
+      "numero_casas_referencia": 7,
+      "confirmada_en": "2026-12-14T06:12:36.243340+00:00",
+      "edad_cuota_minutos": 0.0,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    }
+  ]
 }
