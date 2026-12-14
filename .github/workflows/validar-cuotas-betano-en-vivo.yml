@@ -1,16 +1,6 @@
 name: Validar flujo real fixtures, motor y cuotas Betano
 
 'on':
-  push:
-    branches:
-      - fix/fixtures-validacion-betano-v2
-    paths:
-      - '.github/workflows/validar-cuotas-betano-en-vivo.yml'
-      - 'descargar_partidos.py'
-      - 'calibrar_probabilidades.py'
-      - 'motor_predicciones.py'
-      - 'actualizar_cuotas_betano.py'
-      - 'datos/predicciones.json'
   pull_request:
     branches:
       - main
