@@ -263,10 +263,14 @@ def main():
         Path("datos/backtest_historico.json"),
         Path("datos/backtest_estadisticas.json"),
     )
-    backtests = [
-        json.loads(ruta.read_text(encoding="utf-8"))
-        for ruta in rutas_backtest if ruta.exists()
-    ]
+    backtests = []
+    for ruta in rutas_backtest:
+        if not ruta.exists():
+            continue
+        datos_backtest = json.loads(ruta.read_text(encoding="utf-8"))
+        if isinstance(datos_backtest, dict):
+            datos_backtest.setdefault("fuente", ruta.stem)
+        backtests.append(datos_backtest)
     result=analizar(auditoria,backtests if backtests else None)
     SALIDA.parent.mkdir(parents=True,exist_ok=True)
     tmp=SALIDA.with_suffix(".tmp");tmp.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8");tmp.replace(SALIDA)
