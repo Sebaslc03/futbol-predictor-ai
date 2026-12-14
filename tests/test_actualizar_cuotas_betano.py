@@ -19,16 +19,17 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
-    def test_solo_incluye_predicciones_validadas_y_cotizables_en_36_horas(self):
+    def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
         oportunidades = [
             self.oportunidad(1),
             self.oportunidad(2, validada=False),
-            self.oportunidad(3, horas=40),
+            self.oportunidad(3, horas=170),
+            self.oportunidad(6, horas=167),
             self.oportunidad(4, mercado="Menos de 2.5 tarjetas rojas"),
             self.oportunidad(5, prob=64.9),
         ]
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(list(fixtures), ["1"])
+        self.assertEqual(list(fixtures), ["1", "6"])
         self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
 
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
@@ -114,6 +115,31 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             }
         }
         self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+
+    def test_cuota_no_reconfirmada_conserva_precio_historico(self):
+        anterior = {
+            "Menos de 3.5 goles": {
+                "estado": "confirmada", "cuota": 1.91,
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+            }
+        }
+        sello = self.ahora.isoformat()
+        resultado = cuotas.marcar_cuotas_no_reconfirmadas(
+            anterior, ["Menos de 3.5 goles"], set(), sello, "No apareció"
+        )
+        dato = resultado["Menos de 3.5 goles"]
+        self.assertEqual(dato["estado"], "sin_reconfirmar")
+        self.assertEqual(dato["cuota"], 1.91)
+        self.assertEqual(dato["confirmada_en"], anterior["Menos de 3.5 goles"]["confirmada_en"])
+
+    def test_cuota_confirmada_en_respuesta_no_se_marca_antigua(self):
+        anterior = {"Menos de 3.5 goles": {"estado": "confirmada", "cuota": 1.8}}
+        resultado = cuotas.marcar_cuotas_no_reconfirmadas(
+            anterior, ["Menos de 3.5 goles"], {"Menos de 3.5 goles"},
+            self.ahora.isoformat(), "confirmada"
+        )
+        self.assertEqual(resultado["Menos de 3.5 goles"]["estado"], "confirmada")
 
 
 if __name__ == "__main__":
