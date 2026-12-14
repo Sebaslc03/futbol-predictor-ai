@@ -157,5 +157,35 @@ class PruebasCalibracionVortex(unittest.TestCase):
         resultado=analizar({"registros":[]},backtest)
         self.assertFalse(resultado["mercados"]["Ambos marcan: Sí"]["validacion_predictiva_activa"])
 
+    def test_integra_backtests_independientes_por_mercado(self):
+        def registros(mercado, prefijo):
+            return [{
+                "fixture_id": f"{prefijo}-{i}",
+                "fecha": (datetime(2024, 1, 1, tzinfo=timezone.utc) + timedelta(days=i)).isoformat(),
+                "probabilidades": {mercado: 80},
+                "resultados": {mercado: i % 10 != 0},
+            } for i in range(150)]
+
+        goles = {"metodo": "walk-forward cronológico", "registros": registros("Más de 2.5 goles", "g")}
+        stats = {"metodo": "walk-forward cronológico", "registros": registros("Más de 8.5 córners", "c")}
+        resultado = analizar({"registros": []}, [goles, stats])
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"], 300)
+        self.assertEqual(set(resultado["mercados"]), {"Más de 2.5 goles", "Más de 8.5 córners"})
+        self.assertEqual(resultado["mercados"]["Más de 2.5 goles"]["muestra_total"], 150)
+        self.assertEqual(resultado["mercados"]["Más de 8.5 córners"]["muestra_total"], 150)
+
+    def test_deduplica_fixture_mercado_entre_fuentes(self):
+        registro = {
+            "fixture_id": "mismo-fixture", "fecha": "2026-12-01T12:00:00Z",
+            "probabilidades": {"Más de 8.5 córners": 70},
+            "resultados": {"Más de 8.5 córners": True},
+        }
+        a = {"metodo": "walk-forward", "registros": [registro]}
+        b = {"metodo": "walk-forward", "registros": [registro]}
+        resultado = analizar({"registros": []}, [a, b])
+        self.assertEqual(resultado["total_pronosticos_cerrados_validos"], 1)
+        self.assertEqual(resultado["mercados"]["Más de 8.5 córners"]["muestra_total"], 1)
+
+
 if __name__=="__main__":
     unittest.main()
