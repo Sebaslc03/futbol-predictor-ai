@@ -28,12 +28,19 @@ def marcar_cupo_agotado(detalle):
     ruta_env = os.environ.get("GITHUB_ENV")
     if ruta_env:
         with open(ruta_env, "a", encoding="utf-8") as archivo:
-            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\\n")
+            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\n")
 
 
 def es_limite_diario(detalle):
     texto = str(detalle).lower()
     return "request limit for the day" in texto or "rate limit" in texto
+
+
+def fechas_consulta(hoy, dias_futuros=7, dias_pasados=1):
+    """Fechas inclusivas con límites para controlar el consumo de API."""
+    futuros = max(1, min(14, int(dias_futuros)))
+    pasados = max(0, min(2, int(dias_pasados)))
+    return [hoy + timedelta(days=desfase) for desfase in range(-pasados, futuros + 1)]
 
 
 def main():
@@ -42,7 +49,11 @@ def main():
         sys.exit("ERROR: Falta API_FOOTBALL_KEY.")
 
     hoy = datetime.now(ZoneInfo("America/Bogota")).date()
-    fechas = [hoy - timedelta(days=1), hoy, hoy + timedelta(days=1)]
+    try:
+        dias_futuros = int(os.environ.get("VORTEX_FIXTURES_DIAS_FUTUROS", "7"))
+    except (TypeError, ValueError):
+        dias_futuros = 7
+    fechas = fechas_consulta(hoy, dias_futuros=dias_futuros, dias_pasados=1)
     partidos_por_id = {}
     restantes = "No disponible"
 
@@ -104,7 +115,7 @@ def main():
 
     print("--------------------------------")
     print("DESCARGA COMPLETADA")
-    print("FECHAS:", fechas[0], "a", fechas[-1])
+    print("FECHAS:", fechas[0], "a", fechas[-1], "| días futuros:", len(fechas) - 2)
     print("PARTIDOS UNICOS:", len(partidos))
     print("COMPETICIONES DISPONIBLES:", len({str((p.get("league") or {}).get("id")) for p in partidos if (p.get("league") or {}).get("id") is not None}))
     print("SOLICITUDES RESTANTES:", restantes)
