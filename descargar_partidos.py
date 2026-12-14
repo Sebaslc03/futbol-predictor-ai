@@ -28,7 +28,7 @@ def marcar_cupo_agotado(detalle):
     ruta_env = os.environ.get("GITHUB_ENV")
     if ruta_env:
         with open(ruta_env, "a", encoding="utf-8") as archivo:
-            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\\n")
+            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\n")
 
 
 def es_limite_diario(detalle):

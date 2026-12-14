@@ -11,6 +11,9 @@ name: Validar flujo real fixtures, motor y cuotas Betano
       - 'motor_predicciones.py'
       - 'actualizar_cuotas_betano.py'
       - 'datos/predicciones.json'
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -18,6 +21,7 @@ permissions:
 
 jobs:
   validar-flujo:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'fix/fixtures-validacion-betano-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
