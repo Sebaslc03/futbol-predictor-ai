@@ -44,6 +44,8 @@ class DetectorErroresCuotaTests(unittest.TestCase):
         self.assertNotIn("detalle", limpios["123"])
         self.assertNotIn("detalle", limpios["456"])
         self.assertIn("cuotas", limpios["123"])
+        self.assertNotIn("referencias_mercado", limpios["123"])
+        self.assertNotIn("casas_referencia_consultadas", limpios["123"])
         self.assertEqual(limpios["123"]["cuotas"]["Más de 1.5 goles"]["cuota"], 1.4)
 
     def test_detecta_anomalia_modelo_sin_confirmar_error(self):
@@ -88,6 +90,12 @@ class DetectorErroresCuotaTests(unittest.TestCase):
         self.assertEqual(a["numero_casas_referencia"], 2)
         self.assertAlmostEqual(a["cuota_referencia_mediana"], 1.525)
         self.assertFalse(a["error_betano_confirmado"])
+
+    def test_usa_referencias_del_archivo_auxiliar_separado(self):
+        referencias = {"partidos": {"123": {"Victoria local": self.refs()}}}
+        r = analizar(self.pred, self.odds(2.2), self.ahora, referencias=referencias)
+        self.assertEqual(r["alertas"][0]["estado"], "anomalia_corroborrada_por_mercado")
+        self.assertEqual(r["alertas"][0]["numero_casas_referencia"], 2)
 
     def test_una_sola_casa_no_corrobora(self):
         r = analizar(self.pred, self.odds(2.2, refs=self.refs()[:1]), self.ahora)
