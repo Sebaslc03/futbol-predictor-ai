@@ -2,20 +2,6 @@ name: Actualizar cuotas reales Betano
 
 'on':
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'actualizar_cuotas_betano.py'
-      - 'detectar_errores_cuota.py'
-      - 'datos/predicciones.json'
-      - '.github/workflows/actualizar-cuotas-betano.yml'
-  workflow_run:
-    # Refrescar cuotas justo después de que el motor publique nuevas predicciones.
-    # Los commits realizados con GITHUB_TOKEN no disparan otros workflows por push.
-    workflows:
-      - Ejecutar motor VORTEX AI
-    types:
-      - completed
 
 permissions:
   contents: write
