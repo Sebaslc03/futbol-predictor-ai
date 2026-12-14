@@ -1,0 +1,27 @@
+name: Validar correcciones VORTEX AI
+
+'on':
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas-unitarias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Ejecutar pruebas aisladas sin llamadas a API ni Telegram
+        run: |
+          python -m unittest discover -s tests -p 'test_descargar_partidos.py' -v
+          python -m unittest discover -s tests -p 'test_calibracion_probabilidades.py' -v
+          python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
