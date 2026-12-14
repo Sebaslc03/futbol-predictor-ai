@@ -25,10 +25,10 @@ def filtrar_partidos_por_liga(partidos, league_ids):
 def marcar_cupo_agotado(detalle):
     mensaje = "API_FOOTBALL_KEY alcanzó el límite diario; se conservan los últimos datos descargados."
     print("AVISO:", mensaje, detalle)
-    ruta_env = os.environ.get("GITHUB_ENV")
-    if ruta_env:
-        with open(ruta_env, "a", encoding="utf-8") as archivo:
-            archivo.write("VORTEX_API_QUOTA_EXHAUSTED=true\n")
+    ruta_salida = os.environ.get("GITHUB_OUTPUT")
+    if ruta_salida:
+        with open(ruta_salida, "a", encoding="utf-8") as archivo:
+            archivo.write("quota_exhausted=true\n")
 
 
 def es_limite_diario(detalle):
