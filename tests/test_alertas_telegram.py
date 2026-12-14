@@ -52,6 +52,26 @@ class AlertasTelegramTests(unittest.TestCase):
             self.datos(oportunidades, generado), self.ahora, datos_cuotas
         )
 
+    def test_bono_liga_popular_influye_sin_superar_los_filtros(self):
+        base = {
+            **self.base,
+            "valor_esperado_pct": 8.0,
+            "probabilidad": 80.0,
+            "confianza_modelo": "media",
+        }
+        liga_popular = {
+            **base, "fixture_id": 101, "bono_prioridad_liga": 5.0
+        }
+        liga_sin_prioridad = {
+            **base, "fixture_id": 102, "bono_prioridad_liga": 0.0
+        }
+        resultado = alertas_telegram.aplicar_filtro_elite(
+            [liga_sin_prioridad, liga_popular]
+        )
+        self.assertEqual(resultado[0]["fixture_id"], 101)
+        self.assertEqual(resultado[0]["bono_prioridad_liga_aplicado"], 5.0)
+        self.assertEqual(resultado[1]["bono_prioridad_liga_aplicado"], 0.0)
+
     def test_marcar_cuota_antigua_como_caducada_sin_borrar_precio(self):
         ahora = self.ahora
         resultado = {"partidos": {"123": {"cuotas": {
