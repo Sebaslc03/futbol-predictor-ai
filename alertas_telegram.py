@@ -286,14 +286,23 @@ def aplicar_filtro_elite(oportunidades):
         score_prob = min(90.0, max(65.0, prob))
         score_prob = (score_prob - 65.0) / 25.0 * 35.0
         score_confianza = pesos_confianza.get(confianza, 0.0) * 20.0
-        puntuacion = round(score_ev + score_prob + score_confianza, 2)
+        # Bono acotado de popularidad: impulsa ligas preferidas sin compensar
+        # una cuota no confirmada, un modelo inválido o una probabilidad insuficiente.
+        try:
+            bono_liga = min(5.0, max(0.0, float(
+                oportunidad.get("bono_prioridad_liga", 0)
+            )))
+        except (TypeError, ValueError):
+            bono_liga = 0.0
+        puntuacion = round(score_ev + score_prob + score_confianza + bono_liga, 2)
 
         oportunidad["puntuacion_calidad"] = puntuacion
+        oportunidad["bono_prioridad_liga_aplicado"] = bono_liga
         oportunidad["criterios_calidad"] = {
             "valor_esperado_pct": round(ev, 2),
             "probabilidad_pct": round(prob, 2),
             "confianza": confianza,
-            "ponderacion": "EV 45% + probabilidad 35% + confianza 20%",
+            "ponderacion": "EV 45% + probabilidad 35% + confianza 20% + bono de liga popular 0-5 puntos",
         }
         puntuadas.append(oportunidad)
 
