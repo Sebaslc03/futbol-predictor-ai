@@ -429,6 +429,24 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertEqual(equipos_corners["2"][0]["favor"], 0)
         self.assertEqual(ligas_corners["39"][0]["total"], 0)
 
+    def test_calibracion_isotonica_sin_validacion_predictiva_no_habilita_alertas(self):
+        from unittest.mock import patch
+        nodos = [[0.6, 0.7, 100], [0.8, 0.82, 100]]
+        with patch.object(motor, "cargar_calibracion_activa",
+                          return_value={"Más de 8.5 córners": nodos}):
+            with patch.object(motor, "cargar_validaciones_predictivas", return_value=set()):
+                oportunidades = motor.construir_oportunidades(
+                    {"fixture_id": 1001},
+                    [{"mercado": "Más de 8.5 córners", "probabilidad": 80.0,
+                      "confianza_modelo": "Media"}],
+                    {}, "Media"
+                )
+        self.assertEqual(len(oportunidades), 1)
+        self.assertFalse(oportunidades[0]["probabilidad_validada"])
+        self.assertFalse(oportunidades[0]["validacion_predictiva_activa"])
+        self.assertFalse(oportunidades[0]["calibracion_aplicada"])
+        self.assertIn("pendiente de validación", oportunidades[0]["metodo_probabilidad"])
+
     def test_mercado_predictivamente_validado_no_se_marca_como_isotonico(self):
         from unittest.mock import patch
         with patch.object(motor, "cargar_calibracion_activa", return_value={}):
