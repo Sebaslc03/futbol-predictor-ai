@@ -661,6 +661,12 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .nav-principal{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin}
 .nav-principal a{white-space:nowrap}
 .nav-principal a[aria-current="page"]{background:rgba(54,215,255,.14);color:#6fe3ff}
+.resumen-cupo-diario{margin:14px 0 18px;padding:14px 16px;border:1px solid var(--vortex-line);border-radius:14px;background:linear-gradient(145deg,#142641,#0a1729)}
+.resumen-cupo-diario-cabecera{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.resumen-cupo-diario-cabecera strong{font-size:1.2rem;letter-spacing:.04em;color:#48dfb0}
+.resumen-cupo-diario-cabecera span{font-size:.82rem;color:#91a5c1}
+.resumen-cupo-diario-barra{height:7px;margin-top:10px;overflow:hidden;border-radius:99px;background:rgba(145,165,193,.2)}
+.resumen-cupo-diario-barra i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#16a34a,#4ade80);transition:width .25s ease}
 .panel-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 .kpi-pro{background:linear-gradient(145deg,#142641,#0a1729);border:1px solid var(--vortex-line);border-radius:13px;padding:14px;min-width:0}
 .kpi-pro strong{display:block;font-size:clamp(20px,3vw,28px);font-variant-numeric:tabular-nums;color:#f2f7ff}
@@ -4065,6 +4071,22 @@ function mostrarCentroOportunidades(){
   // Se conserva en este navegador y nunca baja durante el día.
   const CLAVE_SELECCIONES_DIARIAS="vortex_selecciones_diarias_v1";
   const fechaHoyCO=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  // Contador oficial: cuenta selecciones realmente enviadas hoy, no tarjetas visibles
+  // ni la fecha del partido. Usa la misma zona horaria que el límite diario de VORTEX.
+  const enviosHoyUnicos=new Map();
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+    if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
+    const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.enviada_en));
+    if(diaEnvio!==fechaHoyCO)return;
+    const claveEnvio=String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||"");
+    if(claveEnvio!=="|")enviosHoyUnicos.set(claveEnvio,p);
+  });
+  const seleccionesEnviadasHoy=enviosHoyUnicos.size;
+  const progresoDiario=Math.min(100,seleccionesEnviadasHoy/12*100);
+  const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 12">'+
+    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/12</strong><span>'+seleccionesEnviadasHoy+' de 12 selecciones enviadas a Telegram</span></div>'+
+    '<div class="resumen-cupo-diario-barra"><i style="width:'+progresoDiario+'%"></i></div>'+
+    '</div>';
   let seleccionesDiarias={};
   try{seleccionesDiarias=JSON.parse(localStorage.getItem(CLAVE_SELECCIONES_DIARIAS)||"{}")||{};}catch(_){seleccionesDiarias={};}
   if(seleccionesDiarias.fecha!==fechaHoyCO||!Array.isArray(seleccionesDiarias.claves)){
@@ -4181,10 +4203,10 @@ function mostrarCentroOportunidades(){
   );
   // Mostrar las tarjetas sin clasificarlas por fecha; ocultar una no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
-  if(!vigentes.length){destino.innerHTML='<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
+  if(!vigentes.length){destino.innerHTML=resumenCupoDiario+'<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
   const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
   const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
-  destino.innerHTML='<div class="panel-kpis">'+
+  destino.innerHTML=resumenCupoDiario+'<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
     '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
     '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
