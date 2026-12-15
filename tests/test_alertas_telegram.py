@@ -214,7 +214,7 @@ class AlertasTelegramTests(unittest.TestCase):
 
     def test_numera_combos_seguidos_entre_ciclos_del_mismo_dia(self):
         historial = [
-            {"combo_id": "combo-a", "enviada_en": "2026-12-07T04:30:00+00:00"},
+            {"combo_id": "combo-a", "enviada_en": "2026-12-07T06:30:00+00:00"},
             {"combo_id": "combo-a", "enviada_en": "2026-12-07T06:30:01+00:00"},
             {"combo_id": "combo-b", "enviada_en": "2026-12-07T16:00:00+00:00"},
             {"combo_id": "combo-anterior", "enviada_en": "2026-12-06T16:00:00+00:00"},
