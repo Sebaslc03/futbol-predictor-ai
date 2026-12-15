@@ -510,7 +510,21 @@ def registrar_prediccion_enviada(item, combo=None):
     datos = leer_json(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
     registros = datos.setdefault("predicciones", [])
     clave = clave_oportunidad(item)
-    if any(r.get("id") == clave for r in registros if isinstance(r, dict)):
+    existente = next((r for r in registros if isinstance(r, dict) and r.get("id") == clave), None)
+    if existente is not None:
+        # Si una selección anterior se reenvía bajo el filtro vigente, asociarla
+        # al combo nuevo sin duplicar el registro de seguimiento.
+        existente.update({
+            "combo_id": combo.get("id") if combo else None,
+            "combo_cuota_total": combo.get("cuota_total") if combo else None,
+            "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
+            "enviada_en": datetime.now(timezone.utc).isoformat(),
+            "version_filtro": VERSION_FILTRO_ALERTAS,
+        })
+        datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
+        temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
+        temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
+        temporal.replace(ARCHIVO_SEGUIMIENTO_TELEGRAM)
         return
     registros.append({
         "id": clave,
@@ -578,6 +592,18 @@ def main():
     historial_envios = estado.get("historial_envios", [])
     if not isinstance(historial_envios, list):
         historial_envios = []
+    # Los envíos hechos hoy con la configuración anterior se consideran
+    # sustituidos: se conservan en historial, pero se permite recalcularlos.
+    hoy_reset = datetime.now(ZoneInfo("America/Bogota")).date()
+    hashes_a_recalcular = {
+        str(r.get("id")) for r in historial_envios
+        if isinstance(r, dict)
+        and r.get("id")
+        and fecha_iso(r.get("enviada_en")) is not None
+        and fecha_iso(r.get("enviada_en")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_reset
+        and r.get("version_filtro") != VERSION_FILTRO_ALERTAS
+    }
+    enviadas.difference_update(hashes_a_recalcular)
     fecha_hoy_local = datetime.now(ZoneInfo("America/Bogota")).date().isoformat()
     bloqueo_legacy_dia = estado.get("bloqueo_legacy_dia")
     # El registro antiguo solo guardaba hashes, sin fecha de envío.
