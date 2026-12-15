@@ -268,7 +268,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     return salida
 
 
-def aplicar_filtro_elite(oportunidades):
+def aplicar_filtro_elite(oportunidades, ahora=None):
     """Ordena por calidad cuantificable y evita concentrar alertas en un solo partido.
 
     Ponderación: valor esperado 45%, probabilidad 35%, confianza 20%.
@@ -314,7 +314,10 @@ def aplicar_filtro_elite(oportunidades):
         }
         puntuadas.append(oportunidad)
 
+    ahora = ahora or datetime.now(timezone.utc)
+    hoy_colombia = ahora.astimezone(ZoneInfo("America/Bogota")).date()
     puntuadas.sort(key=lambda x: (
+        0 if fecha_iso(x.get("fecha")) and fecha_iso(x.get("fecha")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_colombia else 1,
         -float(x.get("puntuacion_calidad", 0)),
         -float(x.get("valor_esperado_pct", 0)),
         -float(x.get("probabilidad", 0)),
