@@ -4278,7 +4278,7 @@ function mostrarRendimientoModelo(){
   const detalleMercados=mercadosCal.map(([nombre,m])=>{
     const mejora=Number(m.mejora_brier_relativa);
     const mejoraTxt=Number.isFinite(mejora)?(mejora*100).toFixed(2)+"%":"Sin dato";
-    const estado=m.calibracion_activa===true?"VALIDADO":"NO VALIDADO";
+    const estado=m.validacion_predictiva_activa===true?"VALIDACIÓN PREDICTIVA APROBADA":m.calibracion_activa===true?"CALIBRACIÓN ACTIVA · EXPERIMENTAL":"SIN VALIDACIÓN PREDICTIVA";
     return '<article class="oportunidad-pro"><strong>'+escapar(nombre)+'</strong><div class="meta">'+estado+' · Muestra: '+Number(m.muestra_total||0)+' · Entrenamiento: '+Number(m.muestra_entrenamiento||0)+' · Prueba temporal: '+Number(m.muestra_prueba_temporal||0)+'</div><div class="meta">Mejora Brier fuera de muestra: '+mejoraTxt+'</div></article>';
   }).join("");
   destino.innerHTML='<div class="panel-kpis">'+
@@ -4298,7 +4298,7 @@ function mostrarRendimientoModelo(){
     '<div class="kpi-pro"><strong>'+Number(datosMotor.partidos_con_datos_de_corners??0).toLocaleString("es-CO")+'</strong><span>Partidos con datos de córners en el diagnóstico</span></div>'+
     '</div>'+
     '<div style="display:none!important" aria-hidden="true" hidden>'+    '<h3 style="margin:18px 0 8px">Validación histórica de probabilidades</h3>'+
-    '<article class="oportunidad-pro"><strong>'+escapar(etiquetaCal)+'</strong><div class="meta">Fuente: '+escapar(cal.fuente_calibracion||"No disponible")+' · Mercados que superaron validación: '+Number(cal.mercados_calibrados||0)+' de '+mercadosCal.length+'</div><div class="meta">'+escapar(cal.motivo_global||"Aún no hay un diagnóstico de calibración.")+'</div></article>'+
+    '<article class="oportunidad-pro"><strong>'+escapar(etiquetaCal)+'</strong><div class="meta">Fuente: '+escapar(cal.fuente_calibracion||"No disponible")+' · Mercados con validación predictiva aprobada: '+(Array.isArray(cal.mercados_validados_predictivamente)?cal.mercados_validados_predictivamente.length:mercadosCal.filter(([,m])=>m.validacion_predictiva_activa===true).length)+' de '+mercadosCal.length+' · Mercados con calibración activa: '+Number(cal.mercados_calibrados||0)+'</div><div class="meta">'+escapar(cal.motivo_global||"Aún no hay un diagnóstico de calibración.")+'</div></article>'+
     '<div class="lista-oportunidades">'+(detalleMercados||'<p class="rendimiento-nota">No hay resultados por mercado disponibles.</p>')+'</div>'+
     '</div>'+    '<div style="display:none!important" aria-hidden="true" hidden>'+ '<h3 style="margin:18px 0 8px">Fiabilidad histórica por mercado (backtest)</h3>'+
     (Array.isArray(datosBacktest.registros)&&datosBacktest.registros.length
