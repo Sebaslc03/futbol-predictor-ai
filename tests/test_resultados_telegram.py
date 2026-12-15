@@ -1,0 +1,62 @@
+import unittest
+
+import resultados_telegram
+
+
+class ResultadosTelegramPorComboTests(unittest.TestCase):
+    def setUp(self):
+        self.selecciones = [
+            {
+                "id": "a", "combo_id": "combo-1", "combo_numero": 1, "combo_selecciones": 3,
+                "combo_cuota_total": 5.40, "local": "Equipo A",
+                "visitante": "Equipo B", "liga": "Liga 1",
+                "mercado": "Más de 2.5 goles", "cuota_betano": 1.80,
+                "estado": "GANADA", "marcador_final": {"local": 2, "visitante": 1},
+            },
+            {
+                "id": "b", "combo_id": "combo-1", "combo_selecciones": 3,
+                "combo_cuota_total": 5.40, "local": "Equipo C",
+                "visitante": "Equipo D", "liga": "Liga 2",
+                "mercado": "Menos de 3.5 goles", "cuota_betano": 1.70,
+                "estado": "GANADA", "marcador_final": {"local": 1, "visitante": 0},
+            },
+            {
+                "id": "c", "combo_id": "combo-1", "combo_selecciones": 3,
+                "combo_cuota_total": 5.40, "local": "Equipo E",
+                "visitante": "Equipo F", "liga": "Liga 3",
+                "mercado": "Ambos marcan", "cuota_betano": 1.76,
+                "estado": "PERDIDA", "marcador_final": {"local": 1, "visitante": 0},
+            },
+        ]
+
+    def test_un_combo_con_una_perdida_se_cierra_como_perdido(self):
+        self.assertEqual(resultados_telegram.estado_global_combo(self.selecciones), "PERDIDO")
+
+    def test_combo_ganado_solo_si_todas_las_selecciones_ganan(self):
+        selecciones = [dict(x, estado="GANADA") for x in self.selecciones]
+        self.assertEqual(resultados_telegram.estado_global_combo(selecciones), "GANADO")
+
+    def test_combo_no_se_cierra_si_alguna_seleccion_sigue_pendiente(self):
+        selecciones = [dict(x) for x in self.selecciones]
+        selecciones[2]["estado"] = "PENDIENTE_ESTADISTICA"
+        self.assertEqual(resultados_telegram.estado_global_combo(selecciones), "PENDIENTE")
+
+    def test_combo_anulado_si_no_hay_perdidas_y_una_pata_se_anula(self):
+        selecciones = [dict(x, estado="GANADA") for x in self.selecciones]
+        selecciones[2]["estado"] = "CANCELADA"
+        self.assertEqual(resultados_telegram.estado_global_combo(selecciones), "ANULADO")
+
+    def test_mensaje_contiene_las_tres_patas_y_no_es_individual(self):
+        mensaje = resultados_telegram.mensaje_resultado_combo(self.selecciones)
+        self.assertIn("RESULTADO DEL COMBO", mensaje)
+        self.assertIn("COMBO #01", mensaje)
+        self.assertIn("<b>1. Equipo A vs Equipo B</b>", mensaje)
+        self.assertIn("<b>2. Equipo C vs Equipo D</b>", mensaje)
+        self.assertIn("<b>3. Equipo E vs Equipo F</b>", mensaje)
+        self.assertIn("COMBO PERDIDO", mensaje)
+        self.assertIn("Cuota combinada Betano: <b>5.40</b>", mensaje)
+        self.assertNotIn("RESULTADO FINAL</b>", mensaje)
+
+
+if __name__ == "__main__":
+    unittest.main()
