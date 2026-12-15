@@ -167,7 +167,7 @@ def mensaje_resultado_combo(selecciones):
     elif estado_combo == "ANULADO":
         partes.append("ℹ️ Hay una selección anulada/cancelada; revisa las reglas de liquidación.")
     partes.append("ℹ️ Resultados evaluados con datos oficiales disponibles de API-Football.")
-    return "\\n".join(partes)
+    return "\n".join(partes)
 
 
 def evaluar_seleccion(registro, resultados, estados_partidos):
