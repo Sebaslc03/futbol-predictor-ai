@@ -22,7 +22,7 @@ jobs:
     steps:
       # Cron-job.org ha enviado solicitudes duplicadas con pocos segundos de diferencia.
       # Esta barrera detecta otra ejecución del mismo workflow_dispatch en la misma
-      # ventana de 90 segundos y con el mismo commit, antes de consumir API-Football.
+      # ventana de 15 minutos y con el mismo commit, antes de consumir API-Football.
       - name: Evitar ejecuciones duplicadas de Cron-job.org
         id: dedupe
         env:
@@ -62,7 +62,7 @@ jobs:
                           continue
                       fecha_previa = datetime.fromisoformat(previo["created_at"].replace("Z", "+00:00"))
                       diferencia = (fecha_actual - fecha_previa).total_seconds()
-                      if 0 < diferencia <= 90:
+                      if 0 < diferencia <= 900:
                           print(
                               f"Duplicado detectado: run {previo.get('id')} "
                               f"fue creado {diferencia:.1f} segundos antes. "
@@ -91,7 +91,7 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_LIVE_STATS_PER_RUN: "15"
+          VORTEX_LIVE_STATS_PER_RUN: "3"
         run: |
           python - <<'PY'
           import json
@@ -409,7 +409,7 @@ jobs:
           # 3. Consultar estadísticas por el endpoint correcto.
           # /fixtures?ids= devuelve datos del partido, no el bloque statistics.
           # /fixtures/statistics?fixture=ID es la fuente real de estadísticas.
-          # Se procesan hasta 10 encuentros por ejecución y se rota el lote
+          # Se procesan hasta 3 encuentros por ejecución y se rota el lote
           # cada 5 minutos para no consultar siempre los mismos partidos.
           limite_stats = max(1, min(15, int(os.environ.get("VORTEX_LIVE_STATS_PER_RUN", "2"))))
           consultas_estadisticas = 0
