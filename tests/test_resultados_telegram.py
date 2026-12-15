@@ -46,6 +46,13 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
         selecciones[2]["estado"] = "CANCELADA"
         self.assertEqual(resultados_telegram.estado_global_combo(selecciones), "ANULADO")
 
+    def test_formatea_marcadores_enteros_sin_decimal(self):
+        selecciones = [dict(x) for x in self.selecciones]
+        selecciones[0]["marcador_final"] = {"local": 3.0, "visitante": 0.0}
+        mensaje = resultados_telegram.mensaje_resultado_combo(selecciones)
+        self.assertIn("⚽ 3-0", mensaje)
+        self.assertNotIn("3.0 - 0.0", mensaje)
+
     def test_mensaje_contiene_las_tres_patas_y_no_es_individual(self):
         mensaje = resultados_telegram.mensaje_resultado_combo(self.selecciones)
         self.assertIn("RESULTADO DEL COMBO", mensaje)

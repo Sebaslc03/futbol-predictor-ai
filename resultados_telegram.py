@@ -99,6 +99,19 @@ def mensaje_resultado(registro, resultado, estado):
 ESTADOS_TERMINALES = {"GANADA", "PERDIDA", "CANCELADA", "ABANDONADA", "ANULADA"}
 
 
+def formatear_marcador(goles):
+    """Muestra los goles sin decimales innecesarios (3.0 -> 3)."""
+    if goles is None:
+        return "?"
+    try:
+        numero = float(goles)
+    except (TypeError, ValueError):
+        return html.escape(str(goles))
+    if numero.is_integer():
+        return str(int(numero))
+    return str(goles)
+
+
 def etiqueta_estado(estado):
     return {
         "GANADA": "🟢 GANADA",
@@ -149,7 +162,9 @@ def mensaje_resultado_combo(selecciones):
         cuota_leg_txt = f"{float(cuota_leg):.2f}" if cuota_leg is not None else "N/D"
         marcador = registro.get("marcador_final")
         if isinstance(marcador, dict) and marcador.get("local") is not None:
-            marcador_txt = f"{marcador.get('local')} - {marcador.get('visitante')}"
+            goles_local = formatear_marcador(marcador.get("local"))
+            goles_visitante = formatear_marcador(marcador.get("visitante"))
+            marcador_txt = f"{goles_local}-{goles_visitante}"
         else:
             marcador_txt = "Sin marcador oficial"
         partes.extend([
