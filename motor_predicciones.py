@@ -926,27 +926,33 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         nivel_confianza = candidato.get("confianza_modelo", confianza)
         nodos = calibraciones.get(candidato["mercado"], [])
         validacion_predictiva = candidato["mercado"] in validaciones_predictivas
-        if nodos:
+        # La calibración isotónica solo puede aplicarse para alertas cuando
+        # el mercado también supera los controles predictivos independientes.
+        # Una mejora Brier aislada no demuestra por sí sola habilidad predictiva.
+        calibracion_segura = bool(nodos) and validacion_predictiva
+        if calibracion_segura:
             ajustada = probabilidad_calibrada(original, nodos)
-            metodo = "Calibración isotónica validada fuera de muestra"
+            metodo = "Calibración isotónica y validación predictiva walk-forward"
         elif validacion_predictiva:
-            # Se conserva la probabilidad original: no se presenta como calibrada.
+            # Se conserva la probabilidad original si el mercado está validado,
+            # pero no dispone de una calibración isotónica activa.
             ajustada = round(original, 1)
             metodo = "Modelo validado por desempeño walk-forward; sin ajuste isotónico"
         else:
+            # No usar nodos de mercados que no superaron la validación predictiva.
             ajustada = probabilidad_conservadora(original, nivel_confianza)
             metodo = "Ajuste conservador experimental; pendiente de validación"
         copia = dict(candidato)
         copia["probabilidad_original"] = round(original, 1)
         copia["probabilidad"] = ajustada
-        copia["calibracion_aplicada"] = bool(nodos)
-        copia["validacion_predictiva_activa"] = bool(nodos) or validacion_predictiva
-        copia["probabilidad_validada"] = bool(nodos) or validacion_predictiva
+        copia["calibracion_aplicada"] = calibracion_segura
+        copia["validacion_predictiva_activa"] = validacion_predictiva
+        copia["probabilidad_validada"] = validacion_predictiva
         copia["estado_probabilidad"] = (
-            "Calibrada históricamente" if nodos
+            "Calibrada y validada por desempeño walk-forward" if calibracion_segura
             else "Validada por desempeño walk-forward; sin calibración isotónica"
             if validacion_predictiva
-            else "Experimental: pendiente de validación histórica"
+            else "Experimental: pendiente de validación predictiva histórica"
         )
         copia["metodo_probabilidad"] = metodo
         copia["cuota_justa"] = cuota_justa(ajustada / 100)
