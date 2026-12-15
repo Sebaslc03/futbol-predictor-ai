@@ -171,6 +171,24 @@ class AlertasTelegramTests(unittest.TestCase):
         item = dict(self.base, fecha=(self.ahora - timedelta(minutes=1)).isoformat())
         self.assertEqual(self.seleccionar([item]), [])
 
+    def test_rechaza_partido_a_mas_de_24_horas(self):
+        item = dict(self.base, fecha=(self.ahora + timedelta(hours=24, minutes=1)).isoformat())
+        self.assertEqual(self.seleccionar([item]), [])
+
+    def test_prioriza_partidos_de_hoy_sobre_manana(self):
+        hoy = dict(self.base, fixture_id=123, fecha=(self.ahora + timedelta(hours=4)).isoformat())
+        manana = dict(self.base, fixture_id=124, fecha=(self.ahora + timedelta(hours=20)).isoformat())
+        cuotas = {"partidos": {}}
+        for fixture, precio in ((123, 1.70), (124, 2.20)):
+            cuotas["partidos"][str(fixture)] = {"cuotas": {
+                "Más de 1.5 goles": {
+                    "cuota": precio, "estado": "confirmada",
+                    "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+                }
+            }}
+        resultado = self.seleccionar([manana, hoy], cuotas=cuotas)
+        self.assertEqual([x["fixture_id"] for x in resultado], [123, 124])
+
     def test_rechaza_archivo_vencido(self):
         self.assertEqual(
             self.seleccionar(generado=self.ahora - timedelta(hours=40)), []
