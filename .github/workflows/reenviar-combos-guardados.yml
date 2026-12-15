@@ -21,7 +21,7 @@ jobs:
 
       - name: Reenviar exactamente los 4 combos guardados
         env:
-          TELEGRAM_BOTTOKEN: ${{ secrets.TELEGRAM_BOTTOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           CONFIRMAR: ${{ inputs.confirmar }}
         run: |
@@ -41,10 +41,10 @@ jobs:
           if os.environ.get("CONFIRMAR", "").strip() != "REENVIAR":
               raise SystemExit("Envío cancelado: escribe REENVIAR en el campo de confirmación.")
 
-          token = os.environ.get("TELEGRAM_BOTTOKEN", "").strip()
+          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
           chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
           if not token or not chat_id:
-              raise SystemExit("Faltan los secretos TELEGRAM_BOTTOKEN o TELEGRAM_CHAT_ID.")
+              raise SystemExit("Faltan los secretos TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID.")
 
           ruta = Path("datos/predicciones_telegram_enviadas.json")
           datos = json.loads(ruta.read_text(encoding="utf-8"))
