@@ -1,0 +1,128 @@
+name: Reenviar combos guardados a Telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escribe REENVIAR para confirmar el envío de los 4 combos originales'
+        required: true
+        type: string
+        default: 'NO'
+
+permissions:
+  contents: read
+
+jobs:
+  reenviar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Reenviar exactamente los 4 combos guardados
+        env:
+          TELEGRAM_BOTTOKEN: ${{ secrets.TELEGRAM_BOTTOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CONFIRMAR: ${{ inputs.confirmar }}
+        run: |
+          python - <<'PY'
+          import html
+          import json
+          import os
+          import sys
+          import time
+          from datetime import datetime
+          from pathlib import Path
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError
+          from zoneinfo import ZoneInfo
+
+          if os.environ.get("CONFIRMAR", "").strip() != "REENVIAR":
+              raise SystemExit("Envío cancelado: escribe REENVIAR en el campo de confirmación.")
+
+          token = os.environ.get("TELEGRAM_BOTTOKEN", "").strip()
+          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+          if not token or not chat_id:
+              raise SystemExit("Faltan los secretos TELEGRAM_BOTTOKEN o TELEGRAM_CHAT_ID.")
+
+          ruta = Path("datos/predicciones_telegram_enviadas.json")
+          datos = json.loads(ruta.read_text(encoding="utf-8"))
+          registros = datos.get("predicciones", [])
+          combos_esperados = [
+              "836d2c4854e46627b090498798d43613e2f736c8afcfe60197a0a3d15648ab8c",
+              "dbb17e859eb4ee5ff138148f71d439dc4c881cf7618b0f507549be4e8b47fd81",
+              "a524265bdbf8c1fa44de1781d5d9bd808423b7de10ec884833aff045aea8e20f",
+              "510beab1396dbbc48d2436242c305aee5d8bc07f24bd6e052ce19addd19bd62b",
+          ]
+
+          originales = [
+              r for r in registros
+              if isinstance(r, dict)
+              and r.get("combo_id") in combos_esperados
+              and str(r.get("enviada_en", "")).startswith("2026-12-15")
+          ]
+
+          grupos = {}
+          for registro in originales:
+              grupos.setdefault(registro["combo_id"], []).append(registro)
+
+          if len(originales) != 12 or set(grupos) != set(combos_esperados):
+              raise SystemExit(
+                  f"Validación detenida: se esperaban 12 selecciones en 4 combos; "
+                  f"se encontraron {len(originales)} selecciones y {len(grupos)} combos."
+              )
+          if any(len(grupos[cid]) != 3 for cid in combos_esperados):
+              raise SystemExit("Validación detenida: algún combo no contiene exactamente 3 selecciones.")
+
+          def crear_mensaje(combo, numero):
+              cuota_total = float(combo[0]["combo_cuota_total"])
+              lineas = [
+                  f"📣 <b>VORTEX AI | COMBO ORIGINAL #{numero:02d}</b>",
+                  f"🎯 <b>3 selecciones | Cuota combinada Betano: {cuota_total:.2f}</b>",
+                  "♻️ Reenvío del registro original del 15/12/2026.",
+                  ""
+              ]
+              for i, item in enumerate(combo, 1):
+                  inicio = datetime.fromisoformat(item["fecha"].replace("Z", "+00:00"))
+                  fecha_txt = inicio.astimezone(ZoneInfo("America/Bogota")).strftime("%d/%m/%Y %H:%M")
+                  lineas.extend([
+                      f"<b>{i}. {html.escape(str(item['local']))} vs {html.escape(str(item['visitante']))}</b>",
+                      f"🏆 {html.escape(str(item.get('liga', 'Liga no especificada')))}",
+                      f"🎯 {html.escape(str(item['mercado']))}",
+                      f"📊 Probabilidad: {float(item['probabilidad']):.1f}%",
+                      f"💹 Cuota Betano guardada: {float(item['cuota_betano']):.2f}",
+                      f"🕒 Inicio Colombia: {fecha_txt}",
+                      ""
+                  ])
+              lineas.append("⚠️ Reenvío literal de la selección guardada; las cuotas son las registradas originalmente y pueden haber cambiado. Verifica disponibilidad antes de apostar.")
+              return "\n".join(lineas)
+
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          enviados = 0
+          for numero, combo_id in enumerate(combos_esperados, 1):
+              mensaje = crear_mensaje(grupos[combo_id], numero)
+              cuerpo = urlencode({
+                  "chat_id": chat_id,
+                  "text": mensaje,
+                  "parse_mode": "HTML",
+                  "disable_web_page_preview": "true"
+              }).encode("utf-8")
+              solicitud = Request(url, data=cuerpo, headers={
+                  "Content-Type": "application/x-www-form-urlencoded"
+              }, method="POST")
+              try:
+                  with urlopen(solicitud, timeout=30) as respuesta:
+                      resultado = json.loads(respuesta.read().decode("utf-8"))
+              except HTTPError as exc:
+                  detalle = exc.read().decode("utf-8", errors="replace")
+                  raise SystemExit(f"Telegram rechazó el combo #{numero:02d} (HTTP {exc.code}): {detalle[:500]}")
+              if not resultado.get("ok"):
+                  raise SystemExit(f"Telegram no confirmó el combo #{numero:02d}: {resultado}")
+              enviados += 1
+              print(f"ENVÍO CONFIRMADO: combo #{numero:02d} ({len(grupos[combo_id])} selecciones).")
+              if numero < 4:
+                  time.sleep(1)
+
+          print(f"RESULTADO: {enviados}/4 combos enviados; 12/12 selecciones.")
+          PY
