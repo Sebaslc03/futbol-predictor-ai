@@ -33,6 +33,8 @@ SELECCIONES_POR_COMBO = 3
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "20"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
+MAX_ANTICIPACION_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_ANTICIPACION_HORAS", "24"))
+VERSION_FILTRO_ALERTAS = "hoy_24h_v1"
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
 
@@ -204,6 +206,10 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         if inicio is None or inicio <= ahora:
             descartadas_fecha += 1
             continue
+        horas_hasta_inicio = (inicio - ahora).total_seconds() / 3600
+        if horas_hasta_inicio > MAX_ANTICIPACION_HORAS:
+            descartadas_fecha += 1
+            continue
 
         if not item.get("fixture_id") or not item.get("mercado"):
             descartadas_datos += 1
@@ -234,8 +240,10 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
-    # Priorizar ventaja matemática estimada; desempatar por probabilidad y fecha.
+    # Primero partidos de hoy en Colombia; después los de mañana dentro de 24h.
+    hoy_colombia = ahora.astimezone(ZoneInfo("America/Bogota")).date()
     salida.sort(key=lambda x: (
+        0 if fecha_iso(x.get("fecha")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_colombia else 1,
         -float(x.get("valor_esperado_pct", 0)),
         -float(x.get("probabilidad", 0)),
         fecha_iso(x.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
@@ -343,6 +351,22 @@ def contar_enviadas_hoy(historial_envios, ahora=None):
         if sello and sello.astimezone(ZoneInfo("America/Bogota")).date() == hoy:
             total += 1
     return total
+
+
+def contar_combos_hoy(historial_envios, ahora=None):
+    """Cuenta combos de la configuración vigente enviados hoy en Colombia."""
+    ahora = ahora or datetime.now(timezone.utc)
+    hoy = ahora.astimezone(ZoneInfo("America/Bogota")).date()
+    combos = set()
+    for registro in historial_envios if isinstance(historial_envios, list) else []:
+        if not isinstance(registro, dict) or not registro.get("combo_id"):
+            continue
+        if registro.get("version_filtro") != VERSION_FILTRO_ALERTAS:
+            continue
+        sello = fecha_iso(registro.get("enviada_en"))
+        if sello and sello.astimezone(ZoneInfo("America/Bogota")).date() == hoy:
+            combos.add(str(registro["combo_id"]))
+    return len(combos)
 
 
 def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
@@ -516,6 +540,7 @@ def registrar_prediccion_enviada(item, combo=None):
         "enviada_en": datetime.now(timezone.utc).isoformat(),
         "estado": "PENDIENTE",
         "notificada": False,
+        "version_filtro": VERSION_FILTRO_ALERTAS,
     })
     datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
     temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
@@ -572,7 +597,9 @@ def main():
     fixtures_ya_alertados = {
         str(registro.get("fixture_id"))
         for registro in historial_envios
-        if isinstance(registro, dict) and registro.get("fixture_id") is not None
+        if isinstance(registro, dict)
+        and registro.get("fixture_id") is not None
+        and registro.get("version_filtro") == VERSION_FILTRO_ALERTAS
     }
     seguimiento_telegram = leer_json(
         ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []}
@@ -582,14 +609,24 @@ def main():
         fixtures_ya_alertados.update(
             str(registro.get("fixture_id"))
             for registro in registros_telegram
-            if isinstance(registro, dict) and registro.get("fixture_id") is not None
+            if isinstance(registro, dict)
+            and registro.get("fixture_id") is not None
+            and registro.get("version_filtro") == VERSION_FILTRO_ALERTAS
         )
     nuevas = [
         item for item in nuevas
         if str(item.get("fixture_id")) not in fixtures_ya_alertados
     ]
     nuevas = aplicar_filtro_elite(nuevas)
-    enviadas_hoy = contar_enviadas_hoy(historial_envios)
+    # El cupo de la nueva configuración empieza limpio sin borrar auditoría.
+    hoy_config = datetime.now(ZoneInfo("America/Bogota")).date()
+    enviadas_hoy = sum(
+        1 for registro in historial_envios
+        if isinstance(registro, dict)
+        and registro.get("version_filtro") == VERSION_FILTRO_ALERTAS
+        and fecha_iso(registro.get("enviada_en")) is not None
+        and fecha_iso(registro.get("enviada_en")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_config
+    )
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
     cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
     cupos_completos = (cupos_disponibles // SELECCIONES_POR_COMBO) * SELECCIONES_POR_COMBO
@@ -610,7 +647,8 @@ def main():
 
     total_combos = 0
     total_selecciones = 0
-    for numero, combo in enumerate(combos, 1):
+    combos_anteriores_hoy = contar_combos_hoy(historial_envios)
+    for numero, combo in enumerate(combos, combos_anteriores_hoy + 1):
         enviar_telegram(token, chat_id, construir_mensaje_combo(combo, numero))
         sello_envio = datetime.now(timezone.utc).isoformat()
         for item in combo["selecciones"]:
@@ -623,6 +661,7 @@ def main():
                 "enviada_en": sello_envio,
                 "fixture_id": item.get("fixture_id"),
                 "mercado": item.get("mercado"),
+                "version_filtro": VERSION_FILTRO_ALERTAS,
             })
             registrar_prediccion_enviada(item, combo)
             total_selecciones += 1
