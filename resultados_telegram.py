@@ -81,11 +81,11 @@ def estado_global_combo(selecciones):
 
 
 def mensaje_resultado_combo(combo_id, selecciones):
-    """Construye un único mensaje con las tres patas y el cierre global del combo."""
-    selecciones = sorted(
-        selecciones,
-        key=lambda x: (str(x.get("enviada_en") or ""), str(x.get("fixture_id") or ""))
-    )
+    """Construye un único mensaje numerado con las patas en su orden de envío."""
+    # La lista conserva el orden original en que se guardaron las selecciones del combo.
+    numero = next((x.get("combo_numero") for x in selecciones if x.get("combo_numero")), None)
+    etiqueta_numero = f"COMBO #{int(numero):02d}" if numero is not None else "COMBO"
+    selecciones = list(selecciones)
     estado_combo = estado_global_combo(selecciones)
     etiquetas_combo = {
         "GANADO": "🟢 <b>COMBO GANADO</b>",
@@ -98,7 +98,7 @@ def mensaje_resultado_combo(combo_id, selecciones):
     cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
     partes = [
         "📣 <b>VORTEX AI | RESULTADO DEL COMBO</b>",
-        f"🧾 Combo: <code>{html.escape(str(combo_id))}</code>",
+        f"🧾 <b>{etiqueta_numero}</b>",
         f"🎯 Selecciones: {len(selecciones)} | Cuota combinada Betano: <b>{cuota_txt}</b>",
         "",
     ]
@@ -227,9 +227,36 @@ def main():
             continue
         grupos.setdefault(str(combo_id), []).append(registro)
 
+    # Numeración cronológica estable: se conserva en cada registro para que
+    # el resultado mantenga el mismo número que el combo original.
+    grupos_ordenados = sorted(
+        grupos.items(),
+        key=lambda item: min(str(x.get("enviada_en") or "") for x in item[1])
+    )
+    numeros_existentes = {
+        str(combo_id): next(
+            (int(x["combo_numero"]) for x in selecciones if x.get("combo_numero")),
+            None
+        )
+        for combo_id, selecciones in grupos_ordenados
+    }
+    siguiente_numero = max(
+        (n for n in numeros_existentes.values() if n is not None),
+        default=0
+    ) + 1
+    for combo_id, selecciones in grupos_ordenados:
+        numero = numeros_existentes.get(str(combo_id))
+        if numero is None:
+            siguiente_numero = max(siguiente_numero, 1)
+            numero = siguiente_numero
+            siguiente_numero += 1
+        for registro in selecciones:
+            registro["combo_numero"] = numero
+
+    guardar(datos)
     combos_enviados = 0
     combos_pendientes = 0
-    for combo_id, selecciones in grupos.items():
+    for combo_id, selecciones in grupos_ordenados:
         if any(x.get("combo_resultado_notificado") for x in selecciones):
             continue
         esperado = max(
