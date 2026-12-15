@@ -33,6 +33,7 @@ SELECCIONES_POR_COMBO = 3
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "20"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
+MAX_ANTICIPACION_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_ANTICIPACION_HORAS", "24"))
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
 
@@ -204,6 +205,10 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         if inicio is None or inicio <= ahora:
             descartadas_fecha += 1
             continue
+        horas_hasta_inicio = (inicio - ahora).total_seconds() / 3600
+        if horas_hasta_inicio > MAX_ANTICIPACION_HORAS:
+            descartadas_fecha += 1
+            continue
 
         if not item.get("fixture_id") or not item.get("mercado"):
             descartadas_datos += 1
@@ -234,8 +239,10 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
-    # Priorizar ventaja matemática estimada; desempatar por probabilidad y fecha.
+    # Primero partidos del día en Colombia; luego ventaja, probabilidad y hora.
+    hoy_colombia = ahora.astimezone(ZoneInfo("America/Bogota")).date()
     salida.sort(key=lambda x: (
+        0 if fecha_iso(x.get("fecha")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_colombia else 1,
         -float(x.get("valor_esperado_pct", 0)),
         -float(x.get("probabilidad", 0)),
         fecha_iso(x.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
