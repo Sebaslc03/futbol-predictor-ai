@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Evalúa y notifica por Telegram el resultado de cada pronóstico enviado."""
+"""Evalúa selecciones enviadas y notifica únicamente resultados agrupados por combo."""
 import html
 import json
 import os
@@ -20,6 +20,7 @@ from seguimiento_predicciones import (
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_ORIGEN = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "resultados_telegram_estado.json"
+ESTADOS_TERMINALES = {"GANADA", "PERDIDA", "CANCELADA", "ABANDONADA", "ANULADA"}
 
 
 def cargar_origen():
@@ -58,41 +59,79 @@ def enviar(token, chat_id, mensaje):
     return resultado
 
 
-def mensaje_resultado(registro, resultado, estado):
-    local = html.escape(str(registro.get("local") or "Local"))
-    visitante = html.escape(str(registro.get("visitante") or "Visitante"))
-    liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
-    mercado = html.escape(str(registro.get("mercado") or "Mercado"))
-    prob = float(registro.get("probabilidad") or 0)
-    cuota = registro.get("cuota_betano")
-    cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
-    if resultado:
-        marcador = (
-            f"{int(resultado['goles_local'])} - "
-            f"{int(resultado['goles_visitante'])}"
-        )
-    else:
-        marcador = "Sin marcador oficial disponible"
-    etiquetas = {
+def etiqueta_estado(estado):
+    return {
         "GANADA": "🟢 GANADA",
         "PERDIDA": "🔴 PERDIDA",
         "ANULADA": "⚪ ANULADA",
-        "APLAZADA": "🟡 APLAZADA",
         "CANCELADA": "⚪ CANCELADA",
         "ABANDONADA": "🟠 ABANDONADA",
-    }
-    estado_txt = etiquetas.get(estado, estado)
-    return (
-        f"📣 <b>VORTEX AI | RESULTADO FINAL</b>\n\n"
-        f"⚽ <b>{local} vs {visitante}</b>\n"
-        f"🏆 {liga}\n"
-        f"📍 <b>Marcador:</b> {marcador}\n"
-        f"🎯 <b>Mercado:</b> {mercado}\n"
-        f"💹 <b>Cuota Betano enviada:</b> {cuota_txt}\n"
-        f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n\n"
-        f"<b>Resultado de la predicción: {estado_txt}</b>\n"
-        "ℹ️ Evaluación basada en el resultado/estadística final disponible de API-Football."
+    }.get(str(estado or "").upper(), "🟡 PENDIENTE")
+
+
+def estado_global_combo(selecciones):
+    estados = [str(x.get("estado") or "PENDIENTE").upper() for x in selecciones]
+    if any(x == "PERDIDA" for x in estados):
+        return "PERDIDO"
+    if any(x in {"CANCELADA", "ABANDONADA", "ANULADA"} for x in estados):
+        return "ANULADO"
+    if estados and all(x == "GANADA" for x in estados):
+        return "GANADO"
+    return "PENDIENTE"
+
+
+def mensaje_resultado_combo(combo_id, selecciones):
+    """Construye un único mensaje con las tres patas y el cierre global del combo."""
+    selecciones = sorted(
+        selecciones,
+        key=lambda x: (str(x.get("enviada_en") or ""), str(x.get("fixture_id") or ""))
     )
+    estado_combo = estado_global_combo(selecciones)
+    etiquetas_combo = {
+        "GANADO": "🟢 <b>COMBO GANADO</b>",
+        "PERDIDO": "🔴 <b>COMBO PERDIDO</b>",
+        "ANULADO": "⚪ <b>COMBO ANULADO</b>",
+        "PENDIENTE": "🟡 <b>COMBO PENDIENTE</b>",
+    }
+    cuota = next((x.get("combo_cuota_total") for x in selecciones
+                  if x.get("combo_cuota_total") is not None), None)
+    cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
+    partes = [
+        "📣 <b>VORTEX AI | RESULTADO DEL COMBO</b>",
+        f"🧾 Combo: <code>{html.escape(str(combo_id))}</code>",
+        f"🎯 Selecciones: {len(selecciones)} | Cuota combinada Betano: <b>{cuota_txt}</b>",
+        "",
+    ]
+    for i, registro in enumerate(selecciones, 1):
+        local = html.escape(str(registro.get("local") or "Local"))
+        visitante = html.escape(str(registro.get("visitante") or "Visitante"))
+        liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
+        mercado = html.escape(str(registro.get("mercado") or "Mercado"))
+        cuota_leg = registro.get("cuota_betano")
+        cuota_leg_txt = f"{float(cuota_leg):.2f}" if cuota_leg is not None else "N/D"
+        marcador = registro.get("marcador_final")
+        if isinstance(marcador, dict) and marcador.get("local") is not None:
+            marcador_txt = f"{marcador.get('local')} - {marcador.get('visitante')}"
+        else:
+            marcador_txt = "Sin marcador oficial"
+        partes.extend([
+            f"<b>{i}. {local} vs {visitante}</b>",
+            f"🏆 {liga} | ⚽ {marcador_txt}",
+            f"🎯 {mercado} | Cuota: {cuota_leg_txt}",
+            f"Resultado: <b>{etiqueta_estado(registro.get('estado'))}</b>",
+            "",
+        ])
+    partes.append(etiquetas_combo[estado_combo])
+    if estado_combo == "PENDIENTE":
+        partes.append("⏳ El combo se actualizará cuando las tres selecciones tengan resultado verificable.")
+    elif estado_combo == "GANADO":
+        partes.append(f"💹 Cuota combinada ganadora: <b>{cuota_txt}</b>")
+    elif estado_combo == "PERDIDO":
+        partes.append("📉 Al menos una selección fue perdida; el combo queda perdido.")
+    else:
+        partes.append("ℹ️ Hay una selección anulada/cancelada; se informa el combo sin inventar liquidación.")
+    partes.append("ℹ️ Resultados evaluados con datos oficiales disponibles de API-Football.")
+    return "\n".join(partes)
 
 
 def guardar(datos):
@@ -100,6 +139,48 @@ def guardar(datos):
     temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
     temporal.write_text(json.dumps(datos, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(ARCHIVO_ESTADO)
+
+
+def evaluar_seleccion(registro, resultados, estados_partidos):
+    """Actualiza el estado de una selección sin mandar mensajes individuales."""
+    estado_guardado = str(registro.get("estado") or "").upper()
+    if estado_guardado in ESTADOS_TERMINALES:
+        return True
+    fid = str(registro.get("fixture_id"))
+    resultado = resultados.get(fid)
+    if resultado:
+        acierto = evaluar(registro.get("mercado"), resultado)
+        if acierto is None:
+            registro["estado"] = "PENDIENTE_ESTADISTICA"
+            registro["detalle_estado"] = (
+                "Partido finalizado, pero falta la estadística necesaria para evaluar este mercado."
+            )
+            return False
+        registro["estado"] = "GANADA" if acierto else "PERDIDA"
+        registro["marcador_final"] = {
+            "local": resultado["goles_local"],
+            "visitante": resultado["goles_visitante"],
+        }
+        registro["estadisticas_finales"] = resultado.get("estadisticas", {})
+        registro["estado_fuente"] = "API-Football"
+        return True
+
+    codigo = estados_partidos.get(fid, {}).get("estado")
+    terminal = estado_terminal_sin_resultado(codigo)
+    if terminal == "Cancelada":
+        registro["estado"] = "CANCELADA"
+        registro["estado_fuente"] = codigo
+        return True
+    if terminal == "Abandonada":
+        registro["estado"] = "ABANDONADA"
+        registro["estado_fuente"] = codigo
+        return True
+    if terminal == "Sin datos para evaluar":
+        registro["estado"] = "PENDIENTE_ESTADISTICA"
+        registro["detalle_estado"] = (
+            "El proveedor marca el partido como finalizado, pero no hay datos suficientes."
+        )
+    return False
 
 
 def main():
@@ -112,14 +193,11 @@ def main():
     datos = cargar()
     resultados = construir_resultados()
     estados_partidos = construir_estados_partidos()
-    evaluadas = 0
-    pendientes = 0
-
     estados_guardados = {
-        str(r.get("id")): r
-        for r in datos["predicciones"]
+        str(r.get("id")): r for r in datos["predicciones"]
         if isinstance(r, dict) and r.get("id") is not None
     }
+
     for original in origen["predicciones"]:
         if not isinstance(original, dict):
             continue
@@ -129,77 +207,59 @@ def main():
         registro = estados_guardados.get(clave)
         if registro is None:
             registro = dict(original)
-            # Migración sin duplicados: respetar notificaciones que el sistema
-            # anterior ya confirmó en el archivo de origen.
-            registro["notificada"] = bool(original.get("notificada"))
+            registro["notificada"] = False
             datos["predicciones"].append(registro)
             estados_guardados[clave] = registro
-        if registro.get("notificada"):
-            continue
-        # cerrar() sincroniza primero el estado oficial desde la auditoría.
-        # Por eso también debemos procesar GANADA/PERDIDA ya sincronizadas,
-        # aunque todavía no se haya enviado su mensaje a Telegram.
-        estados_procesables = {
-            "PENDIENTE", "PENDIENTE_ESTADISTICA",
-            "GANADA", "PERDIDA", "CANCELADA", "ABANDONADA",
-        }
-        estado_guardado = str(registro.get("estado") or "").upper()
-        if estado_guardado not in estados_procesables:
-            continue
-
-        fid = str(registro.get("fixture_id"))
-        resultado = resultados.get(fid)
-        estado_final = None
-
-        if resultado:
-            acierto = evaluar(registro.get("mercado"), resultado)
-            if acierto is None:
-                # No convertir falta de estadísticas en una derrota.
-                registro["estado"] = "PENDIENTE_ESTADISTICA"
-                registro["detalle_estado"] = "Partido finalizado, pero falta la estadística necesaria para evaluar este mercado."
-                pendientes += 1
-                continue
-            estado_final = "GANADA" if acierto else "PERDIDA"
-        else:
-            codigo = estados_partidos.get(fid, {}).get("estado")
-            terminal = estado_terminal_sin_resultado(codigo)
-            if terminal == "Cancelada":
-                estado_final = "CANCELADA"
-            elif terminal == "Abandonada":
-                estado_final = "ABANDONADA"
-            elif terminal == "Sin datos para evaluar":
-                registro["estado"] = "PENDIENTE_ESTADISTICA"
-                registro["detalle_estado"] = "El proveedor marca el partido como finalizado, pero no hay datos suficientes."
-                pendientes += 1
-                continue
-            elif estado_guardado in ("GANADA", "PERDIDA", "CANCELADA", "ABANDONADA"):
-                # Respaldo para estados terminales ya sincronizados desde la
-                # auditoría cuando el resultado no está en el índice local.
-                estado_final = estado_guardado
-            else:
-                pendientes += 1
-                continue
-
-        texto = mensaje_resultado(registro, resultado, estado_final)
-        enviar(token, chat_id, texto)
-        registro["estado"] = estado_final
-        registro["notificada"] = True
-        registro["notificada_en"] = datetime.now(timezone.utc).isoformat()
-        if resultado:
-            registro["marcador_final"] = {
-                "local": resultado["goles_local"],
-                "visitante": resultado["goles_visitante"],
-            }
-            registro["estadisticas_finales"] = resultado.get("estadisticas", {})
-        else:
-            registro["estado_fuente"] = estados_partidos.get(fid, {}).get("estado")
-        evaluadas += 1
-        # Persistir cada notificación confirmada para evitar duplicados si falla una posterior.
-        guardar(datos)
-        print(f"Resultado enviado: {registro.get('local')} vs {registro.get('visitante')} | {estado_final}")
+        # Importante: ya no se notifica aquí. Primero se evalúan todas las patas.
+        evaluar_seleccion(registro, resultados, estados_partidos)
 
     guardar(datos)
-    print(f"Seguimiento Telegram: {evaluadas} resultados notificados; {pendientes} siguen pendientes.")
+
+    grupos = {}
+    sin_combo = 0
+    for registro in datos["predicciones"]:
+        if not isinstance(registro, dict):
+            continue
+        combo_id = registro.get("combo_id")
+        if not combo_id:
+            # Registros antiguos sin combo no generan mensajes individuales.
+            sin_combo += 1
+            continue
+        grupos.setdefault(str(combo_id), []).append(registro)
+
+    combos_enviados = 0
+    combos_pendientes = 0
+    for combo_id, selecciones in grupos.items():
+        if any(x.get("combo_resultado_notificado") for x in selecciones):
+            continue
+        esperado = max(
+            [int(x.get("combo_selecciones") or 3) for x in selecciones] or [3]
+        )
+        # No publicar resultados parciales ni combos con patas faltantes.
+        if len(selecciones) != esperado or not all(
+            str(x.get("estado") or "").upper() in ESTADOS_TERMINALES
+            for x in selecciones
+        ):
+            combos_pendientes += 1
+            continue
+
+        texto = mensaje_resultado_combo(combo_id, selecciones)
+        enviar(token, chat_id, texto)
+        sello = datetime.now(timezone.utc).isoformat()
+        for registro in selecciones:
+            registro["notificada"] = True
+            registro["notificada_en"] = sello
+            registro["combo_resultado_notificado"] = True
+            registro["combo_resultado_notificado_en"] = sello
+        guardar(datos)
+        combos_enviados += 1
+        print(f"Resultado de combo enviado: {combo_id} | {estado_global_combo(selecciones)}")
+
+    guardar(datos)
+    print(
+        f"Seguimiento Telegram por combos: {combos_enviados} combos notificados; "
+        f"{combos_pendientes} combos pendientes; {sin_combo} registros antiguos sin combo omitidos."
+    )
     return 0
 
 
