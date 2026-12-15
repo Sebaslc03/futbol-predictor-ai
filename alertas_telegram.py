@@ -379,10 +379,19 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
 
     zona = ZoneInfo("America/Bogota")
     grupos_por_dia = {}
+    fixtures_vistos = set()
     for item in oportunidades:
         inicio = fecha_iso(item.get("fecha"))
-        if inicio is None:
+        fixture_id = item.get("fixture_id")
+        if inicio is None or fixture_id in (None, ""):
             continue
+        # Un partido solo puede ocupar una plaza del combo, aunque el motor
+        # haya generado varios mercados para el mismo fixture. Se conserva
+        # la primera oportunidad, que ya llega ordenada por calidad.
+        fixture_id = str(fixture_id)
+        if fixture_id in fixtures_vistos:
+            continue
+        fixtures_vistos.add(fixture_id)
         dia = inicio.astimezone(zona).date()
         grupos_por_dia.setdefault(dia, []).append(item)
 
