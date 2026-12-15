@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football: cuotas Betano y casas de referencia; modelo VORTEX",
-  "generado_en": "2026-12-15T03:01:38.385050+00:00",
+  "generado_en": "2026-12-15T03:06:02.786502+00:00",
   "estado": "analisis_completado",
-  "cuotas_revisadas": 20,
-  "total_posibles_anomalias": 4,
+  "cuotas_revisadas": 21,
+  "total_posibles_anomalias": 5,
   "total_anomalias_corroborradas": 0,
   "total_precios_recientes": 1,
   "omitidas": {
-    "sin_cuota_confirmada": 6647,
+    "sin_cuota_confirmada": 6646,
     "cuota_antigua": 0,
     "datos_invalidos": 0
   },
@@ -24,6 +24,63 @@
   "nota": "Corroborada significa que al menos dos casas distintas ofrecen una cuota inferior de referencia reciente. No demuestra un error técnico de Betano ni garantiza que la apuesta sea aceptada.",
   "alertas": [
     {
+      "fixture_id": 1654373,
+      "fecha": "2026-12-16T15:00:00-05:00",
+      "liga": "Copa del Rey",
+      "local": "Sant Andreu",
+      "visitante": "Valencia",
+      "mercado": "Más de 2.5 goles",
+      "probabilidad_vortex": 72.7,
+      "cuota_betano": 1.8,
+      "cuota_justa_modelo": 1.376,
+      "diferencia_vs_justa_pct": 30.9,
+      "valor_esperado_estimado_pct": 30.9,
+      "cuota_referencia_mediana": 1.815,
+      "diferencia_vs_referencia_pct": -0.8,
+      "casas_referencia": [
+        {
+          "casa": "Bet365",
+          "cuota": 1.8,
+          "edad_min": 0.00870475
+        },
+        {
+          "casa": "Marathonbet",
+          "cuota": 1.83,
+          "edad_min": 0.00870475
+        },
+        {
+          "casa": "Betfair",
+          "cuota": 1.8,
+          "edad_min": 0.00870475
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 1.78,
+          "edad_min": 0.00870475
+        },
+        {
+          "casa": "Pinnacle",
+          "cuota": 1.83,
+          "edad_min": 0.00870475
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 1.83,
+          "edad_min": 0.00870475
+        }
+      ],
+      "numero_casas_referencia": 6,
+      "confirmada_en": "2026-12-15T03:06:02.264217+00:00",
+      "edad_cuota_minutos": 0.0,
+      "estado": "posible_anomalia_modelo",
+      "nivel": "revisar",
+      "precio_reciente_para_verificacion": true,
+      "error_betano_confirmado": false,
+      "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
+      "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
+      "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla."
+    },
+    {
       "fixture_id": 1654367,
       "fecha": "2026-12-16T13:00:00-05:00",
       "liga": "Copa del Rey",
@@ -35,46 +92,15 @@
       "cuota_justa_modelo": 1.427,
       "diferencia_vs_justa_pct": 28.3,
       "valor_esperado_estimado_pct": 28.3,
-      "cuota_referencia_mediana": 1.84,
-      "diferencia_vs_referencia_pct": -0.5,
-      "casas_referencia": [
-        {
-          "casa": "Bet365",
-          "cuota": 1.8,
-          "edad_min": 10.646483983333333
-        },
-        {
-          "casa": "Marathonbet",
-          "cuota": 1.85,
-          "edad_min": 10.646483983333333
-        },
-        {
-          "casa": "Betfair",
-          "cuota": 1.87,
-          "edad_min": 10.646483983333333
-        },
-        {
-          "casa": "BetVictor",
-          "cuota": 1.77,
-          "edad_min": 10.646483983333333
-        },
-        {
-          "casa": "Pinnacle",
-          "cuota": 1.83,
-          "edad_min": 10.646483983333333
-        },
-        {
-          "casa": "1xBet",
-          "cuota": 1.85,
-          "edad_min": 10.646483983333333
-        }
-      ],
-      "numero_casas_referencia": 6,
+      "cuota_referencia_mediana": null,
+      "diferencia_vs_referencia_pct": null,
+      "casas_referencia": [],
+      "numero_casas_referencia": 0,
       "confirmada_en": "2026-12-15T02:50:59.596011+00:00",
-      "edad_cuota_minutos": 10.6,
+      "edad_cuota_minutos": 15.1,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
-      "precio_reciente_para_verificacion": true,
+      "precio_reciente_para_verificacion": false,
       "error_betano_confirmado": false,
       "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
       "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
@@ -97,7 +123,7 @@
       "casas_referencia": [],
       "numero_casas_referencia": 0,
       "confirmada_en": "2026-12-15T01:41:36.733748+00:00",
-      "edad_cuota_minutos": 80.0,
+      "edad_cuota_minutos": 84.4,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
       "precio_reciente_para_verificacion": false,
@@ -123,7 +149,7 @@
       "casas_referencia": [],
       "numero_casas_referencia": 0,
       "confirmada_en": "2026-12-15T01:41:34.794913+00:00",
-      "edad_cuota_minutos": 80.1,
+      "edad_cuota_minutos": 84.5,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
       "precio_reciente_para_verificacion": false,
@@ -149,7 +175,7 @@
       "casas_referencia": [],
       "numero_casas_referencia": 0,
       "confirmada_en": "2026-12-15T01:41:36.251974+00:00",
-      "edad_cuota_minutos": 80.0,
+      "edad_cuota_minutos": 84.4,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
       "precio_reciente_para_verificacion": false,
