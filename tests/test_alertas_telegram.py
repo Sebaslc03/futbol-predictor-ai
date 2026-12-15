@@ -189,6 +189,18 @@ class AlertasTelegramTests(unittest.TestCase):
         resultado = self.seleccionar([manana, hoy], cuotas=cuotas)
         self.assertEqual([x["fixture_id"] for x in resultado], [123, 124])
 
+    def test_filtro_elite_mantiene_hoy_antes_de_manana_aunque_manana_tenga_mas_ev(self):
+        hoy = dict(self.base, fixture_id=701,
+                   fecha=(self.ahora + timedelta(hours=4)).isoformat(),
+                   valor_esperado_pct=5.0)
+        manana = dict(self.base, fixture_id=702,
+                      fecha=(self.ahora + timedelta(hours=20)).isoformat(),
+                      valor_esperado_pct=25.0)
+        resultado = alertas_telegram.aplicar_filtro_elite(
+            [manana, hoy], ahora=self.ahora
+        )
+        self.assertEqual([x["fixture_id"] for x in resultado], [701, 702])
+
     def test_rechaza_archivo_vencido(self):
         self.assertEqual(
             self.seleccionar(generado=self.ahora - timedelta(hours=40)), []
