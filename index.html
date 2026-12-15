@@ -1825,7 +1825,34 @@ footer{color:#7087a5;font-size:10px}
 }
 
 .oportunidad-identificador{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:5px 9px;border:1px solid rgba(53,213,245,.42);border-radius:7px;background:rgba(53,213,245,.10);color:#74e5ff;font-size:10px;font-weight:900;letter-spacing:.12em;font-variant-numeric:tabular-nums}
-.oportunidades-dia{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;margin:12px 0 2px;border:1px solid rgba(53,213,245,.35);border-radius:10px;background:rgba(53,213,245,.08);color:#74e5ff;font-size:12px;font-weight:900;letter-spacing:.08em}.oportunidades-dia span{font-size:11px;color:#b9c9d8;font-weight:700;letter-spacing:0}</style>
+.oportunidades-dia{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;margin:12px 0 2px;border:1px solid rgba(53,213,245,.35);border-radius:10px;background:rgba(53,213,245,.08);color:#74e5ff;font-size:12px;font-weight:900;letter-spacing:.08em}.oportunidades-dia span{font-size:11px;color:#b9c9d8;font-weight:700;letter-spacing:0}
+/* ===== REGISTRO PERSONAL DE APUESTAS ===== */
+.registro-apuestas{border:1px solid #24466b;background:linear-gradient(145deg,#101e33,#0a1424);border-radius:16px;padding:18px;margin:0 0 16px;box-shadow:0 12px 30px #0003}
+.registro-apuestas-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.registro-apuestas-head h2{margin:0;color:#eaf4ff;font-size:17px}
+.registro-apuestas-head p{margin:6px 0 0;color:#91a8c3;font-size:12px}
+.registro-apuestas-btn{background:linear-gradient(110deg,#087bff,#0754bd);border:1px solid #3299ff;color:white;font-weight:800;border-radius:10px;padding:11px 15px;cursor:pointer}
+.registro-apuestas-btn:hover{filter:brightness(1.12);color:white}
+.registro-resumen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:15px 0}
+.registro-metrica{background:#0a1628;border:1px solid #203a5b;border-radius:11px;padding:11px}
+.registro-metrica small{display:block;color:#91a8c3;font-size:10px;text-transform:uppercase;font-weight:800}
+.registro-metrica strong{display:block;color:#eaf4ff;font-size:19px;margin-top:5px}
+.registro-form{display:none;margin-top:14px;padding:14px;border:1px solid #2b4d73;border-radius:12px;background:#081426}
+.registro-form.abierto{display:block}
+.registro-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.registro-form label{display:block;color:#b7c9df;font-size:11px;font-weight:700}
+.registro-form input,.registro-form select{display:block;width:100%;margin-top:5px;background:#0d1c30;color:#f4f8ff;border:1px solid #2a4566;border-radius:8px;padding:10px}
+.registro-form-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.registro-lista{margin-top:14px;display:grid;gap:8px}
+.registro-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:#0b182a;border:1px solid #203a57;border-radius:10px;padding:11px}
+.registro-item strong{display:block;color:#e8f1fc;font-size:12px}
+.registro-item small{display:block;color:#91a8c3;font-size:10px;margin-top:4px}
+.registro-item select{background:#12243a;color:#eaf4ff;border:1px solid #34516f;border-radius:7px;padding:7px;font-size:11px}
+.registro-ganancia{font-weight:900;font-size:12px;text-align:right}
+.registro-ayuda{color:#8299b5;font-size:10px;line-height:1.5;margin:10px 0 0}
+@media(max-width:600px){.registro-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}.registro-form-grid{grid-template-columns:1fr}.registro-item{grid-template-columns:minmax(0,1fr) auto}}
+
+</style>
 
 <style id="ocultar-panel-rendimiento-vortex">
   #panelRendimiento,
@@ -1896,6 +1923,36 @@ footer{color:#7087a5;font-size:10px}
    <div id="centroOportunidades" class="mensaje">Cargando oportunidades verificables...</div>
   </section>
         </section>
+
+<section class="registro-apuestas" id="panelRegistroApuestas">
+  <div class="registro-apuestas-head">
+    <div><h2>💰 Mi control de apuestas</h2><p>Registra únicamente las apuestas que realmente tomaste y controla tu balance.</p></div>
+    <button type="button" class="registro-apuestas-btn" id="abrirRegistroApuesta">＋ Registrar apuesta</button>
+  </div>
+  <div class="registro-resumen" aria-live="polite">
+    <div class="registro-metrica"><small>Apuestas tomadas</small><strong id="registroTotal">0</strong></div>
+    <div class="registro-metrica"><small>Ganadas</small><strong id="registroGanadas">0</strong></div>
+    <div class="registro-metrica"><small>Balance neto</small><strong id="registroBalance">$0</strong></div>
+    <div class="registro-metrica"><small>Rentabilidad</small><strong id="registroROI">0%</strong></div>
+  </div>
+  <form class="registro-form" id="formRegistroApuesta">
+    <div class="registro-form-grid">
+      <label>Fecha del partido<input type="date" id="registroFecha" required></label>
+      <label>Partido<input type="text" id="registroPartido" maxlength="120" placeholder="Ej. Real Madrid vs Barcelona" required></label>
+      <label>Mercado / selección<input type="text" id="registroMercado" maxlength="120" placeholder="Ej. Más de 2.5 goles" required></label>
+      <label>Cuota tomada<input type="number" id="registroCuota" min="1.01" max="1000" step="0.01" placeholder="1.85" required></label>
+      <label>Dinero apostado (COP)<input type="number" id="registroStake" min="1" step="100" placeholder="20000" required></label>
+      <label>Resultado inicial<select id="registroEstado"><option value="Pendiente">Pendiente</option><option value="Ganada">Ganada</option><option value="Perdida">Perdida</option><option value="Nula">Nula</option></select></label>
+    </div>
+    <div class="registro-form-actions">
+      <button type="submit" class="registro-apuestas-btn">Guardar apuesta</button>
+      <button type="button" id="cancelarRegistroApuesta">Cancelar</button>
+    </div>
+  </form>
+  <div class="registro-lista" id="listaRegistroApuestas"><p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p></div>
+  <p class="registro-ayuda">El resultado puede actualizarse después de cada partido. Los datos se guardan en este navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos ni con Telegram.</p>
+</section>
+
         <div class="live-section-wrap"><section class="panel" id="panelEnDirecto">
 
   <h2>🔴 Partidos en directo</h2>
@@ -5394,6 +5451,46 @@ document.addEventListener("visibilitychange",()=>{
 configurarToggleRadarBetano();
 iniciar();
 programarActualizacionPanel();
+
+
+// ===== CONTROL PERSONAL DE APUESTAS (GUARDADO LOCAL) =====
+(()=>{
+  const CLAVE="vortex_registro_apuestas_personal_v1";
+  const $r=id=>document.getElementById(id);
+  const formatoCOP=n=>new Intl.NumberFormat("es-CO",{style:"currency",currency:"COP",maximumFractionDigits:0}).format(Number(n)||0);
+  const leer=()=>{try{const v=JSON.parse(localStorage.getItem(CLAVE)||"[]");return Array.isArray(v)?v:[]}catch(_){return []}};
+  const guardar=items=>{try{localStorage.setItem(CLAVE,JSON.stringify(items));return true}catch(_){alert("No se pudo guardar. El almacenamiento del navegador puede estar lleno o desactivado.");return false}};
+  const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  function neto(a){const stake=Number(a.stake)||0,cuota=Number(a.cuota)||0;if(a.estado==="Ganada")return stake*(cuota-1);if(a.estado==="Perdida")return -stake;if(a.estado==="Nula")return 0;return null}
+  function render(){
+    const items=leer(),resueltas=items.filter(a=>neto(a)!==null),balance=resueltas.reduce((s,a)=>s+neto(a),0),apostado=resueltas.reduce((s,a)=>s+(Number(a.stake)||0),0);
+    $r("registroTotal").textContent=items.length;
+    $r("registroGanadas").textContent=items.filter(a=>a.estado==="Ganada").length;
+    $r("registroBalance").textContent=formatoCOP(balance);
+    $r("registroBalance").style.color=balance>0?"#4ce0a0":balance<0?"#ff8290":"#eaf4ff";
+    $r("registroROI").textContent=(apostado?balance/apostado*100:0).toFixed(1)+"%";
+    $r("listaRegistroApuestas").innerHTML=items.length?items.slice().reverse().map(a=>{
+      const n=neto(a),color=n===null?"#f2c45d":n>0?"#4ce0a0":n<0?"#ff8290":"#c5d3e4";
+      return '<article class="registro-item"><div><strong>'+escapeHTML(a.partido)+'</strong><small>'+escapeHTML(a.fecha)+' · '+escapeHTML(a.mercado)+' · Cuota '+Number(a.cuota).toFixed(2)+' · Apostado '+formatoCOP(a.stake)+'</small></div><div><select data-registro-estado="'+escapeHTML(a.id)+'" aria-label="Resultado de '+escapeHTML(a.partido)+'"><option '+(a.estado==="Pendiente"?"selected":"")+' value="Pendiente">Pendiente</option><option '+(a.estado==="Ganada"?"selected":"")+' value="Ganada">Ganada</option><option '+(a.estado==="Perdida"?"selected":"")+' value="Perdida">Perdida</option><option '+(a.estado==="Nula"?"selected":"")+' value="Nula">Nula</option></select><div class="registro-ganancia" style="color:'+color+'">'+(n===null?"Por resolver":(n>0?"+":"")+formatoCOP(n))+'</div></div></article>';
+    }).join(""):'<p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p>';
+  }
+  $r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});
+  $r("abrirRegistroApuesta").addEventListener("click",()=>{$r("formRegistroApuesta").classList.add("abierto");$r("registroPartido").focus()});
+  $r("cancelarRegistroApuesta").addEventListener("click",()=>{$r("formRegistroApuesta").classList.remove("abierto")});
+  $r("formRegistroApuesta").addEventListener("submit",e=>{
+    e.preventDefault();
+    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
+    if(!apuesta.partido||!apuesta.mercado||!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Revisa el partido, mercado, cuota y valor apostado.");return}
+    const items=leer();items.push(apuesta);if(!guardar(items))return;
+    e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
+  });
+  $r("listaRegistroApuestas").addEventListener("change",e=>{
+    const sel=e.target.closest("[data-registro-estado]");if(!sel)return;
+    const items=leer(),item=items.find(a=>a.id===sel.dataset.registroEstado);if(!item)return;
+    item.estado=sel.value;if(guardar(items))render();
+  });
+  render();
+})();
 
 </script>
 
