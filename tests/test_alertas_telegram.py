@@ -212,6 +212,21 @@ class AlertasTelegramTests(unittest.TestCase):
         ]
         self.assertEqual(alertas_telegram.contar_enviadas_hoy(historial, self.ahora), 2)
 
+    def test_numera_combos_seguidos_entre_ciclos_del_mismo_dia(self):
+        historial = [
+            {"combo_id": "combo-a", "enviada_en": "2026-12-07T04:30:00+00:00"},
+            {"combo_id": "combo-a", "enviada_en": "2026-12-07T04:30:01+00:00"},
+            {"combo_id": "combo-b", "enviada_en": "2026-12-07T16:00:00+00:00"},
+            {"combo_id": "combo-anterior", "enviada_en": "2026-12-06T16:00:00+00:00"},
+            {"enviada_en": "2026-12-07T17:00:00+00:00"},
+        ]
+        self.assertEqual(
+            alertas_telegram.contar_combos_hoy(historial, self.ahora), 2
+        )
+        # El siguiente ciclo debe comenzar en COMBO 3, no volver a COMBO 1.
+        siguiente = alertas_telegram.contar_combos_hoy(historial, self.ahora) + 1
+        self.assertEqual(siguiente, 3)
+
     def test_mensaje_muestra_cuota_confirmada(self):
         item = dict(self.base, cuota_betano=1.75, valor_esperado_pct=40.0)
         mensaje = alertas_telegram.construir_mensaje(item)
