@@ -1866,6 +1866,21 @@ footer{color:#7087a5;font-size:10px}
     padding: 0 !important;
     overflow: hidden !important;
   }
+
+/* CONTROL DE APUESTAS: colocado inmediatamente debajo del Radar Betano */
+.reference-side-column #panelRegistroApuestas{margin:14px 0 16px;padding:15px;border-radius:15px}
+.reference-side-column .registro-apuestas-head{display:block}
+.reference-side-column .registro-apuestas-head h2{font-size:15px;line-height:1.35}
+.reference-side-column .registro-apuestas-head p{font-size:11px;line-height:1.5}
+.reference-side-column .registro-apuestas-btn{width:100%;margin-top:10px;padding:11px 9px;font-size:12px}
+.reference-side-column .registro-resumen{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.reference-side-column .registro-metrica{padding:9px}
+.reference-side-column .registro-metrica small{font-size:9px}
+.reference-side-column .registro-metrica strong{font-size:17px;overflow-wrap:anywhere}
+.reference-side-column .registro-form-grid{grid-template-columns:1fr}
+.reference-side-column .registro-form{padding:10px}
+.reference-side-column .registro-item{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){.reference-side-column #panelRegistroApuestas{margin-top:14px}}
 </style>
 </head>
 
@@ -1881,8 +1896,8 @@ footer{color:#7087a5;font-size:10px}
     <nav class="sidebar-nav" aria-label="Navegación principal">
       <a class="active" href="#inicio"><span class="side-icon">⌂</span>Inicio</a>
       <a href="#panelOportunidades"><span class="side-icon">★</span>Mejores oportunidades</a>
-      <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#radar-betano"><span class="side-icon betano-icon">฿</span>Radar de cuotas Betano</a>
+      <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
       <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
@@ -1925,34 +1940,7 @@ footer{color:#7087a5;font-size:10px}
   </section>
         </section>
 
-<section class="registro-apuestas" id="panelRegistroApuestas">
-  <div class="registro-apuestas-head">
-    <div><h2>💰 Mi control de apuestas</h2><p>Registra únicamente las apuestas que realmente tomaste y controla tu balance.</p></div>
-    <button type="button" class="registro-apuestas-btn" id="abrirRegistroApuesta">＋ Registrar apuesta</button>
-  </div>
-  <div class="registro-resumen" aria-live="polite">
-    <div class="registro-metrica"><small>Apuestas tomadas</small><strong id="registroTotal">0</strong></div>
-    <div class="registro-metrica"><small>Ganadas</small><strong id="registroGanadas">0</strong></div>
-    <div class="registro-metrica"><small>Balance neto</small><strong id="registroBalance">$0</strong></div>
-    <div class="registro-metrica"><small>Rentabilidad</small><strong id="registroROI">0%</strong></div>
-  </div>
-  <form class="registro-form" id="formRegistroApuesta">
-    <div class="registro-form-grid">
-      <label>Fecha del partido<input type="date" id="registroFecha" required></label>
-      <label>Partido<input type="text" id="registroPartido" maxlength="120" placeholder="Ej. Real Madrid vs Barcelona" required></label>
-      <label>Mercado / selección<input type="text" id="registroMercado" maxlength="120" placeholder="Ej. Más de 2.5 goles" required></label>
-      <label>Cuota tomada<input type="number" id="registroCuota" min="1.01" max="1000" step="0.01" placeholder="1.85" required></label>
-      <label>Dinero apostado (COP)<input type="number" id="registroStake" min="1" step="100" placeholder="20000" required></label>
-      <label>Resultado inicial<select id="registroEstado"><option value="Pendiente">Pendiente</option><option value="Ganada">Ganada</option><option value="Perdida">Perdida</option><option value="Nula">Nula</option></select></label>
-    </div>
-    <div class="registro-form-actions">
-      <button type="submit" class="registro-apuestas-btn">Guardar apuesta</button>
-      <button type="button" id="cancelarRegistroApuesta">Cancelar</button>
-    </div>
-  </form>
-  <div class="registro-lista" id="listaRegistroApuestas"><p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p></div>
-  <p class="registro-ayuda">El resultado puede actualizarse después de cada partido. Los datos se guardan en este navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos ni con Telegram.</p>
-</section>
+
 
         <div class="live-section-wrap"><section class="panel" id="panelEnDirecto">
 
@@ -2050,6 +2038,34 @@ footer{color:#7087a5;font-size:10px}
         <div id="radarBetanoResultados"></div><div class="radar-note" id="erroresCuotaResultados"><b>Detector de anomalías</b><br>Esperando el primer análisis automático.</div>
       </div>
     </section></div>
+        <section class="registro-apuestas" id="panelRegistroApuestas">
+  <div class="registro-apuestas-head">
+    <div><h2>💰 Mi control de apuestas</h2><p>Registra únicamente las apuestas que realmente tomaste y controla tu balance.</p></div>
+    <button type="button" class="registro-apuestas-btn" id="abrirRegistroApuesta">＋ Registrar apuesta</button>
+  </div>
+  <div class="registro-resumen" aria-live="polite">
+    <div class="registro-metrica"><small>Apuestas tomadas</small><strong id="registroTotal">0</strong></div>
+    <div class="registro-metrica"><small>Ganadas</small><strong id="registroGanadas">0</strong></div>
+    <div class="registro-metrica"><small>Balance neto</small><strong id="registroBalance">$0</strong></div>
+    <div class="registro-metrica"><small>Rentabilidad</small><strong id="registroROI">0%</strong></div>
+  </div>
+  <form class="registro-form" id="formRegistroApuesta">
+    <div class="registro-form-grid">
+      <label>Fecha del partido<input type="date" id="registroFecha" required></label>
+      <label>Partido<input type="text" id="registroPartido" maxlength="120" placeholder="Ej. Real Madrid vs Barcelona" required></label>
+      <label>Mercado / selección<input type="text" id="registroMercado" maxlength="120" placeholder="Ej. Más de 2.5 goles" required></label>
+      <label>Cuota tomada<input type="number" id="registroCuota" min="1.01" max="1000" step="0.01" placeholder="1.85" required></label>
+      <label>Dinero apostado (COP)<input type="number" id="registroStake" min="1" step="100" placeholder="20000" required></label>
+      <label>Resultado inicial<select id="registroEstado"><option value="Pendiente">Pendiente</option><option value="Ganada">Ganada</option><option value="Perdida">Perdida</option><option value="Nula">Nula</option></select></label>
+    </div>
+    <div class="registro-form-actions">
+      <button type="submit" class="registro-apuestas-btn">Guardar apuesta</button>
+      <button type="button" id="cancelarRegistroApuesta">Cancelar</button>
+    </div>
+  </form>
+  <div class="registro-lista" id="listaRegistroApuestas"><p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p></div>
+  <p class="registro-ayuda">El resultado puede actualizarse después de cada partido. Los datos se guardan en este navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos ni con Telegram.</p>
+</section>
         <div id="ligas-destacadas"><aside class="side-panel league-sidebar">
     <h2>🌐 Ligas principales</h2>
     <p class="side-hint">Competiciones disponibles</p>
