@@ -373,15 +373,28 @@ def contar_combos_hoy(historial_envios, ahora=None):
 
 
 def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
-    """Agrupa selecciones aptas en bloques completos, sin repetir partidos."""
+    """Agrupa primero por fecha local; solo mezcla días para completar un combo."""
     if tamano < 2:
         raise ValueError("Un combo debe contener al menos dos selecciones.")
+
+    zona = ZoneInfo("America/Bogota")
+    grupos_por_dia = {}
+    for item in oportunidades:
+        inicio = fecha_iso(item.get("fecha"))
+        if inicio is None:
+            continue
+        dia = inicio.astimezone(zona).date()
+        grupos_por_dia.setdefault(dia, []).append(item)
+
+    # Mantiene el orden de calidad ya calculado dentro de cada día.
+    dias = sorted(grupos_por_dia)
+    pendientes = []
     combos = []
-    for inicio in range(0, len(oportunidades) - tamano + 1, tamano):
-        grupo = oportunidades[inicio:inicio + tamano]
+
+    def agregar_combo(grupo):
         fixtures = [str(x.get("fixture_id")) for x in grupo]
         if len(set(fixtures)) != tamano:
-            continue
+            raise ValueError("Combo contiene partidos repetidos.")
         ids = sorted(clave_oportunidad(x) for x in grupo)
         combo_id = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()
         cuota_total = 1.0
@@ -390,7 +403,20 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             if cuota <= 1:
                 raise ValueError("Combo contiene una cuota Betano inválida.")
             cuota_total *= cuota
-        combos.append({"id": combo_id, "selecciones": grupo, "cuota_total": round(cuota_total, 2)})
+        combos.append({
+            "id": combo_id,
+            "selecciones": list(grupo),
+            "cuota_total": round(cuota_total, 2),
+        })
+
+    for dia in dias:
+        pendientes.extend(grupos_por_dia[dia])
+        while len(pendientes) >= tamano:
+            grupo = pendientes[:tamano]
+            del pendientes[:tamano]
+            agregar_combo(grupo)
+
+    # Si quedaron menos de tres, no se envía un combo incompleto.
     return combos
 
 
