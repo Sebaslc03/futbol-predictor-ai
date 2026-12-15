@@ -7,7 +7,7 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
     def setUp(self):
         self.selecciones = [
             {
-                "id": "a", "combo_id": "combo-1", "combo_selecciones": 3,
+                "id": "a", "combo_id": "combo-1", "combo_numero": 1, "combo_selecciones": 3,
                 "combo_cuota_total": 5.40, "local": "Equipo A",
                 "visitante": "Equipo B", "liga": "Liga 1",
                 "mercado": "Más de 2.5 goles", "cuota_betano": 1.80,
@@ -49,6 +49,10 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
     def test_mensaje_contiene_las_tres_patas_y_no_es_individual(self):
         mensaje = resultados_telegram.mensaje_resultado_combo("combo-1", self.selecciones)
         self.assertIn("RESULTADO DEL COMBO", mensaje)
+        self.assertIn("COMBO #01", mensaje)
+        self.assertIn("<b>1. Equipo A vs Equipo B</b>", mensaje)
+        self.assertIn("<b>2. Equipo C vs Equipo D</b>", mensaje)
+        self.assertIn("<b>3. Equipo E vs Equipo F</b>", mensaje)
         self.assertIn("COMBO PERDIDO", mensaje)
         for nombre in ("Equipo A", "Equipo C", "Equipo E"):
             self.assertIn(nombre, mensaje)
