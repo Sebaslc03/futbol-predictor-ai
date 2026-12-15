@@ -345,6 +345,20 @@ def contar_enviadas_hoy(historial_envios, ahora=None):
     return total
 
 
+def contar_combos_hoy(historial_envios, ahora=None):
+    """Cuenta combos únicos enviados hoy en la zona horaria de Colombia."""
+    ahora = ahora or datetime.now(timezone.utc)
+    hoy = ahora.astimezone(ZoneInfo("America/Bogota")).date()
+    combos = set()
+    for registro in historial_envios if isinstance(historial_envios, list) else []:
+        if not isinstance(registro, dict) or not registro.get("combo_id"):
+            continue
+        sello = fecha_iso(registro.get("enviada_en"))
+        if sello and sello.astimezone(ZoneInfo("America/Bogota")).date() == hoy:
+            combos.add(str(registro["combo_id"]))
+    return len(combos)
+
+
 def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
     """Agrupa selecciones aptas en bloques completos, sin repetir partidos."""
     if tamano < 2:
@@ -610,7 +624,10 @@ def main():
 
     total_combos = 0
     total_selecciones = 0
-    for numero, combo in enumerate(combos, 1):
+    # El contador se reconstruye del historial persistente: no se reinicia
+    # cuando GitHub ejecuta otro ciclo de alertas el mismo día.
+    combos_anteriores_hoy = contar_combos_hoy(historial_envios)
+    for numero, combo in enumerate(combos, combos_anteriores_hoy + 1):
         enviar_telegram(token, chat_id, construir_mensaje_combo(combo, numero))
         sello_envio = datetime.now(timezone.utc).isoformat()
         for item in combo["selecciones"]:
