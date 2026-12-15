@@ -2123,6 +2123,9 @@ const URL_SEGUIMIENTO_TELEGRAM="./datos/predicciones_telegram_enviadas.json";
 const URL_RESULTADOS_TELEGRAM="./datos/resultados_telegram_estado.json";
 const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
 const URL_DIAGNOSTICO_ESTADISTICAS="./datos/diagnostico_estadisticas.json";
+// Debe coincidir con VERSION_FILTRO_ALERTAS en alertas_telegram.py.
+const VERSION_FILTRO_ALERTAS_UI="hoy_24h_v1";
+const esVersionFiltroVigente=p=>String(p?.version_filtro||"")===VERSION_FILTRO_ALERTAS_UI;
 
 
 // DATOS DEL SISTEMA
@@ -3975,7 +3978,7 @@ function mostrarCentroOportunidades(){
   const claveRestauracionHoy="vortex_tarjetas_hoy_restauradas_v1";
   try{
     if(localStorage.getItem(claveRestauracionHoy)!==fechaHoyRestauracion){
-      (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+      (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(esVersionFiltroVigente).forEach(p=>{
         if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
         const fechaPartido=new Date(p.fecha||"");
         if(Number.isNaN(fechaPartido.getTime()))return;
@@ -4019,8 +4022,8 @@ function mostrarCentroOportunidades(){
   // Recuperar SIEMPRE las predicciones que ya fueron enviadas a Telegram.
   // Este registro es la fuente persistente de las tarjetas; no depende de que
   // el motor vuelva a generar la oportunidad ni de que el partido siga futuro.
-  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
-    // Solo considerar envíos con marca de tiempo de entrega registrada.
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(esVersionFiltroVigente).forEach(p=>{
+    // Solo considerar envíos confirmados bajo la configuración vigente.
     if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
     const clave=claveOportunidad(p);
     const auditoria=auditoriaPorClave.get(clave);
@@ -4074,7 +4077,7 @@ function mostrarCentroOportunidades(){
   // Contador oficial: cuenta selecciones realmente enviadas hoy, no tarjetas visibles
   // ni la fecha del partido. Usa la misma zona horaria que el límite diario de VORTEX.
   const enviosHoyUnicos=new Map();
-  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(esVersionFiltroVigente).forEach(p=>{
     if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
     const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(p.enviada_en));
     if(diaEnvio!==fechaHoyCO)return;
