@@ -426,6 +426,56 @@ class AlertasTelegramTests(unittest.TestCase):
         items = [dict(self.base, fixture_id=i, cuota_betano=1.80) for i in (1, 2)]
         self.assertEqual(alertas_telegram.construir_combos(items), [])
 
+    def test_prioriza_combos_completos_del_mismo_dia_antes_de_mezclar(self):
+        hoy = "2026-12-07T18:00:00+00:00"
+        manana = "2026-12-08T18:00:00+00:00"
+        items = [
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            for i in (1, 2, 3)
+        ] + [
+            dict(self.base, fixture_id=i, fecha=manana, cuota_betano=1.80)
+            for i in (4, 5, 6)
+        ]
+        combos = alertas_telegram.construir_combos(items)
+        self.assertEqual(len(combos), 2)
+        self.assertEqual(
+            [[x["fixture_id"] for x in c["selecciones"]] for c in combos],
+            [[1, 2, 3], [4, 5, 6]],
+        )
+
+    def test_si_solo_hay_dos_hoy_completa_con_uno_de_manana(self):
+        hoy = "2026-12-07T18:00:00+00:00"
+        manana = "2026-12-08T18:00:00+00:00"
+        items = [
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            for i in (1, 2)
+        ] + [
+            dict(self.base, fixture_id=3, fecha=manana, cuota_betano=1.80)
+        ]
+        combos = alertas_telegram.construir_combos(items)
+        self.assertEqual(len(combos), 1)
+        self.assertEqual(
+            [x["fixture_id"] for x in combos[0]["selecciones"]],
+            [1, 2, 3],
+        )
+
+    def test_cuatro_hoy_y_dos_manana_agrupa_primero_los_tres_de_hoy(self):
+        hoy = "2026-12-07T18:00:00+00:00"
+        manana = "2026-12-08T18:00:00+00:00"
+        items = [
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            for i in (1, 2, 3, 4)
+        ] + [
+            dict(self.base, fixture_id=i, fecha=manana, cuota_betano=1.80)
+            for i in (5, 6)
+        ]
+        combos = alertas_telegram.construir_combos(items)
+        self.assertEqual(len(combos), 2)
+        self.assertEqual(
+            [[x["fixture_id"] for x in c["selecciones"]] for c in combos],
+            [[1, 2, 3], [4, 5, 6]],
+        )
+
     def test_no_crea_combo_con_dos_selecciones_del_mismo_partido(self):
         items = [
             dict(self.base, fixture_id=777, mercado="Mercado A", cuota_betano=1.80),
