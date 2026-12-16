@@ -4285,6 +4285,27 @@ function mostrarCentroOportunidades(){
   );
   // Mostrar las tarjetas sin clasificarlas por fecha; ocultar una no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
+  // REHIDRATAR LA IDENTIDAD DEL COMBO DESDE EL REGISTRO ORIGINAL DE TELEGRAM.
+  // El archivo local de tarjetas puede conservar versiones antiguas sin combo_id;
+  // por eso el ID y la cuota del combo siempre se recuperan del registro oficial.
+  const identidadComboPorClave=new Map();
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+    if(!p?.combo_id)return;
+    const clave=claveOportunidad(p);
+    const anterior=identidadComboPorClave.get(clave);
+    if(!anterior||Number(p.combo_selecciones||0)>=Number(anterior.combo_selecciones||0)){
+      identidadComboPorClave.set(clave,{combo_id:String(p.combo_id),combo_cuota_total:p.combo_cuota_total??null});
+    }
+  });
+  vigentes.forEach(o=>{
+    const identidad=identidadComboPorClave.get(claveOportunidad(o));
+    if(identidad){
+      o.combo_id=identidad.combo_id;
+      if(!(Number(o.combo_cuota_total)>1)&&Number(identidad.combo_cuota_total)>1){
+        o.combo_cuota_total=identidad.combo_cuota_total;
+      }
+    }
+  });
   // Agrupar las tarjetas oficiales por combo_id, exactamente como fueron enviadas a Telegram.
   // Los registros antiguos sin combo_id se conservan como tarjetas individuales.
   const gruposCombos=new Map(),seleccionesSueltas=[];
