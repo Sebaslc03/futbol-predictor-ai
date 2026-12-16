@@ -4134,8 +4134,10 @@ function mostrarCentroOportunidades(){
       const telegramLiquidado=telegram?._seguimientoTelegram&&["Acertada","Fallida"].includes(String(telegram.estado||""));
       // Una liquidación confirmada por Telegram tiene prioridad sobre la auditoría
       // general, que puede seguir pendiente o contener otro mercado del mismo partido.
-      mapa.set(clave,telegramLiquidado
-        ?{...r,...telegram,_enVivo:enVivo,_codigoEstado:codigo}
+      // Si existe un registro Telegram, conservar siempre su identidad de combo.
+      // Antes, una auditoría pendiente podía reemplazarlo y borrar combo_id.
+      mapa.set(clave,telegram
+        ?{...r,...telegram,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_enVivo:enVivo,_codigoEstado:codigo}
         :{...r,_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
@@ -5169,10 +5171,10 @@ async function iniciar(){
     const estadosTelegram=new Map((Array.isArray(resultadosTelegram?.predicciones)?resultadosTelegram.predicciones:[]).filter(r=>r&&r.id).map(r=>[String(r.id),r]));
     listaSeguimientoTelegram=listaSeguimientoTelegram.map(original=>{
       const evaluacion=estadosTelegram.get(String(original.id));
-      if(!evaluacion)return original;
+      if(!evaluacion)return {...original,combo_id:original.combo_id||null};
       const estado=String(evaluacion.estado||original.estado||"").toUpperCase();
       const estadoVisible=estado==="GANADA"?"Acertada":estado==="PERDIDA"?"Fallida":estado;
-      return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final,resultado_real:{goles_local:evaluacion.marcador_final.local,goles_visitante:evaluacion.marcador_final.visitante,estadisticas:evaluacion.estadisticas_finales||{}}}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
+      return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final,resultado_real:{goles_local:evaluacion.marcador_final.local,goles_visitante:evaluacion.marcador_final.visitante,estadisticas:evaluacion.estadisticas_finales||{}}}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),combo_id:evaluacion.combo_id||original.combo_id||null,estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
     });
     window.dispatchEvent(new Event("vortex:seguimiento-listo"));
 
