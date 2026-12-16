@@ -685,6 +685,7 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .oportunidad-pro.oportunidad-ganada .boton-cerrar-oportunidad{border-color:#61e6ad}
 .oportunidad-pro.oportunidad-perdida .boton-cerrar-oportunidad{border-color:#ff9aa7}
 .estado-pendiente{display:inline-block;border:1px solid rgba(255,190,90,.3);color:#ffc875;background:rgba(255,190,90,.08);border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
+.estado-en-vivo{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,75,85,.65);color:#ff5964;background:rgba(255,45,55,.14);border-radius:20px;padding:5px 9px;font-size:10px;font-weight:900;letter-spacing:.04em;box-shadow:0 0 12px rgba(255,45,55,.16)}.estado-en-vivo::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff3545;box-shadow:0 0 8px #ff3545;animation:vortexLivePulse 1.2s infinite}@keyframes vortexLivePulse{0%,100%{opacity:1}50%{opacity:.35}}
 .estado-neutro{display:inline-block;border:1px solid var(--vortex-line);color:#a8bad1;border-radius:20px;padding:5px 9px;font-size:10px}
 .rendimiento-nota{border-left:3px solid var(--vortex-cyan);padding:10px 13px;background:rgba(54,215,255,.06);color:#a9bbd3;font-size:12px;line-height:1.6;margin-top:14px}
 .barra-cobertura{height:8px;background:#1c2b41;border-radius:20px;overflow:hidden;margin-top:7px}
@@ -4589,7 +4590,7 @@ function mostrarCentroOportunidades(){
           ?'<span class="minuto-vivo" data-status="'+escapar(codigoLive)+'" data-base-elapsed="'+Number(statusLive.elapsed)+'">'+escapar(calcularMinutoVisible(codigoLive,statusLive.elapsed).texto)+'</span>'
           :"";
         const estadoPartido=tipoLive==="vivos"
-          ?'<span class="estado-pendiente">EN VIVO</span>'
+          ?'<span class="estado-en-vivo">EN VIVO</span>'
           :tipoLive==="finalizados"
             ?'<span class="oportunidad-resultado">FINALIZADO</span>'
             :'<span class="estado-pendiente">PENDIENTE</span>';
