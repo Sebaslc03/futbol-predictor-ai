@@ -13,7 +13,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from seguimiento_predicciones import construir_resultados, evaluar
+import seguimiento_predicciones as seguimiento
 
 DATA = Path("datos")
 ARCHIVO_PREDICCIONES = DATA / "predicciones.json"
@@ -262,7 +262,7 @@ def resolver_resultados_historicos(pronosticos, resultados_partidos, evaluado_en
         estado = str(resultado_real.get("estado") or "FT").upper()
         if estado not in ESTADOS_PARTIDO_FINALIZADO:
             continue
-        acierto = evaluar(p.get("mercado"), resultado_real)
+        acierto = seguimiento.evaluar(p.get("mercado"), resultado_real)
         # Si faltan estadísticas de un mercado, no se inventa el resultado.
         if not isinstance(acierto, bool):
             continue
@@ -302,7 +302,7 @@ def actualizar():
 
     # Resolver por fixture y mercado usando el histórico real y los partidos finalizados.
     # No depende de que la selección haya sido enviada a Telegram ni de la auditoría oficial.
-    resultados_partidos = construir_resultados()
+    resultados_partidos = seguimiento.construir_resultados()
     actualizados = resolver_resultados_historicos(list(por_id.values()), resultados_partidos)
 
     # La auditoría oficial y los backtests quedan como fuente secundaria de respaldo.
