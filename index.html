@@ -4379,8 +4379,10 @@ function mostrarCentroOportunidades(){
             ?'<span class="oportunidad-resultado">FINALIZADO</span>'
             :'<span class="estado-pendiente">PENDIENTE</span>';
         const estadoPick=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>';
+        const horaPartido=fechaHora(o.fecha);
         return '<div class="combo-seleccion-tarjeta">'+
           '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPartido+'</div>'+
+          '<div class="meta">🕒 Inicio: '+escapar(horaPartido)+'</div>'+
           '<div class="meta">'+escapar(o.liga||"")+' · '+escapar(o.mercado||"Mercado")+' · Probabilidad '+prob+'</div>'+
           '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota: '+(Number(o.cuota_betano)>1?Number(o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
         '</div>';
