@@ -72,6 +72,39 @@ class CerebroSombraTests(unittest.TestCase):
         self.assertEqual(m["evaluados"], 2)
         self.assertLess(m["brier_cerebro"], m["brier_vortex"])
 
+
+    def test_resuelve_mas_de_15_goles_con_marcador_real(self):
+        pronosticos = [
+            {"fixture_id": "100", "mercado": "Más de 1.5 goles", "resultado": None},
+            {"fixture_id": "101", "mercado": "Más de 1.5 goles", "resultado": None},
+        ]
+        resultados = {
+            "100": {"estado": "FT", "goles_local": 2, "goles_visitante": 2},
+            "101": {"estado": "FT", "goles_local": 1, "goles_visitante": 0},
+        }
+        n = cs.resolver_resultados_historicos(
+            pronosticos, resultados, "2026-12-16T18:00:00+00:00"
+        )
+        self.assertEqual(n, 2)
+        self.assertEqual(pronosticos[0]["resultado"], 1)
+        self.assertEqual(pronosticos[1]["resultado"], 0)
+        self.assertEqual(pronosticos[0]["resultado_real"]["goles_local"], 2)
+        self.assertEqual(pronosticos[1]["fuente_resultado"], "historico_resultados/partidos")
+
+    def test_no_resuelve_si_partido_no_termino_o_faltan_estadisticas(self):
+        pronosticos = [
+            {"fixture_id": "200", "mercado": "Más de 1.5 goles", "resultado": None},
+            {"fixture_id": "201", "mercado": "Más de 2.5 córners", "resultado": None},
+        ]
+        resultados = {
+            "200": {"estado": "2H", "goles_local": 2, "goles_visitante": 1},
+            "201": {"estado": "FT", "goles_local": 1, "goles_visitante": 0, "estadisticas": {}},
+        }
+        n = cs.resolver_resultados_historicos(pronosticos, resultados)
+        self.assertEqual(n, 0)
+        self.assertIsNone(pronosticos[0]["resultado"])
+        self.assertIsNone(pronosticos[1]["resultado"])
+
     def test_actualizar_no_escribe_fuentes_oficiales(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -102,7 +135,11 @@ class CerebroSombraTests(unittest.TestCase):
             }.items():
                 paths[key].write_text(json.dumps(value), encoding="utf-8")
             before = {k: paths[k].read_bytes() for k in paths if k != "ARCHIVO_CEREBRO"}
-            with patch.multiple(cs, **paths):
+            with patch.multiple(cs, **paths), patch.multiple(
+                cs.seguimiento,
+                ARCHIVO_PARTIDOS=paths["ARCHIVO_PARTIDOS"],
+                ARCHIVO_HIST=paths["ARCHIVO_HISTORICO"],
+            ):
                 cs.actualizar()
             after = {k: paths[k].read_bytes() for k in paths if k != "ARCHIVO_CEREBRO"}
             self.assertEqual(before, after)
