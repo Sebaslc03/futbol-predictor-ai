@@ -4590,7 +4590,7 @@ function mostrarCentroOportunidades(){
           ?'<span class="minuto-vivo" data-status="'+escapar(codigoLive)+'" data-base-elapsed="'+Number(statusLive.elapsed)+'">'+escapar(calcularMinutoVisible(codigoLive,statusLive.elapsed).texto)+'</span>'
           :"";
         const estadoPartido=tipoLive==="vivos"
-          ?'<span class="estado-en-vivo">EN VIVO</span>'
+          ?'<span class="estado-en-vivo" style="display:inline-flex;align-items:center;gap:6px;color:#ff3b4f!important;background:rgba(255,45,55,.18)!important;border:1px solid #ff3b4f!important;border-radius:20px;padding:5px 10px;font-weight:900;box-shadow:0 0 12px rgba(255,45,55,.28)">🔴 EN VIVO</span>'
           :tipoLive==="finalizados"
             ?'<span class="oportunidad-resultado">FINALIZADO</span>'
             :'<span class="estado-pendiente">PENDIENTE</span>';
