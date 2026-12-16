@@ -46,6 +46,8 @@ class CerebroSombraTests(unittest.TestCase):
                 "ARCHIVO_AUDITORIA": root / "auditoria.json",
                 "ARCHIVO_HISTORICO": root / "historico.json",
                 "ARCHIVO_PARTIDOS": root / "partidos.json",
+                "ARCHIVO_BACKTEST_HISTORICO": root / "backtest_historico.json",
+                "ARCHIVO_BACKTEST_ESTADISTICAS": root / "backtest_estadisticas.json",
                 "ARCHIVO_CEREBRO": root / "cerebro_sombra.json",
             }
             for key, value in {
@@ -53,6 +55,8 @@ class CerebroSombraTests(unittest.TestCase):
                 "ARCHIVO_AUDITORIA": {"registros": []},
                 "ARCHIVO_HISTORICO": {"partidos": [{"fixture_id": 1}]},
                 "ARCHIVO_PARTIDOS": {"partidos": [{"fixture": {"id": 2}}]},
+                "ARCHIVO_BACKTEST_HISTORICO": {"registros": []},
+                "ARCHIVO_BACKTEST_ESTADISTICAS": {"registros": []},
             }.items():
                 paths[key].write_text(json.dumps(value), encoding="utf-8")
             before = {k: paths[k].read_bytes() for k in paths if k != "ARCHIVO_CEREBRO"}
