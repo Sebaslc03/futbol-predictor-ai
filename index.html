@@ -1851,6 +1851,7 @@ footer{color:#7087a5;font-size:10px}
 .registro-ganancia{font-weight:900;font-size:12px;text-align:right}
 .registro-ayuda{color:#8299b5;font-size:10px;line-height:1.5;margin:10px 0 0}
 @media(max-width:600px){.registro-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}.registro-form-grid{grid-template-columns:1fr}.registro-item{grid-template-columns:minmax(0,1fr) auto}}
+.registro-combo-label{display:block;color:#b7c9df;font-size:11px;font-weight:800;margin-bottom:8px}.registro-combo-label select{display:block;width:100%;margin-top:6px;background:#0d1c30;color:#f4f8ff;border:1px solid #2a4566;border-radius:8px;padding:11px}.registro-combo-detalle{border:1px solid #284769;background:#0b1b30;border-radius:9px;padding:10px;color:#9fb5d0}.reference-side-column .registro-combo-label select{font-size:11px}.registro-combo-selecciones{font-size:11px;color:#a9bbd2;line-height:1.55;margin-top:7px}
 
 </style>
 
@@ -2050,6 +2051,8 @@ footer{color:#7087a5;font-size:10px}
     <div class="registro-metrica"><small>Rentabilidad</small><strong id="registroROI">0%</strong></div>
   </div>
   <form class="registro-form" id="formRegistroApuesta">
+    <label class="registro-combo-label">¿Qué combo tomaste? <select id="registroCombo"><option value="">Cargando combos enviados por Telegram...</option></select></label>
+    <p class="registro-ayuda" id="registroComboDetalle">Selecciona un combo del historial de Telegram. VORTEX completará sus partidos y la cuota combinada.</p>
     <div class="registro-form-grid">
       <label>Fecha del partido<input type="date" id="registroFecha" required></label>
       <label>Partido<input type="text" id="registroPartido" maxlength="120" placeholder="Ej. Real Madrid vs Barcelona" required></label>
@@ -5116,6 +5119,7 @@ async function iniciar(){
       const estadoVisible=estado==="GANADA"?"Acertada":estado==="PERDIDA"?"Fallida":estado;
       return {...original,...(evaluacion.marcador_final?{marcador_final:evaluacion.marcador_final,resultado_real:{goles_local:evaluacion.marcador_final.local,goles_visitante:evaluacion.marcador_final.visitante,estadisticas:evaluacion.estadisticas_finales||{}}}:{}),...(evaluacion.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{}),estado:estadoVisible,_estadoEvaluacion:estado,_detalleEvaluacion:evaluacion.detalle_estado||""};
     });
+    window.dispatchEvent(new Event("vortex:seguimiento-listo"));
 
     mostrarCentroOportunidades();
 
@@ -5470,7 +5474,7 @@ iniciar();
 programarActualizacionPanel();
 
 
-// ===== CONTROL PERSONAL DE APUESTAS (GUARDADO LOCAL) =====
+// ===== CONTROL DE APUESTAS Y SELECCIÓN DE COMBOS TELEGRAM =====
 (()=>{
   const CLAVE="vortex_registro_apuestas_personal_v1";
   const $r=id=>document.getElementById(id);
@@ -5479,6 +5483,45 @@ programarActualizacionPanel();
   const guardar=items=>{try{localStorage.setItem(CLAVE,JSON.stringify(items));return true}catch(_){alert("No se pudo guardar. El almacenamiento del navegador puede estar lleno o desactivado.");return false}};
   const escapeHTML=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function neto(a){const stake=Number(a.stake)||0,cuota=Number(a.cuota)||0;if(a.estado==="Ganada")return stake*(cuota-1);if(a.estado==="Perdida")return -stake;if(a.estado==="Nula")return 0;return null}
+  function obtenerCombos(){
+    const grupos=new Map();
+    (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>p?.combo_id&&p?.enviada_en).forEach(p=>{
+      const id=String(p.combo_id);
+      if(!grupos.has(id))grupos.set(id,{id,items:[],cuota:Number(p.combo_cuota_total)||1,enviada_en:p.enviada_en});
+      const g=grupos.get(id);g.items.push(p);
+      if(Number(p.combo_cuota_total)>1)g.cuota=Number(p.combo_cuota_total);
+      if(new Date(p.enviada_en)<new Date(g.enviada_en))g.enviada_en=p.enviada_en;
+    });
+    return [...grupos.values()].filter(g=>g.items.length===3).sort((a,b)=>new Date(b.enviada_en)-new Date(a.enviada_en));
+  }
+  function poblarCombos(){
+    const sel=$r("registroCombo");if(!sel)return;
+    const anterior=sel.value,combos=obtenerCombos(),registrados=new Set(leer().map(a=>a.combo_id).filter(Boolean));
+    sel.innerHTML='<option value="">Selecciona el combo que jugaste...</option>'+combos.map(g=>{
+      const fecha=new Date(g.enviada_en).toLocaleDateString("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short"});
+      const estado=registrados.has(g.id)?" · YA REGISTRADO":"";
+      return '<option value="'+escapeHTML(g.id)+'">'+escapeHTML(fecha)+' · COMBO '+g.id.slice(0,6).toUpperCase()+' · '+g.items.length+' partidos · Cuota '+g.cuota.toFixed(2)+estado+'</option>';
+    }).join("");
+    if(anterior&&combos.some(g=>g.id===anterior))sel.value=anterior;
+    if(!combos.length)sel.innerHTML='<option value="">Aún no hay combos identificados en el historial de Telegram</option>';
+    actualizarComboSeleccionado();
+    const pendientes=combos.filter(g=>!registrados.has(g.id));
+    $r("registroComboDetalle").textContent=pendientes.length
+      ?"VORTEX encontró "+pendientes.length+" combos enviados que todavía puedes registrar. Escoge el que realmente tomaste."
+      :"Selecciona un combo enviado por Telegram. Los combos ya registrados quedan marcados para evitar duplicados.";
+  }
+  function actualizarComboSeleccionado(){
+    const id=$r("registroCombo").value,g=obtenerCombos().find(x=>x.id===id);
+    if(!g){$r("registroComboDetalle").textContent="Selecciona un combo del historial de Telegram. VORTEX completará sus partidos y la cuota combinada.";return}
+    const items=g.items.slice().sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
+    const partidos=items.map(p=>p.local+" vs "+p.visitante).join(" | ");
+    const fecha=new Date(g.enviada_en).toLocaleDateString("en-CA",{timeZone:"America/Bogota"});
+    $r("registroFecha").value=fecha;
+    $r("registroPartido").value="COMBO "+g.id.slice(0,8).toUpperCase()+" · "+items.map(p=>p.local+" vs "+p.visitante).join(" / ");
+    $r("registroMercado").value=items.length+" selecciones · Cuota combinada Betano";
+    $r("registroCuota").value=g.cuota.toFixed(2);
+    $r("registroComboDetalle").innerHTML='<strong>Cuota combinada: '+g.cuota.toFixed(2)+'</strong><div class="registro-combo-selecciones">'+items.map((p,i)=>(i+1)+'. '+escapeHTML(p.local)+' vs '+escapeHTML(p.visitante)+' — '+escapeHTML(p.mercado)+' ('+Number(p.cuota_betano||0).toFixed(2)+')').join("<br>")+'</div>';
+  }
   function render(){
     const items=leer(),resueltas=items.filter(a=>neto(a)!==null),balance=resueltas.reduce((s,a)=>s+neto(a),0),apostado=resueltas.reduce((s,a)=>s+(Number(a.stake)||0),0);
     $r("registroTotal").textContent=items.length;
@@ -5489,16 +5532,22 @@ programarActualizacionPanel();
     $r("listaRegistroApuestas").innerHTML=items.length?items.slice().reverse().map(a=>{
       const n=neto(a),color=n===null?"#f2c45d":n>0?"#4ce0a0":n<0?"#ff8290":"#c5d3e4";
       return '<article class="registro-item"><div><strong>'+escapeHTML(a.partido)+'</strong><small>'+escapeHTML(a.fecha)+' · '+escapeHTML(a.mercado)+' · Cuota '+Number(a.cuota).toFixed(2)+' · Apostado '+formatoCOP(a.stake)+'</small></div><div><select data-registro-estado="'+escapeHTML(a.id)+'" aria-label="Resultado de '+escapeHTML(a.partido)+'"><option '+(a.estado==="Pendiente"?"selected":"")+' value="Pendiente">Pendiente</option><option '+(a.estado==="Ganada"?"selected":"")+' value="Ganada">Ganada</option><option '+(a.estado==="Perdida"?"selected":"")+' value="Perdida">Perdida</option><option '+(a.estado==="Nula"?"selected":"")+' value="Nula">Nula</option></select><div class="registro-ganancia" style="color:'+color+'">'+(n===null?"Por resolver":(n>0?"+":"")+formatoCOP(n))+'</div></div></article>';
-    }).join(""):'<p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p>';
+    }).join(""):'<p class="registro-ayuda">Todavía no has registrado combos. Pulsa «Registrar apuesta» y elige uno del historial de Telegram.</p>';
+    poblarCombos();
   }
   $r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});
-  $r("abrirRegistroApuesta").addEventListener("click",()=>{$r("formRegistroApuesta").classList.add("abierto");$r("registroPartido").focus()});
+  $r("abrirRegistroApuesta").addEventListener("click",()=>{$r("formRegistroApuesta").classList.add("abierto");poblarCombos();$r("registroCombo").focus()});
   $r("cancelarRegistroApuesta").addEventListener("click",()=>{$r("formRegistroApuesta").classList.remove("abierto")});
+  $r("registroCombo").addEventListener("change",actualizarComboSeleccionado);
   $r("formRegistroApuesta").addEventListener("submit",e=>{
     e.preventDefault();
-    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
-    if(!apuesta.partido||!apuesta.mercado||!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Revisa el partido, mercado, cuota y valor apostado.");return}
-    const items=leer();items.push(apuesta);if(!guardar(items))return;
+    const comboId=$r("registroCombo").value,combo=obtenerCombos().find(g=>g.id===comboId);
+    if(!combo){alert("Selecciona primero un combo real del historial de Telegram.");return}
+    const itemsPrevios=leer();
+    if(itemsPrevios.some(a=>a.combo_id===comboId)){alert("Este combo ya está registrado en tu historial.");return}
+    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota_betano)||0,estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
+    if(!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Selecciona un combo válido e introduce el importe apostado.");return}
+    itemsPrevios.push(apuesta);if(!guardar(itemsPrevios))return;
     e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
   });
   $r("listaRegistroApuestas").addEventListener("change",e=>{
@@ -5506,6 +5555,7 @@ programarActualizacionPanel();
     const items=leer(),item=items.find(a=>a.id===sel.dataset.registroEstado);if(!item)return;
     item.estado=sel.value;if(guardar(items))render();
   });
+  window.addEventListener("vortex:seguimiento-listo",poblarCombos);
   render();
 })();
 
