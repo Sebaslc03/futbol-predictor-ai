@@ -18,6 +18,8 @@ ARCHIVO_PREDICCIONES = DATA / "predicciones.json"
 ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
 ARCHIVO_HISTORICO = DATA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = DATA / "partidos.json"
+ARCHIVO_BACKTEST_HISTORICO = DATA / "backtest_historico.json"
+ARCHIVO_BACKTEST_ESTADISTICAS = DATA / "backtest_estadisticas.json"
 ARCHIVO_CEREBRO = DATA / "cerebro_sombra.json"
 
 ESTADOS_CERRADOS = {"acertada", "fallida"}
@@ -71,6 +73,7 @@ def id_pronostico(fixture_id, mercado):
 
 def registros_cerrados(auditoria):
     salida = []
+    vistos = set()
     for r in (auditoria or {}).get("registros", []):
         if not isinstance(r, dict):
             continue
@@ -84,6 +87,10 @@ def registros_cerrados(auditoria):
             continue
         if not r.get("mercado"):
             continue
+        clave_unica = (str(r.get("fixture_id") or ""), clave(r.get("mercado")))
+        if clave_unica in vistos:
+            continue
+        vistos.add(clave_unica)
         salida.append({
             "fixture_id": str(r.get("fixture_id") or ""),
             "fecha": f,
@@ -91,7 +98,37 @@ def registros_cerrados(auditoria):
             "liga": clave(r.get("liga")),
             "probabilidad": p / 100.0,
             "acierto": int(acierto),
+            "fuente": "auditoria_real",
         })
+    return salida
+
+
+def registros_backtest(fuentes, ya_vistos):
+    """Añade observaciones walk-forward sin duplicar fixture/mercado de la auditoría."""
+    salida = []
+    for fuente in fuentes:
+        if not isinstance(fuente, dict) or "walk-forward" not in str(fuente.get("metodo", "")).casefold():
+            continue
+        for partido in fuente.get("registros", []):
+            if not isinstance(partido, dict):
+                continue
+            fid = str(partido.get("fixture_id") or "")
+            fecha_partido = fecha(partido.get("fecha"))
+            probs, resultados = partido.get("probabilidades"), partido.get("resultados")
+            if not fid or fecha_partido is None or not isinstance(probs, dict) or not isinstance(resultados, dict):
+                continue
+            for mercado, prob in probs.items():
+                acierto = resultados.get(mercado)
+                p = numero(prob)
+                k = (fid, clave(mercado))
+                if k in ya_vistos or not isinstance(acierto, bool) or p is None or not 0 < p < 100:
+                    continue
+                ya_vistos.add(k)
+                salida.append({
+                    "fixture_id": fid, "fecha": fecha_partido, "mercado": clave(mercado),
+                    "liga": "", "probabilidad": p / 100.0, "acierto": int(acierto),
+                    "fuente": str(fuente.get("fuente") or "backtest_walk_forward"),
+                })
     return salida
 
 
@@ -157,9 +194,15 @@ def actualizar():
     auditoria = leer_json(ARCHIVO_AUDITORIA, {}) or {}
     historico = leer_json(ARCHIVO_HISTORICO, {}) or {}
     partidos = leer_json(ARCHIVO_PARTIDOS, {}) or {}
+    backtest_historico = leer_json(ARCHIVO_BACKTEST_HISTORICO, {}) or {}
+    backtest_estadisticas = leer_json(ARCHIVO_BACKTEST_ESTADISTICAS, {}) or {}
     estado = leer_json(ARCHIVO_CEREBRO, {}) or {}
 
     cerrados = registros_cerrados(auditoria)
+    vistos_entrenamiento = {(r["fixture_id"], r["mercado"]) for r in cerrados}
+    cerrados.extend(registros_backtest(
+        [backtest_historico, backtest_estadisticas], vistos_entrenamiento
+    ))
     existentes = estado.get("pronosticos", []) if isinstance(estado.get("pronosticos"), list) else []
     por_id = {p.get("id"): p for p in existentes if isinstance(p, dict) and p.get("id")}
 
@@ -249,6 +292,9 @@ def actualizar():
             "auditoria_cerrados_utilizados": len(cerrados),
             "historico_partidos_disponibles": len((historico or {}).get("partidos", [])),
             "partidos_api_guardados": len((partidos or {}).get("partidos", [])),
+            "backtest_historico_registros": len((backtest_historico or {}).get("registros", [])),
+            "backtest_estadisticas_registros": len((backtest_estadisticas or {}).get("registros", [])),
+            "observaciones_entrenamiento_unicas": len(cerrados),
             "oportunidades_vortex_leidas": len(oportunidades),
         },
         "politica_aprendizaje": {
@@ -275,9 +321,10 @@ def actualizar():
         os.replace(temporal, ARCHIVO_CEREBRO)
     print("CEREBRO VORTEX - MODO SOMBRA")
     print("Fuentes: auditoría", len((auditoria or {}).get("registros", [])),
-          "| cierres válidos", len(cerrados),
+          "| observaciones únicas (auditoría + walk-forward)", len(cerrados),
           "| histórico", len((historico or {}).get("partidos", [])),
-          "| partidos guardados", len((partidos or {}).get("partidos", [])))
+          "| partidos guardados", len((partidos or {}).get("partidos", [])),
+          "| backtests", len((backtest_historico or {}).get("registros", [])) + len((backtest_estadisticas or {}).get("registros", [])))
     print("Pronósticos de sombra:", len(todos), "| nuevos:", nuevos, "| resultados incorporados:", actualizados)
     print("Evaluación compartida:", json.dumps(resumen["metricas_globales"], ensure_ascii=False))
     print("VORTEX oficial y Telegram: SIN CAMBIOS")
