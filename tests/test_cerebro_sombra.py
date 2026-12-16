@@ -16,7 +16,7 @@ class CerebroSombraTests(unittest.TestCase):
             registros.append({
                 "fixture_id": str(i), "fecha": "2026-01-01T00:00:00+00:00",
                 "mercado": "más de 2.5 goles", "liga": "liga a",
-                "probabilidad": 60.0, "acierto": True
+                "probabilidad": 0.60, "acierto": True
             })
         p, evidencia = cs.ajustar_probabilidad(60, "Más de 2.5 goles", "Liga A",
                                                fecha_futura, "999", registros)
