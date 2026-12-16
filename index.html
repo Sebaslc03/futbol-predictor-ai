@@ -2014,6 +2014,24 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 #panelEnDirecto .directo-toggle:focus-visible{outline:2px solid #72c4ff;outline-offset:3px}
 #contenidoPartidosDirectos[hidden]{display:none!important}
 </style>
+
+<style id="vortex-cerebro-sombra-ui">
+.cerebro-panel{border:1px solid rgba(75,160,255,.34);background:linear-gradient(145deg,rgba(13,28,52,.96),rgba(20,24,48,.96))}
+.cerebro-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.cerebro-heading h2{margin:0 0 7px}
+.cerebro-badge{font-size:10px;font-weight:800;letter-spacing:.08em;color:#9ed8ff;border:1px solid rgba(82,173,255,.48);background:rgba(40,116,190,.16);padding:8px 11px;border-radius:999px}
+.cerebro-proteccion{display:flex;flex-direction:column;gap:4px;margin:15px 0;padding:12px 14px;border-radius:12px;background:rgba(27,150,111,.10);border:1px solid rgba(63,205,157,.28);color:#dffbed;font-size:12px}
+.cerebro-proteccion span,.cerebro-fuente{color:#aebed2;font-size:11px;line-height:1.5}
+.cerebro-metricas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cerebro-metricas article,.cerebro-comparacion>div{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid rgba(111,151,204,.2);border-radius:12px;background:rgba(8,19,37,.52);min-width:0}
+.cerebro-metricas small,.cerebro-comparacion span{color:#aebed2;font-size:11px}
+.cerebro-metricas strong,.cerebro-comparacion strong{color:#eff7ff;font-size:21px;font-variant-numeric:tabular-nums}
+.cerebro-comparacion{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.cerebro-comparacion small{color:#aebed2;font-size:11px}
+.cerebro-comparacion small b{color:#dcecff}
+.cerebro-fuente{margin:12px 0 0}
+@media(max-width:650px){.cerebro-metricas{grid-template-columns:repeat(2,minmax(0,1fr))}.cerebro-comparacion{grid-template-columns:1fr}.cerebro-heading{display:block}.cerebro-badge{display:inline-block;margin-top:8px}}
+</style>
 </head>
 
 <body>
@@ -2032,6 +2050,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
       <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
+      <a href="#panelCerebro"><span class="side-icon">🧠</span>Cerebro en prueba</a>
       <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
       <a href="#panelHistorial"><span class="side-icon">◷</span>Historial y rendimiento</a>
       <a href="#panelInformacion"><span class="side-icon">⚙</span>Configuración e información</a>
@@ -2101,6 +2120,31 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
   </div>
 
 </section></div>
+        <section class="panel cerebro-panel" id="panelCerebro">
+          <div class="cerebro-heading">
+            <div>
+              <h2>🧠 Cerebro VORTEX · Laboratorio</h2>
+              <p class="secundario">Motor experimental independiente. Aprende de resultados cerrados y compara sus probabilidades con VORTEX.</p>
+            </div>
+            <span class="cerebro-badge">MODO PRUEBA · AISLADO</span>
+          </div>
+          <div class="cerebro-proteccion">
+            <strong>🔒 No controla las predicciones oficiales</strong>
+            <span>No modifica el motor VORTEX, las tarjetas, los combos ni Telegram. No realiza consultas adicionales a API-Football.</span>
+          </div>
+          <div class="cerebro-metricas">
+            <article><small>Predicciones de prueba</small><strong id="cerebroCapturadas">—</strong></article>
+            <article><small>Resultados evaluados</small><strong id="cerebroEvaluadas">—</strong></article>
+            <article><small>Pendientes</small><strong id="cerebroPendientes">—</strong></article>
+            <article><small>Mejora Brier</small><strong id="cerebroMejora">En recopilación</strong></article>
+          </div>
+          <div class="cerebro-comparacion">
+            <div><span>Precisión VORTEX</span><strong id="cerebroAciertoVortex">—</strong><small>Brier: <b id="cerebroBrierVortex">—</b></small></div>
+            <div><span>Precisión Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Brier: <b id="cerebroBrierNuevo">—</b></small></div>
+          </div>
+          <p class="cerebro-fuente" id="cerebroFuentes">Esperando la primera ejecución del laboratorio.</p>
+          <p class="cerebro-fuente" id="cerebroEstado">El cerebro no se activará en el motor oficial sin una validación suficiente y autorización expresa.</p>
+        </section>
         <details class="info-drawer">
   <summary><span><strong>🔥 Partidos destacados</strong><small>Encuentros priorizados por VORTEX ANALYTICS AI</small></span><span class="drawer-action">Ver información <b>＋</b></span></summary>
   <section class="panel popular-panel" id="partidosPopulares">
@@ -5814,6 +5858,29 @@ programarActualizacionPanel();
   try{abierto=localStorage.getItem(clave)!=="0"}catch(_){ }
   aplicar(abierto);
   boton.addEventListener("click",()=>aplicar(contenido.hidden));
+})();
+
+// PANEL INFORMATIVO DEL CEREBRO EN MODO SOMBRA: SOLO LEE SU ARCHIVO AISLADO.
+(async()=>{
+  const el=id=>document.getElementById(id);
+  const fmt=n=>Number.isFinite(Number(n))?new Intl.NumberFormat("es-CO").format(Number(n)):"—";
+  const pct=n=>n==null?"—":Number(n).toFixed(1)+"%";
+  const brier=n=>n==null?"—":Number(n).toFixed(4);
+  try{
+    const respuesta=await fetch("./datos/cerebro_sombra.json",{cache:"no-store"});
+    if(!respuesta.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
+    const d=await respuesta.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{};
+    if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);
+    if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);
+    if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
+    if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);
+    if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);
+    if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);
+    if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);
+    if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
+    if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Datos leídos: "+fmt(f.auditoria_cerrados_utilizados)+" resultados cerrados · "+fmt(f.historico_partidos_disponibles)+" partidos históricos · "+fmt(f.partidos_api_guardados)+" partidos guardados.";
+    if(el("cerebroEstado"))el("cerebroEstado").textContent="Estado: "+(r.estado||"Modo prueba aislado")+". El Brier es mejor cuanto más bajo; una mejora positiva favorece al cerebro experimental.";
+  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
 })();
 </script>
 
