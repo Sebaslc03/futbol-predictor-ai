@@ -2005,6 +2005,15 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 @media(max-width:1050px){main.vortex-app{grid-template-columns:205px minmax(0,1fr)!important}.sidebar{width:205px!important}.reference-grid{grid-template-columns:minmax(0,1fr)!important}}
 @media(max-width:760px){main.vortex-app{display:block!important}.sidebar{width:100%!important;height:auto!important;min-height:0!important;position:relative!important}.app-content{padding:0 10px 25px!important}.reference-hero{height:auto!important;min-height:190px!important;padding:25px 18px!important}.reference-grid{grid-template-columns:1fr!important}.lista-oportunidades{grid-template-columns:1fr!important;padding:0 10px 12px!important}.reference-main-column,.reference-side-column{gap:13px!important}}
 </style>
+
+<style id="vortex-toggle-partidos-directos">
+#panelEnDirecto .directo-titlebar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+#panelEnDirecto .directo-titlebar h2{margin:0;flex:1}
+#panelEnDirecto .directo-toggle{border:1px solid rgba(91,166,255,.55);background:linear-gradient(135deg,rgba(25,91,165,.28),rgba(77,67,160,.24));color:#eaf4ff;border-radius:10px;padding:9px 14px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;transition:background .2s,border-color .2s}
+#panelEnDirecto .directo-toggle:hover{background:rgba(39,126,220,.38);border-color:#62b5ff}
+#panelEnDirecto .directo-toggle:focus-visible{outline:2px solid #72c4ff;outline-offset:3px}
+#contenidoPartidosDirectos[hidden]{display:none!important}
+</style>
 </head>
 
 <body>
@@ -2067,21 +2076,28 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 
         <div class="live-section-wrap"><section class="panel" id="panelEnDirecto">
 
-  <h2>🔴 Partidos en directo</h2>
-
-  <p class="secundario">
-    Encuentros que están disputándose actualmente.
-  </p>
-
-  <div class="encabezado">
-    <span class="etiqueta etiqueta-vivo">SEGUIMIENTO EN VIVO</span>
-    <span class="pie" id="actualizacionEnDirecto">
-      Consultando partidos...
-    </span>
+  <div class="directo-titlebar">
+    <h2>🔴 Partidos en directo</h2>
+    <button type="button" id="togglePartidosDirectos" class="directo-toggle" aria-expanded="true" aria-controls="contenidoPartidosDirectos">
+      <span id="textoTogglePartidosDirectos">Cerrar sección</span> <span id="iconoTogglePartidosDirectos" aria-hidden="true">▲</span>
+    </button>
   </div>
 
-  <div id="listaEnDirecto" class="mensaje">
-    Cargando encuentros...
+  <div id="contenidoPartidosDirectos">
+    <p class="secundario">
+      Encuentros que están disputándose actualmente.
+    </p>
+
+    <div class="encabezado">
+      <span class="etiqueta etiqueta-vivo">SEGUIMIENTO EN VIVO</span>
+      <span class="pie" id="actualizacionEnDirecto">
+        Consultando partidos...
+      </span>
+    </div>
+
+    <div id="listaEnDirecto" class="mensaje">
+      Cargando encuentros...
+    </div>
   </div>
 
 </section></div>
@@ -5778,6 +5794,27 @@ programarActualizacionPanel();
   render();
 })();
 
+
+// ABRIR / CERRAR LA SECCIÓN DE PARTIDOS EN DIRECTO
+(()=>{
+  const boton=document.getElementById("togglePartidosDirectos");
+  const contenido=document.getElementById("contenidoPartidosDirectos");
+  const texto=document.getElementById("textoTogglePartidosDirectos");
+  const icono=document.getElementById("iconoTogglePartidosDirectos");
+  if(!boton||!contenido)return;
+  const clave="vortex_partidos_directos_abierto_v1";
+  const aplicar=abierto=>{
+    contenido.hidden=!abierto;
+    boton.setAttribute("aria-expanded",String(abierto));
+    if(texto)texto.textContent=abierto?"Cerrar sección":"Abrir sección";
+    if(icono)icono.textContent=abierto?"▲":"▼";
+    try{localStorage.setItem(clave,abierto?"1":"0")}catch(_){ }
+  };
+  let abierto=true;
+  try{abierto=localStorage.getItem(clave)!=="0"}catch(_){ }
+  aplicar(abierto);
+  boton.addEventListener("click",()=>aplicar(contenido.hidden));
+})();
 </script>
 
 </body>
