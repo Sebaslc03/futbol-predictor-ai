@@ -5,21 +5,33 @@
   "interviene_en_predicciones_oficiales": false,
   "envia_telegram": false,
   "usa_consultas_api": false,
-  "generado_en": "2026-12-16T16:20:31.834786+00:00",
+  "generado_en": "2026-12-16T22:15:27.022620+00:00",
   "fuentes": {
     "auditoria_registros_total": 13783,
-    "auditoria_cerrados_utilizados": 27384,
-    "historico_partidos_disponibles": 11731,
-    "partidos_api_guardados": 4418,
-    "backtest_historico_registros": 1869,
-    "backtest_estadisticas_registros": 269,
-    "observaciones_entrenamiento_unicas": 27384,
+    "auditoria_cerrados_utilizados": 5416,
+    "historico_partidos_disponibles": 11867,
+    "partidos_api_guardados": 4502,
+    "resultados_reales_disponibles": 14054,
+    "resultados_sombra_resueltos_en_esta_ejecucion": 20,
+    "backtest_historico_registros": 1904,
+    "backtest_estadisticas_registros": 276,
+    "observaciones_entrenamiento_unicas": 27853,
+    "pronosticos_sombra_resueltos_aprendidos": 20,
+    "partidos_con_registro_de_cuotas_betano": 510,
+    "partidos_con_cuotas_de_referencia": 21,
+    "estado_calibracion_vortex": "calibracion_validada",
+    "ligas_prioritarias_configuradas": 23,
     "oportunidades_vortex_leidas": 7489
   },
   "politica_aprendizaje": {
     "minimo_muestra_mercado": 30,
     "minimo_muestra_liga": 30,
     "ajuste_maximo_pp": 8.0,
+    "probabilidad_minima_pct": 65.0,
+    "cuota_betano_minima": 1.5,
+    "requiere_probabilidad_vortex_validada": true,
+    "confianza_minima": "Media",
+    "requiere_cuota_betano_confirmada_y_vigente": true,
     "entrenamiento_temporal": "Solo resultados anteriores a la fecha del partido evaluado.",
     "captura": "Primera predicción de sombra por fixture y mercado; después queda inmutable.",
     "activacion": "Deshabilitada; requiere evaluación fuera de muestra y autorización expresa."
@@ -27,17 +39,66 @@
   "resumen": {
     "estado": "MODO PRUEBA · SIN CONEXIÓN AL MOTOR OFICIAL",
     "predicciones_capturadas": 7489,
-    "pendientes": 7489,
-    "evaluadas": 0,
+    "pendientes": 7469,
+    "evaluadas": 20,
     "metricas_globales": {
-      "evaluados": 0,
-      "acierto_vortex_pct": null,
-      "acierto_cerebro_pct": null,
-      "brier_vortex": null,
-      "brier_cerebro": null,
-      "mejora_brier_pct": null
+      "evaluados": 20,
+      "acierto_vortex_pct": 90.0,
+      "acierto_cerebro_pct": 90.0,
+      "brier_vortex": 0.115373,
+      "brier_cerebro": 0.103779,
+      "mejora_brier_pct": 10.05
     },
-    "por_mercado": {}
+    "por_mercado": {
+      "Doble oportunidad 12": {
+        "evaluados": 6,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.080358,
+        "brier_cerebro": 0.054558,
+        "mejora_brier_pct": 32.11
+      },
+      "Doble oportunidad 1X": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.086732,
+        "brier_cerebro": 0.067863,
+        "mejora_brier_pct": 21.76
+      },
+      "Doble oportunidad X2": {
+        "evaluados": 3,
+        "acierto_vortex_pct": 66.67,
+        "acierto_cerebro_pct": 66.67,
+        "brier_vortex": 0.193558,
+        "brier_cerebro": 0.193207,
+        "mejora_brier_pct": 0.18
+      },
+      "Menos de 3.5 goles": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.106929,
+        "brier_cerebro": 0.131044,
+        "mejora_brier_pct": -22.55
+      },
+      "Más de 1.5 goles": {
+        "evaluados": 6,
+        "acierto_vortex_pct": 83.33,
+        "acierto_cerebro_pct": 83.33,
+        "brier_vortex": 0.131548,
+        "brier_cerebro": 0.125867,
+        "mejora_brier_pct": 4.32
+      },
+      "Más de 2.5 goles": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.087476,
+        "brier_cerebro": 0.073326,
+        "mejora_brier_pct": 16.18
+      }
+    }
   },
   "pronosticos": [
     {
@@ -289,9 +350,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 0.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "7ebb7ee71ee772d4179020e23f3b593bdf9ed8902f60630325d9409cd5d753fa",
@@ -335,9 +402,15 @@
         "ajuste_pp": 2.54
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 0.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "cbe87273c45a708cf39b6c8fba0d5da4fbc1a412997f843eb99554ec560581d8",
@@ -358,9 +431,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 0.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "06c25283f475e7176393b8f4528088d8554d3ef03aefbabe8d52895ea75b41c0",
@@ -1577,9 +1656,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 0.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "88a133d5119b099e024a435289f620709e56268b460a86ae3c1d74ac481925cb",
@@ -1600,9 +1685,15 @@
         "ajuste_pp": -3.51
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 0.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "8aedd91119030d8f95e0151c3d03608b797d937ed55b3c08370d6998a3c9b4b9",
@@ -1623,9 +1714,15 @@
         "ajuste_pp": 3.41
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 0.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "c35171b5154c5b7fed194506c7b7f974c5745c4ff391080019cf70020562cbd7",
@@ -1646,9 +1743,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 0.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "0893ce7c8a5664cb907c0be45ca11bd37a999742cd204df10d5a8c7fbf6611f4",
@@ -1669,9 +1772,15 @@
         "ajuste_pp": 3.41
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 4.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "0a3c09073a2f230927c5ca49f3ce248583d213e6fd4e40d7cc519309c47b1d20",
@@ -1692,9 +1801,15 @@
         "ajuste_pp": 2.54
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "16c9d37cf64d4919b22aaa161594c50c2a2fa04aa431422f7b14ca2f665f1e03",
@@ -1715,9 +1830,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "211611e72a1eb12086ec0201629f7199c7971f389bdae1b2b7cb36a458e544ef",
@@ -1761,9 +1882,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 4.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "708e24a0bb073a186306fc7086240c4aa81ad82de0dbdada8e876cda3cf4a779",
@@ -1784,9 +1911,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 2.0,
+        "goles_visitante": 1.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "7fe8c96bb5ff1d827ccf1cfb5199fed998a842cd03365471d291363727c07287",
@@ -1807,9 +1940,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "85b0fa53d58f492f205bc4050bb496f1580312b1ae2ce046ca116b363debcce5",
@@ -1830,9 +1969,15 @@
         "ajuste_pp": -0.54
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "8f5bc0f348ba8a6ac9ab65db573362c4056b7c0c1e4509afa20fffdc87e7d611",
@@ -1899,9 +2044,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "d682a6245bf524780d7c6ba18ae74e5e5c123ba721c450f8d536b3d8fdfc8fe3",
@@ -1922,9 +2073,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 4.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "e3fdfd73cb92280d063f5f6e89e257ecc81de79c338a2f4b7d656fa432e60bdb",
@@ -1945,9 +2102,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 2.0,
+        "goles_visitante": 1.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "ead4fe1ef91f8f4e839df4a31a89dbd1456648ae402ec5f3f49a3fb8c264463b",
@@ -1968,9 +2131,15 @@
         "ajuste_pp": -0.54
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 2.0,
+        "goles_visitante": 1.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "edb5844270dc7f357d84d3be41429f4d11cfab44ae8d5543ac2617969479bd6c",
@@ -1991,9 +2160,15 @@
         "ajuste_pp": 5.71
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "fe9db448efb9ab2df1745404983c65bc65b39311fcbd0cce4ddc4345869805d3",
@@ -2014,9 +2189,15 @@
         "ajuste_pp": -0.54
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-16T22:15:26.982357+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 2.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "06887d84756e282e84ef3b4c90ae0eb53af291ce1d85e273917a23f1ded3e29b",
