@@ -1,6 +1,6 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-16T03:40:18.296813-05:00",
+  "actualizado_en": "2026-12-16T03:50:19.601834-05:00",
   "estadisticas_actualizadas_en": null,
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-16",
@@ -27,10 +27,10 @@
           "city": null
         },
         "status": {
-          "long": "First Half",
-          "short": "1H",
-          "elapsed": 40,
-          "extra": null
+          "long": "Halftime",
+          "short": "HT",
+          "elapsed": 45,
+          "extra": 3
         }
       },
       "league": {
@@ -148,10 +148,10 @@
           "city": null
         },
         "status": {
-          "long": "First Half",
-          "short": "1H",
-          "elapsed": 40,
-          "extra": null
+          "long": "Halftime",
+          "short": "HT",
+          "elapsed": 45,
+          "extra": 5
         }
       },
       "league": {
@@ -250,7 +250,7 @@
       "statistics": [],
       "players": [],
       "estadisticas": [],
-      "estadisticas_estado": "sin_datos_api"
+      "estadisticas_estado": "pendientes_cupo_consulta"
     },
     {
       "fixture": {
@@ -271,7 +271,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 10,
+          "elapsed": 20,
           "extra": null
         }
       },
@@ -321,6 +321,10 @@
           "away": null
         }
       },
+      "events": [],
+      "lineups": [],
+      "statistics": [],
+      "players": [],
       "estadisticas": [],
       "estadisticas_estado": "sin_datos_api"
     },
@@ -343,7 +347,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 10,
+          "elapsed": 20,
           "extra": null
         }
       },
@@ -362,22 +366,22 @@
           "id": 20074,
           "name": "Nusantara United",
           "logo": "https://media.api-sports.io/football/teams/20074.png",
-          "winner": null
+          "winner": true
         },
         "away": {
           "id": 28708,
           "name": "Batavia",
           "logo": "https://media.api-sports.io/football/teams/28708.png",
-          "winner": null
+          "winner": false
         }
       },
       "goals": {
-        "home": 0,
+        "home": 1,
         "away": 0
       },
       "score": {
         "halftime": {
-          "home": 0,
+          "home": 1,
           "away": 0
         },
         "fulltime": {
@@ -393,13 +397,40 @@
           "away": null
         }
       },
+      "events": [
+        {
+          "time": {
+            "elapsed": 11,
+            "extra": null
+          },
+          "team": {
+            "id": 20074,
+            "name": "Nusantara United",
+            "logo": "https://media.api-sports.io/football/teams/20074.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
+        }
+      ],
+      "lineups": [],
+      "statistics": [],
+      "players": [],
       "estadisticas": [],
-      "estadisticas_estado": "pendientes_cupo_consulta"
+      "estadisticas_estado": "sin_datos_api"
     },
     {
       "fixture": {
         "id": 1556158,
-        "referee": null,
+        "referee": "Futoshi Nakamura",
         "timezone": "America/Bogota",
         "date": "2026-12-16T05:00:00-05:00",
         "timestamp": 1797415200,
