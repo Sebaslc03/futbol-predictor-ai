@@ -4240,9 +4240,8 @@ function mostrarCentroOportunidades(){
       const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(envio);
       const ayerEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-24*60*60*1000));
       if(diaEnvio!==fechaHoyCO&&diaEnvio!==ayerEnvio)return false;
-      // Las predicciones enviadas a Telegram son registros oficiales: no se ocultan por una marca local antigua.
-      // Así se recuperan también las tarjetas originales aunque se hayan cerrado/ocultado en este navegador.
-      if(ocultas[clave])return false;
+      // No filtrar selecciones de combos individualmente: una marca antigua por selección
+      // podía romper el grupo y mostrar sus miembros como tarjetas sueltas.
       if(o._archivada)return true;
       if(["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado))return true;
       // Las tarjetas archivadas permanecen aunque la cuota cambie o el partido termine.
@@ -4289,6 +4288,8 @@ function mostrarCentroOportunidades(){
   // Agrupar las tarjetas oficiales por combo_id, exactamente como fueron enviadas a Telegram.
   // Los registros antiguos sin combo_id se conservan como tarjetas individuales.
   const gruposCombos=new Map(),seleccionesSueltas=[];
+  let combosOcultos={};
+  try{combosOcultos=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};}catch(_){combosOcultos={};}
   vigentes.forEach(o=>{
     if(o.combo_id){
       const id=String(o.combo_id);
@@ -4297,7 +4298,7 @@ function mostrarCentroOportunidades(){
     }else seleccionesSueltas.push(o);
   });
   const tarjetasCombos=[...gruposCombos.entries()]
-    .filter(([,items])=>items.length===3)
+    .filter(([id,items])=>items.length===3&&!combosOcultos[id])
     .map(([id,items])=>{
       const estados=items.map(x=>String(x.estado||"Pendiente"));
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
@@ -4346,8 +4347,7 @@ function mostrarCentroOportunidades(){
           '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> · Cuota: '+(Number(o.cuota_betano)>1?Number(o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
         '</div>';
       }).join("");
-      const ocultar=g.items.map(o=>claveOportunidad(o));
-      return '<article class="oportunidad-pro '+clasesCombo(g.estado)+'">'+
+      return '<article class="oportunidad-pro '+clasesCombo(g.estado)+'">' +
         '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
         '<div class="meta">VORTEX ANALYTICS AI · COMBO '+escapar(g.id.slice(0,8).toUpperCase())+'</div>'+
         '<h3>COMBO #'+String(i+1).padStart(2,"0")+'</h3>'+
@@ -4355,7 +4355,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Enviado: '+escapar(fecha)+'</div>'+
         '<div class="meta">3 selecciones · Cuota combinada Betano: <strong>'+(g.cuota?g.cuota.toFixed(2):"No disponible en el registro")+'</strong></div>'+
         '<div class="combo-selecciones-lista">'+selecciones+'</div>'+
-        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(JSON.stringify(ocultar))+'">QUITAR TARJETA</button>'+
+        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(g.id)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
     seleccionesSueltas.map((o,i)=>{
@@ -4376,10 +4376,10 @@ function mostrarCentroOportunidades(){
     const botonCombo=event.target.closest("button[data-ocultar-combo]");
     if(botonCombo){
       try{
-        const claves=JSON.parse(botonCombo.getAttribute("data-ocultar-combo")||"[]");
-        const actuales=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};
-        claves.forEach(clave=>{actuales[clave]=true;});
-        localStorage.setItem("vortex_seguimiento_ocultas_v1",JSON.stringify(actuales));
+        const id=botonCombo.getAttribute("data-ocultar-combo");
+        const actuales=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};
+        if(id)actuales[id]=true;
+        localStorage.setItem("vortex_combos_ocultos_v1",JSON.stringify(actuales));
         mostrarCentroOportunidades();
       }catch(error){alert("No se pudo ocultar el combo en este navegador.");}
       return;
