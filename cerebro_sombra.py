@@ -20,6 +20,10 @@ ARCHIVO_HISTORICO = DATA / "historico_resultados.json"
 ARCHIVO_PARTIDOS = DATA / "partidos.json"
 ARCHIVO_BACKTEST_HISTORICO = DATA / "backtest_historico.json"
 ARCHIVO_BACKTEST_ESTADISTICAS = DATA / "backtest_estadisticas.json"
+ARCHIVO_CUOTAS_BETANO = DATA / "cuotas_betano.json"
+ARCHIVO_REFERENCIAS_CUOTAS = DATA / "referencias_cuotas.json"
+ARCHIVO_CALIBRACION = DATA / "calibracion_probabilidades.json"
+ARCHIVO_LIGAS = DATA / "ligas_prioritarias.json"
 ARCHIVO_CEREBRO = DATA / "cerebro_sombra.json"
 
 ESTADOS_CERRADOS = {"acertada", "fallida"}
@@ -196,9 +200,14 @@ def actualizar():
     partidos = leer_json(ARCHIVO_PARTIDOS, {}) or {}
     backtest_historico = leer_json(ARCHIVO_BACKTEST_HISTORICO, {}) or {}
     backtest_estadisticas = leer_json(ARCHIVO_BACKTEST_ESTADISTICAS, {}) or {}
+    cuotas_betano = leer_json(ARCHIVO_CUOTAS_BETANO, {}) or {}
+    referencias_cuotas = leer_json(ARCHIVO_REFERENCIAS_CUOTAS, {}) or {}
+    calibracion = leer_json(ARCHIVO_CALIBRACION, {}) or {}
+    ligas = leer_json(ARCHIVO_LIGAS, {}) or {}
     estado = leer_json(ARCHIVO_CEREBRO, {}) or {}
 
-    cerrados = registros_cerrados(auditoria)
+    cerrados_auditoria = registros_cerrados(auditoria)
+    cerrados = list(cerrados_auditoria)
     vistos_entrenamiento = {(r["fixture_id"], r["mercado"]) for r in cerrados}
     cerrados.extend(registros_backtest(
         [backtest_historico, backtest_estadisticas], vistos_entrenamiento
@@ -289,12 +298,16 @@ def actualizar():
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuentes": {
             "auditoria_registros_total": len((auditoria or {}).get("registros", [])),
-            "auditoria_cerrados_utilizados": len(cerrados),
+            "auditoria_cerrados_utilizados": len(cerrados_auditoria),
             "historico_partidos_disponibles": len((historico or {}).get("partidos", [])),
             "partidos_api_guardados": len((partidos or {}).get("partidos", [])),
             "backtest_historico_registros": len((backtest_historico or {}).get("registros", [])),
             "backtest_estadisticas_registros": len((backtest_estadisticas or {}).get("registros", [])),
             "observaciones_entrenamiento_unicas": len(cerrados),
+            "partidos_con_registro_de_cuotas_betano": len((cuotas_betano or {}).get("partidos", {})),
+            "partidos_con_cuotas_de_referencia": len((referencias_cuotas or {}).get("partidos", {})),
+            "estado_calibracion_vortex": (calibracion or {}).get("estado"),
+            "ligas_prioritarias_configuradas": len((ligas or {}).get("league_ids", [])),
             "oportunidades_vortex_leidas": len(oportunidades),
         },
         "politica_aprendizaje": {
@@ -320,7 +333,8 @@ def actualizar():
         temporal.write_text(json.dumps(salida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         os.replace(temporal, ARCHIVO_CEREBRO)
     print("CEREBRO VORTEX - MODO SOMBRA")
-    print("Fuentes: auditoría", len((auditoria or {}).get("registros", [])),
+    print("Fuentes: auditoría total", len((auditoria or {}).get("registros", [])),
+          "| cierres auditados", len(cerrados_auditoria),
           "| observaciones únicas (auditoría + walk-forward)", len(cerrados),
           "| histórico", len((historico or {}).get("partidos", [])),
           "| partidos guardados", len((partidos or {}).get("partidos", [])),
