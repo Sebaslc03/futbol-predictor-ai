@@ -1962,6 +1962,49 @@ footer{padding:24px 10px;color:#8197b6}
 }
 </style>
 
+
+<style id="vortex-visual-overhaul-v2">
+/* Renovación visible de la interfaz principal */
+html,body{background:#050817!important}
+body{background:radial-gradient(ellipse at 52% -10%,#1d3470 0,transparent 46%),linear-gradient(145deg,#050817,#080d20 58%,#100b25)!important;color:#edf5ff!important}
+main.vortex-app{max-width:none!important;width:100%!important;min-height:100vh!important;grid-template-columns:252px minmax(0,1fr)!important;background:transparent!important}
+.sidebar{width:252px!important;position:sticky!important;top:0!important;height:100vh!important;padding:22px 15px!important;background:linear-gradient(180deg,#070b1c 0%,#10183a 48%,#160d30 100%)!important;border-right:1px solid #394b8a!important;box-shadow:10px 0 38px #0009!important}
+.sidebar-brand{padding:12px 10px 24px!important}
+.sidebar-brand img{width:88px!important;height:88px!important;filter:drop-shadow(0 0 20px #2e9dff99)!important}
+.sidebar-nav{gap:8px!important}
+.sidebar-nav a{padding:13px 14px!important;border:1px solid transparent!important;border-radius:12px!important;background:rgba(255,255,255,.025)!important}
+.sidebar-nav a:hover,.sidebar-nav a.active{background:linear-gradient(100deg,#174b91,#452078)!important;border-color:#568ce8!important;box-shadow:0 7px 22px #174b9166!important}
+.app-content{padding:0 clamp(14px,2.2vw,34px) 40px!important;max-width:2000px!important;overflow:visible!important}
+.reference-hero{height:286px!important;min-height:286px!important;margin:0 -2px 20px!important;padding:36px clamp(22px,4vw,58px)!important;border:1px solid #4168c5!important;border-top:0!important;border-radius:0 0 25px 25px!important;background:radial-gradient(ellipse at 78% 40%,#2469c9a8,transparent 33%),radial-gradient(ellipse at 92% 12%,#883de080,transparent 35%),linear-gradient(110deg,#071329 0%,#102c5b 54%,#1a1041 100%)!important;box-shadow:0 20px 55px #000b,inset 0 1px #ffffff22!important}
+.reference-hero h1{font-size:clamp(32px,4vw,54px)!important;letter-spacing:-.055em!important;text-shadow:0 5px 22px #0009!important}
+.reference-hero .hero-overline{color:#9eeaff!important;letter-spacing:.2em!important}
+.reference-hero .hero-copy p{color:#d0ddf5!important;font-size:16px!important}
+.hero-brand-mark img{filter:drop-shadow(0 0 22px #28baff99)!important}
+.hero-live-status{border:1px solid #4b91df!important;background:#071a35dd!important;box-shadow:0 0 22px #2388e944!important}
+.reference-grid{grid-template-columns:minmax(0,1.85fr) minmax(300px,.9fr)!important;gap:20px!important}
+.reference-main-column,.reference-side-column{gap:20px!important}
+.reference-opportunities,#panelEnDirecto,.side-panel,.reference-bottom-card,.registro-apuestas{border:1px solid #304b83!important;border-radius:20px!important;background:linear-gradient(145deg,#111e3b 0%,#0a1328 100%)!important;box-shadow:0 14px 38px #0007,inset 0 1px #ffffff0a!important}
+.reference-opportunities>h2{padding:19px 22px!important;font-size:21px!important;color:#f1f6ff!important}
+.lista-oportunidades{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:17px!important;padding:0 17px 17px!important}
+.oportunidad-pro{padding:20px!important;border:1px solid #3c5e9b!important;border-radius:18px!important;background:linear-gradient(145deg,#152b4c,#0b1730)!important;box-shadow:0 12px 30px #0006!important}
+.oportunidad-pro h3{font-size:17px!important;color:#f7faff!important}
+.oportunidad-pro .meta{color:#b5c8e4!important}
+.oportunidad-identificador{background:linear-gradient(135deg,#1761a7,#6536a1)!important;border:1px solid #79baff!important;color:white!important;box-shadow:0 0 18px #2b9cff55!important}
+.combo-seleccion-tarjeta{padding:14px!important;border:1px solid #355582!important;border-radius:13px!important;background:linear-gradient(110deg,#0b1b34,#122647)!important}
+.combo-seleccion-cabecera{color:#f5f8ff!important}
+.combo-seleccion-tarjeta .meta{color:#b4c8e4!important}
+.oportunidad-pro.oportunidad-ganada{border:2px solid #1de39a!important;background:linear-gradient(145deg,#0e4436,#0b1d2d)!important}
+.oportunidad-pro.oportunidad-perdida{border:2px solid #ff647e!important;background:linear-gradient(145deg,#491b34,#1d1429)!important}
+.kpi-pro{background:linear-gradient(145deg,#172c52,#0b1730)!important;border:1px solid #3a5d91!important;border-radius:15px!important}
+.kpi-pro strong{color:#75dfff!important}
+button{transition:transform .18s,filter .18s,border-color .18s!important}
+button:hover{filter:brightness(1.18)!important;transform:translateY(-1px)}
+input,select,textarea{background:#08152b!important;border:1px solid #35517e!important;color:#f5f8ff!important}
+.partido{background:linear-gradient(145deg,#10213b,#0a1427)!important;border:1px solid #2c4c78!important;border-radius:15px!important}
+.partido:hover{border-color:#4ccfff!important;box-shadow:0 0 20px #1e9ed833!important}
+@media(max-width:1050px){main.vortex-app{grid-template-columns:205px minmax(0,1fr)!important}.sidebar{width:205px!important}.reference-grid{grid-template-columns:minmax(0,1fr)!important}}
+@media(max-width:760px){main.vortex-app{display:block!important}.sidebar{width:100%!important;height:auto!important;min-height:0!important;position:relative!important}.app-content{padding:0 10px 25px!important}.reference-hero{height:auto!important;min-height:190px!important;padding:25px 18px!important}.reference-grid{grid-template-columns:1fr!important}.lista-oportunidades{grid-template-columns:1fr!important;padding:0 10px 12px!important}.reference-main-column,.reference-side-column{gap:13px!important}}
+</style>
 </head>
 
 <body>
