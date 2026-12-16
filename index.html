@@ -5909,10 +5909,13 @@ programarActualizacionPanel();
   const render=(target,summary,rows)=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(Number(p.cuota_betano))),ok=confirmed.filter(p=>Number(p.cuota_betano)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
-   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" cumplen cuota ≥1.50 · "+fmt(missing.length)+" cuotas pendientes de confirmar.";
+   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" cumplen cuota ≥1.50 · "+fmt(missing.length)+" cuotas pendientes de confirmar.";
    const score=p=>{const q=Number(p.cuota_betano),hasOdds=p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_vortex)||0)*1000+(Number(p.evidencia_aprendizaje?.muestra_mercado)||0)};
    const sorted=prob.slice().sort((a,b)=>score(b)-score(a)),counts=new Map(),shown=[];
-   for(const p of sorted){const k=key(p),n=counts.get(k)||0;if(n>=3)continue;counts.set(k,n+1);shown.push(p);if(shown.length===12)break}
+   // Primera vuelta: prioriza un pronóstico de cada partido distinto.
+   for(const p of sorted){const k=key(p);if(counts.has(k))continue;counts.set(k,1);shown.push(p);if(shown.length===12)break}
+   // Segunda vuelta: solo completa cupos con el segundo mejor mercado de cada partido.
+   if(shown.length<12){for(const p of sorted){const k=key(p),n=counts.get(k)||0;if(n>=2)continue;counts.set(k,n+1);shown.push(p);if(shown.length===12)break}}
    if(!shown.length){box.append(node("div","mensaje cerebro-tarjetas-vacio","No hay partidos que alcancen el mínimo VORTEX del 65% para esta fecha."));return}
    shown.forEach((p,i)=>{
     const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top");top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado","MODO PRUEBA"));
@@ -5930,11 +5933,11 @@ programarActualizacionPanel();
    [["Probabilidad inferior al 65%",low.length],["Cuota confirmada inferior a 1.50",lowOdds.length],["Cuota sin confirmar (no se inventa)",noOdds.length],["Fuera de hoy/mañana o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
-  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(all.length)+" registros experimentales · máximo 12 pronósticos por fecha, ordenados por oportunidad";
+  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(all.length)+" registros experimentales · máximo 12 por fecha · máximo 2 por partido";
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Filtro VORTEX ≥65%; cuota mínima 1.50, pendiente de confirmación cuando no existe dato.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 2 pronósticos por partido; prioriza partidos distintos. Filtro VORTEX ≥65%; cuota mínima 1.50, pendiente de confirmación cuando no existe dato.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
 })();;
 </script>
