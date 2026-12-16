@@ -4284,49 +4284,104 @@ function mostrarCentroOportunidades(){
   );
   // Mostrar las tarjetas sin clasificarlas por fecha; ocultar una no borra el historial ni la auditoría.
   vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
-  if(!vigentes.length){destino.innerHTML=resumenCupoDiario+'<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba una selección, aparecerá aquí y permanecerá en el historial hasta que la quites.</div>';return;}
-  const partidosUnicos=new Set(vigentes.map(o=>String(o.fixture_id))).size;
-  const ganadas=vigentes.filter(o=>o.estado==="Acertada").length,perdidas=vigentes.filter(o=>o.estado==="Fallida").length;
-  destino.innerHTML=resumenCupoDiario+'<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+vigentes.length+'</strong><span>Pronósticos visibles</span></div>'+
-    '<div class="kpi-pro"><strong>'+partidosUnicos+'</strong><span>Partidos</span></div>'+
-    '<div class="kpi-pro"><strong>'+ganadas+'</strong><span>Ganadas</span></div>'+
-    '<div class="kpi-pro"><strong>'+perdidas+'</strong><span>Perdidas</span></div>'+
-    '</div><div class="lista-oportunidades">'+vigentes.map((o,indiceTarjeta)=>{
-      const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"No disponible";
-      const fecha=fechaHora(o.fecha),datoCuota=obtenerCuotaBetano(o.fixture_id,o.mercado),cuota=Number(datoCuota?.cuota);
-      const confirmada=cuotaBetanoVigente(datoCuota),ev=confirmada?(p/100*cuota-1)*100:null;
-      const estadoCuota=confirmada?'<span class="estado-neutro">Betano confirmada: '+cuota.toFixed(2)+' · Valor esperado: '+ev.toFixed(1)+'%</span>':datoCuota?'<span class="estado-pendiente">Última cuota guardada: '+(Number.isFinite(cuota)?cuota.toFixed(2):"—")+' · Pendiente de reconfirmación</span>':'<span class="estado-pendiente">Pendiente de cuota Betano · Sin valor confirmado</span>';
-      const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida",terminado=ganado||perdido,codigo=String(o._codigoEstado||"").toUpperCase();
-      const partidoActual=partidosPorId.get(String(o.fixture_id));
-      const codigoActual=String(partidoActual?.fixture?.status?.short||codigo).toUpperCase();
-      const tipoPartido=tipoEstado(codigoActual);
-      const tipoPartidoTexto=tipoPartido==="vivos"?"EN DIRECTO":tipoPartido==="finalizados"?"FINALIZADO":"PRÓXIMO";
-      const estadoPartido=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':tipoPartido==="vivos"?'<span class="estado-neutro">🔴 EN DIRECTO · '+escapar(nombreEstado(codigoActual,"EN DIRECTO"))+'</span>':tipoPartido==="finalizados"?'<span class="estado-pendiente">FINALIZADO · EVALUANDO RESULTADO</span>':'<span class="estado-neutro">PRÓXIMO</span>';
-      const golesActuales=partidoActual?.goals||{};
-      const marcadorReal=o.resultado_real&&o.resultado_real.goles_local!==undefined
-        ?{home:o.resultado_real.goles_local,away:o.resultado_real.goles_visitante}
-        :golesActuales;
-      const tieneMarcadorReal=marcadorReal.home!==null&&marcadorReal.home!==undefined&&marcadorReal.away!==null&&marcadorReal.away!==undefined;
-      const estadoFixture=partidoActual?.fixture?.status||{};
-      const minutoOportunidad=tipoPartido==="vivos"&&estadoFixture.elapsed!==null&&estadoFixture.elapsed!==undefined?' · <span class="minuto-vivo" data-base-elapsed="'+escapar(estadoFixture.elapsed)+'" data-status="'+escapar(estadoFixture.short||codigoActual)+'">'+escapar(calcularMinutoVisible(estadoFixture.short||codigoActual,estadoFixture.elapsed).texto)+'</span>':"";
-      const marcador='<div class="meta tarjeta-marcador"><strong>MARCADOR: '+(tieneMarcadorReal?escapar(marcadorReal.home)+' - '+escapar(marcadorReal.away):tipoPartido==="proximos"?"Por jugar":"No disponible")+'</strong>'+minutoOportunidad+"</div>";
-      const etiquetaTipo='<div class="meta tarjeta-tipo">TIPO DE PARTIDO: <strong>'+tipoPartidoTexto+'</strong></div>';
-      const clave=claveOportunidad(o),botonCerrar='<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>';
-      const numeroTarjeta=indiceTarjeta+1;
+  // Agrupar las tarjetas oficiales por combo_id, exactamente como fueron enviadas a Telegram.
+  // Los registros antiguos sin combo_id se conservan como tarjetas individuales.
+  const gruposCombos=new Map(),seleccionesSueltas=[];
+  vigentes.forEach(o=>{
+    if(o.combo_id){
+      const id=String(o.combo_id);
+      if(!gruposCombos.has(id))gruposCombos.set(id,[]);
+      gruposCombos.get(id).push(o);
+    }else seleccionesSueltas.push(o);
+  });
+  const tarjetasCombos=[...gruposCombos.entries()]
+    .filter(([,items])=>items.length===3)
+    .map(([id,items])=>{
+      const estados=items.map(x=>String(x.estado||"Pendiente"));
+      const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
+      const enviada=items.map(x=>Date.parse(x.enviada_en||"")).filter(Number.isFinite).sort((a,b)=>a-b)[0]||0;
+      const cuota=Number(items.find(x=>Number(x.combo_cuota_total)>1)?.combo_cuota_total)||null;
+      return {id,items,estado,enviada,cuota};
+    })
+    .sort((a,b)=>b.enviada-a.enviada);
+  // Si por datos históricos hay un grupo incompleto, no se inventa un combo: se conserva por selección.
+  gruposCombos.forEach((items,id)=>{if(items.length!==3)seleccionesSueltas.push(...items);});
+  const estadoCombo=(estado)=>estado==="Acertada"
+    ?'<span class="oportunidad-resultado">✓ COMBO GANADO</span>'
+    :estado==="Fallida"
+      ?'<span class="oportunidad-resultado">✕ COMBO PERDIDO</span>'
+      :'<span class="estado-pendiente">COMBO PENDIENTE</span>';
+  const clasesCombo=estado=>estado==="Acertada"?"oportunidad-ganada":estado==="Fallida"?"oportunidad-perdida":"";
+  const totalTarjetas=tarjetasCombos.length+seleccionesSueltas.length;
+  if(!totalTarjetas){
+    destino.innerHTML=resumenCupoDiario+'<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba un combo, aparecerá aquí.</div>';
+    return;
+  }
+  const combosGanados=tarjetasCombos.filter(g=>g.estado==="Acertada").length;
+  const combosPerdidos=tarjetasCombos.filter(g=>g.estado==="Fallida").length;
+  const combosPendientes=tarjetasCombos.length-combosGanados-combosPerdidos;
+  destino.innerHTML=resumenCupoDiario+
+    '<div class="panel-kpis">'+
+    '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos enviados</span></div>'+
+    '<div class="kpi-pro"><strong>'+combosGanados+'</strong><span>Ganados</span></div>'+
+    '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
+    '<div class="kpi-pro"><strong>'+combosPendientes+'</strong><span>Pendientes</span></div>'+
+    '</div><div class="lista-oportunidades">'+
+    tarjetasCombos.map((g,i)=>{
+      const fecha=fechaHora(g.items[0]?.fecha||g.items[0]?.enviada_en);
+      const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
+        const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida";
+        const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
+        const marcador=o.marcador_final
+          ?(o.marcador_final.local??"—")+" - "+(o.marcador_final.visitante??"—")
+          :o.resultado_real
+            ?(o.resultado_real.goles_local??"—")+" - "+(o.resultado_real.goles_visitante??"—")
+            :"Por confirmar";
+        const estadoPick=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>';
+        return '<div class="combo-seleccion-tarjeta">'+
+          '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPick+'</div>'+
+          '<div class="meta">'+escapar(o.liga||"")+' · '+escapar(o.mercado||"Mercado")+' · Probabilidad '+prob+'</div>'+
+          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> · Cuota: '+(Number(o.cuota_betano)>1?Number(o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
+        '</div>';
+      }).join("");
+      const ocultar=g.items.map(o=>claveOportunidad(o));
+      return '<article class="oportunidad-pro '+clasesCombo(g.estado)+'">'+
+        '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
+        '<div class="meta">VORTEX ANALYTICS AI · COMBO '+escapar(g.id.slice(0,8).toUpperCase())+'</div>'+
+        '<h3>COMBO #'+String(i+1).padStart(2,"0")+'</h3>'+
+        estadoCombo(g.estado)+
+        '<div class="meta">Enviado: '+escapar(fecha)+'</div>'+
+        '<div class="meta">3 selecciones · Cuota combinada Betano: <strong>'+(g.cuota?g.cuota.toFixed(2):"No disponible en el registro")+'</strong></div>'+
+        '<div class="combo-selecciones-lista">'+selecciones+'</div>'+
+        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(JSON.stringify(ocultar))+'">QUITAR TARJETA</button>'+
+      '</article>';
+    }).join("")+
+    seleccionesSueltas.map((o,i)=>{
+      const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida";
+      const clave=claveOportunidad(o);
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
-        '<div class="oportunidad-identificador">'+numeroTarjeta+'</div>'+
-        '<div class="meta">'+escapar(o.liga||"Competición")+" · "+escapar(o.pais||"")+'</div>'+
-        '<h3>'+escapar(o.local||"Local")+" vs "+escapar(o.visitante||"Visitante")+'</h3>'+estadoPartido+etiquetaTipo+marcador+
-        '<div class="mercado">'+escapar(o.mercado||"Mercado sin especificar")+'</div>'+
-        '<div class="probabilidad">'+prob+'</div>'+
-        '<div class="meta">Modelo: '+escapar(o.modelo_origen||"Goles y resultados")+' · Confianza: '+escapar(o.confianza_modelo||o.confianza||"No indicada")+'</div>'+
-        '<div class="meta">'+escapar(o.metodo_probabilidad||"Probabilidad experimental pendiente de calibración")+'</div>'+
-        '<div class="meta">Cuota justa estimada: '+(Number.isFinite(Number(o.cuota_justa))?Number(o.cuota_justa).toFixed(2):"—")+'</div>'+
-        '<div class="meta">Inicio: '+escapar(fecha)+'</div>'+(!terminado?estadoCuota:"")+botonCerrar+'</article>';
-    }).join("")+'</div>'+
-    '<p class="rendimiento-nota">Esta pantalla muestra las tarjetas registradas en el seguimiento de Telegram. Las tarjetas permanecen aunque lleguen nuevas alertas o cambien las cuotas. Usa QUITAR TARJETA para ocultarlas de esta pantalla; el registro de Telegram y la auditoría original no se borran.</p>';
+        '<div class="oportunidad-identificador">'+(tarjetasCombos.length+i+1)+'</div>'+
+        '<div class="meta">REGISTRO HISTÓRICO · SIN ID DE COMBO</div>'+
+        '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+        (ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>')+
+        '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+        '<div class="meta">Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>'+
+      '</article>';
+    }).join("")+
+    '</div><p class="rendimiento-nota">Cada tarjeta representa el combo enviado a Telegram. El combo solo queda verde cuando ganan sus tres selecciones; una selección perdida lo marca rojo. Los registros antiguos sin identificador de combo se conservan separados.</p>';
   destino.onclick=event=>{
+    const botonCombo=event.target.closest("button[data-ocultar-combo]");
+    if(botonCombo){
+      try{
+        const claves=JSON.parse(botonCombo.getAttribute("data-ocultar-combo")||"[]");
+        const actuales=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};
+        claves.forEach(clave=>{actuales[clave]=true;});
+        localStorage.setItem("vortex_seguimiento_ocultas_v1",JSON.stringify(actuales));
+        mostrarCentroOportunidades();
+      }catch(error){alert("No se pudo ocultar el combo en este navegador.");}
+      return;
+    }
     const boton=event.target.closest("button[data-ocultar-oportunidad]");
     if(!boton)return;
     const clave=boton.getAttribute("data-ocultar-oportunidad");
