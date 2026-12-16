@@ -2041,7 +2041,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 #cerebroTarjetasTotal{font-size:10px;color:#9ed8ff;border:1px solid rgba(82,173,255,.35);border-radius:999px;padding:7px 10px}
 .cerebro-tarjetas-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cerebro-tarjeta{min-width:0;padding:14px;border:1px solid rgba(111,151,204,.24);border-radius:12px;background:linear-gradient(145deg,rgba(8,19,37,.8),rgba(15,28,48,.8))}
-.cerebro-historial{margin-top:14px;padding:12px;border:1px solid rgba(111,151,204,.24);border-radius:12px;background:rgba(8,19,37,.35)}.cerebro-historial>summary{cursor:pointer;color:#dceaff;font-weight:800;font-size:13px}.cerebro-tarjeta-resultado-acertada{border-color:rgba(34,197,94,.55)}.cerebro-tarjeta-resultado-fallida{border-color:rgba(239,68,68,.55)}.cerebro-estado-acertada{color:#86efac;border-color:rgba(34,197,94,.5)}.cerebro-estado-fallida{color:#fca5a5;border-color:rgba(239,68,68,.5)}
+.cerebro-historial{margin-top:14px;padding:12px;border:1px solid rgba(111,151,204,.24);border-radius:12px;background:rgba(8,19,37,.35)}.cerebro-mas-resultados{display:block;width:100%;margin:12px 0 2px;padding:10px;border:1px solid rgba(82,173,255,.4);border-radius:9px;background:rgba(37,99,235,.12);color:#cfe7ff;font-weight:800;font-size:12px;cursor:pointer}.cerebro-historial>summary{cursor:pointer;color:#dceaff;font-weight:800;font-size:13px}.cerebro-tarjeta-resultado-acertada{border-color:rgba(34,197,94,.55)}.cerebro-tarjeta-resultado-fallida{border-color:rgba(239,68,68,.55)}.cerebro-estado-acertada{color:#86efac;border-color:rgba(34,197,94,.5)}.cerebro-estado-fallida{color:#fca5a5;border-color:rgba(239,68,68,.5)}
 .cerebro-tarjeta-top,.cerebro-tarjeta-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .cerebro-tarjeta-top{margin-bottom:10px;color:#9fb3cc;font-size:10px}
 .cerebro-tarjeta-estado{color:#9ed8ff;border:1px solid rgba(82,173,255,.3);padding:4px 7px;border-radius:999px;font-weight:800;letter-spacing:.04em}
@@ -5944,10 +5944,18 @@ programarActualizacionPanel();
   render("cerebroHoy","cerebroHoyResumen",todayRows,12,"agenda");render("cerebroManana","cerebroMananaResumen",tomorrowRows,12,"agenda");
   const closedRows=all.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const olderPending=all.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-  if(el("cerebroHistorialResumen"))el("cerebroHistorialResumen").textContent=fmt(closedRows.length)+" resultados guardados · mostrando los 40 más recientes.";
-  if(el("cerebroAnterioresResumen"))el("cerebroAnterioresResumen").textContent=fmt(olderPending.length)+" partidos anteriores sin resultado evaluable · mostrando los 30 más recientes. No se eliminan.";
-  render("cerebroHistorial","cerebroHistorialResumen",closedRows,40,"historial");
-  render("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores");
+  const renderPaginado=(target,summary,rows,pageSize,modo,descripcion)=>{
+   let limite=pageSize;
+   const pintar=()=>{
+    render(target,summary,rows,limite,modo);
+    const box=el(target),sum=el(summary);
+    if(sum)sum.textContent=fmt(rows.length)+" "+descripcion+" · mostrando "+fmt(Math.min(limite,rows.length))+" de "+fmt(rows.length)+".";
+    if(box&&rows.length>limite){const more=node("button","cerebro-mas-resultados","Mostrar "+fmt(Math.min(pageSize,rows.length-limite))+" más");more.type="button";more.addEventListener("click",()=>{limite+=pageSize;pintar()});box.append(more)}
+   };
+   pintar();
+  };
+  renderPaginado("cerebroHistorial","cerebroHistorialResumen",closedRows,40,"historial","resultados evaluados");
+  renderPaginado("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores","partidos anteriores pendientes");
   cargarEstadoDirecto();if(window.cerebroEstadoTimer)clearInterval(window.cerebroEstadoTimer);window.cerebroEstadoTimer=setInterval(cargarEstadoDirecto,60000);
   const discarded=el("cerebroDescartados");if(discarded){discarded.replaceChildren();
    const dated=p=>day(p)===today||day(p)===tomorrow,low=all.filter(p=>dated(p)&&p.resultado==null&&!qualifies(p)),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_betano!=null&&p.cuota_betano!==""&&Number(p.cuota_betano)<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&(p.cuota_betano==null||p.cuota_betano==="")),other=all.filter(p=>!day(p)||!dated(p));
