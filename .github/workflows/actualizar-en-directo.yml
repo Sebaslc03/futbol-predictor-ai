@@ -616,6 +616,10 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         run: python -u motor_en_directo.py
 
+      - name: Actualizar seguimiento del Cerebro en modo sombra
+        if: steps.dedupe.outputs.skip != 'true'
+        run: python -u cerebro_sombra.py
+
       - name: Validar JSON publicados
         if: steps.dedupe.outputs.skip != 'true'
         run: |
@@ -628,6 +632,7 @@ jobs:
               Path("datos/en_directo_estado.json"),
               Path("datos/partidos.json"),
               Path("datos/predicciones_en_directo.json"),
+              Path("datos/cerebro_sombra.json"),
           ]
           for archivo in requeridos:
               if not archivo.exists():
@@ -777,6 +782,7 @@ jobs:
             # La auditoría se cierra únicamente en resultados-telegram.yml.
             # Este workflow solo actualiza partidos y análisis en directo.
             python -u motor_en_directo.py
+            python -u cerebro_sombra.py
 
             python - <<'PY'
           import json
@@ -794,7 +800,7 @@ jobs:
           # Varios procesos (motor, cuotas y Telegram) escriben en main.
           # Reintentar con espera progresiva evita perder el snapshot por una carrera breve.
           for intento in 1 2 3 4 5 6 7 8; do
-            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json
+            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json datos/cerebro_sombra.json
             if git diff --cached --quiet; then
               echo "No hay cambios nuevos para guardar."
               exit 0
