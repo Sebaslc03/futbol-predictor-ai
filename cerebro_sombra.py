@@ -1,0 +1,287 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Cerebro VORTEX en modo sombra: aprende y compara sin tocar el motor oficial.
+
+Lee archivos oficiales en modo solo lectura. Solo escribe datos/cerebro_sombra.json.
+No modifica predicciones.json, auditoria_predicciones.json, Telegram ni cuotas.
+"""
+import hashlib
+import json
+import math
+import os
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+DATA = Path("datos")
+ARCHIVO_PREDICCIONES = DATA / "predicciones.json"
+ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
+ARCHIVO_HISTORICO = DATA / "historico_resultados.json"
+ARCHIVO_PARTIDOS = DATA / "partidos.json"
+ARCHIVO_CEREBRO = DATA / "cerebro_sombra.json"
+
+ESTADOS_CERRADOS = {"acertada", "fallida"}
+MIN_MUESTRA_MERCADO = 30
+MIN_MUESTRA_LIGA = 30
+FUERZA_AJUSTE_MERCADO = 80.0
+FUERZA_AJUSTE_LIGA = 60.0
+MAX_AJUSTE_PP = 8.0
+MAX_PRONOSTICOS_NUEVOS = 12000
+
+
+def leer_json(ruta, defecto=None):
+    if not ruta.exists():
+        return defecto
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"JSON inválido en {ruta}; se detiene para proteger datos: {exc}") from exc
+
+
+def fecha(valor):
+    if not valor:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def numero(valor):
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        n = float(valor)
+        return n if math.isfinite(n) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def clave(valor):
+    return " ".join(str(valor or "").strip().casefold().split())
+
+
+def id_pronostico(fixture_id, mercado):
+    raw = f"{fixture_id}|{clave(mercado)}"
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def registros_cerrados(auditoria):
+    salida = []
+    for r in (auditoria or {}).get("registros", []):
+        if not isinstance(r, dict):
+            continue
+        estado = str(r.get("estado") or "").strip().casefold()
+        p = numero(r.get("probabilidad"))
+        f = fecha(r.get("fecha"))
+        acierto = r.get("acierto")
+        if estado not in ESTADOS_CERRADOS or p is None or not 0 <= p <= 100:
+            continue
+        if f is None or not isinstance(acierto, bool):
+            continue
+        if not r.get("mercado"):
+            continue
+        salida.append({
+            "fixture_id": str(r.get("fixture_id") or ""),
+            "fecha": f,
+            "mercado": clave(r.get("mercado")),
+            "liga": clave(r.get("liga")),
+            "probabilidad": p / 100.0,
+            "acierto": int(acierto),
+        })
+    return salida
+
+
+def ajustar_probabilidad(probabilidad_pct, mercado, liga, fecha_partido, fixture_id, cerrados):
+    """Corrección residual pequeña y contraída; solo usa resultados anteriores."""
+    base = max(0.0, min(100.0, float(probabilidad_pct)))
+    corte = fecha(fecha_partido)
+    if corte is None:
+        return round(base, 1), {"muestra_mercado": 0, "muestra_liga": 0, "ajuste_pp": 0.0}
+    mk, lg = clave(mercado), clave(liga)
+    previos = [
+        r for r in cerrados
+        if r["mercado"] == mk and r["fecha"] < corte
+        and (not fixture_id or r["fixture_id"] != str(fixture_id))
+    ]
+    ajuste = 0.0
+    muestra_liga = 0
+    if len(previos) >= MIN_MUESTRA_MERCADO:
+        sesgo_mercado = (
+            sum(r["acierto"] - r["probabilidad"] for r in previos) / len(previos)
+        )
+        ajuste += sesgo_mercado * len(previos) / (len(previos) + FUERZA_AJUSTE_MERCADO)
+        del_liga = [r for r in previos if r["liga"] == lg]
+        muestra_liga = len(del_liga)
+        if muestra_liga >= MIN_MUESTRA_LIGA:
+            sesgo_liga = (
+                sum(r["acierto"] - r["probabilidad"] for r in del_liga) / muestra_liga
+            )
+            # El efecto de liga es un residual adicional, fuertemente contraído.
+            ajuste += sesgo_liga * muestra_liga / (muestra_liga + FUERZA_AJUSTE_LIGA) * 0.5
+    ajuste_pp = max(-MAX_AJUSTE_PP, min(MAX_AJUSTE_PP, ajuste * 100.0))
+    final = max(1.0, min(99.0, base + ajuste_pp))
+    return round(final, 1), {
+        "muestra_mercado": len(previos),
+        "muestra_liga": muestra_liga,
+        "ajuste_pp": round(final - base, 2),
+    }
+
+
+def metricas(pronosticos):
+    cerrados = [p for p in pronosticos if p.get("resultado") in (0, 1)]
+    if not cerrados:
+        return {"evaluados": 0, "acierto_vortex_pct": None, "acierto_cerebro_pct": None,
+                "brier_vortex": None, "brier_cerebro": None, "mejora_brier_pct": None}
+    n = len(cerrados)
+    hit_v = sum(int(p["probabilidad_vortex"] >= 50) == p["resultado"] for p in cerrados)
+    hit_c = sum(int(p["probabilidad_cerebro"] >= 50) == p["resultado"] for p in cerrados)
+    b_v = sum((p["probabilidad_vortex"] / 100 - p["resultado"]) ** 2 for p in cerrados) / n
+    b_c = sum((p["probabilidad_cerebro"] / 100 - p["resultado"]) ** 2 for p in cerrados) / n
+    mejora = ((b_v - b_c) / b_v * 100) if b_v > 0 else 0.0
+    return {
+        "evaluados": n,
+        "acierto_vortex_pct": round(hit_v / n * 100, 2),
+        "acierto_cerebro_pct": round(hit_c / n * 100, 2),
+        "brier_vortex": round(b_v, 6),
+        "brier_cerebro": round(b_c, 6),
+        "mejora_brier_pct": round(mejora, 2),
+    }
+
+
+def actualizar():
+    predicciones = leer_json(ARCHIVO_PREDICCIONES, {}) or {}
+    auditoria = leer_json(ARCHIVO_AUDITORIA, {}) or {}
+    historico = leer_json(ARCHIVO_HISTORICO, {}) or {}
+    partidos = leer_json(ARCHIVO_PARTIDOS, {}) or {}
+    estado = leer_json(ARCHIVO_CEREBRO, {}) or {}
+
+    cerrados = registros_cerrados(auditoria)
+    existentes = estado.get("pronosticos", []) if isinstance(estado.get("pronosticos"), list) else []
+    por_id = {p.get("id"): p for p in existentes if isinstance(p, dict) and p.get("id")}
+
+    # Cada oportunidad se captura una sola vez, antes del inicio, y queda inmutable.
+    oportunidades = predicciones.get("oportunidades", [])
+    ahora = datetime.now(timezone.utc)
+    nuevos = 0
+    for op in oportunidades:
+        if not isinstance(op, dict):
+            continue
+        fid = op.get("fixture_id")
+        mercado = op.get("mercado")
+        kickoff = fecha(op.get("fecha"))
+        p_vortex = numero(op.get("probabilidad"))
+        if fid is None or not mercado or kickoff is None or kickoff <= ahora:
+            continue
+        if p_vortex is None or not 0 <= p_vortex <= 100:
+            continue
+        pid = id_pronostico(fid, mercado)
+        if pid in por_id:
+            continue
+        p_cerebro, evidencia = ajustar_probabilidad(
+            p_vortex, mercado, op.get("liga"), op.get("fecha"), fid, cerrados
+        )
+        por_id[pid] = {
+            "id": pid,
+            "fixture_id": str(fid),
+            "fecha": op.get("fecha"),
+            "liga": op.get("liga"),
+            "pais": op.get("pais"),
+            "local": op.get("local"),
+            "visitante": op.get("visitante"),
+            "mercado": mercado,
+            "probabilidad_vortex": round(p_vortex, 1),
+            "probabilidad_cerebro": p_cerebro,
+            "cuota_betano": op.get("cuota_betano") if op.get("valor_confirmado") else None,
+            "confianza_vortex": op.get("confianza_modelo"),
+            "evidencia_aprendizaje": evidencia,
+            "capturado_en": ahora.isoformat(),
+            "resultado": None,
+            "evaluado_en": None,
+            "modo": "SOMBRA",
+        }
+        nuevos += 1
+        if len(por_id) >= MAX_PRONOSTICOS_NUEVOS:
+            break
+
+    # Cierra predicciones de sombra al aparecer el resultado oficial en auditoría.
+    resultados = {}
+    for r in cerrados:
+        if r["fixture_id"] and r["mercado"]:
+            resultados[(r["fixture_id"], r["mercado"])] = r
+    actualizados = 0
+    for p in por_id.values():
+        if p.get("resultado") in (0, 1):
+            continue
+        resultado = resultados.get((str(p.get("fixture_id")), clave(p.get("mercado"))))
+        if resultado and resultado["fecha"] >= (fecha(p.get("fecha")) or resultado["fecha"]):
+            p["resultado"] = resultado["acierto"]
+            p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
+            actualizados += 1
+
+    todos = sorted(por_id.values(), key=lambda x: (str(x.get("fecha")), x.get("id", "")))
+    cerrados_sombra = [p for p in todos if p.get("resultado") in (0, 1)]
+    por_mercado = defaultdict(list)
+    for p in cerrados_sombra:
+        por_mercado[p.get("mercado") or "Sin mercado"].append(p)
+
+    resumen = {
+        "estado": "MODO PRUEBA · SIN CONEXIÓN AL MOTOR OFICIAL",
+        "predicciones_capturadas": len(todos),
+        "pendientes": len(todos) - len(cerrados_sombra),
+        "evaluadas": len(cerrados_sombra),
+        "metricas_globales": metricas(todos),
+        "por_mercado": {k: metricas(v) for k, v in sorted(por_mercado.items())},
+    }
+    salida = {
+        "version": 1,
+        "modo": "sombra",
+        "solo_lectura_fuentes": True,
+        "interviene_en_predicciones_oficiales": False,
+        "envia_telegram": False,
+        "usa_consultas_api": False,
+        "generado_en": datetime.now(timezone.utc).isoformat(),
+        "fuentes": {
+            "auditoria_registros_total": len((auditoria or {}).get("registros", [])),
+            "auditoria_cerrados_utilizados": len(cerrados),
+            "historico_partidos_disponibles": len((historico or {}).get("partidos", [])),
+            "partidos_api_guardados": len((partidos or {}).get("partidos", [])),
+            "oportunidades_vortex_leidas": len(oportunidades),
+        },
+        "politica_aprendizaje": {
+            "minimo_muestra_mercado": MIN_MUESTRA_MERCADO,
+            "minimo_muestra_liga": MIN_MUESTRA_LIGA,
+            "ajuste_maximo_pp": MAX_AJUSTE_PP,
+            "entrenamiento_temporal": "Solo resultados anteriores a la fecha del partido evaluado.",
+            "captura": "Primera predicción de sombra por fixture y mercado; después queda inmutable.",
+            "activacion": "Deshabilitada; requiere evaluación fuera de muestra y autorización expresa.",
+        },
+        "resumen": resumen,
+        "pronosticos": todos,
+    }
+    # No cambia el archivo si el contenido funcional es idéntico.
+    anterior = leer_json(ARCHIVO_CEREBRO, {})
+    comparable = dict(salida)
+    anterior_comparable = dict(anterior or {})
+    comparable.pop("generado_en", None)
+    anterior_comparable.pop("generado_en", None)
+    if comparable != anterior_comparable:
+        ARCHIVO_CEREBRO.parent.mkdir(parents=True, exist_ok=True)
+        temporal = ARCHIVO_CEREBRO.with_suffix(".tmp")
+        temporal.write_text(json.dumps(salida, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporal, ARCHIVO_CEREBRO)
+    print("CEREBRO VORTEX - MODO SOMBRA")
+    print("Fuentes: auditoría", len((auditoria or {}).get("registros", [])),
+          "| cierres válidos", len(cerrados),
+          "| histórico", len((historico or {}).get("partidos", [])),
+          "| partidos guardados", len((partidos or {}).get("partidos", [])))
+    print("Pronósticos de sombra:", len(todos), "| nuevos:", nuevos, "| resultados incorporados:", actualizados)
+    print("Evaluación compartida:", json.dumps(resumen["metricas_globales"], ensure_ascii=False))
+    print("VORTEX oficial y Telegram: SIN CAMBIOS")
+
+
+if __name__ == "__main__":
+    actualizar()
