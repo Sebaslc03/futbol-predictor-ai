@@ -13,6 +13,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from seguimiento_predicciones import construir_resultados, evaluar
+
 DATA = Path("datos")
 ARCHIVO_PREDICCIONES = DATA / "predicciones.json"
 ARCHIVO_AUDITORIA = DATA / "auditoria_predicciones.json"
@@ -243,6 +245,39 @@ def incorporar_aprendizaje_sombra(cerrados, pronosticos):
     return salida, incorporados
 
 
+
+ESTADOS_PARTIDO_FINALIZADO = {"FT", "AET", "PEN", "AWD", "WO"}
+
+
+def resolver_resultados_historicos(pronosticos, resultados_partidos, evaluado_en=None):
+    """Resuelve pronósticos sombra con el marcador real, sin depender de Telegram."""
+    sello = evaluado_en or datetime.now(timezone.utc).isoformat()
+    actualizados = 0
+    for p in pronosticos:
+        if not isinstance(p, dict) or p.get("resultado") in (0, 1):
+            continue
+        resultado_real = resultados_partidos.get(str(p.get("fixture_id") or ""))
+        if not isinstance(resultado_real, dict):
+            continue
+        estado = str(resultado_real.get("estado") or "FT").upper()
+        if estado not in ESTADOS_PARTIDO_FINALIZADO:
+            continue
+        acierto = evaluar(p.get("mercado"), resultado_real)
+        # Si faltan estadísticas de un mercado, no se inventa el resultado.
+        if not isinstance(acierto, bool):
+            continue
+        p["resultado"] = int(acierto)
+        p["evaluado_en"] = sello
+        p["estado_partido"] = estado
+        p["resultado_real"] = {
+            "goles_local": resultado_real.get("goles_local"),
+            "goles_visitante": resultado_real.get("goles_visitante"),
+        }
+        p["fuente_resultado"] = "historico_resultados/partidos"
+        actualizados += 1
+    return actualizados
+
+
 def actualizar():
     predicciones = leer_json(ARCHIVO_PREDICCIONES, {}) or {}
     auditoria = leer_json(ARCHIVO_AUDITORIA, {}) or {}
@@ -265,12 +300,16 @@ def actualizar():
     existentes = estado.get("pronosticos", []) if isinstance(estado.get("pronosticos"), list) else []
     por_id = {p.get("id"): p for p in existentes if isinstance(p, dict) and p.get("id")}
 
-    # Primero se incorporan los resultados ya confirmados a las predicciones sombra previas.
+    # Resolver por fixture y mercado usando el histórico real y los partidos finalizados.
+    # No depende de que la selección haya sido enviada a Telegram ni de la auditoría oficial.
+    resultados_partidos = construir_resultados()
+    actualizados = resolver_resultados_historicos(list(por_id.values()), resultados_partidos)
+
+    # La auditoría oficial y los backtests quedan como fuente secundaria de respaldo.
     resultados = {}
     for r in cerrados:
         if r["fixture_id"] and r["mercado"]:
             resultados[(r["fixture_id"], r["mercado"])] = r
-    actualizados = 0
     for p in por_id.values():
         if p.get("resultado") in (0, 1):
             continue
@@ -367,6 +406,8 @@ def actualizar():
             "auditoria_cerrados_utilizados": len(cerrados_auditoria),
             "historico_partidos_disponibles": len((historico or {}).get("partidos", [])),
             "partidos_api_guardados": len((partidos or {}).get("partidos", [])),
+            "resultados_reales_disponibles": len(resultados_partidos),
+            "resultados_sombra_resueltos_en_esta_ejecucion": actualizados,
             "backtest_historico_registros": len((backtest_historico or {}).get("registros", [])),
             "backtest_estadisticas_registros": len((backtest_estadisticas or {}).get("registros", [])),
             "observaciones_entrenamiento_unicas": len(cerrados),
