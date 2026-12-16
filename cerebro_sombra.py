@@ -193,6 +193,34 @@ def metricas(pronosticos):
     }
 
 
+def incorporar_aprendizaje_sombra(cerrados, pronosticos):
+    """Sustituye la observación base por la predicción propia ya resuelta del cerebro."""
+    salida = list(cerrados)
+    incorporados = 0
+    for p in pronosticos:
+        resultado = p.get("resultado")
+        if resultado not in (0, 1):
+            continue
+        fid = str(p.get("fixture_id") or "")
+        mercado = clave(p.get("mercado"))
+        kickoff = fecha(p.get("fecha"))
+        prob = numero(p.get("probabilidad_cerebro"))
+        if not fid or not mercado or kickoff is None or prob is None:
+            continue
+        # Un mismo partido/mercado cuenta una sola vez: cuando ya existe
+        # predicción sombra, esta sustituye la observación de VORTEX/backtest.
+        salida = [r for r in salida if not (
+            r["fixture_id"] == fid and r["mercado"] == mercado
+        )]
+        salida.append({
+            "fixture_id": fid, "fecha": kickoff, "mercado": mercado,
+            "liga": clave(p.get("liga")), "probabilidad": prob / 100.0,
+            "acierto": int(resultado), "fuente": "cerebro_sombra_resuelto",
+        })
+        incorporados += 1
+    return salida, incorporados
+
+
 def actualizar():
     predicciones = leer_json(ARCHIVO_PREDICCIONES, {}) or {}
     auditoria = leer_json(ARCHIVO_AUDITORIA, {}) or {}
@@ -214,6 +242,24 @@ def actualizar():
     ))
     existentes = estado.get("pronosticos", []) if isinstance(estado.get("pronosticos"), list) else []
     por_id = {p.get("id"): p for p in existentes if isinstance(p, dict) and p.get("id")}
+
+    # Primero se incorporan los resultados ya confirmados a las predicciones sombra previas.
+    resultados = {}
+    for r in cerrados:
+        if r["fixture_id"] and r["mercado"]:
+            resultados[(r["fixture_id"], r["mercado"])] = r
+    actualizados = 0
+    for p in por_id.values():
+        if p.get("resultado") in (0, 1):
+            continue
+        resultado = resultados.get((str(p.get("fixture_id")), clave(p.get("mercado"))))
+        if resultado and resultado["fecha"] >= (fecha(p.get("fecha")) or resultado["fecha"]):
+            p["resultado"] = resultado["acierto"]
+            p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
+            actualizados += 1
+
+    # El cerebro aprende también de sus propios aciertos y errores ya cerrados.
+    cerrados, sombra_usados = incorporar_aprendizaje_sombra(cerrados, list(por_id.values()))
 
     # Cada oportunidad se captura una sola vez, antes del inicio, y queda inmutable.
     oportunidades = predicciones.get("oportunidades", [])
@@ -259,21 +305,6 @@ def actualizar():
         if len(por_id) >= MAX_PRONOSTICOS_NUEVOS:
             break
 
-    # Cierra predicciones de sombra al aparecer el resultado oficial en auditoría.
-    resultados = {}
-    for r in cerrados:
-        if r["fixture_id"] and r["mercado"]:
-            resultados[(r["fixture_id"], r["mercado"])] = r
-    actualizados = 0
-    for p in por_id.values():
-        if p.get("resultado") in (0, 1):
-            continue
-        resultado = resultados.get((str(p.get("fixture_id")), clave(p.get("mercado"))))
-        if resultado and resultado["fecha"] >= (fecha(p.get("fecha")) or resultado["fecha"]):
-            p["resultado"] = resultado["acierto"]
-            p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
-            actualizados += 1
-
     todos = sorted(por_id.values(), key=lambda x: (str(x.get("fecha")), x.get("id", "")))
     cerrados_sombra = [p for p in todos if p.get("resultado") in (0, 1)]
     por_mercado = defaultdict(list)
@@ -304,6 +335,7 @@ def actualizar():
             "backtest_historico_registros": len((backtest_historico or {}).get("registros", [])),
             "backtest_estadisticas_registros": len((backtest_estadisticas or {}).get("registros", [])),
             "observaciones_entrenamiento_unicas": len(cerrados),
+            "pronosticos_sombra_resueltos_aprendidos": sombra_usados,
             "partidos_con_registro_de_cuotas_betano": len((cuotas_betano or {}).get("partidos", {})),
             "partidos_con_cuotas_de_referencia": len((referencias_cuotas or {}).get("partidos", {})),
             "estado_calibracion_vortex": (calibracion or {}).get("estado"),
@@ -339,7 +371,8 @@ def actualizar():
           "| histórico", len((historico or {}).get("partidos", [])),
           "| partidos guardados", len((partidos or {}).get("partidos", [])),
           "| backtests", len((backtest_historico or {}).get("registros", [])) + len((backtest_estadisticas or {}).get("registros", [])))
-    print("Pronósticos de sombra:", len(todos), "| nuevos:", nuevos, "| resultados incorporados:", actualizados)
+    print("Pronósticos de sombra:", len(todos), "| nuevos:", nuevos, "| resultados incorporados:", actualizados,
+          "| resultados propios usados para aprender:", sombra_usados)
     print("Evaluación compartida:", json.dumps(resumen["metricas_globales"], ensure_ascii=False))
     print("VORTEX oficial y Telegram: SIN CAMBIOS")
 
