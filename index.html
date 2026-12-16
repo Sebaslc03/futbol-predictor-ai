@@ -5903,11 +5903,28 @@ programarActualizacionPanel();
     const contenedor=el("cerebroTarjetas");
     const totalTarjetas=el("cerebroTarjetasTotal");
     const ahora=Date.now();
-    const futuras=(Array.isArray(d.pronosticos)?d.pronosticos:[])
-      .filter(p=>p&&p.resultado==null&&Number.isFinite(Date.parse(p.fecha))&&Date.parse(p.fecha)>ahora)
-      .sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha)||Number(b.probabilidad_cerebro||0)-Number(a.probabilidad_cerebro||0));
-    const visibles=futuras.slice(0,40);
-    if(totalTarjetas)totalTarjetas.textContent=fmt(futuras.length)+" pendientes · mostrando "+fmt(visibles.length);
+    const pendientes=(Array.isArray(d.pronosticos)?d.pronosticos:[])
+      .filter(p=>p&&p.resultado==null&&Number.isFinite(Date.parse(p.fecha))&&Date.parse(p.fecha)>ahora);
+    // La lista original permanece intacta: este límite solo afecta a lo que se ve.
+    const clavePartido=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
+    const calidad=p=>{
+      const prob=Number(p.probabilidad_cerebro),muestra=Number(p.evidencia_aprendizaje?.muestra_mercado)||0;
+      if(!Number.isFinite(prob)||prob<0||prob>100)return -1;
+      return prob*Math.min(1,Math.sqrt(muestra/100));
+    };
+    const ordenadas=pendientes.slice().sort((a,b)=>calidad(b)-calidad(a)||
+      (Number(b.evidencia_aprendizaje?.muestra_mercado)||0)-(Number(a.evidencia_aprendizaje?.muestra_mercado)||0)||
+      Date.parse(a.fecha)-Date.parse(b.fecha));
+    const cuentaPartido=new Map();
+    const seleccionadas=[];
+    for(const p of ordenadas){
+      const clave=clavePartido(p),cuenta=cuentaPartido.get(clave)||0;
+      if(cuenta>=3)continue;
+      cuentaPartido.set(clave,cuenta+1);seleccionadas.push(p);
+      if(seleccionadas.length>=40)break;
+    }
+    const visibles=seleccionadas;
+    if(totalTarjetas)totalTarjetas.textContent=fmt(pendientes.length)+" pendientes · mostrando "+fmt(visibles.length)+" mejores · máx. 3 por partido";
     if(contenedor){
       contenedor.replaceChildren();
       if(!visibles.length){
@@ -5926,8 +5943,8 @@ programarActualizacionPanel();
           const equipos=document.createElement("div");equipos.className="cerebro-tarjeta-equipos";equipos.textContent=(p.local||"Local")+" vs "+(p.visitante||"Visitante");
           const mercado=document.createElement("div");mercado.className="cerebro-tarjeta-mercado";mercado.textContent=p.mercado||"Mercado sin identificar";
           const probs=document.createElement("div");probs.className="cerebro-tarjeta-probs";
-          const pv=document.createElement("div");pv.innerHTML="<small>VORTEX referencia</small><strong></strong>";pv.querySelector("strong").textContent=Number(p.probabilidad_vortex).toFixed(1)+"%";
-          const pc=document.createElement("div");pc.className="cerebro-prob-nueva";pc.innerHTML="<small>Cerebro experimental</small><strong></strong>";pc.querySelector("strong").textContent=Number(p.probabilidad_cerebro).toFixed(1)+"%";
+          const pv=document.createElement("div");pv.innerHTML="<small>VORTEX referencia</small><strong></strong>";pv.querySelector("strong").textContent=(Number.isFinite(Number(p.probabilidad_vortex))?Number(p.probabilidad_vortex).toFixed(1):"—")+"%";
+          const pc=document.createElement("div");pc.className="cerebro-prob-nueva";pc.innerHTML="<small>Cerebro experimental</small><strong></strong>";pc.querySelector("strong").textContent=(Number.isFinite(Number(p.probabilidad_cerebro))?Number(p.probabilidad_cerebro).toFixed(1):"—")+"%";
           probs.append(pv,pc);
           const meta=document.createElement("div");meta.className="cerebro-tarjeta-meta";
           const hora=document.createElement("span");hora.textContent="🕒 "+fechaHora(p.fecha);
