@@ -2032,6 +2032,28 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 .cerebro-fuente{margin:12px 0 0}
 @media(max-width:650px){.cerebro-metricas{grid-template-columns:repeat(2,minmax(0,1fr))}.cerebro-comparacion{grid-template-columns:1fr}.cerebro-heading{display:block}.cerebro-badge{display:inline-block;margin-top:8px}}
 </style>
+
+<style id="vortex-cerebro-tarjetas">
+.cerebro-tarjetas-cabecera{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:20px 0 10px}
+.cerebro-tarjetas-cabecera h3{margin:0 0 5px;color:#eaf4ff;font-size:15px}
+.cerebro-tarjetas-cabecera p{margin:0;color:#aebed2;font-size:11px;line-height:1.5}
+#cerebroTarjetasTotal{font-size:10px;color:#9ed8ff;border:1px solid rgba(82,173,255,.35);border-radius:999px;padding:7px 10px}
+.cerebro-tarjetas-lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cerebro-tarjeta{min-width:0;padding:14px;border:1px solid rgba(111,151,204,.24);border-radius:12px;background:linear-gradient(145deg,rgba(8,19,37,.8),rgba(15,28,48,.8))}
+.cerebro-tarjeta-top,.cerebro-tarjeta-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.cerebro-tarjeta-top{margin-bottom:10px;color:#9fb3cc;font-size:10px}
+.cerebro-tarjeta-estado{color:#9ed8ff;border:1px solid rgba(82,173,255,.3);padding:4px 7px;border-radius:999px;font-weight:800;letter-spacing:.04em}
+.cerebro-tarjeta-equipos{font-size:14px;font-weight:800;line-height:1.4;color:#f1f6ff;margin:4px 0 7px;overflow-wrap:anywhere}
+.cerebro-tarjeta-mercado{font-size:12px;color:#c7d7eb;margin-bottom:12px}
+.cerebro-tarjeta-probs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cerebro-tarjeta-probs div{background:rgba(37,55,82,.55);padding:9px;border-radius:8px}
+.cerebro-tarjeta-probs small{display:block;color:#aebed2;font-size:10px;margin-bottom:4px}
+.cerebro-tarjeta-probs strong{font-size:18px;color:#9ed8ff;font-variant-numeric:tabular-nums}
+.cerebro-tarjeta-probs .cerebro-prob-nueva strong{color:#7fe2b8}
+.cerebro-tarjeta-meta{margin-top:10px;color:#9eafc6;font-size:10px;flex-wrap:wrap}
+.cerebro-tarjetas-vacio{grid-column:1/-1}
+@media(max-width:650px){.cerebro-tarjetas-lista{grid-template-columns:1fr}}
+</style>
 </head>
 
 <body>
@@ -2141,6 +2163,13 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
           <div class="cerebro-comparacion">
             <div><span>Precisión VORTEX</span><strong id="cerebroAciertoVortex">—</strong><small>Brier: <b id="cerebroBrierVortex">—</b></small></div>
             <div><span>Precisión Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Brier: <b id="cerebroBrierNuevo">—</b></small></div>
+          </div>
+          <div class="cerebro-tarjetas-cabecera">
+            <div><h3>Tarjetas experimentales del Cerebro</h3><p>Pronósticos de prueba con los datos disponibles. No se publican en Telegram ni modifican las tarjetas oficiales.</p></div>
+            <span id="cerebroTarjetasTotal">Cargando…</span>
+          </div>
+          <div id="cerebroTarjetas" class="cerebro-tarjetas-lista" aria-live="polite">
+            <div class="mensaje">Cargando tarjetas experimentales…</div>
           </div>
           <p class="cerebro-fuente" id="cerebroFuentes">Esperando la primera ejecución del laboratorio.</p>
           <p class="cerebro-fuente" id="cerebroEstado">El cerebro no se activará en el motor oficial sin una validación suficiente y autorización expresa.</p>
@@ -5870,6 +5899,44 @@ programarActualizacionPanel();
     const respuesta=await fetch("./datos/cerebro_sombra.json",{cache:"no-store"});
     if(!respuesta.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
     const d=await respuesta.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{};
+    // Tarjetas experimentales: solo lectura del archivo sombra, sin acciones oficiales.
+    const contenedor=el("cerebroTarjetas");
+    const totalTarjetas=el("cerebroTarjetasTotal");
+    const ahora=Date.now();
+    const futuras=(Array.isArray(d.pronosticos)?d.pronosticos:[])
+      .filter(p=>p&&p.resultado==null&&Number.isFinite(Date.parse(p.fecha))&&Date.parse(p.fecha)>ahora)
+      .sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha)||Number(b.probabilidad_cerebro||0)-Number(a.probabilidad_cerebro||0));
+    const visibles=futuras.slice(0,40);
+    if(totalTarjetas)totalTarjetas.textContent=fmt(futuras.length)+" pendientes · mostrando "+fmt(visibles.length);
+    if(contenedor){
+      contenedor.replaceChildren();
+      if(!visibles.length){
+        const vacio=document.createElement("div");vacio.className="mensaje cerebro-tarjetas-vacio";
+        vacio.textContent="No hay partidos futuros pendientes en este momento. El laboratorio mostrará nuevas tarjetas cuando reciba próximas oportunidades.";
+        contenedor.appendChild(vacio);
+      }else{
+        const fechaHora=valor=>new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(valor));
+        visibles.forEach((p,i)=>{
+          const tarjeta=document.createElement("article");tarjeta.className="cerebro-tarjeta";
+          const top=document.createElement("div");top.className="cerebro-tarjeta-top";
+          const numero=document.createElement("span");numero.textContent="S-"+String(i+1).padStart(3,"0");
+          const estado=document.createElement("span");estado.className="cerebro-tarjeta-estado";estado.textContent="MODO PRUEBA";
+          top.append(numero,estado);
+          const liga=document.createElement("div");liga.className="cerebro-tarjeta-top";liga.textContent=[p.liga,p.pais].filter(Boolean).join(" · ");
+          const equipos=document.createElement("div");equipos.className="cerebro-tarjeta-equipos";equipos.textContent=(p.local||"Local")+" vs "+(p.visitante||"Visitante");
+          const mercado=document.createElement("div");mercado.className="cerebro-tarjeta-mercado";mercado.textContent=p.mercado||"Mercado sin identificar";
+          const probs=document.createElement("div");probs.className="cerebro-tarjeta-probs";
+          const pv=document.createElement("div");pv.innerHTML="<small>VORTEX referencia</small><strong></strong>";pv.querySelector("strong").textContent=Number(p.probabilidad_vortex).toFixed(1)+"%";
+          const pc=document.createElement("div");pc.className="cerebro-prob-nueva";pc.innerHTML="<small>Cerebro experimental</small><strong></strong>";pc.querySelector("strong").textContent=Number(p.probabilidad_cerebro).toFixed(1)+"%";
+          probs.append(pv,pc);
+          const meta=document.createElement("div");meta.className="cerebro-tarjeta-meta";
+          const hora=document.createElement("span");hora.textContent="🕒 "+fechaHora(p.fecha);
+          const evidencia=document.createElement("span");evidencia.textContent="Muestra mercado: "+(p.evidencia_aprendizaje?.muestra_mercado??0);
+          meta.append(hora,evidencia);
+          tarjeta.append(top,liga,equipos,mercado,probs,meta);contenedor.appendChild(tarjeta);
+        });
+      }
+    }
     if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);
     if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);
     if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
