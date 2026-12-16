@@ -29,6 +29,40 @@ class CerebroSombraTests(unittest.TestCase):
         self.assertEqual(p, 71.5)
         self.assertEqual(ev["ajuste_pp"], 0.0)
 
+    def test_cerebro_aprende_de_su_propio_error_sin_duplicar_partido(self):
+        base = [{
+            "fixture_id": "55", "fecha": cs.fecha("2026-01-01T00:00:00+00:00"),
+            "mercado": "más de 2.5 goles", "liga": "liga a",
+            "probabilidad": 0.8, "acierto": 1, "fuente": "auditoria_real"
+        }]
+        sombra = [{
+            "fixture_id": "55", "fecha": "2026-01-01T00:00:00+00:00",
+            "mercado": "Más de 2.5 goles", "liga": "Liga A",
+            "probabilidad_cerebro": 40.0, "resultado": 0
+        }]
+        entreno, usados = cs.incorporar_aprendizaje_sombra(base, sombra)
+        self.assertEqual(usados, 1)
+        self.assertEqual(len(entreno), 1)
+        self.assertEqual(entreno[0]["probabilidad"], 0.4)
+        self.assertEqual(entreno[0]["acierto"], 0)
+        self.assertEqual(entreno[0]["fuente"], "cerebro_sombra_resuelto")
+
+    def test_backtests_walk_forward_se_agregan_sin_duplicar(self):
+        fuente = {
+            "metodo": "Backtest walk-forward",
+            "fuente": "backtest_demo",
+            "registros": [{
+                "fixture_id": 77, "fecha": "2026-01-01T00:00:00+00:00",
+                "probabilidades": {"Más de 1.5 goles": 75},
+                "resultados": {"Más de 1.5 goles": True}
+            }]
+        }
+        datos = cs.registros_backtest([fuente], set())
+        self.assertEqual(len(datos), 1)
+        self.assertEqual(datos[0]["probabilidad"], 0.75)
+        duplicado = cs.registros_backtest([fuente], {("77", "más de 1.5 goles")})
+        self.assertEqual(duplicado, [])
+
     def test_metricas_comparan_mismos_pronosticos(self):
         datos = [
             {"resultado": 1, "probabilidad_vortex": 70, "probabilidad_cerebro": 80},
