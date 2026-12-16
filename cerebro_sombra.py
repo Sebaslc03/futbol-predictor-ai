@@ -104,7 +104,7 @@ def ajustar_probabilidad(probabilidad_pct, mercado, liga, fecha_partido, fixture
     mk, lg = clave(mercado), clave(liga)
     previos = [
         r for r in cerrados
-        if r["mercado"] == mk and r["fecha"] < corte
+        if r["mercado"] == mk and fecha(r["fecha"]) is not None and fecha(r["fecha"]) < corte
         and (not fixture_id or r["fixture_id"] != str(fixture_id))
     ]
     ajuste = 0.0
