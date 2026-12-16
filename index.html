@@ -5878,7 +5878,7 @@ programarActualizacionPanel();
     if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);
     if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);
     if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
-    if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas ("+fmt(f.auditoria_cerrados_utilizados)+" cierres auditados + walk-forward). Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
+    if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
     if(el("cerebroEstado"))el("cerebroEstado").textContent="Estado: "+(r.estado||"Modo prueba aislado")+". El Brier es mejor cuanto más bajo; una mejora positiva favorece al cerebro experimental.";
   }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
 })();
