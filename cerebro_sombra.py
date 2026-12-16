@@ -33,6 +33,9 @@ FUERZA_AJUSTE_MERCADO = 80.0
 FUERZA_AJUSTE_LIGA = 60.0
 MAX_AJUSTE_PP = 8.0
 MAX_PRONOSTICOS_NUEVOS = 12000
+UMBRAL_PROBABILIDAD_MINIMA = 65.0
+CUOTA_BETANO_MINIMA = 1.50
+EDAD_MAXIMA_CUOTA_MINUTOS = 90
 
 
 def leer_json(ruta, defecto=None):
@@ -134,6 +137,25 @@ def registros_backtest(fuentes, ya_vistos):
                     "fuente": str(fuente.get("fuente") or "backtest_walk_forward"),
                 })
     return salida
+
+
+def cuota_betano_elegible(cuotas_betano, fixture_id, mercado, ahora):
+    """Exige cuota Betano confirmada, vigente y >= 1.50 para la misma selección."""
+    partidos = (cuotas_betano or {}).get("partidos", {})
+    partido = partidos.get(str(fixture_id), {}) if isinstance(partidos, dict) else {}
+    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
+    dato = cuotas.get(str(mercado)) if isinstance(cuotas, dict) else None
+    if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        return None
+    cuota = numero(dato.get("cuota"))
+    sello = fecha(dato.get("confirmada_en") or dato.get("actualizada_en"))
+    ahora_utc = fecha(ahora)
+    if cuota is None or cuota < CUOTA_BETANO_MINIMA or sello is None or ahora_utc is None:
+        return None
+    edad = (ahora_utc - sello).total_seconds() / 60
+    if edad < -2 or edad > EDAD_MAXIMA_CUOTA_MINUTOS:
+        return None
+    return round(cuota, 3)
 
 
 def ajustar_probabilidad(probabilidad_pct, mercado, liga, fecha_partido, fixture_id, cerrados):
@@ -274,7 +296,17 @@ def actualizar():
         p_vortex = numero(op.get("probabilidad"))
         if fid is None or not mercado or kickoff is None or kickoff <= ahora:
             continue
-        if p_vortex is None or not 0 <= p_vortex <= 100:
+        if p_vortex is None or not UMBRAL_PROBABILIDAD_MINIMA <= p_vortex <= 100:
+            continue
+        # Replica el filtro oficial: probabilidad validada y confianza Media/Alta.
+        if op.get("probabilidad_validada") is not True:
+            continue
+        if op.get("confianza_modelo") not in ("Media", "Alta"):
+            continue
+        cuota_confirmada = cuota_betano_elegible(
+            cuotas_betano, fid, mercado, ahora.isoformat()
+        )
+        if cuota_confirmada is None:
             continue
         pid = id_pronostico(fid, mercado)
         if pid in por_id:
@@ -282,6 +314,9 @@ def actualizar():
         p_cerebro, evidencia = ajustar_probabilidad(
             p_vortex, mercado, op.get("liga"), op.get("fecha"), fid, cerrados
         )
+        # La salida experimental también debe conservar el umbral del 65%.
+        if p_cerebro < UMBRAL_PROBABILIDAD_MINIMA:
+            continue
         por_id[pid] = {
             "id": pid,
             "fixture_id": str(fid),
@@ -293,7 +328,7 @@ def actualizar():
             "mercado": mercado,
             "probabilidad_vortex": round(p_vortex, 1),
             "probabilidad_cerebro": p_cerebro,
-            "cuota_betano": op.get("cuota_betano") if op.get("valor_confirmado") else None,
+            "cuota_betano": cuota_confirmada,
             "confianza_vortex": op.get("confianza_modelo"),
             "evidencia_aprendizaje": evidencia,
             "capturado_en": ahora.isoformat(),
@@ -346,6 +381,11 @@ def actualizar():
             "minimo_muestra_mercado": MIN_MUESTRA_MERCADO,
             "minimo_muestra_liga": MIN_MUESTRA_LIGA,
             "ajuste_maximo_pp": MAX_AJUSTE_PP,
+            "probabilidad_minima_pct": UMBRAL_PROBABILIDAD_MINIMA,
+            "cuota_betano_minima": CUOTA_BETANO_MINIMA,
+            "requiere_probabilidad_vortex_validada": True,
+            "confianza_minima": "Media",
+            "requiere_cuota_betano_confirmada_y_vigente": True,
             "entrenamiento_temporal": "Solo resultados anteriores a la fecha del partido evaluado.",
             "captura": "Primera predicción de sombra por fixture y mercado; después queda inmutable.",
             "activacion": "Deshabilitada; requiere evaluación fuera de muestra y autorización expresa.",
