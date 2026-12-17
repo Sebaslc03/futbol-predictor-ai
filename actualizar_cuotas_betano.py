@@ -59,6 +59,21 @@ def descubrir_betano(key):
     return elegido["id"], elegido.get("name", NOMBRE_CASA), restantes
 
 
+def respuesta_contiene_betano(response, bookmaker_id):
+    """Comprueba si la página de cuotas multi-casa incluye el bookmaker Betano."""
+    for event in response if isinstance(response, list) else []:
+        if not isinstance(event, dict):
+            continue
+        for bookmaker in event.get("bookmakers", []):
+            if not isinstance(bookmaker, dict):
+                continue
+            bid = bookmaker.get("id")
+            name = str(bookmaker.get("name") or "").strip()
+            if str(bid) == str(bookmaker_id) or name.casefold() == NOMBRE_CASA.casefold():
+                return True
+    return False
+
+
 def numero_cuota(value):
     try:
         odd = float(value)
@@ -584,6 +599,8 @@ def main():
     errores = confirmados = referencias_nuevas = consultados = 0
     rate_limited = False
     detalle_rate_limit = None
+    consultas_betano_dirigidas = 0
+    errores_consulta_betano_dirigida = 0
 
     for fid, meta in fixtures.items():
         consultados += 1
@@ -595,7 +612,23 @@ def main():
             # Sin parámetro bookmaker: una llamada recupera todas las casas disponibles
             # para el partido y evita multiplicar el consumo por número de casas.
             response, restantes = consultar("/odds", {"fixture": fid}, key)
-            # El sello se toma al recibir cada respuesta, no al inicio del lote.
+            # La respuesta multi-casa puede venir paginada y omitir Betano de la
+            # primera página. Si no aparece, se consulta el bookmaker 32 de forma
+            # dirigida para no confundir ausencia en la página con ausencia real.
+            if not respuesta_contiene_betano(response, bookmaker_id):
+                consultas_betano_dirigidas += 1
+                try:
+                    respuesta_betano, restantes_betano = consultar(
+                        "/odds", {"fixture": fid, "bookmaker": bookmaker_id}, key
+                    )
+                    if respuesta_betano:
+                        response = list(response) + list(respuesta_betano)
+                    restantes = restantes_betano
+                except Exception as exc:
+                    errores_consulta_betano_dirigida += 1
+                    print("ADVERTENCIA: consulta dirigida a Betano falló; se conservan referencias multi-casa:",
+                          str(exc))
+            # El sello se toma al recibir la última respuesta, no al inicio del lote.
             capturado_en = datetime.now(timezone.utc).isoformat()
         except Exception as exc:
             errores += 1
@@ -692,6 +725,8 @@ def main():
     )
     resultado["total_cuotas_confirmadas_en_ejecucion"] = confirmados
     resultado["total_precios_referencia_en_ejecucion"] = referencias_nuevas
+    resultado["consultas_betano_dirigidas_en_ejecucion"] = consultas_betano_dirigidas
+    resultado["errores_consulta_betano_dirigida_en_ejecucion"] = errores_consulta_betano_dirigida
     resultado["solicitudes_restantes"] = restantes
     if rate_limited:
         resultado["estado"] = "limite_api_429_cuotas_conservadas"
@@ -712,6 +747,8 @@ def main():
     print("Bookmaker verificado:", bookmaker_name, "| ID:", bookmaker_id)
     print("Partidos consultados:", len(fixtures))
     print("Cuotas Betano nuevas:", confirmados)
+    print("Consultas dirigidas a Betano:", consultas_betano_dirigidas)
+    print("Errores en consultas dirigidas:", errores_consulta_betano_dirigida)
     print("Precios de referencia de otras casas:", referencias_nuevas)
     print("Solicitudes restantes:", restantes)
     print("==============================================")
