@@ -4588,7 +4588,37 @@ function mostrarCentroOportunidades(){
   const clasesCombo=estado=>estado==="Acertada"?"oportunidad-ganada":estado==="Fallida"?"oportunidad-perdida":"";
   const totalTarjetas=tarjetasCombos.length+seleccionesSueltas.length;
   if(!totalTarjetas){
-    destino.innerHTML=resumenCupoDiario+'<div class="mensaje">Todavía no hay pronósticos registrados como enviados a Telegram. Cuando Telegram reciba un combo, aparecerá aquí.</div>';
+    // No confundir el motor de análisis con apuestas enviadas: mostrar por separado
+    // los pronósticos walk-forward validados que aún esperan una cuota Betano vigente.
+    const candidatosMotorPendientes=oportunidadesMotor
+      .filter(o=>{
+        const inicio=Date.parse(o.fecha||"");
+        const prob=Number(o.probabilidad);
+        if(o.probabilidad_validada!==true||!Number.isFinite(prob)||prob<65)return false;
+        if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
+        const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
+        return !cuotaBetanoVigente(cuota);
+      })
+      .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
+      .slice(0,12);
+    const bloqueMotorPendiente=candidatosMotorPendientes.length
+      ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
+       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta confirmar una cuota real y vigente de Betano.</p>'+
+       '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>
+         '<article class="oportunidad-pro">'+
+           '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
+           '<div class="meta">ANÁLISIS VORTEX · VALIDACIÓN WALK-FORWARD</div>'+
+           '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+           '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
+           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+           '<span class="estado-pendiente">CUOTA BETANO PENDIENTE · NO ENVIADO A TELEGRAM</span>'+
+         '</article>'
+       ).join("")+'</div>'
+      :'<div class="mensaje">El motor no tiene pronósticos validados con inicio en las próximas 24 horas que estén pendientes de cuota Betano.</div>';
+    destino.innerHTML=resumenCupoDiario+
+      '<div class="mensaje">Todavía no hay combos nuevos registrados como enviados a Telegram.</div>'+
+      bloqueMotorPendiente;
     return;
   }
   const combosGanados=tarjetasCombos.filter(g=>g.estado==="Acertada").length;
