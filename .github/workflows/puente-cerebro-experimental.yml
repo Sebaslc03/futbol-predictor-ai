@@ -2,6 +2,10 @@ name: Puente automático del Cerebro experimental
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/puente-cerebro-experimental.yml'
   schedule:
     - cron: '*/15 * * * *'
 
