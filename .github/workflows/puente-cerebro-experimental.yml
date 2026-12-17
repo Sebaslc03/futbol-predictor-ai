@@ -1,8 +1,12 @@
 name: Puente automático del Cerebro experimental
 
 'on':
-  # PAUSA TEMPORAL: solo se podrá iniciar manualmente; sin disparadores automáticos.
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Actualizar cuotas reales Betano"
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -14,8 +18,8 @@ concurrency:
 
 jobs:
   actualizar-y-ejecutar-cerebro:
-    # PAUSA TEMPORAL: no ejecutar Cerebro mientras se repara el flujo oficial de VORTEX/Betano.
-    if: false
+    # Ejecutar solo manualmente o tras una actualización exitosa de Betano en main.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
