@@ -2068,6 +2068,14 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 [data-cerebro-collapsed="true"]>.cerebro-card-toggle{margin-bottom:0}
 [data-cerebro-collapsed="true"]>:not(.cerebro-card-toggle){display:none!important}
 </style>
+<style id="cerebro-toggle-principal-style">
+.cerebro-toggle-principal{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:15px 17px;border:1px solid rgba(91,173,255,.55);border-radius:12px;background:linear-gradient(110deg,rgba(38,92,160,.32),rgba(90,57,160,.22));color:#eaf4ff;font-weight:900;font-size:14px;letter-spacing:.04em;cursor:pointer}
+.cerebro-toggle-principal:hover{border-color:#62d7ff;background:rgba(39,126,220,.28)}
+.cerebro-toggle-principal:focus-visible{outline:2px solid #72c4ff;outline-offset:3px}
+#cerebroContenidoPrincipal{padding-top:14px}
+#cerebroContenidoPrincipal[hidden]{display:none!important}
+.cerebro-tarjetas-cabecera{display:flex!important}
+</style>
 </head>
 
 <body>
@@ -2157,44 +2165,21 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 
 </section></div>
         <section class="panel cerebro-panel" id="panelCerebro">
-          <div class="cerebro-heading">
-            <div>
-              <h2>🧠 Cerebro VORTEX · Laboratorio</h2>
-              <p class="secundario">Motor experimental independiente. Aprende de resultados cerrados y compara sus probabilidades con VORTEX.</p>
-            </div>
-            <span class="cerebro-badge">MODO PRUEBA · AISLADO</span>
-          </div>
-          <div class="cerebro-proteccion">
-            <strong>🔒 No controla las predicciones oficiales</strong>
-            <span>No modifica el motor VORTEX, las tarjetas, los combos ni Telegram. No realiza consultas adicionales a API-Football.</span>
-          </div>
-          <div class="cerebro-metricas">
-            <article><small>Predicciones de prueba</small><strong id="cerebroCapturadas">—</strong></article>
-            <article><small>Resultados evaluados</small><strong id="cerebroEvaluadas">—</strong></article>
-            <article><small>Pendientes</small><strong id="cerebroPendientes">—</strong></article>
-            <article><small>Mejora Brier</small><strong id="cerebroMejora">En recopilación</strong></article>
-          </div>
-          <div class="cerebro-comparacion">
-            <div><span>Precisión VORTEX</span><strong id="cerebroAciertoVortex">—</strong><small>Brier: <b id="cerebroBrierVortex">—</b></small></div>
-            <div><span>Precisión Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Brier: <b id="cerebroBrierNuevo">—</b></small></div>
-          </div>
-          <div class="cerebro-tarjetas-cabecera">
-            <div><h3>Tarjetas experimentales del Cerebro</h3><p>Pronósticos de prueba con los datos disponibles. No se publican en Telegram ni modifican las tarjetas oficiales.</p></div>
-            <span id="cerebroTarjetasTotal">Cargando…</span>
-          </div>
-          <div class="cerebro-agenda">
-            <section class="cerebro-agenda-bloque"><h4>📅 Partidos de hoy</h4><p class="secundario" id="cerebroHoyResumen">Consultando…</p><div id="cerebroHoy" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
-            <section class="cerebro-agenda-bloque"><h4>⏭️ Partidos de mañana</h4><p class="secundario" id="cerebroMananaResumen">Consultando…</p><div id="cerebroManana" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
-            <details class="cerebro-historial" open>
-              <summary>📚 Seguimiento e historial del Cerebro</summary>
-              <section class="cerebro-agenda-bloque"><h4>Resultados evaluados · aciertos y errores</h4><p class="secundario" id="cerebroHistorialResumen">Esperando resultados…</p><div id="cerebroHistorial" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
-              <section class="cerebro-agenda-bloque"><h4>Partidos anteriores pendientes de evaluar</h4><p class="secundario" id="cerebroAnterioresResumen">Esperando resultados…</p><div id="cerebroAnteriores" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
-            </details>
-            <details class="cerebro-descartes"><summary>Partidos descartados y motivo</summary><div id="cerebroDescartados"></div></details>
-          </div>
-          <p class="cerebro-fuente" id="cerebroFuentes">Esperando la primera ejecución del laboratorio.</p>
-          <p class="cerebro-fuente" id="cerebroEstado">El cerebro no se activará en el motor oficial sin una validación suficiente y autorización expresa.</p>
-        </section>
+  <button type="button" id="cerebroTogglePrincipal" class="cerebro-toggle-principal" aria-expanded="false" aria-controls="cerebroContenidoPrincipal">
+    🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>
+  </button>
+  <div id="cerebroContenidoPrincipal" hidden>
+    <div class="cerebro-tarjetas-cabecera">
+      <div><h3>Predicciones nuevas del Cerebro</h3><p>Máximo 12 tarjetas. Son predicciones experimentales independientes de VORTEX.</p></div>
+      <span id="cerebroTarjetasTotal">Cargando…</span>
+    </div>
+    <p class="cerebro-fuente" id="cerebroNuevasResumen">Consultando predicciones nuevas…</p>
+    <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
+      <div class="mensaje">Cargando predicciones del Cerebro…</div>
+    </div>
+    <p class="cerebro-fuente">Las cuotas no confirmadas se muestran como «SIN CONFIRMAR». Estas tarjetas no se envían a Telegram ni modifican los pronósticos oficiales.</p>
+  </div>
+</section>
         <details class="info-drawer">
   <summary><span><strong>🔥 Partidos destacados</strong><small>Encuentros priorizados por VORTEX ANALYTICS AI</small></span><span class="drawer-action">Ver información <b>＋</b></span></summary>
   <section class="panel popular-panel" id="partidosPopulares">
@@ -6010,13 +5995,13 @@ programarActualizacionPanel();
   const now=new Date(),today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000)),minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>Number.isFinite(Number(p.probabilidad_vortex))&&Number(p.probabilidad_vortex)>=minProb;
-  const todayRows=all.filter(p=>p&&p.resultado==null&&day(p)===today),tomorrowRows=all.filter(p=>p&&p.resultado==null&&day(p)===tomorrow);
+  const nuevasRows=all.filter(p=>p&&p.resultado==null&&(day(p)===today||day(p)===tomorrow)&&Date.parse(p.fecha)>=now.getTime()&&qualifies(p)&&Number(p.probabilidad_cerebro)>=65);
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(Number(p.cuota_betano))),ok=confirmed.filter(p=>Number(p.cuota_betano)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
    if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" cumplen cuota ≥1.50 · "+fmt(missing.length)+" cuotas pendientes de confirmar.";
    const score=p=>{const q=Number(p.cuota_betano),hasOdds=p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_vortex)||0)*1000+(Number(p.evidencia_aprendizaje?.muestra_mercado)||0)};
-   const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):score(b)-score(a)),counts=new Map(),shown=[];
+   const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
    else{
     // Primera vuelta: prioriza un pronóstico de cada partido distinto.
@@ -6035,7 +6020,7 @@ programarActualizacionPanel();
     card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext+" · "+(q!=null&&q>=minOdds?"PASA FILTRO DE CUOTA":"NO APROBADA; pendiente de validación")));box.append(card);
    });
   };
-  render("cerebroHoy","cerebroHoyResumen",todayRows,12,"agenda");render("cerebroManana","cerebroMananaResumen",tomorrowRows,12,"agenda");
+  render("cerebroNuevas","cerebroNuevasResumen",nuevasRows,12,"cerebro");if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
   const closedRows=all.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const olderPending=all.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const renderPaginado=(target,summary,rows,pageSize,modo,descripcion)=>{
@@ -6066,6 +6051,9 @@ programarActualizacionPanel();
 </script>
 
 
-<script src="./cerebro-controls.js" defer></script>
+<script id="cerebro-toggle-principal-script">
+(()=>{const b=document.getElementById("cerebroTogglePrincipal"),c=document.getElementById("cerebroContenidoPrincipal");if(!b||!c)return;const apply=open=>{c.hidden=!open;b.setAttribute("aria-expanded",String(open));b.innerHTML=open?'🧠 CERRAR CEREBRO <span aria-hidden="true">－</span>':'🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>';};apply(false);b.addEventListener("click",()=>apply(c.hidden));})();
+</script>
+
 </body>
 </html>
