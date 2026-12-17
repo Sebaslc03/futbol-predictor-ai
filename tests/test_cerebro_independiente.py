@@ -201,6 +201,8 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertIn("import cerebro_seguimiento", source)
         self.assertNotIn("probabilidad_vortex", source)
         self.assertNotIn("auditoria_predicciones", source)
+        self.assertIn("import os", source)
+        self.assertIn("os.replace(temp, F_SALIDA)", source)
 
     def test_own_evaluator_resolves_goal_market(self):
         result = {"goles_local": 2, "goles_visitante": 1, "estado": "FT"}
