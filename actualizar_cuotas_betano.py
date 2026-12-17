@@ -121,7 +121,7 @@ def mapear_mercado(nombre, valor):
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
     return None
 
-MAX_EDAD_CUOTA_MINUTOS = 90
+MAX_EDAD_CUOTA_MINUTOS = 10
 
 
 def marcar_cuotas_caducadas(resultado, ahora=None):
@@ -233,7 +233,7 @@ def fecha_utc(valor):
         return None
 
 
-def cargar_referencias(max_edad_minutos=15):
+def cargar_referencias(max_edad_minutos=10):
     """Carga referencias recientes de otras casas, separadas del JSON que descarga la web."""
     if not SALIDA_REFERENCIAS.exists():
         return {"partidos": {}}
@@ -275,7 +275,7 @@ def cargar_referencias(max_edad_minutos=15):
     return {"actualizado_en": data.get("actualizado_en") if isinstance(data, dict) else None, "partidos": salida}
 
 
-def guardar_referencias(datos, max_edad_minutos=15):
+def guardar_referencias(datos, max_edad_minutos=10):
     """Guarda solo referencias recientes; no conserva snapshots externos caducados."""
     SALIDA_REFERENCIAS.parent.mkdir(parents=True, exist_ok=True)
     ahora = datetime.now(timezone.utc)
@@ -412,17 +412,26 @@ def fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos=15):
 
 
 def antiguedad_snapshot_minima(meta, anterior):
-    """Clave de rotación: primero fixtures nunca consultados y luego snapshots más antiguos."""
+    """Rota también fixtures sin Betano usando la hora de su última consulta.
+
+    Evita que los partidos donde Betano no ofrece cuotas ocupen siempre el
+    primer lote y bloqueen la consulta del resto de encuentros.
+    """
     mercados = meta.get("mercados_solicitados") or []
     cuotas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
     capturas = []
+    incompleto = False
     for mercado in mercados:
         dato = cuotas.get(mercado) if isinstance(cuotas, dict) else None
         captura = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en")) if isinstance(dato, dict) else None
         if captura is None or dato.get("estado") != "confirmada":
-            return datetime.min.replace(tzinfo=timezone.utc)
+            incompleto = True
+            continue
         capturas.append(captura)
-    return min(capturas) if capturas else datetime.min.replace(tzinfo=timezone.utc)
+    if incompleto or not capturas:
+        ultima_consulta = fecha_utc(anterior.get("ultima_consulta_en")) if isinstance(anterior, dict) else None
+        return ultima_consulta or datetime.min.replace(tzinfo=timezone.utc)
+    return min(capturas)
 
 
 def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_minutos=15):
@@ -683,6 +692,9 @@ def main():
         1 for p in resultado["partidos"].values() if isinstance(p, dict) and p.get("cuotas")
     )
     resultado["total_cuotas_confirmadas_en_ejecucion"] = confirmados
+    resultado["ultima_consulta_betano_en"] = sello
+    if confirmados:
+        resultado["ultima_confirmacion_betano_en"] = sello
     resultado["total_precios_referencia_en_ejecucion"] = referencias_nuevas
     resultado["solicitudes_restantes"] = restantes
     if rate_limited:
