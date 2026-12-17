@@ -2404,20 +2404,20 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 
 // DIRECCIONES DE LOS ARCHIVOS
 
-const URL_PARTIDOS="./datos/partidos.json";
-const URL_PREDICCIONES="./datos/predicciones.json";
-const URL_CALIBRACION="./datos/calibracion_probabilidades.json";
-const URL_BACKTEST="./datos/backtest_historico.json";
-const URL_HISTORIAL="./datos/historico_resultados.json";
+const URL_PARTIDOS="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/partidos.json";
+const URL_PREDICCIONES="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones.json";
+const URL_CALIBRACION="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/calibracion_probabilidades.json";
+const URL_BACKTEST="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/backtest_historico.json";
+const URL_HISTORIAL="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/historico_resultados.json";
 const URL_EN_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json";
 const URL_ESTADO_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo_estado.json";
-const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
-const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
-const URL_AUDITORIA="./datos/auditoria_predicciones.json";
-const URL_SEGUIMIENTO_TELEGRAM="./datos/predicciones_telegram_enviadas.json";
-const URL_RESULTADOS_TELEGRAM="./datos/resultados_telegram_estado.json";
-const URL_ESTADO_RECOLECTOR="./datos/estado_recolector.json";
-const URL_DIAGNOSTICO_ESTADISTICAS="./datos/diagnostico_estadisticas.json";
+const URL_CUOTAS_BETANO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_betano.json";
+const URL_ALERTAS_CUOTA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/alertas_errores_cuota.json";
+const URL_AUDITORIA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/auditoria_predicciones.json";
+const URL_SEGUIMIENTO_TELEGRAM="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_telegram_enviadas.json";
+const URL_RESULTADOS_TELEGRAM="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/resultados_telegram_estado.json";
+const URL_ESTADO_RECOLECTOR="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/estado_recolector.json";
+const URL_DIAGNOSTICO_ESTADISTICAS="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/diagnostico_estadisticas.json";
 // Debe coincidir con VERSION_FILTRO_ALERTAS en alertas_telegram.py.
 const VERSION_FILTRO_ALERTAS_UI="hoy_72h_v1";
 const esVersionFiltroVigente=p=>!p?.version_filtro||String(p.version_filtro)===VERSION_FILTRO_ALERTAS_UI;
@@ -5832,6 +5832,13 @@ async function refrescarPanelCompleto(){
     actualizandoPanelCompleto=false;
   }
 }
+
+// Refrescar todos los datos publicados cada 60 segundos, sin esperar
+// al reinicio programado de 15 minutos ni depender de GitHub Pages.
+if(window.vortexPanelRefreshTimer)clearInterval(window.vortexPanelRefreshTimer);
+window.vortexPanelRefreshTimer=setInterval(()=>{
+  if(document.visibilityState==="visible")refrescarPanelCompleto();
+},60000);
 
 let siguienteRecargaPanel=0;
 
