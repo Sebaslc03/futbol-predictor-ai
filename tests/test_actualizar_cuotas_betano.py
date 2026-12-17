@@ -23,30 +23,32 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
-    def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
-        oportunidades = [
-            self.oportunidad(1),
-            self.oportunidad(2, validada=False),
-            self.oportunidad(3, horas=170),
-            self.oportunidad(6, horas=167),
-            self.oportunidad(4, mercado="Menos de 2.5 tarjetas rojas"),
-            self.oportunidad(5, prob=64.9),
-        ]
-        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(list(fixtures), ["1", "6"])
-        self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
+    def test_universo_de_cuotas_nace_de_fixtures_no_de_predicciones(self):
+        partidos = [{
+            "fixture": {"id": 1, "date": (self.ahora + timedelta(hours=2)).isoformat(),
+                        "status": {"short": "NS"}},
+            "teams": {"home": {"id": 10, "name": "Local"}, "away": {"id": 20, "name": "Visitante"}},
+            "league": {"name": "Liga", "id": 99},
+        }, {
+            "fixture": {"id": 2, "date": (self.ahora + timedelta(hours=170)).isoformat(),
+                        "status": {"short": "NS"}},
+            "teams": {"home": {"id": 11, "name": "Local 2"}, "away": {"id": 21, "name": "Visitante 2"}},
+        }, {
+            "fixture": {"id": 3, "date": (self.ahora + timedelta(hours=3)).isoformat(),
+                        "status": {"short": "FT"}},
+            "teams": {"home": {"id": 12, "name": "Local 3"}, "away": {"id": 22, "name": "Visitante 3"}},
+        }]
+        fixtures = cuotas.construir_fixtures_candidatos(partidos, self.ahora)
+        self.assertEqual(list(fixtures), ["1"])
+        mercados = fixtures["1"]["mercados_solicitados"]
+        self.assertIn("Más de 2.5 goles", mercados)
+        self.assertIn("Más de 5.5 córners del local", mercados)
+        self.assertIn("Más de 21.5 tiros totales", mercados)
+        self.assertIn("Más de 8.5 disparos a puerta", mercados)
+        self.assertGreater(len(mercados), 30)
 
-    def test_agrupa_varios_mercados_del_mismo_fixture(self):
-        oportunidades = [
-            self.oportunidad(10, mercado="Menos de 3.5 goles"),
-            self.oportunidad(10, mercado="Más de 2.5 goles"),
-        ]
-        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(len(fixtures), 1)
-        self.assertEqual(
-            set(fixtures["10"]["mercados_solicitados"]),
-            {"Menos de 3.5 goles", "Más de 2.5 goles"},
-        )
+    def test_no_depende_del_archivo_de_predicciones_vortex(self):
+        self.assertEqual(cuotas.ENTRADA, Path("datos/partidos.json"))
 
     def test_el_lote_prioriza_fixtures_sin_snapshot(self):
         fixtures = {
