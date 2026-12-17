@@ -240,6 +240,20 @@ def learn_from_errors(base_probability, market, kickoff, previous):
     return round(calibrated * 100, 1), round(adjustment * 100, 2), len(prior)
 
 
+def learning_coverage(predictions, now=None):
+    """Cuenta solo resultados cerrados del propio modelo; excluye legado y fechas futuras."""
+    now = now or datetime.now(timezone.utc)
+    counts = defaultdict(int)
+    for item in predictions:
+        if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
+            continue
+        kickoff = dt(item.get("fecha"))
+        market = key(item.get("mercado"))
+        if kickoff and kickoff < now and market:
+            counts[market] += 1
+    return dict(counts)
+
+
 def parse_market(market):
     name = str(market or "").strip().lower()
     match = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)", name)
@@ -410,13 +424,24 @@ def run():
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
     wins = sum(p["resultado"] == 1 for p in closed)
     legacy = [p for p in predictions if p.get("modelo_version") != VERSION]
+    learning_samples = learning_coverage(independent, now)
+    learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
+    if counters["pronosticos_nuevos_generados"] > 0:
+        functional_status = "operativo_sombra_con_pronosticos_nuevos"
+    elif counters["cuotas_confirmadas_vigentes"] == 0:
+        functional_status = "bloqueado_sin_cuotas_betano_confirmadas"
+    else:
+        functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
         "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
+        "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent),
         "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
         "evaluadas": len(closed), "aciertos": wins, "fallos": len(closed) - wins,
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
-        "objetivo_diario": MAX_DIA, "aprendizaje_activo": True,
+        "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
+        "aprendizaje_muestras_por_mercado": learning_samples,
+        "mercados_con_aprendizaje_disponible": learning_ready,
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
