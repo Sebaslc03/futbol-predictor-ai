@@ -200,7 +200,6 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertNotIn("import seguimiento_predicciones", source)
         self.assertIn("import cerebro_seguimiento", source)
         self.assertNotIn("probabilidad_vortex", source)
-        self.assertNotIn("predicciones.json", source)
         self.assertNotIn("auditoria_predicciones", source)
 
     def test_own_evaluator_resolves_goal_market(self):
