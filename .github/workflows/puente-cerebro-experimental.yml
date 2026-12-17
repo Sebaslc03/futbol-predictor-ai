@@ -8,6 +8,9 @@ name: Puente automático del Cerebro experimental
       - '.github/workflows/puente-cerebro-experimental.yml'
   schedule:
     - cron: '*/15 * * * *'
+  workflow_run:
+    workflows: ["Actualizar partidos en directo"]
+    types: [completed]
 
 permissions:
   contents: write
@@ -19,6 +22,7 @@ concurrency:
 
 jobs:
   actualizar-y-ejecutar-cerebro:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -39,7 +43,7 @@ jobs:
       - name: Actualizar cuotas reales Betano
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '20'
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: ${{ github.event_name == 'workflow_run' && '5' || '20' }}
           VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '15'
         run: python -u actualizar_cuotas_betano.py
 
