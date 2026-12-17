@@ -40,10 +40,11 @@ jobs:
           fetch-depth: 1
 
       - name: Sincronizar datos oficiales desde main (solo lectura)
+        timeout-minutes: 3
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags origin main
+          timeout 120s git fetch --no-tags --depth=1 origin main
           MAIN_SHA="$(git rev-parse origin/main)"
           for archivo in datos/partidos.json datos/historico_resultados.json datos/cuotas_betano.json; do
             git show "origin/main:${archivo}" > "${archivo}"
