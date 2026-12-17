@@ -3,6 +3,7 @@
 """Seguimiento autónomo de CEREBRO. Solo lee fuentes comunes y no escribe VORTEX."""
 import json
 import math
+import re
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -10,6 +11,9 @@ DATA = Path("datos")
 ARCHIVO_PARTIDOS = DATA / "partidos.json"
 ARCHIVO_HIST = DATA / "historico_resultados.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
+
+def ahora():
+    return datetime.now(timezone.utc).isoformat()
 
 def numero(v):
     if v is None or isinstance(v, bool):
