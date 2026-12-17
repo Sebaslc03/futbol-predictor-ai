@@ -364,26 +364,34 @@ def filtrar_cuotas_operativas(quotes, now):
 
 
 def actualizar_estado_cuotas_predicciones(predictions, quotes, references, now):
-    """Revalida la fuente exacta usada: Betano o consenso multicasa independiente."""
+    """Prioriza Betano; usa consenso multicasa fresco cuando Betano no confirma."""
     for item in predictions:
         if item.get("modelo_version") != VERSION or item.get("resultado") in (0, 1):
             continue
-        if item.get("cuota_fuente") == "referencia_multicasa":
-            status, reference = diagnosticar_cuota_referencia(
+        status, price = diagnosticar_cuota(
+            quotes, item.get("fixture_id"), item.get("mercado"), now
+        )
+        if status == "confirmada":
+            item["cuota_fuente"] = "betano"
+            item["cuota_operativa_fuente"] = "Betano"
+            item["cuota_betano_vigente"] = True
+            item["cuota_betano_actual"] = price
+            item["cuota_casas_referencia"] = []
+        else:
+            ref_status, reference = diagnosticar_cuota_referencia(
                 references, item.get("fixture_id"), item.get("mercado"), now
             )
-            price = reference["cuota"] if reference else None
-            item["cuota_casas_referencia"] = reference["casas"] if reference else []
-            item["cuota_operativa_fuente"] = "Consenso multicasa" if reference else None
+            if ref_status == "confirmada_referencia":
+                status, price = ref_status, reference["cuota"]
+                item["cuota_fuente"] = "referencia_multicasa"
+                item["cuota_operativa_fuente"] = "Consenso multicasa"
+                item["cuota_casas_referencia"] = reference["casas"]
+            else:
+                price = None
+                item["cuota_operativa_fuente"] = None
+                item["cuota_casas_referencia"] = []
             item["cuota_betano_vigente"] = False
             item["cuota_betano_actual"] = None
-        else:
-            status, price = diagnosticar_cuota(
-                quotes, item.get("fixture_id"), item.get("mercado"), now
-            )
-            item["cuota_operativa_fuente"] = "Betano" if status == "confirmada" else None
-            item["cuota_betano_vigente"] = status == "confirmada"
-            item["cuota_betano_actual"] = price if status == "confirmada" else None
         item["cuota_operativa_vigente"] = price is not None and price >= CUOTA_MIN
         item["cuota_operativa_actual"] = price if item["cuota_operativa_vigente"] else None
         item["cuota_estado_actual"] = status
