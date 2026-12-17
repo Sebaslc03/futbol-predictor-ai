@@ -2153,7 +2153,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
               <h2>🧠 Cerebro VORTEX · Laboratorio</h2>
               <p class="secundario">Motor experimental independiente. Aprende de resultados cerrados y compara sus probabilidades con VORTEX.</p>
             </div>
-            <span class="cerebro-badge">MODO PRUEBA · AISLADO</span>
+            <span class="cerebro-badge">MODELO INDEPENDIENTE V2 · MODO PRUEBA</span>
           </div>
           <div class="cerebro-proteccion">
             <strong>🔒 No controla las predicciones oficiales</strong>
@@ -2166,8 +2166,8 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
             <article><small>Mejora Brier</small><strong id="cerebroMejora">En recopilación</strong></article>
           </div>
           <div class="cerebro-comparacion">
-            <div><span>Precisión VORTEX</span><strong id="cerebroAciertoVortex">—</strong><small>Brier: <b id="cerebroBrierVortex">—</b></small></div>
-            <div><span>Precisión Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Brier: <b id="cerebroBrierNuevo">—</b></small></div>
+            <div><span>VORTEX</span><strong id="cerebroAciertoVortex">No comparable</strong><small>Modelo independiente</small></div>
+            <div><span>Acierto del Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Resultados propios</small></div>
           </div>
           <div class="cerebro-tarjetas-cabecera">
             <div><h3>Tarjetas experimentales del Cerebro</h3><p>Pronósticos de prueba con los datos disponibles. No se publican en Telegram ni modifican las tarjetas oficiales.</p></div>
@@ -5908,42 +5908,42 @@ programarActualizacionPanel();
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  try{
   const response=await fetch("./datos/cerebro_sombra.json",{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
-  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},all=Array.isArray(d.pronosticos)?d.pronosticos:[];
+  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},all=Array.isArray(d.pronosticos)?d.pronosticos:[],allV2=all.filter(p=>p&&p.modelo_version==="independiente_v2");
   let partidosEnDirecto=new Map();
   const cargarEstadoDirecto=async()=>{try{const resp=await fetch("./datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
   const actualizarEstadosVisibles=()=>document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
   const now=new Date(),today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000)),minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
-  const qualifies=p=>Number.isFinite(Number(p.probabilidad_vortex))&&Number(p.probabilidad_vortex)>=minProb;
-  const todayRows=all.filter(p=>p&&p.resultado==null&&day(p)===today),tomorrowRows=all.filter(p=>p&&p.resultado==null&&day(p)===tomorrow);
+  const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
+  const todayRows=allV2.filter(p=>p&&p.resultado==null&&day(p)===today),tomorrowRows=allV2.filter(p=>p&&p.resultado==null&&day(p)===tomorrow);
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(Number(p.cuota_betano))),ok=confirmed.filter(p=>Number(p.cuota_betano)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
    if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" cumplen cuota ≥1.50 · "+fmt(missing.length)+" cuotas pendientes de confirmar.";
-   const score=p=>{const q=Number(p.cuota_betano),hasOdds=p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_vortex)||0)*1000+(Number(p.evidencia_aprendizaje?.muestra_mercado)||0)};
+   const score=p=>{const q=Number(p.cuota_betano),hasOdds=p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_cerebro)||0)*1000};
    const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
    else{
     // Primera vuelta: prioriza un pronóstico de cada partido distinto.
     for(const p of sorted){const k=key(p);if(counts.has(k))continue;counts.set(k,1);shown.push(p);if(shown.length===maxItems)break}
     // Segunda vuelta: solo completa cupos con el segundo mejor mercado de cada partido.
-    if(shown.length<maxItems){for(const p of sorted){const k=key(p),n=counts.get(k)||0;if(n>=2)continue;counts.set(k,n+1);shown.push(p);if(shown.length===maxItems)break}}
+    if(shown.length<maxItems){for(let ronda=1;ronda<3&&shown.length<maxItems;ronda++){for(const p of sorted){const k=key(p),n=counts.get(k)||0;if(n!==ronda)continue;counts.set(k,n+1);shown.push(p);if(shown.length===maxItems)break}}}
    }
-   if(!shown.length){box.append(node("div","mensaje cerebro-tarjetas-vacio","No hay partidos que alcancen el mínimo VORTEX del 65% para esta fecha."));return}
+   if(!shown.length){box.append(node("div","mensaje cerebro-tarjetas-vacio","No hay pronósticos independientes que alcancen el 65% y cuota Betano confirmada ≥1.50 para esta fecha."));return}
    shown.forEach((p,i)=>{
     const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),cerrado=p.resultado===0||p.resultado===1,estadoFinal=cerrado?(p.resultado===1?"ACERTADA":"FALLIDA"):"MODO PRUEBA";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
-    card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";const probs=node("div","cerebro-tarjeta-probs"),v=node("div"),c=node("div","cerebro-prob-nueva");
-    v.append(node("small","","VORTEX referencia"),node("strong","",(Number(p.probabilidad_vortex)||0).toFixed(1)+"%"));c.append(node("small","","Cerebro experimental"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));probs.append(v,c);
+    card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";const probs=node("div","cerebro-tarjeta-probs"),c=node("div","cerebro-prob-nueva");
+    c.append(node("small","","Probabilidad del modelo independiente"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));probs.append(c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
-    meta.append(node("span","","🕒 "+dt),node("span","","Muestra mercado: "+(p.evidencia_aprendizaje?.muestra_mercado??0)));
+    meta.append(node("span","","🕒 "+dt),node("span","","Aprendizaje: "+(p.muestra_aprendizaje??0)+" resultados previos"));
     const q=p.cuota_betano==null||p.cuota_betano===""||!Number.isFinite(Number(p.cuota_betano))?null:Number(p.cuota_betano),qtext=q==null?"Cuota Betano: SIN CONFIRMAR": "Cuota Betano: "+q.toFixed(2)+(q>=minOdds?" · CUMPLE":" · INFERIOR A 1.50");
     card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext+" · "+(q!=null&&q>=minOdds?"PASA FILTRO DE CUOTA":"NO APROBADA; pendiente de validación")));box.append(card);
    });
   };
   render("cerebroHoy","cerebroHoyResumen",todayRows,12,"agenda");render("cerebroManana","cerebroMananaResumen",tomorrowRows,12,"agenda");
-  const closedRows=all.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-  const olderPending=all.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const closedRows=allV2.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const olderPending=allV2.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const renderPaginado=(target,summary,rows,pageSize,modo,descripcion)=>{
    let limite=pageSize;
    const pintar=()=>{
@@ -5958,13 +5958,13 @@ programarActualizacionPanel();
   renderPaginado("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores","partidos anteriores pendientes");
   cargarEstadoDirecto();if(window.cerebroEstadoTimer)clearInterval(window.cerebroEstadoTimer);window.cerebroEstadoTimer=setInterval(cargarEstadoDirecto,60000);
   const discarded=el("cerebroDescartados");if(discarded){discarded.replaceChildren();
-   const dated=p=>day(p)===today||day(p)===tomorrow,low=all.filter(p=>dated(p)&&p.resultado==null&&!qualifies(p)),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_betano!=null&&p.cuota_betano!==""&&Number(p.cuota_betano)<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&(p.cuota_betano==null||p.cuota_betano==="")),other=all.filter(p=>!day(p)||!dated(p));
+   const dated=p=>day(p)===today||day(p)===tomorrow,low=allV2.filter(p=>dated(p)&&p.resultado==null&&!qualifies(p)),lowOdds=allV2.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_betano!=null&&p.cuota_betano!==""&&Number(p.cuota_betano)<minOdds),noOdds=allV2.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&(p.cuota_betano==null||p.cuota_betano==="")),other=allV2.filter(p=>!day(p)||!dated(p));
    [["Probabilidad inferior al 65%",low.length],["Cuota confirmada inferior a 1.50",lowOdds.length],["Cuota sin confirmar (no se inventa)",noOdds.length],["Fuera de hoy/mañana o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
-  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(all.length)+" registros guardados · "+fmt(closedRows.length)+" evaluados · máximo 12 tarjetas por fecha";
-  if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
-  if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
+  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(allV2.length)+" pronósticos independientes · "+fmt(closedRows.length)+" evaluados · máximo 12 por día";
+  if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
+  if(el("cerebroMejora"))el("cerebroMejora").textContent="En validación independiente";if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent="No comparable";if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(r.acierto_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent="—";if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent="—";
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
   if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 2 pronósticos por partido; prioriza partidos distintos. Filtro VORTEX ≥65%; cuota mínima 1.50, pendiente de confirmación cuando no existe dato.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
