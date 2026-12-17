@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 
 BASE = "https://v3.football.api-sports.io"
 NOMBRE_CASA = "Betano"
-ENTRADA = Path("datos/predicciones.json")
+ENTRADA = Path("datos/partidos.json")
 SALIDA = Path("datos/cuotas_betano.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas.json")
 
@@ -355,40 +355,63 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
 
 
 
-def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
-    """Reduce consultas a pronósticos validados, cotizables y próximos a comenzar."""
+def mercados_base_cerebro():
+    """Mercados que el Cerebro puede modelar sin leer oportunidades de VORTEX."""
+    mercados = set()
+    for linea in (1.5, 2.5, 3.5):
+        for lado in ("Más", "Menos"):
+            mercados.add(f"{lado} de {linea:g} goles")
+    for linea in (7.5, 8.5, 9.5, 10.5, 11.5):
+        for lado in ("Más", "Menos"):
+            mercados.add(f"{lado} de {linea:g} córners")
+    for equipo in ("local", "visitante"):
+        for linea in (3.5, 4.5, 5.5, 6.5, 7.5):
+            for lado in ("Más", "Menos"):
+                mercados.add(f"{lado} de {linea:g} córners del {equipo}")
+    for linea in (19.5, 20.5, 21.5, 22.5, 23.5, 24.5, 25.5, 26.5, 27.5, 28.5, 29.5):
+        for lado in ("Más", "Menos"):
+            mercados.add(f"{lado} de {linea:g} tiros totales")
+    for linea in (5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5):
+        for lado in ("Más", "Menos"):
+            mercados.add(f"{lado} de {linea:g} disparos a puerta")
+    return sorted(mercados)
+
+
+def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168):
+    """Construye el universo de cuotas desde fixtures, nunca desde predicciones de VORTEX."""
     ahora = fecha_utc(ahora)
-    if ahora is None or not isinstance(oportunidades, list):
+    if ahora is None or not isinstance(partidos, list):
         return {}
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
+    mercados = mercados_base_cerebro()
     fixtures = {}
-    for item in oportunidades:
-        if not isinstance(item, dict) or item.get("probabilidad_validada") is not True:
+    for item in partidos:
+        if not isinstance(item, dict):
             continue
-        try:
-            probabilidad = float(item.get("probabilidad"))
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if not 0 < probabilidad <= 100 or probabilidad < float(probabilidad_minima):
-            continue
-        fecha_partido = fecha_utc(item.get("fecha"))
-        fixture_id = item.get("fixture_id")
-        mercado = str(item.get("mercado") or "").strip()
+        fixture = item.get("fixture") or {}
+        estado = str((fixture.get("status") or {}).get("short") or "").upper()
+        fecha_partido = fecha_utc(fixture.get("date"))
+        fixture_id = fixture.get("id")
         if (
-            fecha_partido is None or not (ahora < fecha_partido <= limite)
-            or fixture_id is None or not mercado_cotizable(mercado)
+            fixture_id is None or fecha_partido is None
+            or not (ahora < fecha_partido <= limite)
+            or estado not in {"NS", "TBD", ""}
         ):
             continue
+        teams = item.get("teams") or {}
+        home, away = teams.get("home") or {}, teams.get("away") or {}
+        if not home.get("id") or not away.get("id"):
+            continue
+        league = item.get("league") or {}
         clave = str(fixture_id)
-        meta = fixtures.setdefault(clave, {
+        fixtures[clave] = {
             "fixture_id": fixture_id,
-            "fecha": item.get("fecha"),
-            "local": item.get("local"),
-            "visitante": item.get("visitante"),
-            "mercados_solicitados": [],
-        })
-        if mercado not in meta["mercados_solicitados"]:
-            meta["mercados_solicitados"].append(mercado)
+            "fecha": fixture.get("date"),
+            "local": home.get("name") or "",
+            "visitante": away.get("name") or "",
+            "liga": league.get("name") or "",
+            "mercados_solicitados": mercados,
+        }
     return fixtures
 
 
@@ -445,11 +468,13 @@ def main():
     if not key:
         sys.exit("ERROR: Falta el secreto API_FOOTBALL_KEY.")
     if not ENTRADA.exists():
-        sys.exit("ERROR: No existe datos/predicciones.json.")
+        sys.exit("ERROR: No existe datos/partidos.json.")
     try:
-        motor = json.loads(ENTRADA.read_text(encoding="utf-8"))
+        datos_partidos = json.loads(ENTRADA.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        sys.exit("ERROR leyendo predicciones: " + str(exc))
+        sys.exit("ERROR leyendo partidos: " + str(exc))
+    if not isinstance(datos_partidos, dict) or not isinstance(datos_partidos.get("partidos"), list):
+        sys.exit("ERROR: datos/partidos.json no contiene una lista válida de partidos.")
 
     anterior = cargar_anterior()
     partidos_anteriores = limpiar_partidos_anteriores(anterior.get("partidos", {}))
@@ -457,20 +482,19 @@ def main():
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
     fixtures = construir_fixtures_candidatos(
-        motor.get("oportunidades", []),
+        datos_partidos.get("partidos", []),
         ahora,
         horizonte_horas=168,
-        probabilidad_minima=65.0,
     )
 
     resultado = dict(anterior)
     resultado.update({
         "fuente": "API-Football", "casa": NOMBRE_CASA,
         "actualizado_en": sello, "ultima_ejecucion_en": sello,
-        "estado": "sin_oportunidades_futuras", "total_partidos_consultados": 0,
+        "estado": "sin_fixtures_futuros", "total_partidos_consultados": 0,
         "total_partidos_con_cuotas": sum(1 for p in partidos_anteriores.values() if isinstance(p, dict) and p.get("cuotas")),
         "partidos": dict(partidos_anteriores),
-        "nota": "Betano y otras casas se consultan en la misma respuesta. Las referencias sirven para comparar precios; no confirman un error ni garantizan disponibilidad.",
+        "nota": "El universo de fixtures y mercados se construye desde partidos.json para mantener independiente al Cerebro. Betano y otras casas se consultan en la misma respuesta; las referencias no confirman disponibilidad.",
     })
     resultado["total_partidos_candidatos"] = len(fixtures)
     resultado["total_partidos_pendientes"] = len(fixtures)
@@ -479,7 +503,7 @@ def main():
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar_referencias({"partidos": referencias_partidos})
         guardar(resultado)
-        print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
+        print("No hay fixtures futuros en el horizonte. Se conservaron cuotas y referencias.")
         return
 
     try:
