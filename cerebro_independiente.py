@@ -258,17 +258,32 @@ def parse_market(market):
     return side, line, metric, team_side
 
 
-def get_quote(quotes, fixture_id, market, now):
+def diagnosticar_cuota(quotes, fixture_id, market, now):
+    """Clasifica la cuota sin reutilizar precios históricos como actuales."""
     match = (quotes.get("partidos") or {}).get(str(fixture_id), {})
     data = (match.get("cuotas") or {}).get(market)
-    if not isinstance(data, dict) or data.get("estado") != "confirmada":
-        return None
+    if not isinstance(data, dict):
+        return "pendiente", None
+    status = str(data.get("estado") or "").strip().casefold()
+    if status in {"caducada", "expired"} or data.get("caducada_en"):
+        return "caducada", None
+    if status != "confirmada":
+        return "pendiente", None
     price = number(data.get("cuota"))
-    stamp = dt(data.get("confirmada_en") or data.get("actualizada_en"))
-    if price is None or price < CUOTA_MIN or not stamp:
-        return None
+    stamp = dt(data.get("confirmada_en"))
+    if price is None or not stamp:
+        return "invalida", None
     age = (now - stamp).total_seconds() / 60
-    return round(price, 3) if -2 <= age <= CUOTA_MAX_EDAD_MIN else None
+    if age < -2 or age > CUOTA_MAX_EDAD_MIN:
+        return "caducada", None
+    if price < CUOTA_MIN:
+        return "cuota_inferior", price
+    return "confirmada", round(price, 3)
+
+
+def get_quote(quotes, fixture_id, market, now):
+    status, price = diagnosticar_cuota(quotes, fixture_id, market, now)
+    return price if status == "confirmada" else None
 
 
 def resolve_old(records, results):
@@ -293,38 +308,61 @@ def run():
     quotes = load(F_CUOTAS, {})
     state = load(F_SALIDA, {}) or {}
     all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
-    # No se reescribe ni elimina el legado; se conserva separado y etiquetado.
     for item in all_predictions:
         if item.get("modelo_version") != VERSION:
             item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
+    counters = {
+        "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
+        "mercado_no_soportado": 0, "cuotas_confirmadas_vigentes": 0,
+        "cuotas_pendientes": 0, "cuotas_caducadas": 0,
+        "cuotas_invalidas": 0, "cuotas_inferiores_1_50": 0,
+        "estadisticas_insuficientes": 0, "probabilidad_inferior_65": 0,
+        "duplicados": 0, "limite_por_partido": 0,
+        "limite_diario": 0, "candidatos_elegibles": 0,
+        "pronosticos_nuevos_generados": 0,
+    }
     new_candidates = []
     for fixture in fixtures:
         odds = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        for market in odds:
+        for market, quote_data in odds.items():
+            counters["mercados_revisados"] += 1
             parsed = parse_market(market)
             if not parsed:
+                counters["mercado_no_soportado"] += 1
                 continue
             direction, line, metric, team_side = parsed
-            price = get_quote(quotes, fixture["fixture_id"], market, now)
-            if price is None:
+            quote_status, price = diagnosticar_cuota(quotes, fixture["fixture_id"], market, now)
+            if quote_status == "pendiente":
+                counters["cuotas_pendientes"] += 1
                 continue
-            if metric == "goles":
-                lam = estimate(history, fixture, metric, "partido")
-            else:
-                lam = estimate(history, fixture, metric, team_side)
+            if quote_status == "caducada":
+                counters["cuotas_caducadas"] += 1
+                continue
+            if quote_status == "invalida":
+                counters["cuotas_invalidas"] += 1
+                continue
+            if quote_status == "cuota_inferior":
+                counters["cuotas_inferiores_1_50"] += 1
+                continue
+            counters["cuotas_confirmadas_vigentes"] += 1
+            lam = estimate(history, fixture, metric, "partido" if metric == "goles" else team_side)
             prob_over = poisson_over(lam, line) if lam is not None else None
             if prob_over is None:
+                counters["estadisticas_insuficientes"] += 1
                 continue
             probability = prob_over if direction == "over" else 1.0 - prob_over
             base_probability_pct = round(probability * 100, 1)
             probability_pct, learning_adjustment, learning_sample = learn_from_errors(
-                base_probability_pct, market, fixture["kickoff"], list(current.values())
+                base_probability_pct, market, fixture["kickoff"],
+                [p for p in current.values() if p.get("modelo_version") == VERSION]
             )
             if probability_pct < PROB_MIN:
+                counters["probabilidad_inferior_65"] += 1
                 continue
             pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
             if pid in current:
+                counters["duplicados"] += 1
                 continue
             new_candidates.append({
                 "id": pid, "fixture_id": fixture["fixture_id"], "fecha": fixture["fecha"],
@@ -334,15 +372,14 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
-                "cuota_betano": price, "capturado_en": now.isoformat(),
-                "resultado": None, "evaluado_en": None, "estado_partido": "NS",
-                "modo": "SOMBRA", "modelo_version": VERSION,
+                "cuota_betano": price, "cuota_confirmada_en": quote_data.get("confirmada_en"),
+                "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
+                "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
                 "modelo_fuente": "historico_resultados + partidos + betano",
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True, "probabilidad_vortex": None,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
             })
-    # Elegir hasta 12 mejores del día, máximo 3 por partido. No rellenar huecos.
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
     already_today = [p for p in current.values()
                      if p.get("modelo_version") == VERSION
@@ -355,12 +392,16 @@ def run():
     new_candidates.sort(key=lambda p: (p["probabilidad_cerebro"], p["cuota_betano"]), reverse=True)
     for p in new_candidates:
         if remaining <= 0:
-            break
+            counters["limite_diario"] += 1
+            continue
         if used_fixtures[p["fixture_id"]] >= MAX_FIXTURE:
+            counters["limite_por_partido"] += 1
             continue
         current[p["id"]] = p
         used_fixtures[p["fixture_id"]] += 1
         remaining -= 1
+        counters["pronosticos_nuevos_generados"] += 1
+    counters["candidatos_elegibles"] = len(new_candidates)
     predictions = list(current.values())
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
@@ -368,26 +409,33 @@ def run():
     independent = [p for p in predictions if p.get("modelo_version") == VERSION]
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
     wins = sum(p["resultado"] == 1 for p in closed)
+    legacy = [p for p in predictions if p.get("modelo_version") != VERSION]
     summary = {
         "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
-        "independiente": True,
-        "capturadas": len(independent),
-        "pendientes": len(independent) - len(closed),
-        "evaluadas": len(closed),
-        "aciertos": wins,
-        "fallos": len(closed) - wins,
+        "independiente": True, "capturadas": len(independent),
+        "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
+        "evaluadas": len(closed), "aciertos": wins, "fallos": len(closed) - wins,
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
-        "objetivo_diario": MAX_DIA,
-        "aprendizaje_activo": True,
-        "ajuste_maximo_aprendizaje_pp": 5,
-        "maximo_por_partido": MAX_FIXTURE,
+        "objetivo_diario": MAX_DIA, "aprendizaje_activo": True,
+        "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
+        "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
+        "diagnostico_filtros": counters,
+        "diagnostico_cuotas": {
+            "confirmadas_vigentes": counters["cuotas_confirmadas_vigentes"],
+            "pendientes": counters["cuotas_pendientes"],
+            "caducadas": counters["cuotas_caducadas"],
+            "invalidas": counters["cuotas_invalidas"],
+            "inferiores_1_50": counters["cuotas_inferiores_1_50"],
+        },
     }
     output = {
         "version": 2, "modo": "sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
-        "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures)},
+        "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
+                    "archivo_cuotas_actualizado_en": quotes.get("actualizado_en"),
+                    "archivo_cuotas_ultima_ejecucion": quotes.get("ultima_ejecucion_en")},
         "resumen": summary, "pronosticos": predictions,
     }
     temp = F_SALIDA.with_suffix(".tmp")
