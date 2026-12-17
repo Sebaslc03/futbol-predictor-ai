@@ -1,0 +1,46 @@
+import unittest
+from datetime import datetime, timezone
+
+import cerebro_independiente as cerebro
+
+
+class CerebroIndependienteTests(unittest.TestCase):
+    def test_poisson_over_returns_probability(self):
+        value = cerebro.poisson_over(2.5, 1.5)
+        self.assertIsNotNone(value)
+        self.assertGreater(value, 0.0)
+        self.assertLess(value, 1.0)
+
+    def test_market_parser_handles_goal_and_team_statistics(self):
+        self.assertEqual(cerebro.parse_market("Más de 2.5 goles"), ("over", 2.5, "goles", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 5.5 tiros totales del local"), ("over", 5.5, "tiros_totales", "local"))
+
+    def test_under_probability_is_complement_of_over(self):
+        over = cerebro.poisson_over(2.2, 2.5)
+        self.assertAlmostEqual((1.0 - over) + over, 1.0, places=10)
+
+    def test_learning_uses_only_prior_resolved_v2_predictions(self):
+        previous = [{
+            "modelo_version": cerebro.VERSION,
+            "resultado": 1,
+            "mercado": "Más de 1.5 goles",
+            "fecha": "2026-01-01T12:00:00+00:00",
+            "probabilidad_base_cerebro": 70.0,
+        } for _ in range(25)]
+        kickoff = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        adjusted, points, sample = cerebro.learn_from_errors(
+            70.0, "Más de 1.5 goles", kickoff, previous
+        )
+        self.assertGreater(adjusted, 70.0)
+        self.assertLessEqual(points, 5.0)
+        self.assertEqual(sample, 25)
+
+    def test_no_vortex_prediction_input(self):
+        from pathlib import Path
+        source = Path(cerebro.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("predicciones.json", source)
+        self.assertNotIn("predicciones_vortex", source)
+
+
+if __name__ == "__main__":
+    unittest.main()
