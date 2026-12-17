@@ -107,5 +107,46 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
 
+    def test_prediction_old_price_is_not_current_when_betano_does_not_reconfirm(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [{
+            "modelo_version": cerebro.VERSION,
+            "fixture_id": "1",
+            "mercado": "Más de 1.5 goles",
+            "resultado": None,
+            "cuota_betano": 1.90,
+            "cuota_confirmada_en": "2026-12-17T10:00:00+00:00",
+        }]
+        quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
+            "estado": "sin_reconfirmar",
+            "cuota": 1.90,
+            "confirmada_en": "2026-12-17T10:00:00+00:00",
+        }}}}}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        self.assertFalse(predictions[0]["cuota_betano_vigente"])
+        self.assertIsNone(predictions[0]["cuota_betano_actual"])
+        self.assertEqual(predictions[0]["cuota_estado_actual"], "pendiente")
+        self.assertEqual(predictions[0]["cuota_betano"], 1.90)  # Se conserva solo como historial.
+
+    def test_prediction_uses_only_fresh_confirmed_betano_price(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [{
+            "modelo_version": cerebro.VERSION,
+            "fixture_id": "2",
+            "mercado": "Más de 1.5 goles",
+            "resultado": None,
+            "cuota_betano": 1.70,
+        }]
+        quotes = {"partidos": {"2": {"cuotas": {"Más de 1.5 goles": {
+            "estado": "confirmada",
+            "cuota": 1.85,
+            "confirmada_en": "2026-12-17T11:30:00+00:00",
+        }}}}}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        self.assertTrue(predictions[0]["cuota_betano_vigente"])
+        self.assertEqual(predictions[0]["cuota_betano_actual"], 1.85)
+        self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
+
+
 if __name__ == "__main__":
     unittest.main()
