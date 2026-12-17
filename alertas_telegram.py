@@ -179,9 +179,13 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         if not isinstance(item, dict):
             descartadas_datos += 1
             continue
-        # Solo alertar mercados calibrados fuera de muestra. Un ajuste
-        # experimental no debe presentarse como probabilidad fiable.
-        if item.get("probabilidad_validada") is not True:
+        # Por defecto solo se alertan probabilidades validadas.
+        # El modo experimental solo se habilita explícitamente desde el workflow:
+        # conserva filtros de probabilidad, confianza, fecha, cuota fresca y EV.
+        permitir_experimentales = os.getenv(
+            "VORTEX_ALERTA_PERMITIR_EXPERIMENTALES", "0"
+        ).strip().lower() in {"1", "true", "si", "sí"}
+        if item.get("probabilidad_validada") is not True and not permitir_experimentales:
             descartadas_calibracion += 1
             continue
         try:
