@@ -43,6 +43,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOTTOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
+          # Permite picks experimentales mientras se completa la validación walk-forward.
+          # No relaja cuota real, antigüedad, confianza ni valor esperado.
+          VORTEX_ALERTA_PERMITIR_EXPERIMENTALES: '1'
           VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
           VORTEX_ALERTA_CUOTA_MAXIMA: '2.20'
           VORTEX_ALERTA_MAX_DIARIAS: '12'
