@@ -1,19 +1,8 @@
 name: Puente automático del Cerebro experimental
 
 'on':
+  # PAUSA TEMPORAL: solo se podrá iniciar manualmente; sin disparadores automáticos.
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/puente-cerebro-experimental.yml'
-      - 'actualizar_cuotas_betano.py'
-  schedule:
-    - cron: '*/15 * * * *'
-  workflow_run:
-    workflows:
-      - "Actualizar partidos en directo"
-      - "Actualizar cuotas reales Betano"
-    types: [completed]
 
 permissions:
   contents: write
