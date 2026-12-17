@@ -61,7 +61,7 @@ jobs:
               local_sha = local.stdout.strip() if local.returncode == 0 else ""
               if remote_sha and remote_sha != local_sha:
                   changed.append(path)
-          Path("/tmp/vortex_files_to_sync.txt").write_text("\n".join(changed), encoding="utf-8")
+          Path("/tmp/vortex_files_to_sync.txt").write_text(("\n".join(changed) + "\n") if changed else "", encoding="utf-8")
           print("Archivos históricos que requieren sincronización:", changed or "ninguno")
           PY
           while IFS= read -r archivo; do
