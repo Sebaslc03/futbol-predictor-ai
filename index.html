@@ -2094,7 +2094,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
       <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
-      <a href="#panelCerebro"><span class="side-icon">🧠</span>Cerebro en prueba</a>
+      <a href="#panelNÉBULA AI"><span class="side-icon">🧠</span>NÉBULA AI en prueba</a>
       <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
       <a href="#panelHistorial"><span class="side-icon">◷</span>Historial y rendimiento</a>
       <a href="#panelInformacion"><span class="side-icon">⚙</span>Configuración e información</a>
@@ -2164,20 +2164,20 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
   </div>
 
 </section></div>
-        <section class="panel cerebro-panel" id="panelCerebro">
+        <section class="panel cerebro-panel" id="panelNÉBULA AI">
   <button type="button" id="cerebroTogglePrincipal" class="cerebro-toggle-principal" aria-expanded="false" aria-controls="cerebroContenidoPrincipal">
-    🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>
+    🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>
   </button>
   <div id="cerebroContenidoPrincipal" hidden>
     <div class="cerebro-tarjetas-cabecera">
-      <div><h3>Predicciones nuevas del Cerebro</h3><p>Máximo 12 tarjetas. Son predicciones experimentales independientes de VORTEX.</p></div>
+      <div><h3>Predicciones nuevas del NÉBULA AI</h3><p>Máximo 12 tarjetas. Son predicciones experimentales independientes de VORTEX.</p></div>
       <span id="cerebroTarjetasTotal">Cargando…</span>
     </div>
     <p class="cerebro-fuente" id="cerebroNuevasResumen">Consultando predicciones nuevas…</p>
     <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
-      <div class="mensaje">Cargando predicciones del Cerebro…</div>
+      <div class="mensaje">Cargando predicciones del NÉBULA AI…</div>
     </div>
-    <p class="cerebro-fuente">Solo se muestran predicciones propias de CEREBRO con cuota real de 1xBet (ID 11), capturada ≥1.50; si no sigue vigente se identifica como no reconfirmada. CEREBRO no depende de Betano, no envía Telegram ni modifica los pronósticos oficiales.</p>
+    <p class="cerebro-fuente">Solo se muestran predicciones propias de NÉBULA AI con cuota real de 1xBet (ID 11), capturada ≥1.50; si no sigue vigente se identifica como no reconfirmada. NÉBULA AI no depende de Betano, no envía Telegram ni modifica los pronósticos oficiales.</p>
   </div>
 </section>
         <details class="info-drawer">
@@ -5988,7 +5988,7 @@ programarActualizacionPanel();
   boton.addEventListener("click",()=>aplicar(contenido.hidden));
 })();
 
-// PANEL INFORMATIVO DEL CEREBRO EN MODO SOMBRA: SOLO LEE SU ARCHIVO AISLADO.
+// PANEL INFORMATIVO DEL NÉBULA AI EN MODO SOMBRA: SOLO LEE SU ARCHIVO AISLADO.
 (async()=>{
  const el=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0),pct=n=>n==null?"—":Number(n).toFixed(1)+"%",brier=n=>n==null?"—":Number(n).toFixed(4);
  const localDay=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
@@ -6022,7 +6022,7 @@ programarActualizacionPanel();
    shown.forEach((p,i)=>{
     const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),cerrado=p.resultado===0||p.resultado===1,estadoFinal=cerrado?(p.resultado===1?"ACERTADA":"FALLIDA"):"MODO PRUEBA";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
     card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";const probs=node("div","cerebro-tarjeta-probs"),v=node("div"),c=node("div","cerebro-prob-nueva");
-    v.append(node("small","","CEREBRO INDEPENDIENTE"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));c.append(node("small","","MUESTRA DE APRENDIZAJE"),node("strong","",fmt(p.muestra_aprendizaje||0)));probs.append(v,c);
+    v.append(node("small","","NÉBULA AI INDEPENDIENTE"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));c.append(node("small","","MUESTRA DE APRENDIZAJE"),node("strong","",fmt(p.muestra_aprendizaje||0)));probs.append(v,c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra propia: "+(p.muestra_aprendizaje??0)+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
     const q=cuotaVigente(p)?Number(p.cuota_casa_actual):null,capturada=Number(p.cuota_casa),qtext=q!=null?"Cuota 1xBet: "+q.toFixed(2)+" · VIGENTE":Number.isFinite(capturada)?"Cuota 1xBet capturada: "+capturada.toFixed(2)+" · SIN RECONFIRMAR":"Cuota 1xBet: SIN CONFIRMAR";
@@ -6056,7 +6056,7 @@ programarActualizacionPanel();
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
   if(el("cerebroEstado"))el("cerebroEstado").textContent="Modelo propio independiente. Máximo 12 tarjetas; máximo 2 pronósticos por partido. Probabilidad propia ≥65% y cuota 1xBet (ID 11) confirmada al capturar y ≥1.50. Si caduca, la tarjeta conserva el precio capturado y lo marca como no reconfirmado; nunca lo presenta como actual. Sin dependencia de Betano, Telegram ni pronósticos oficiales.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
- const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR CEREBRO <span aria-hidden="true">－</span>':'🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
+ const botonNÉBULA AI=document.getElementById("cerebroTogglePrincipal"),contenidoNÉBULA AI=document.getElementById("cerebroContenidoPrincipal");if(botonNÉBULA AI&&contenidoNÉBULA AI){const aplicarNÉBULA AI=abierto=>{contenidoNÉBULA AI.hidden=!abierto;botonNÉBULA AI.setAttribute("aria-expanded",String(abierto));botonNÉBULA AI.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarNÉBULA AI(false);botonNÉBULA AI.addEventListener("click",()=>aplicarNÉBULA AI(contenidoNÉBULA AI.hidden));}
 })();;
 </script>
 
