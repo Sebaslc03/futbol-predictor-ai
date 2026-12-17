@@ -53,6 +53,13 @@ jobs:
           assert data.get("interviene_en_predicciones_oficiales") is False
           assert data.get("envia_telegram") is False
           assert isinstance(data.get("pronosticos"), list)
+          resumen = data.get("resumen") or {}
+          assert resumen.get("nuevos_generados_ejecucion", 0) > 0, (
+              "Ejecución no funcional: no generó pronósticos independientes nuevos; "
+              "los registros heredados no cuentan como éxito."
+          )
+          assert resumen.get("diagnostico_filtros"), "Faltan contadores de filtros."
+          assert resumen.get("diagnostico_cuotas"), "Falta diagnóstico de cuotas."
           for item in data["pronosticos"]:
               if item.get("modelo_version") == "independiente_v2":
                   assert item.get("independiente") is True
