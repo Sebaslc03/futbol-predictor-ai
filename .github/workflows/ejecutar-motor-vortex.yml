@@ -94,7 +94,7 @@ jobs:
       - name: Guardar predicciones y auditoría permanente
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: "20"
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: "5"
           VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: "5"
         run: |
           git config user.name "github-actions[bot]"
