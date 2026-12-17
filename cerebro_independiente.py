@@ -27,7 +27,7 @@ MIN_MUESTRA_EQUIPO = 6
 MIN_MUESTRA_LIGA = 12
 CUOTA_MIN = 1.50
 PROB_MIN = 65.0
-CUOTA_MAX_EDAD_MIN = 90
+CUOTA_MAX_EDAD_MIN = 10
 MAX_DIA = 12
 MAX_FIXTURE = 3
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
@@ -323,7 +323,7 @@ def filtrar_cuotas_operativas(quotes, now):
 def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
     """Marca si la cuota de cada pronóstico propio pendiente sigue confirmada hoy.
     El precio histórico se conserva, pero nunca se presenta como cuota actual si Betano
-    no lo devuelve en la consulta vigente o si supera la ventana de 90 minutos.
+    no lo devuelve en la consulta vigente o si supera la ventana de 10 minutos.
     """
     for item in predictions:
         if item.get("modelo_version") != VERSION or item.get("resultado") in (0, 1):
