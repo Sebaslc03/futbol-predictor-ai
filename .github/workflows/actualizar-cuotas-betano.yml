@@ -2,6 +2,17 @@ name: Actualizar cuotas reales Betano
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/actualizar-cuotas-betano.yml'
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_run:
+    workflows:
+      - "Actualizar partidos en directo"
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -18,8 +29,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Descargar proyecto
+      - name: Descargar código y datos de la rama oficial
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -52,13 +65,13 @@ jobs:
           git commit -m "Actualizar cuotas reales Betano"
 
           for intento in 1 2 3; do
-            if git push origin HEAD:${GITHUB_REF_NAME}; then
+            if git push origin HEAD:main; then
               echo "CUOTAS BETANO GUARDADAS CORRECTAMENTE."
               exit 0
             fi
 
             echo "Push rechazado por actualización concurrente. Integrando versión remota (intento ${intento})."
-            git pull --rebase -X ours origin "${GITHUB_REF_NAME}" || {
+            git pull --rebase -X ours origin main || {
               echo "ERROR: No se pudo integrar la versión remota sin sobrescribir cuotas."
               git rebase --abort || true
               exit 1
