@@ -340,7 +340,9 @@ def run():
     # Elegir hasta 12 mejores del día, máximo 3 por partido. No rellenar huecos.
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
     already_today = [p for p in current.values()
-                     if p.get("modelo_version") == VERSION and str(p.get("capturado_en", ""))[:10] == today]
+                     if p.get("modelo_version") == VERSION
+                     and dt(p.get("capturado_en")) is not None
+                     and dt(p.get("capturado_en")).astimezone(ZoneInfo("America/Bogota")).date().isoformat() == today]
     used_fixtures = defaultdict(int)
     for p in already_today:
         used_fixtures[str(p.get("fixture_id"))] += 1
