@@ -1,0 +1,142 @@
+name: Puente automático del Cerebro experimental
+
+'on':
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-data-pipeline
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  actualizar-y-ejecutar-cerebro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar exclusivamente la rama experimental
+        uses: actions/checkout@v4
+        with:
+          ref: cerebro-independiente-v2
+          fetch-depth: 0
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar pruebas del actualizador de cuotas
+        run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
+
+      - name: Actualizar cuotas reales Betano
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '20'
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '15'
+        run: python -u actualizar_cuotas_betano.py
+
+      - name: Detectar anomalías de cuotas
+        run: python -u detectar_errores_cuota.py
+
+      - name: Validar y ejecutar el Cerebro independiente
+        run: |
+          python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+          python -m unittest discover -s tests -v
+          python -u cerebro_independiente.py
+
+      - name: Validar independencia, filtros y datos publicados
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          requeridos = [
+              "datos/cuotas_betano.json",
+              "datos/referencias_cuotas.json",
+              "datos/alertas_errores_cuota.json",
+              "datos/cerebro_sombra.json",
+          ]
+          for nombre in requeridos:
+              ruta = Path(nombre)
+              if not ruta.exists():
+                  raise SystemExit(f"ERROR: falta {nombre}")
+              with ruta.open(encoding="utf-8") as f:
+                  json.load(f)
+              print("JSON OK:", nombre)
+
+          data = json.loads(Path("datos/cerebro_sombra.json").read_text(encoding="utf-8"))
+          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("envia_telegram") is False
+          resumen = data.get("resumen") or {}
+          filtros = resumen.get("diagnostico_filtros") or {}
+          assert isinstance(filtros, dict)
+          assert isinstance(resumen.get("diagnostico_cuotas"), dict)
+          propios = [p for p in data.get("pronosticos", []) if p.get("modelo_version") == "independiente_v2"]
+          assert resumen.get("capturadas") == len(propios)
+          for p in propios:
+              assert p.get("independiente") is True
+              assert p.get("probabilidad_vortex") is None
+              assert float(p.get("probabilidad_cerebro") or 0) >= 65
+              assert float(p.get("cuota_betano") or 0) >= 1.50
+          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; los heredados no cuentan como aprendizaje.")
+          PY
+
+      - name: Publicar únicamente datos experimentales en su rama
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          respaldo="/tmp/cerebro-bridge"
+          mkdir -p "$respaldo"
+          for archivo in cuotas_betano.json referencias_cuotas.json alertas_errores_cuota.json cerebro_sombra.json; do
+            cp "datos/$archivo" "$respaldo/$archivo"
+          done
+
+          for intento in 1 2 3 4 5; do
+            git fetch origin cerebro-independiente-v2
+            git reset --hard origin/cerebro-independiente-v2
+
+            # No publicar un diagnóstico calculado con cuotas más antiguas que las remotas.
+            python - "$respaldo" <<'PY'
+          import json, sys
+          from pathlib import Path
+          from datetime import datetime
+
+          carpeta = Path(sys.argv[1])
+          local_cuotas = json.loads((carpeta / "cuotas_betano.json").read_text(encoding="utf-8"))
+          remoto_cuotas = json.loads(Path("datos/cuotas_betano.json").read_text(encoding="utf-8"))
+          local_diag = json.loads((carpeta / "cerebro_sombra.json").read_text(encoding="utf-8"))
+          remoto = remoto_cuotas.get("ultima_ejecucion_en")
+          usado = (local_diag.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
+          def fecha(v):
+              return datetime.fromisoformat(str(v).replace("Z", "+00:00")) if v else None
+          if remoto and usado and fecha(remoto) > fecha(usado):
+              raise SystemExit("La rama ya contiene cuotas más recientes; se descarta este diagnóstico para evitar publicar datos obsoletos.")
+          if not local_cuotas.get("ultima_ejecucion_en"):
+              raise SystemExit("El actualizador no dejó una marca de ejecución de cuotas; no se publica.")
+          PY
+
+            for archivo in cuotas_betano.json referencias_cuotas.json alertas_errores_cuota.json cerebro_sombra.json; do
+              cp "$respaldo/$archivo" "datos/$archivo"
+            done
+            git add datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "No hay cambios nuevos que publicar en la rama experimental."
+              exit 0
+            fi
+            git commit -m "Actualizar cuotas y diagnóstico del Cerebro experimental"
+            if git push origin HEAD:cerebro-independiente-v2; then
+              echo "CUOTAS Y DIAGNÓSTICO DEL CEREBRO PUBLICADOS EN LA RAMA EXPERIMENTAL."
+              exit 0
+            fi
+            echo "Conflicto de publicación; se vuelve a integrar la última versión (intento $intento/5)."
+          done
+          echo "ERROR: no se pudo publicar tras cinco intentos."
+          exit 1
