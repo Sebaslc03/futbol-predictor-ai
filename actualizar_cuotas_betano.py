@@ -449,6 +449,54 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
 
 
 
+
+def respuesta_contiene_betano(response, bookmaker_id):
+    """Comprueba Betano por ID o nombre en la respuesta de /odds."""
+    for event in response if isinstance(response, list) else []:
+        for bookmaker in event.get("bookmakers", []) if isinstance(event, dict) else []:
+            nombre = str(bookmaker.get("name") or "").strip()
+            if str(bookmaker.get("id")) == str(bookmaker_id) or nombre.casefold() == NOMBRE_CASA.casefold():
+                return True
+    return False
+
+
+def consultar_odds_con_fallback_betano(fixture_id, bookmaker_id, key):
+    """Consulta el tablero completo y, si falta Betano, prueba el filtro oficial bookmaker=ID."""
+    response, restantes = consultar("/odds", {"fixture": fixture_id}, key)
+    diagnostico = {
+        "consulta_multi_casa": True,
+        "betano_en_respuesta_multi": respuesta_contiene_betano(response, bookmaker_id),
+        "consulta_dirigida_betano": False,
+        "betano_en_respuesta_dirigida": False,
+        "error_consulta_dirigida": None,
+    }
+    if diagnostico["betano_en_respuesta_multi"]:
+        return response, restantes, diagnostico
+
+    diagnostico["consulta_dirigida_betano"] = True
+    try:
+        dirigida, restantes_dirigida = consultar(
+            "/odds", {"fixture": fixture_id, "bookmaker": bookmaker_id}, key
+        )
+        diagnostico["betano_en_respuesta_dirigida"] = respuesta_contiene_betano(
+            dirigida, bookmaker_id
+        )
+        diagnostico["casas_devueltas_consulta_dirigida"] = [
+            {"id": b.get("id"), "nombre": b.get("name")}
+            for event in dirigida if isinstance(event, dict)
+            for b in event.get("bookmakers", [])
+        ]
+        if dirigida:
+            response = list(response) + list(dirigida)
+        restantes = restantes_dirigida
+    except Exception as exc:
+        mensaje = str(exc)
+        # Un límite de API debe detener el lote; no ocultarlo como una simple falta de cobertura.
+        if "429" in mensaje or "ratelimit" in mensaje.casefold() or "request limit for the day" in mensaje.casefold():
+            raise
+        diagnostico["error_consulta_dirigida"] = mensaje[:300]
+    return response, restantes, diagnostico
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -548,10 +596,13 @@ def main():
         if not isinstance(previo, dict):
             previo = {}
         try:
-            # Sin parámetro bookmaker: una llamada recupera todas las casas disponibles
-            # para el partido y evita multiplicar el consumo por número de casas.
-            response, restantes = consultar("/odds", {"fixture": fid}, key)
-            # El sello se toma al recibir cada respuesta, no al inicio del lote.
+            # Primero recupera todas las casas. Si Betano no aparece, consulta
+            # explícitamente bookmaker=32 (ID verificado por la API) para distinguir
+            # ausencia de cobertura de un problema del filtro multi-casa.
+            response, restantes, diagnostico_consulta = consultar_odds_con_fallback_betano(
+                fid, bookmaker_id, key
+            )
+            # El sello se toma al recibir la última respuesta, no al inicio del lote.
             capturado_en = datetime.now(timezone.utc).isoformat()
         except Exception as exc:
             errores += 1
@@ -655,6 +706,7 @@ def main():
         diagnostico_partido = {
             "fixture_id": str(fid),
             "partido": f"{meta.get('local')} vs {meta.get('visitante')}",
+            "consulta": diagnostico_consulta,
             "casas_dev_alta_api": casas_respuesta,
             "betano_en_respuesta": any(
                 str(bid) == str(bookmaker_id) or nombre.casefold() == NOMBRE_CASA.casefold()
@@ -673,6 +725,8 @@ def main():
             f"{nombre} (ID {bid})" for bid, nombre in sorted(casas_respuesta.items())
         ) or "ninguna")
         print("Betano en respuesta:", diagnostico_partido["betano_en_respuesta"],
+              "| consulta dirigida:", diagnostico_consulta["consulta_dirigida_betano"],
+              "| Betano en consulta dirigida:", diagnostico_consulta["betano_en_respuesta_dirigida"],
               "| mercados Betano:", len(mercados_betano_fuente),
               "| mercados mapeados:", len(nuevas_betano))
 
