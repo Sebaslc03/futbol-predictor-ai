@@ -616,9 +616,11 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         run: python -u motor_en_directo.py
 
-      - name: Actualizar seguimiento del Cerebro en modo sombra
+      - name: Ejecutar CEREBRO independiente (1xBet, sin acceso a predicciones oficiales)
         if: steps.dedupe.outputs.skip != 'true'
-        run: python -u cerebro_sombra.py
+        env:
+          VORTEX_MAIN_COMMIT: ${{ github.sha }}
+        run: python -u cerebro_independiente.py
 
       - name: Validar JSON publicados
         if: steps.dedupe.outputs.skip != 'true'
@@ -780,9 +782,9 @@ jobs:
 
             # Recalcular dependencias sobre la versión remota ya integrada.
             # La auditoría se cierra únicamente en resultados-telegram.yml.
-            # Este workflow actualiza partidos, análisis en directo y el archivo aislado del Cerebro.
+            # VORTEX actualiza su motor; CEREBRO calcula y escribe solo su JSON aislado.
             python -u motor_en_directo.py
-            python -u cerebro_sombra.py
+            VORTEX_MAIN_COMMIT="$GITHUB_SHA" python -u cerebro_independiente.py
 
             python - <<'PY'
           import json
