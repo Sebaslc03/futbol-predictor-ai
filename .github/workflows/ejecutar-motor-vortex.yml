@@ -83,12 +83,13 @@ jobs:
       - name: Cruzar resultados con cuotas Betano por rangos y valor esperado
         run: python -u analisis_valor_cuotas.py
 
-      - name: Ejecutar cerebro experimental en modo sombra (sin intervenir en VORTEX)
+      - name: Cerebro experimental (PAUSADO durante reparación de Betano)
+        if: false
         run: python -u cerebro_sombra.py
 
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py cerebro_sombra.py
+          python -m py_compile motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
@@ -100,7 +101,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
@@ -134,7 +135,6 @@ jobs:
             python -u calibrar_probabilidades.py
             python -u analisis_rendimiento.py
             python -u analisis_valor_cuotas.py
-            python -u cerebro_sombra.py
 
             python -m py_compile motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
             python -m unittest discover -s tests -v
