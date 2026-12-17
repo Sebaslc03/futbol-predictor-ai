@@ -45,7 +45,7 @@ jobs:
           set -euo pipefail
           git fetch --no-tags origin main
           MAIN_SHA="$(git rev-parse origin/main)"
-          for archivo in datos/partidos.json datos/historico_resultados.json datos/cuotas_betano.json; do
+          for archivo in datos/partidos.json datos/historico_resultados.json datos/referencias_cuotas.json; do
             git show "origin/main:${archivo}" > "${archivo}"
             test -s "${archivo}"
           done
@@ -87,14 +87,17 @@ jobs:
           assert resumen.get("nuevos_generados_ejecucion", 0) == resumen.get("diagnostico_filtros", {}).get("pronosticos_nuevos_generados", 0), "Contador de nuevos inconsistente."
           for item in propios:
               assert item.get("independiente") is True
+              if item.get("casa_cuotas"):
+                  assert item.get("casa_cuotas") == "1xBet"
+                  assert item.get("cuota_casa", 0) >= 1.50
               assert item.get("probabilidad_vortex") is None
               assert item.get("probabilidad_cerebro", 0) >= 65
               if item.get("resultado") is None:
-                  assert isinstance(item.get("cuota_betano_vigente"), bool), "Falta estado actual de la cuota."
+                  assert isinstance(item.get("cuota_casa_vigente"), bool), "Falta estado actual de la cuota."
                   if item["cuota_betano_vigente"]:
-                      assert item.get("cuota_betano_actual", 0) >= 1.50
+                      assert item.get("cuota_casa_actual", 0) >= 1.50
           if not propios:
-              print("AVISO: ejecución válida, pero sin pronósticos propios; revisar disponibilidad/vigencia de cuotas y muestras. No se cuentan registros heredados.")
+              print("AVISO: ejecución válida, pero sin pronósticos propios; revisar disponibilidad/vigencia de cuotas 1xBet y muestras. No se cuentan registros heredados.")
           else:
               print(f"Cerebro independiente v2: {len(propios)} pronósticos propios validados.")
           print("Cerebro independiente v2: JSON, filtros y aislamiento correctos.")
@@ -117,15 +120,15 @@ jobs:
           from datetime import datetime
           with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
               local = json.load(f)
-          usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
-          remoto_txt = subprocess.check_output(["git", "show", "origin/main:datos/cuotas_betano.json"], text=True)
-          remoto = json.loads(remoto_txt).get("ultima_ejecucion_en")
+          usado = (local.get("fuentes") or {}).get("archivo_referencias_cuotas_actualizado_en")
+          remoto_txt = subprocess.check_output(["git", "show", "origin/main:datos/referencias_cuotas.json"], text=True)
+          remoto = json.loads(remoto_txt).get("actualizado_en")
           def fecha(valor):
               return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
           if not usado or not remoto:
               raise SystemExit("ERROR: no se puede verificar la versión de cuotas usada por el Cerebro.")
           if fecha(remoto) > fecha(usado):
-              print("Ejecución obsoleta: hay cuotas Betano más recientes. Se descarta este diagnóstico.")
+              print("Ejecución obsoleta: hay referencias 1xBet más recientes. Se descarta este diagnóstico.")
               sys.exit(10)
           print("Diagnóstico calculado con la versión de cuotas más reciente disponible.")
           PY
