@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cerebro independiente v2: modelo propio, modo sombra y sin dependencia de VORTEX.
+"""NÉBULA AI independiente v2: modelo propio, modo sombra y sin dependencia de VORTEX.
 
 Entradas: fixtures, histórico de resultados/estadísticas y cuotas 1xBet confirmadas.
 Salida exclusiva: datos/cerebro_sombra.json. Nunca lee predicciones.json ni escribe
@@ -518,7 +518,7 @@ def run():
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
-        "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
+        "estado": "NÉBULA AI INDEPENDIENTE V2 · MODO PRUEBA",
         "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent),
         "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
