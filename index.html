@@ -4552,11 +4552,15 @@ function mostrarCentroOportunidades(){
   try{combosOcultos=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};}catch(_){combosOcultos={};}
   // Restauración única de combos oficiales: las apuestas ya enviadas vuelven a mostrarse
   // aunque una eliminación anterior solo las hubiera ocultado en el navegador.
-  const claveRestauracionCombos="vortex_combos_apuestas_restaurados_v1";
+  // Migración v2: la restauración anterior solo se ejecutaba una vez.
+  // Si el usuario había ocultado los combos antes de esa migración, podían
+  // seguir ocultos indefinidamente. Rehabilitar una vez todos los combos
+  // oficiales actualmente registrados, sin tocar selecciones ni resultados.
+  const claveRestauracionCombos="vortex_combos_apuestas_restaurados_v2";
   try{
     if(localStorage.getItem(claveRestauracionCombos)!=="1"){
       const idsCombosOficiales=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
-        .filter(p=>p?.combo_id).map(p=>String(p.combo_id)));
+        .filter(p=>p?.combo_id&&esVersionFiltroVigente(p)).map(p=>String(p.combo_id)));
       idsCombosOficiales.forEach(id=>delete combosOcultos[id]);
       localStorage.setItem("vortex_combos_ocultos_v1",JSON.stringify(combosOcultos));
       localStorage.setItem(claveRestauracionCombos,"1");
