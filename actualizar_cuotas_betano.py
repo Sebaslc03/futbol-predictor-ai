@@ -21,6 +21,7 @@ NOMBRE_CASA = "Betano"
 ENTRADA = Path("datos/partidos.json")
 SALIDA = Path("datos/cuotas_betano.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas.json")
+F_LIGAS_PRIORITARIAS = Path("datos/ligas_prioritarias.json")
 
 
 def consultar(endpoint, params, key):
@@ -377,13 +378,16 @@ def mercados_base_cerebro():
     return sorted(mercados)
 
 
-def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168):
+def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168, league_ids=None):
     """Construye el universo de cuotas desde fixtures, nunca desde predicciones de VORTEX."""
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(partidos, list):
         return {}
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
     mercados = mercados_base_cerebro()
+    prioridades = {str(x) for x in (league_ids or [])}
+    if not prioridades:
+        raise ValueError("Se requiere una lista no vacía de ligas prioritarias para consultar cuotas.")
     fixtures = {}
     for item in partidos:
         if not isinstance(item, dict):
@@ -403,6 +407,8 @@ def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168):
         if not home.get("id") or not away.get("id"):
             continue
         league = item.get("league") or {}
+        if str(league.get("id") or "") not in prioridades:
+            continue
         clave = str(fixture_id)
         fixtures[clave] = {
             "fixture_id": fixture_id,
@@ -476,6 +482,14 @@ def main():
     if not isinstance(datos_partidos, dict) or not isinstance(datos_partidos.get("partidos"), list):
         sys.exit("ERROR: datos/partidos.json no contiene una lista válida de partidos.")
 
+    try:
+        config_ligas = json.loads(F_LIGAS_PRIORITARIAS.read_text(encoding="utf-8"))
+        league_ids = config_ligas.get("league_ids", [])
+    except (OSError, json.JSONDecodeError) as exc:
+        sys.exit("ERROR leyendo ligas prioritarias: " + str(exc))
+    if not isinstance(league_ids, list) or not league_ids:
+        sys.exit("ERROR: la lista de ligas prioritarias está vacía; no se consultarán cuotas indiscriminadamente.")
+
     anterior = cargar_anterior()
     partidos_anteriores = limpiar_partidos_anteriores(anterior.get("partidos", {}))
     referencias_partidos = cargar_referencias().get("partidos", {})
@@ -485,6 +499,7 @@ def main():
         datos_partidos.get("partidos", []),
         ahora,
         horizonte_horas=168,
+        league_ids=league_ids,
     )
 
     resultado = dict(anterior)
