@@ -502,9 +502,11 @@ def registrar():
                     existente["telegram_enviado_en"] = (
                         p.get("enviada_en") or p.get("generada_en") or ahora()
                     )
-                    cuota_telegram = numero(p.get("cuota_betano"))
+                    cuota_telegram = numero(p.get("cuota", p.get("cuota_betano")))
+                    casa_telegram = str(p.get("cuota_casa") or "Betano")
                     sello_telegram = (
-                        p.get("cuota_betano_capturada_en")
+                        p.get("cuota_capturada_en")
+                        or p.get("cuota_betano_capturada_en")
                         or p.get("cuota_betano_confirmada_en")
                     )
                     envio_telegram = p.get("enviada_en")
@@ -513,19 +515,19 @@ def registrar():
                         and snapshot_cuota_verificable(sello_telegram, envio_telegram)
                     )
                     if snapshot_valido:
-                        existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
+                        existente["telegram_cuota"] = round(cuota_telegram, 3)
+                        existente["telegram_cuota_casa"] = casa_telegram
+                        existente["telegram_cuota_fuente"] = p.get("cuota_fuente")
                         existente["telegram_cuota_confirmada_en"] = sello_telegram
-                        existente["telegram_valor_esperado_pct"] = p.get(
-                            "valor_esperado_pct"
-                        )
-                        if (existente.get("cuota_betano_estado") != "confirmada"
-                                or not (numero(existente.get("cuota_betano")) or 0) > 1):
-                            existente["cuota_betano"] = round(cuota_telegram, 3)
-                            existente["cuota_betano_estado"] = "confirmada"
-                            existente["cuota_betano_capturada_en"] = sello_telegram
-                    existente["telegram_probabilidad"] = numero(
-                        p.get("probabilidad")
-                    )
+                        existente["telegram_valor_esperado_pct"] = p.get("valor_esperado_pct")
+                        if casa_telegram.casefold() == "betano":
+                            existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
+                            if (existente.get("cuota_betano_estado") != "confirmada"
+                                    or not (numero(existente.get("cuota_betano")) or 0) > 1):
+                                existente["cuota_betano"] = round(cuota_telegram, 3)
+                                existente["cuota_betano_estado"] = "confirmada"
+                                existente["cuota_betano_capturada_en"] = sello_telegram
+                    existente["telegram_probabilidad"] = numero(p.get("probabilidad"))
             return
         fecha_partido = p.get("fecha")
         if not fecha_partido:
@@ -552,33 +554,39 @@ def registrar():
                 "estado_probabilidad", "Experimental: pendiente de validación histórica"
             ),
         }
-        cuota = numero(p.get("cuota_betano"))
-        if cuota is not None and cuota > 1:
-            registro["cuota_betano"] = round(cuota, 3)
+        cuota = numero(p.get("cuota", p.get("cuota_betano")))
+        casa_cuota = str(p.get("cuota_casa") or ("Betano" if p.get("cuota_betano") is not None else ""))
+        if cuota is not None and cuota > 1 and casa_cuota:
+            registro["cuota"] = round(cuota, 3)
+            registro["cuota_casa"] = casa_cuota
+            registro["cuota_fuente"] = p.get("cuota_fuente") or ("API-Football / Betano" if casa_cuota.casefold() == "betano" else None)
             sello_cuota = (
-                p.get("cuota_betano_confirmada_en")
+                p.get("cuota_capturada_en")
+                or p.get("cuota_betano_confirmada_en")
                 or p.get("cuota_betano_capturada_en")
             )
             referencia_cuota = (
                 p.get("enviada_en") if origen == "Telegram"
                 else (generada_en or sello_generacion)
             )
-            snapshot_valido = snapshot_cuota_verificable(
-                sello_cuota, referencia_cuota
-            )
-            registro["cuota_betano_estado"] = (
-                "confirmada" if snapshot_valido and (
-                    origen == "Telegram" or p.get("valor_confirmado")
-                ) else "no_confirmada"
-            )
+            snapshot_valido = snapshot_cuota_verificable(sello_cuota, referencia_cuota)
+            registro["cuota_estado"] = "confirmada" if snapshot_valido and (origen == "Telegram" or p.get("valor_confirmado")) else "no_confirmada"
             if snapshot_valido:
-                registro["cuota_betano_capturada_en"] = sello_cuota
+                registro["cuota_capturada_en"] = sello_cuota
+            if casa_cuota.casefold() == "betano":
+                registro["cuota_betano"] = round(cuota, 3)
+                registro["cuota_betano_estado"] = registro["cuota_estado"]
+                if snapshot_valido:
+                    registro["cuota_betano_capturada_en"] = sello_cuota
             if origen == "Telegram":
                 registro["telegram_probabilidad"] = round(prob, 1)
                 if snapshot_valido:
-                    # Solo se archiva como snapshot la cuota con hora verificable.
-                    registro["telegram_cuota_betano"] = round(cuota, 3)
+                    registro["telegram_cuota"] = round(cuota, 3)
+                    registro["telegram_cuota_casa"] = casa_cuota
+                    registro["telegram_cuota_fuente"] = registro["cuota_fuente"]
                     registro["telegram_cuota_confirmada_en"] = sello_cuota
+                    if casa_cuota.casefold() == "betano":
+                        registro["telegram_cuota_betano"] = round(cuota, 3)
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
         auditoria["registros"].append(registro)

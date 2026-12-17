@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timezone, timedelta
 
 import alertas_telegram
@@ -85,6 +86,47 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(dato["estado"], "caducada")
         self.assertEqual(dato["cuota"], 1.85)
         self.assertIn("caducada_en", dato)
+
+    def test_usa_1xbet_solo_como_respaldo_y_no_lo_etiqueta_betano(self):
+        datos_sin_betano = {
+            "casa_confirmada_por_api": "Betano",
+            "bookmaker_id": 32,
+            "partidos": {},
+        }
+        referencia = {
+            "cuota": 1.85,
+            "casa": "1xBet",
+            "fuente": "API-Football / referencia 1xBet",
+            "bookmaker_id": 11,
+            "capturada_en": self.ahora.isoformat(),
+        }
+        with patch.object(alertas_telegram, "_cuota_1xbet_referencia", return_value=referencia):
+            seleccionadas = self.seleccionar(cuotas=datos_sin_betano)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota"], 1.85)
+        self.assertEqual(seleccionadas[0]["cuota_casa"], "1xBet")
+        self.assertEqual(seleccionadas[0]["cuota_fuente"], "API-Football / referencia 1xBet")
+        self.assertNotIn("cuota_betano", seleccionadas[0])
+
+    def test_betano_tiene_prioridad_sobre_referencia_1xbet(self):
+        with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
+            seleccionadas = self.seleccionar()
+        self.assertEqual(seleccionadas[0]["cuota_casa"], "Betano")
+        fallback.assert_not_called()
+
+    def test_no_mezcla_casas_de_apuestas_en_un_mismo_combo(self):
+        items = [
+            dict(self.base, fixture_id=i, cuota=1.80, cuota_casa="1xBet")
+            for i in (1, 2, 3)
+        ] + [
+            dict(self.base, fixture_id=i, cuota=1.80, cuota_casa="Betano")
+            for i in (4, 5, 6)
+        ]
+        combos = alertas_telegram.construir_combos(items)
+        self.assertEqual(len(combos), 2)
+        self.assertEqual({c["casa"] for c in combos}, {"1xBet", "Betano"})
+        for combo in combos:
+            self.assertEqual(len({x["cuota_casa"] for x in combo["selecciones"]}), 1)
 
     def test_acepta_cuota_confirmada_superior_al_minimo(self):
         seleccionadas = self.seleccionar()

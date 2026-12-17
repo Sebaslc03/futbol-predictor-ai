@@ -23,6 +23,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
+ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
@@ -94,16 +95,12 @@ def clave_mercado_equivalente(valor):
     return texto
 
 
-def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Devuelve cuota reciente de Betano para el mismo fixture y mercado inequívoco."""
+def _cuota_betano_confirmada(item, datos_cuotas, ahora):
     if not isinstance(datos_cuotas, dict):
         return None
     casa = str(datos_cuotas.get("casa_confirmada_por_api") or datos_cuotas.get("casa") or "").strip().casefold()
-    if casa != "betano":
-        return None
-    # Validar contra el ID descubierto por API-Football, sin fijar uno antiguo.
     bookmaker_global = datos_cuotas.get("bookmaker_id")
-    if bookmaker_global is None:
+    if casa != "betano" or bookmaker_global is None:
         return None
     partidos = datos_cuotas.get("partidos", {})
     partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
@@ -114,38 +111,74 @@ def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     dato = cuotas.get(mercado)
     if dato is None:
         clave = clave_mercado_equivalente(mercado)
-        coincidencias = [
-            valor for nombre, valor in cuotas.items()
-            if clave_mercado_equivalente(nombre) == clave
-        ]
-        # Si hubiera dos candidatos equivalentes, no adivinar cuál corresponde.
+        coincidencias = [v for k, v in cuotas.items() if clave_mercado_equivalente(k) == clave]
         if len(coincidencias) != 1:
             return None
         dato = coincidencias[0]
     if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
         return None
-
-    # Evita aceptar por error una cuota de otro partido o de otra casa.
     if dato.get("fixture_id") is not None and str(dato.get("fixture_id")) != str(item.get("fixture_id")):
         return None
-    if bookmaker_global is None or dato.get("bookmaker_id") is None:
+    if dato.get("bookmaker_id") is None or str(dato.get("bookmaker_id")) != str(bookmaker_global):
         return None
-    if str(dato.get("bookmaker_id")) != str(bookmaker_global):
-        return None
-
     try:
         cuota = float(dato.get("cuota"))
     except (TypeError, ValueError):
         return None
-    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA):
+    sello = dato.get("confirmada_en") or dato.get("actualizada_en")
+    confirmada = fecha_iso(sello)
+    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA) or confirmada is None:
         return None
-    confirmada = fecha_iso(dato.get("confirmada_en"))
-    if confirmada is None:
+    edad = (ahora - confirmada).total_seconds() / 60
+    if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
         return None
-    edad_minutos = (ahora - confirmada).total_seconds() / 60
-    if edad_minutos < -2 or edad_minutos > MAX_EDAD_CUOTA_MINUTOS:
+    return {"cuota": cuota, "casa": "Betano", "fuente": "API-Football / Betano",
+            "bookmaker_id": bookmaker_global, "capturada_en": sello}
+
+
+def _cuota_1xbet_referencia(item, ahora):
+    datos = leer_json(ARCHIVO_REFERENCIAS, {})
+    partidos = datos.get("partidos", {}) if isinstance(datos, dict) else {}
+    mercados = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
+    if not isinstance(mercados, dict):
         return None
-    return {"cuota": cuota, "confirmada_en": dato.get("confirmada_en"), "capturada_en": dato.get("confirmada_en")}
+    mercado = item.get("mercado")
+    lista = mercados.get(mercado)
+    if lista is None:
+        clave = clave_mercado_equivalente(mercado)
+        coincidencias = [v for k, v in mercados.items() if clave_mercado_equivalente(k) == clave]
+        if len(coincidencias) != 1:
+            return None
+        lista = coincidencias[0]
+    if not isinstance(lista, list):
+        return None
+    candidatas = [x for x in lista if isinstance(x, dict)
+                  and str(x.get("casa", "")).strip().casefold() == "1xbet"
+                  and str(x.get("bookmaker_id")) == "11"]
+    if len(candidatas) != 1:
+        return None
+    dato = candidatas[0]
+    try:
+        cuota = float(dato.get("cuota"))
+    except (TypeError, ValueError):
+        return None
+    sello = dato.get("actualizada_en")
+    capturada = fecha_iso(sello)
+    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA) or capturada is None:
+        return None
+    edad = (ahora - capturada).total_seconds() / 60
+    if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
+        return None
+    return {"cuota": cuota, "casa": "1xBet", "fuente": "API-Football / referencia 1xBet",
+            "bookmaker_id": 11, "capturada_en": sello}
+
+
+def obtener_cuota_confirmada(item, datos_cuotas, ahora):
+    """Prioriza Betano; usa 1xBet solo como referencia explícita si Betano no está fresca."""
+    cuota = _cuota_betano_confirmada(item, datos_cuotas, ahora)
+    if cuota is not None:
+        return cuota
+    return _cuota_1xbet_referencia(item, ahora)
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
@@ -232,15 +265,23 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
             continue
 
         oportunidad = dict(item)
-        oportunidad["cuota_betano"] = cuota["cuota"]
-        # El proveedor conserva confirmada_en como sello de la captura consultada.
-        # Guardar ambos alias evita perder la hora al pasar entre módulos.
-        sello_captura = cuota.get("capturada_en") or cuota.get("confirmada_en")
+        sello_captura = cuota.get("capturada_en")
         if not sello_captura:
             descartadas_cuota += 1
             continue
-        oportunidad["cuota_betano_confirmada_en"] = sello_captura
-        oportunidad["cuota_betano_capturada_en"] = sello_captura
+        oportunidad["cuota"] = cuota["cuota"]
+        oportunidad["cuota_casa"] = cuota["casa"]
+        oportunidad["cuota_fuente"] = cuota["fuente"]
+        oportunidad["cuota_bookmaker_id"] = cuota["bookmaker_id"]
+        oportunidad["cuota_capturada_en"] = sello_captura
+        if cuota["casa"] == "Betano":
+            oportunidad["cuota_betano"] = cuota["cuota"]
+            oportunidad["cuota_betano_confirmada_en"] = sello_captura
+            oportunidad["cuota_betano_capturada_en"] = sello_captura
+        else:
+            oportunidad.pop("cuota_betano", None)
+            oportunidad.pop("cuota_betano_confirmada_en", None)
+            oportunidad.pop("cuota_betano_capturada_en", None)
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
@@ -397,11 +438,11 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             continue
         fixtures_vistos.add(fixture_id)
         dia = inicio.astimezone(zona).date()
-        grupos_por_dia.setdefault(dia, []).append(item)
+        grupos_por_dia.setdefault((str(item.get("cuota_casa") or "Betano"), dia), []).append(item)
 
     # Mantiene el orden de calidad ya calculado dentro de cada día.
-    dias = sorted(grupos_por_dia)
-    pendientes = []
+    dias = sorted(grupos_por_dia, key=lambda x: (x[1], x[0]))
+    pendientes_por_casa = {}
     combos = []
 
     def agregar_combo(grupo):
@@ -412,18 +453,21 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
         combo_id = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()
         cuota_total = 1.0
         for item in grupo:
-            cuota = float(item.get("cuota_betano", 0))
+            cuota = float(item.get("cuota", item.get("cuota_betano", 0)))
             if cuota <= 1:
-                raise ValueError("Combo contiene una cuota Betano inválida.")
+                raise ValueError("Combo contiene una cuota inválida.")
             cuota_total *= cuota
         combos.append({
             "id": combo_id,
             "selecciones": list(grupo),
             "cuota_total": round(cuota_total, 2),
+            "casa": str(grupo[0].get("cuota_casa") or "Betano"),
         })
 
-    for dia in dias:
-        pendientes.extend(grupos_por_dia[dia])
+    for clave_grupo in dias:
+        casa, dia = clave_grupo
+        pendientes = pendientes_por_casa.setdefault(casa, [])
+        pendientes.extend(grupos_por_dia[clave_grupo])
         while len(pendientes) >= tamano:
             grupo = pendientes[:tamano]
             del pendientes[:tamano]
@@ -436,7 +480,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
 def construir_mensaje_combo(combo, numero):
     partes = [
         f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
-        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada Betano: {combo['cuota_total']:.2f}</b>",
+        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Betano'))}): {combo['cuota_total']:.2f}</b>",
         "",
     ]
     for indice, item in enumerate(combo["selecciones"], 1):
@@ -452,7 +496,7 @@ def construir_mensaje_combo(combo, numero):
             f"🎯 {mercado}",
             f"📊 Probabilidad: {float(item.get('probabilidad', 0)):.1f}%",
             ("⚠️ Probabilidad EXPERIMENTAL · aún sin validación histórica" if item.get("probabilidad_validada") is not True else "✅ Probabilidad validada fuera de muestra"),
-            f"💹 Cuota Betano: {float(item.get('cuota_betano', 0)):.2f}",
+            f"💹 Cuota {html.escape(str(item.get('cuota_casa') or 'Betano'))}: {float(item.get('cuota', item.get('cuota_betano', 0))):.2f}",
             f"🕒 Inicio: {fecha_txt}",
             "",
         ])
@@ -471,13 +515,14 @@ def construir_mensaje(item):
     confianza = html.escape(str(
         item.get("confianza_modelo", item.get("confianza", "No especificada"))
     ))
-    cuota = item.get("cuota_betano")
+    cuota = item.get("cuota", item.get("cuota_betano"))
+    casa_cuota = html.escape(str(item.get("cuota_casa") or "Betano"))
     valor_esperado = item.get("valor_esperado_pct")
     valor_esperado_txt = f"{float(valor_esperado):+.1f}%" if isinstance(valor_esperado, (int, float)) else "No disponible"
     if isinstance(cuota, (int, float)) and cuota > 1:
         cuota_txt = f"{cuota:.2f}"
     else:
-        cuota_txt = "Pendiente de confirmar en Betano"
+        cuota_txt = "Pendiente de confirmar"
     estado = html.escape(
         str(item.get("estado", "")) or "Oportunidad calculada por VORTEX AI"
     )
@@ -489,7 +534,7 @@ def construir_mensaje(item):
         f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n"
         f"{'⚠️ PROVISIONAL: sin validación histórica' if item.get('probabilidad_validada') is not True else '✅ Validada fuera de muestra'}\n"
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
-        f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
+        f"💹 <b>Cuota {casa_cuota}:</b> {cuota_txt}\n"
         f"📈 <b>Valor esperado estimado:</b> {valor_esperado_txt}\n"
         f"🏅 <b>Puntuación élite:</b> {float(item.get('puntuacion_calidad', 0)):.1f}/100\n"
         f"🕒 <b>Inicio:</b> {fecha_txt}\n\n"
@@ -561,7 +606,14 @@ def registrar_prediccion_enviada(item, combo=None):
         existente.update({
             "combo_id": combo.get("id") if combo else None,
             "combo_cuota_total": combo.get("cuota_total") if combo else None,
+            "combo_casa": combo.get("casa") if combo else None,
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
+            "cuota": item.get("cuota", item.get("cuota_betano")),
+            "cuota_casa": item.get("cuota_casa", "Betano"),
+            "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
+            "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
+            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_betano_capturada_en") or item.get("cuota_betano_confirmada_en"),
+            "cuota_betano": item.get("cuota_betano"),
             "enviada_en": datetime.now(timezone.utc).isoformat(),
             "version_filtro": VERSION_FILTRO_ALERTAS,
         })
@@ -583,15 +635,14 @@ def registrar_prediccion_enviada(item, combo=None):
         "mercado": item.get("mercado"),
         "probabilidad": float(item.get("probabilidad", 0)),
         "confianza": item.get("confianza_modelo", item.get("confianza")),
+        "cuota": item.get("cuota", item.get("cuota_betano")),
+        "cuota_casa": item.get("cuota_casa", "Betano"),
+        "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
+        "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
+        "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_betano_capturada_en") or item.get("cuota_betano_confirmada_en"),
         "cuota_betano": item.get("cuota_betano"),
-        "cuota_betano_confirmada_en": (
-            item.get("cuota_betano_capturada_en")
-            or item.get("cuota_betano_confirmada_en")
-        ),
-        "cuota_betano_capturada_en": (
-            item.get("cuota_betano_capturada_en")
-            or item.get("cuota_betano_confirmada_en")
-        ),
+        "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
+        "cuota_betano_capturada_en": item.get("cuota_betano_capturada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "puntuacion_calidad": item.get("puntuacion_calidad"),
         "criterios_calidad": item.get("criterios_calidad"),
