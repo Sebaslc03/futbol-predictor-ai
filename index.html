@@ -2060,7 +2060,15 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 </style>
 <style id="vortex-cerebro-agenda">
 .cerebro-agenda{display:grid;gap:16px;margin-top:14px}.cerebro-agenda-bloque{border:1px solid rgba(111,151,204,.2);border-radius:12px;padding:12px;background:rgba(8,19,37,.32)}.cerebro-agenda-bloque h4{margin:0 0 6px;color:#eaf4ff}.cerebro-descartes{border:1px solid rgba(220,170,80,.28);border-radius:12px;padding:12px;background:rgba(110,75,20,.08)}.cerebro-descartes summary{cursor:pointer;font-weight:700;color:#f2d9a4}.cerebro-descartes p{margin:10px 0;color:#dce6f3;font-size:12px}.cerebro-tarjeta .cerebro-fuente{display:block;margin-top:8px}@media(max-width:650px){.cerebro-agenda-bloque{padding:9px}}
-</style></head>
+</style>
+<style id="cerebro-tarjetas-colapsables">
+.cerebro-card-toggle{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;margin:0 0 10px;padding:8px 12px;border:1px solid rgba(91,173,255,.38);border-radius:10px;background:rgba(34,105,174,.16);color:#cfeaff;font:700 11px inherit;cursor:pointer}
+.cerebro-card-toggle:hover{background:rgba(34,125,205,.28);border-color:#62b5ff}
+.cerebro-card-toggle:focus-visible{outline:2px solid #72c4ff;outline-offset:3px}
+[data-cerebro-collapsed="true"]>.cerebro-card-toggle{margin-bottom:0}
+[data-cerebro-collapsed="true"]>:not(.cerebro-card-toggle){display:none!important}
+</style>
+</head>
 
 <body>
 <main class="vortex-app">
@@ -6057,5 +6065,13 @@ programarActualizacionPanel();
 })();;
 </script>
 
+
+<script id="cerebro-tarjetas-colapsables-js">
+(()=>{
+ const key="vortex_cerebro_tarjetas_cerradas_v1";let saved={};try{saved=JSON.parse(localStorage.getItem(key)||"{}")||{}}catch(_){saved={}}
+ const cards=[[".cerebro-metricas","Indicadores del Cerebro"],[".cerebro-comparacion","Comparación de precisión"],[".cerebro-proteccion","Protección del Cerebro"],[".cerebro-tarjetas-cabecera","Tarjetas experimentales"],[".cerebro-agenda-bloque","Tarjetas de partidos"]];let index=0;
+ cards.forEach(([selector,label])=>document.querySelectorAll("#panelCerebro "+selector).forEach(card=>{if(card.querySelector(":scope > .cerebro-card-toggle"))return;const id="card_"+(index++),collapsed=saved[id]===true,button=document.createElement("button");button.type="button";button.className="cerebro-card-toggle";card.dataset.cerebroCardId=id;card.dataset.cerebroCollapsed=String(collapsed);const paint=()=>{const closed=card.dataset.cerebroCollapsed==="true";button.textContent=(closed?"＋ Abrir · ":"－ Cerrar · ")+label;button.setAttribute("aria-expanded",String(!closed))};button.addEventListener("click",()=>{const next=card.dataset.cerebroCollapsed!=="true";card.dataset.cerebroCollapsed=String(next);saved[id]=next;try{localStorage.setItem(key,JSON.stringify(saved))}catch(_){}paint()});card.insertBefore(button,card.firstChild);paint()}));
+})();
+</script>
 </body>
 </html>
