@@ -4569,8 +4569,31 @@ function mostrarCentroOportunidades(){
       gruposCombos.get(id).push(o);
     }else seleccionesSueltas.push(o);
   });
+  // Reconciliar siempre con el registro oficial de envíos Telegram.
+  // Una selección no debe desaparecer del combo porque falte en auditoría,
+  // en el fixture del día o en el archivo local de oportunidades.
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
+    .filter(p=>p?.combo_id&&esVersionFiltroVigente(p)&&p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime()))
+    .forEach(p=>{
+      const id=String(p.combo_id);
+      if(!gruposCombos.has(id))gruposCombos.set(id,[]);
+      const items=gruposCombos.get(id);
+      const clave=claveOportunidad(p);
+      const existente=items.find(x=>claveOportunidad(x)===clave);
+      if(!existente){
+        const evaluacion=String(p.estado||"").toUpperCase();
+        items.push({
+          ...p,
+          estado:evaluacion==="GANADA"?"Acertada":evaluacion==="PERDIDA"?"Fallida":"Pendiente",
+          _seguimientoTelegram:true
+        });
+      }else{
+        existente.combo_id=id;
+        existente._seguimientoTelegram=true;
+      }
+    });
   const tarjetasCombos=[...gruposCombos.entries()]
-    .filter(([id,items])=>items.length===3&&!combosOcultos[id])
+    .filter(([id,items])=>items.length>=2&&!combosOcultos[id])
     .map(([id,items])=>{
       const estados=items.map(x=>String(x.estado||"Pendiente"));
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
