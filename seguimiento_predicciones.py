@@ -286,7 +286,7 @@ def obtener_cuota_betano(fixture_id, mercado):
     except (TypeError, ValueError, OverflowError):
         return {}
     # Evita archivar como vigente un precio viejo si la consulta de Betano falló.
-    if edad_minutos < -2 or edad_minutos > 20:
+    if edad_minutos < -2 or edad_minutos > 10:
         return {}
     return {
         "cuota_betano": round(cuota, 3),
