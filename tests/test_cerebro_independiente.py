@@ -108,6 +108,34 @@ class CerebroIndependienteTests(unittest.TestCase):
         }}}}}
         self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("confirmada", 1.75))
 
+
+    def test_reference_odds_require_three_fresh_distinct_non_betano_books(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        stamp = "2026-12-17T11:55:00+00:00"
+        refs = {"partidos": {"1": {"Más de 2.5 goles": [
+            {"casa": "Bet365", "cuota": 1.80, "actualizada_en": stamp},
+            {"casa": "Pinnacle", "cuota": 1.90, "actualizada_en": stamp},
+            {"casa": "1xBet", "cuota": 1.85, "actualizada_en": stamp},
+            {"casa": "Betano", "cuota": 9.99, "actualizada_en": stamp},
+            {"casa": "Bet365", "cuota": 1.82, "actualizada_en": stamp},
+        ]}}}
+        status, quote = cerebro.diagnosticar_cuota_referencia(refs, "1", "Más de 2.5 goles", now)
+        self.assertEqual(status, "confirmada_referencia")
+        self.assertEqual(quote["cuota"], 1.85)
+        self.assertEqual(quote["cantidad_casas"], 3)
+        self.assertNotIn("Betano", quote["casas"])
+
+    def test_reference_odds_reject_stale_or_insufficient_books(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        refs = {"partidos": {"1": {"Más de 2.5 goles": [
+            {"casa": "Bet365", "cuota": 1.80, "actualizada_en": "2026-12-17T11:40:00+00:00"},
+            {"casa": "Pinnacle", "cuota": 1.90, "actualizada_en": "2026-12-17T11:55:00+00:00"},
+            {"casa": "1xBet", "cuota": 1.85, "actualizada_en": "2026-12-17T11:55:00+00:00"},
+        ]}}}
+        status, quote = cerebro.diagnosticar_cuota_referencia(refs, "1", "Más de 2.5 goles", now)
+        self.assertEqual(status, "referencia_insuficiente")
+        self.assertIsNone(quote)
+
     def test_only_independent_data_sources_are_loaded(self):
         source = Path(cerebro.__file__).read_text(encoding="utf-8")
         tree = ast.parse(source)
@@ -122,11 +150,12 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_CUOTAS", "F_SALIDA"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_CUOTAS", "F_REFERENCIAS", "F_SALIDA"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
         self.assertEqual(cerebro.F_CUOTAS, cerebro.DATA / "cuotas_betano.json")
+        self.assertEqual(cerebro.F_REFERENCIAS, cerebro.DATA / "referencias_cuotas.json")
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
 
