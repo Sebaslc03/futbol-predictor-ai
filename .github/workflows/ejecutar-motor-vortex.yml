@@ -17,11 +17,6 @@ on:
       - '.github/workflows/actualizar-cuotas-betano.yml'
   schedule:
     - cron: '*/15 * * * *'
-  workflow_run:
-    workflows:
-      - "Actualizar cuotas reales Betano"
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
