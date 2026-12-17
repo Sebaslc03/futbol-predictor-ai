@@ -16,6 +16,8 @@ class CerebroIndependienteTests(unittest.TestCase):
     def test_market_parser_handles_goal_and_team_statistics(self):
         self.assertEqual(cerebro.parse_market("Más de 2.5 goles"), ("over", 2.5, "goles", "partido"))
         self.assertEqual(cerebro.parse_market("Más de 5.5 tiros totales del local"), ("over", 5.5, "tiros_totales", "local"))
+        self.assertEqual(cerebro.parse_market("Más de 8.5 disparos a puerta"), ("over", 8.5, "tiros_arco", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 5.5 córners del local"), ("over", 5.5, "corners", "local"))
 
     def test_under_probability_is_complement_of_over(self):
         over = cerebro.poisson_over(2.2, 2.5)
