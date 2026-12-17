@@ -35,6 +35,19 @@ jobs:
           ref: cerebro-independiente-v2
           fetch-depth: 1
 
+      - name: Sincronizar datos oficiales desde main (solo lectura)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          MAIN_SHA="$(git rev-parse origin/main)"
+          for archivo in datos/partidos.json datos/historico_resultados.json datos/cuotas_betano.json; do
+            git show "origin/main:${archivo}" > "${archivo}"
+            test -s "${archivo}"
+          done
+          echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
+          echo "Datos sincronizados desde main: ${MAIN_SHA}"
+
       - name: Preparar Python
         uses: actions/setup-python@v5
         with:
@@ -94,13 +107,14 @@ jobs:
             git fetch origin cerebro-independiente-v2
             git reset --hard origin/cerebro-independiente-v2
             set +e
-            python - <<'PY'
+            git fetch --no-tags origin main
+          python - <<'PY'
           import json, subprocess, sys
           from datetime import datetime
           with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
               local = json.load(f)
           usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
-          remoto_txt = subprocess.check_output(["git", "show", "origin/cerebro-independiente-v2:datos/cuotas_betano.json"], text=True)
+          remoto_txt = subprocess.check_output(["git", "show", "origin/main:datos/cuotas_betano.json"], text=True)
           remoto = json.loads(remoto_txt).get("ultima_ejecucion_en")
           def fecha(valor):
               return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
