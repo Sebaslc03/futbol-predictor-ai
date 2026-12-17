@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   actualizar-y-ejecutar-cerebro:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # PAUSA TEMPORAL: no ejecutar Cerebro mientras se repara el flujo oficial de VORTEX/Betano.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
