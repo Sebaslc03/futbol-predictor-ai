@@ -13,6 +13,7 @@ import re
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import seguimiento_predicciones as seguimiento
 
@@ -213,6 +214,27 @@ def estimate(rows, fixture, metric, side):
     return max(0.05, mean(samples))
 
 
+def learn_from_errors(base_probability, market, kickoff, previous):
+    """Calibración residual propia: solo predicciones v2 resueltas antes del kickoff."""
+    prior = []
+    market_key = key(market)
+    for item in previous:
+        if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
+            continue
+        if key(item.get("mercado")) != market_key:
+            continue
+        old_date = dt(item.get("fecha"))
+        old_probability = number(item.get("probabilidad_base_cerebro"))
+        if old_date and old_date < kickoff and old_probability is not None:
+            prior.append((old_probability / 100.0, int(item["resultado"])))
+    if len(prior) < 20:
+        return round(base_probability, 1), 0.0, len(prior)
+    residual = sum(result - probability for probability, result in prior) / len(prior)
+    adjustment = max(-0.05, min(0.05, residual * len(prior) / (len(prior) + 60)))
+    calibrated = max(0.01, min(0.99, base_probability / 100.0 + adjustment))
+    return round(calibrated * 100, 1), round(adjustment * 100, 2), len(prior)
+
+
 def parse_market(market):
     name = str(market or "").strip().lower()
     match = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)", name)
@@ -290,7 +312,10 @@ def run():
             if prob_over is None:
                 continue
             probability = prob_over if direction == "over" else 1.0 - prob_over
-            probability_pct = round(probability * 100, 1)
+            base_probability_pct = round(probability * 100, 1)
+            probability_pct, learning_adjustment, learning_sample = learn_from_errors(
+                base_probability_pct, market, fixture["kickoff"], list(current.values())
+            )
             if probability_pct < PROB_MIN:
                 continue
             pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
@@ -301,16 +326,19 @@ def run():
                 "liga": fixture["liga"], "pais": fixture["pais"],
                 "local": fixture["local"], "visitante": fixture["visitante"],
                 "mercado": market, "probabilidad_cerebro": probability_pct,
+                "probabilidad_base_cerebro": base_probability_pct,
+                "ajuste_aprendizaje_pp": learning_adjustment,
+                "muestra_aprendizaje": learning_sample,
                 "cuota_betano": price, "capturado_en": now.isoformat(),
                 "resultado": None, "evaluado_en": None, "estado_partido": "NS",
                 "modo": "SOMBRA", "modelo_version": VERSION,
                 "modelo_fuente": "historico_resultados + partidos + betano",
-                "metodo": "Poisson independiente con medias recientes local/visitante",
+                "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True, "probabilidad_vortex": None,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
             })
     # Elegir hasta 12 mejores del día, máximo 3 por partido. No rellenar huecos.
-    today = now.astimezone(timezone.utc).date().isoformat()
+    today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
     already_today = [p for p in current.values()
                      if p.get("modelo_version") == VERSION and str(p.get("capturado_en", ""))[:10] == today]
     used_fixtures = defaultdict(int)
@@ -343,6 +371,8 @@ def run():
         "fallos": len(closed) - wins,
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
         "objetivo_diario": MAX_DIA,
+        "aprendizaje_activo": True,
+        "ajuste_maximo_aprendizaje_pp": 5,
         "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
     }
