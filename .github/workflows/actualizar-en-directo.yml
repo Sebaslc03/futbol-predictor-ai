@@ -616,6 +616,10 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         run: python -u motor_en_directo.py
 
+      - name: Validar sintaxis de CEREBRO independiente
+        if: steps.dedupe.outputs.skip != 'true'
+        run: python -m py_compile cerebro_independiente.py
+
       - name: Ejecutar CEREBRO independiente (1xBet, sin acceso a predicciones oficiales)
         if: steps.dedupe.outputs.skip != 'true'
         env:
@@ -636,12 +640,24 @@ jobs:
               Path("datos/predicciones_en_directo.json"),
               Path("datos/cerebro_sombra.json"),
           ]
+          cargados = {}
           for archivo in requeridos:
               if not archivo.exists():
                   raise SystemExit(f"ERROR: Falta {archivo}")
               with archivo.open(encoding="utf-8") as f:
-                  json.load(f)
+                  cargados[archivo.name] = json.load(f)
               print("JSON OK:", archivo)
+
+          cerebro = cargados["cerebro_sombra.json"]
+          if cerebro.get("interviene_en_predicciones_oficiales") is not False:
+              raise SystemExit("ERROR: CEREBRO no declara aislamiento del motor oficial.")
+          if cerebro.get("envia_telegram") is not False:
+              raise SystemExit("ERROR: CEREBRO no debe enviar Telegram.")
+          if cerebro.get("usa_predicciones_vortex_como_entrada") is not False:
+              raise SystemExit("ERROR: CEREBRO no puede depender de predicciones VORTEX.")
+          if cerebro.get("fuentes", {}).get("casa_cuotas") != "1xBet":
+              raise SystemExit("ERROR: La fuente de cuotas de CEREBRO no es 1xBet.")
+          print("AISLAMIENTO CEREBRO OK: 1xBet independiente, sin Telegram ni escritura oficial.")
           PY
 
       - name: Guardar partidos y estadísticas
