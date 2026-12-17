@@ -5998,9 +5998,9 @@ programarActualizacionPanel();
   const nuevasRows=all.filter(p=>{const kickoff=Date.parse(p?.fecha);return p&&p.resultado==null&&Number.isFinite(kickoff)&&kickoff>=now.getTime()&&kickoff<=agendaHasta&&qualifies(p)});
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
+   const cuotaVigente=p=>p.cuota_casa_vigente===true&&p.cuota_casa_actual!=null&&p.cuota_casa_actual!==""&&Number.isFinite(Number(p.cuota_casa_actual));
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(cuotaVigente),ok=prob.filter(p=>Number(p.cuota_casa)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
    if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" con cuota 1xBet capturada ≥1.50 · "+fmt(confirmed.length)+" con cuota vigente · "+fmt(missing.length)+" sin reconfirmar."
-   const cuotaVigente=p=>p.cuota_casa_vigente===true&&p.cuota_casa_actual!=null&&p.cuota_casa_actual!==""&&Number.isFinite(Number(p.cuota_casa_actual));
    const score=p=>{const q=Number(p.cuota_casa_actual),hasOdds=cuotaVigente(p),passes=hasOdds&&q>=minOdds;return (passes?100000000:0)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
    const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
