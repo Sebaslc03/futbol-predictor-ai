@@ -510,7 +510,8 @@ def run():
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
                     "archivo_cuotas_actualizado_en": quotes.get("actualizado_en"),
-                    "archivo_cuotas_ultima_ejecucion": quotes.get("ultima_ejecucion_en")},
+                    "archivo_cuotas_ultima_ejecucion": quotes.get("ultima_ejecucion_en"),
+                    "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
     }
     temp = F_SALIDA.with_suffix(".tmp")
