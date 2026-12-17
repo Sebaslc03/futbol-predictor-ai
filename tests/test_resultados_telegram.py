@@ -61,7 +61,7 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
         self.assertIn("<b>2. Equipo C vs Equipo D</b>", mensaje)
         self.assertIn("<b>3. Equipo E vs Equipo F</b>", mensaje)
         self.assertIn("COMBO PERDIDO", mensaje)
-        self.assertIn("Cuota combinada Betano: <b>5.40</b>", mensaje)
+        self.assertIn("Cuota combinada referencial: <b>5.40</b>", mensaje)
         self.assertNotIn("RESULTADO FINAL</b>", mensaje)
 
 
