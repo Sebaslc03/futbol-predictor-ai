@@ -7,6 +7,9 @@ name: Puente automático del Cerebro experimental
       - "Actualizar cuotas reales Betano"
     types: [completed]
     branches: [main]
+  # Respaldo programado: evita depender de encadenamientos workflow_run de varios niveles.
+  schedule:
+    - cron: '3,18,33,48 * * * *'
 
 permissions:
   contents: write
