@@ -300,6 +300,26 @@ def get_quote(quotes, fixture_id, market, now):
     return price if status == "confirmada" else None
 
 
+def filtrar_cuotas_operativas(quotes, now):
+    """Vista aislada: solo cuotas confirmadas, frescas y con precio operable.
+
+    Conserva intacto el archivo histórico; solo esta vista alimenta pronósticos.
+    """
+    source = quotes if isinstance(quotes, dict) else {}
+    clean = {**source, "partidos": {}}
+    for fixture_id, fixture_data in (source.get("partidos") or {}).items():
+        if not isinstance(fixture_data, dict):
+            continue
+        accepted = {}
+        for market, quote_data in (fixture_data.get("cuotas") or {}).items():
+            status, price = diagnosticar_cuota(source, fixture_id, market, now)
+            if status == "confirmada" and price is not None:
+                accepted[market] = {**quote_data, "cuota": price}
+        if accepted:
+            clean["partidos"][str(fixture_id)] = {**fixture_data, "cuotas": accepted}
+    return clean
+
+
 def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
     """Marca si la cuota de cada pronóstico propio pendiente sigue confirmada hoy.
     El precio histórico se conserva, pero nunca se presenta como cuota actual si Betano
@@ -337,6 +357,8 @@ def run():
     history = historical_rows()
     fixtures = fixture_rows()
     quotes = load(F_CUOTAS, {})
+    # El archivo fuente conserva el histórico; el motor solo recibe una vista limpia.
+    quotes_operativas = filtrar_cuotas_operativas(quotes, now)
     state = load(F_SALIDA, {}) or {}
     all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
     for item in all_predictions:
@@ -355,8 +377,9 @@ def run():
     }
     new_candidates = []
     for fixture in fixtures:
-        odds = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        for market, quote_data in odds.items():
+        odds_originales = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
+        odds_operativas = (quotes_operativas.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
+        for market, quote_data_original in odds_originales.items():
             counters["mercados_revisados"] += 1
             parsed = parse_market(market)
             if not parsed:
@@ -375,6 +398,11 @@ def run():
                 continue
             if quote_status == "cuota_inferior":
                 counters["cuotas_inferiores_1_50"] += 1
+                continue
+            # Segunda barrera: una cuota no llega al modelo si no sobrevivió al filtro.
+            quote_data = odds_operativas.get(market)
+            if not isinstance(quote_data, dict):
+                counters["cuotas_invalidas"] += 1
                 continue
             counters["cuotas_confirmadas_vigentes"] += 1
             lam = estimate(history, fixture, metric, "partido" if metric == "goles" else team_side)
