@@ -72,6 +72,26 @@ class CerebroIndependienteTests(unittest.TestCase):
         }}}}}
         self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("caducada", None))
 
+    def test_operational_view_excludes_expired_pending_invalid_and_old_quotes(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        quotes = {"partidos": {"1": {"cuotas": {
+            "vigente": {"estado": "confirmada", "cuota": 1.80, "confirmada_en": "2026-12-17T11:30:00+00:00"},
+            "antigua": {"estado": "confirmada", "cuota": 1.90, "confirmada_en": "2026-12-12T11:30:00+00:00"},
+            "caducada": {"estado": "caducada", "cuota": 2.00, "confirmada_en": "2026-12-17T11:30:00+00:00"},
+            "pendiente": {"estado": "pendiente", "cuota": 2.10, "confirmada_en": "2026-12-17T11:30:00+00:00"},
+            "baja": {"estado": "confirmada", "cuota": 1.40, "confirmada_en": "2026-12-17T11:30:00+00:00"},
+        }}}}
+        operational = cerebro.filtrar_cuotas_operativas(quotes, now)
+        self.assertEqual(list(operational["partidos"]["1"]["cuotas"]), ["vigente"])
+        self.assertEqual(len(quotes["partidos"]["1"]["cuotas"]), 5)
+
+    def test_operational_view_rejects_future_confirmation_timestamp(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        quotes = {"partidos": {"1": {"cuotas": {
+            "futura": {"estado": "confirmada", "cuota": 1.80, "confirmada_en": "2026-12-17T12:10:00+00:00"}
+        }}}}
+        self.assertEqual(cerebro.filtrar_cuotas_operativas(quotes, now)["partidos"], {})
+
     def test_pending_quote_is_distinguished(self):
         now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
         quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {"estado": "pendiente"}}}}}
