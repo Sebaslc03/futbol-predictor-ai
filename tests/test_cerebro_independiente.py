@@ -30,6 +30,8 @@ class CerebroIndependienteTests(unittest.TestCase):
             "resultado": 1,
             "mercado": "Más de 1.5 goles",
             "fecha": "2026-01-01T12:00:00+00:00",
+            "capturado_en": "2026-01-01T12:01:00+00:00",
+            "evaluado_en": "2026-01-01T13:00:00+00:00",
             "probabilidad_base_cerebro": 70.0,
         } for _ in range(25)]
         kickoff = datetime(2026, 2, 1, tzinfo=timezone.utc)
@@ -168,10 +170,38 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(predictions[0]["cuota_betano_actual"], 1.85)
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
 
+    def test_learning_rejects_results_resolved_after_target_kickoff(self):
+        previous = [{
+            "modelo_version": cerebro.VERSION, "resultado": 1,
+            "mercado": "Más de 1.5 goles",
+            "fecha": "2026-01-01T12:00:00+00:00",
+            "capturado_en": "2026-01-01T12:01:00+00:00",
+            "evaluado_en": "2026-02-02T12:00:00+00:00",
+            "probabilidad_base_cerebro": 70.0,
+        } for _ in range(30)]
+        kickoff = datetime(2026, 2, 1, tzinfo=timezone.utc)
+        adjusted, points, sample = cerebro.learn_from_errors(
+            70.0, "Más de 1.5 goles", kickoff, previous
+        )
+        self.assertEqual(adjusted, 70.0)
+        self.assertEqual(points, 0.0)
+        self.assertEqual(sample, 0)
+
+    def test_legacy_records_are_not_resolved_by_cerebro(self):
+        records = [{"modelo_version": "legacy", "resultado": None,
+                    "fixture_id": "1", "mercado": "Más de 1.5 goles"}]
+        cerebro.resolve_old(records, {"1": {
+            "estado": "FT", "goles_local": 2, "goles_visitante": 1
+        }})
+        self.assertIsNone(records[0]["resultado"])
+
     def test_engine_has_no_dependency_on_vortex_followup_module(self):
         source = Path(cerebro.__file__).read_text(encoding="utf-8")
         self.assertNotIn("import seguimiento_predicciones", source)
         self.assertIn("import cerebro_seguimiento", source)
+        self.assertNotIn("probabilidad_vortex", source)
+        self.assertNotIn("predicciones.json", source)
+        self.assertNotIn("auditoria_predicciones", source)
 
     def test_own_evaluator_resolves_goal_market(self):
         result = {"goles_local": 2, "goles_visitante": 1, "estado": "FT"}
