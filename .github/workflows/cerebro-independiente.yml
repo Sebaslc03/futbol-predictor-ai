@@ -1,6 +1,8 @@
 name: Cerebro independiente v2
 
 on:
+  push:
+    branches: [cerebro-independiente-v2]
   workflow_run:
     workflows: ["Actualizar partidos en directo"]
     types: [completed]
@@ -33,6 +35,9 @@ jobs:
 
       - name: Comprobar sintaxis Python
         run: python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+
+      - name: Ejecutar pruebas unitarias
+        run: python -m unittest discover -s tests -v
 
       - name: Ejecutar Cerebro independiente
         run: python -u cerebro_independiente.py
