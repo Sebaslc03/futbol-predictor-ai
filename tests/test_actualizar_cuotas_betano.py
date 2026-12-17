@@ -121,6 +121,38 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
 
 
+    def test_fixtures_sin_betano_rotan_por_ultima_consulta(self):
+        fixtures = {
+            str(i): {
+                "fixture_id": i,
+                "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                "mercados_solicitados": ["Menos de 3.5 goles"],
+            }
+            for i in range(1, 4)
+        }
+        anteriores = {
+            "1": {"ultima_consulta_en": (self.ahora - timedelta(minutes=2)).isoformat()},
+            "2": {"ultima_consulta_en": (self.ahora - timedelta(minutes=8)).isoformat()},
+            "3": {"ultima_consulta_en": (self.ahora - timedelta(minutes=1)).isoformat()},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["2"])
+
+    def test_cuota_confirmada_caduca_despues_de_diez_minutos(self):
+        ahora = self.ahora
+        payload = {"partidos": {"1": {"cuotas": {
+            "Menos de 3.5 goles": {
+                "estado": "confirmada",
+                "cuota": 1.85,
+                "confirmada_en": (ahora - timedelta(minutes=11)).isoformat(),
+            }
+        }}}}
+        resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)
+        dato = resultado["partidos"]["1"]["cuotas"]["Menos de 3.5 goles"]
+        self.assertEqual(dato["estado"], "caducada")
+        self.assertEqual(dato["cuota"], 1.85)
+
+
     def test_guardar_cuotas_no_incluye_referencias_externas(self):
         with tempfile.TemporaryDirectory() as carpeta:
             destino = Path(carpeta) / "cuotas_betano.json"
