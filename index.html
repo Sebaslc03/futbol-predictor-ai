@@ -5995,12 +5995,13 @@ programarActualizacionPanel();
   const now=new Date(),today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000)),minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>p?.modelo_version==="independiente_v2"&&Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
+  const quoteValue=p=>p?.cuota_operativa??p?.cuota_betano??p?.cuota_referencia??null,quoteSource=p=>p?.cuota_operativa_fuente||(p?.cuota_fuente==="referencia_multicasa"?"Consenso multicasa":p?.cuota_betano!=null?"Betano":"SIN CONFIRMAR");
   const nuevasRows=all.filter(p=>qualifies(p)&&p.resultado==null&&(day(p)===today||day(p)===tomorrow)&&Date.parse(p.fecha)>=now.getTime());
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
-   const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(Number(p.cuota_betano))),ok=confirmed.filter(p=>Number(p.cuota_betano)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
+   const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>quoteValue(p)!=null&&quoteValue(p)!==""&&Number.isFinite(Number(quoteValue(p)))),ok=confirmed.filter(p=>Number(quoteValue(p))>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
    if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 3 por partido · "+fmt(prob.length)+" selecciones propias ≥65% · "+fmt(ok.length)+" cumplen cuota ≥1.50 · "+fmt(missing.length)+" cuotas pendientes de confirmar.";
-   const score=p=>{const q=Number(p.cuota_betano),hasOdds=p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
+   const score=p=>{const q=Number(quoteValue(p)),hasOdds=quoteValue(p)!=null&&quoteValue(p)!==""&&Number.isFinite(q),passes=hasOdds&&q>=minOdds;return (passes?100000000:hasOdds?0:1000000)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
    const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
    else{
@@ -6016,7 +6017,7 @@ programarActualizacionPanel();
     c.append(node("small","","Probabilidad propia de CEREBRO"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));probs.append(c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra mercado: "+(p.evidencia_aprendizaje?.muestra_mercado??0)));
-    const q=p.cuota_betano==null||p.cuota_betano===""||!Number.isFinite(Number(p.cuota_betano))?null:Number(p.cuota_betano),qtext=q==null?"Cuota Betano: SIN CONFIRMAR": "Cuota Betano: "+q.toFixed(2)+(q>=minOdds?" · CUMPLE":" · INFERIOR A 1.50");
+    const q=quoteValue(p)==null||quoteValue(p)===""||!Number.isFinite(Number(quoteValue(p)))?null:Number(quoteValue(p)),source=quoteSource(p),qtext=q==null?"Cuota: SIN CONFIRMAR": "Cuota "+source+": "+q.toFixed(2)+(q>=minOdds?" · CUMPLE":" · INFERIOR A 1.50");
     card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext+" · "+(q!=null&&q>=minOdds?"PASA FILTRO DE CUOTA":"NO APROBADA; pendiente de validación")));box.append(card);
    });
   };
@@ -6037,7 +6038,7 @@ programarActualizacionPanel();
   renderPaginado("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores","partidos anteriores pendientes");
   cargarEstadoDirecto();if(window.cerebroEstadoTimer)clearInterval(window.cerebroEstadoTimer);window.cerebroEstadoTimer=setInterval(cargarEstadoDirecto,60000);
   const discarded=el("cerebroDescartados");if(discarded){discarded.replaceChildren();
-   const dated=p=>day(p)===today||day(p)===tomorrow,low=all.filter(p=>dated(p)&&p.resultado==null&&!qualifies(p)),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_betano!=null&&p.cuota_betano!==""&&Number(p.cuota_betano)<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&(p.cuota_betano==null||p.cuota_betano==="")),other=all.filter(p=>!day(p)||!dated(p));
+   const dated=p=>day(p)===today||day(p)===tomorrow,low=all.filter(p=>dated(p)&&p.resultado==null&&!qualifies(p)),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&quoteValue(p)!=null&&quoteValue(p)!==""&&Number(quoteValue(p))<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&(quoteValue(p)==null||quoteValue(p)==="")),other=all.filter(p=>!day(p)||!dated(p));
    [["Probabilidad inferior al 65%",low.length],["Cuota confirmada inferior a 1.50",lowOdds.length],["Cuota sin confirmar (no se inventa)",noOdds.length],["Fuera de hoy/mañana o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
