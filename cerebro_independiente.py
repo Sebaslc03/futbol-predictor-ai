@@ -36,7 +36,7 @@ CAMPOS = {
     "córner": "corners", "corner": "corners",
     "tarjeta amarilla": "amarillas", "amarilla": "amarillas",
     "tarjeta roja": "rojas", "roja": "rojas",
-    "disparo a puerta": "tiros_arco", "tiros a puerta": "tiros_arco",
+    "disparo a puerta": "tiros_arco", "disparos a puerta": "tiros_arco", "tiros a puerta": "tiros_arco",
     "tiros totales": "tiros_totales", "tiro total": "tiros_totales",
     "falta": "faltas", "faltas": "faltas",
 }
