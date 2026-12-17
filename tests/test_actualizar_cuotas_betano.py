@@ -54,6 +54,20 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
     def test_no_depende_del_archivo_de_predicciones_vortex(self):
         self.assertEqual(cuotas.ENTRADA, Path("datos/partidos.json"))
 
+    def test_detecta_betano_en_respuesta_multi_casa(self):
+        respuesta = [{"bookmakers": [
+            {"id": 8, "name": "Bet365", "bets": []},
+            {"id": 32, "name": "Betano", "bets": []},
+        ]}]
+        self.assertTrue(cuotas.respuesta_contiene_betano(respuesta, 32))
+
+    def test_no_confunde_otras_casas_con_betano(self):
+        respuesta = [{"bookmakers": [
+            {"id": 8, "name": "Bet365", "bets": []},
+            {"id": 4, "name": "Pinnacle", "bets": []},
+        ]}]
+        self.assertFalse(cuotas.respuesta_contiene_betano(respuesta, 32))
+
     def test_el_lote_prioriza_fixtures_sin_snapshot(self):
         fixtures = {
             str(i): {
