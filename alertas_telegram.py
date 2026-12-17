@@ -451,6 +451,7 @@ def construir_mensaje_combo(combo, numero):
             f"🏆 {liga}",
             f"🎯 {mercado}",
             f"📊 Probabilidad: {float(item.get('probabilidad', 0)):.1f}%",
+            ("⚠️ Probabilidad EXPERIMENTAL · aún sin validación histórica" if item.get("probabilidad_validada") is not True else "✅ Probabilidad validada fuera de muestra"),
             f"💹 Cuota Betano: {float(item.get('cuota_betano', 0)):.2f}",
             f"🕒 Inicio: {fecha_txt}",
             "",
@@ -486,6 +487,7 @@ def construir_mensaje(item):
         f"🏆 {liga}\n"
         f"🎯 <b>Mercado:</b> {mercado}\n"
         f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n"
+        f"{'⚠️ PROVISIONAL: sin validación histórica' if item.get('probabilidad_validada') is not True else '✅ Validada fuera de muestra'}\n"
         f"🧠 <b>Confianza del modelo:</b> {confianza}\n"
         f"💹 <b>Cuota Betano:</b> {cuota_txt}\n"
         f"📈 <b>Valor esperado estimado:</b> {valor_esperado_txt}\n"
