@@ -61,6 +61,18 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         ]}]
         self.assertTrue(cuotas.respuesta_contiene_betano(respuesta, 32))
 
+    def test_resume_casas_devuelta_sin_exponer_cuotas(self):
+        respuesta = [{"bookmakers": [
+            {"id": 8, "name": "Bet365", "bets": [{"name": "Match Winner", "values": [{"odd": "1.9"}]}]},
+            {"id": 32, "name": "Betano", "bets": []},
+        ]}]
+        resumen = cuotas.resumir_bookmakers(respuesta)
+        self.assertEqual(resumen, [
+            {"id": "32", "nombre": "Betano"},
+            {"id": "8", "nombre": "Bet365"},
+        ])
+        self.assertNotIn("odd", json.dumps(resumen))
+
     def test_no_confunde_otras_casas_con_betano(self):
         respuesta = [{"bookmakers": [
             {"id": 8, "name": "Bet365", "bets": []},
