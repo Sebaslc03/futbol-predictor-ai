@@ -626,6 +626,7 @@ def registrar_prediccion_enviada(item, combo=None):
         "id": clave,
         "combo_id": combo.get("id") if combo else None,
         "combo_cuota_total": combo.get("cuota_total") if combo else None,
+        "combo_casa": combo.get("casa") if combo else None,
         "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
         "fixture_id": item.get("fixture_id"),
         "fecha": item.get("fecha"),
