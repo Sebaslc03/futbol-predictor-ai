@@ -5728,8 +5728,9 @@ $("listaEnDirecto").addEventListener(
 
 
 // ACTUALIZACIÓN DE LA SECCIÓN EN DIRECTO
-// Lee el manifiesto/JSON estático publicado cada minuto.
-// No consulta API-Football; el minuto visual avanza localmente entre capturas.
+// Comprueba el manifiesto cada 15 segundos para incorporar rápidamente
+// cada publicación del recolector (Cron-job.org sigue controlando la API).
+// El JSON grande solo se descarga cuando cambia su sello de actualización.
 
 setInterval(()=>{
 
@@ -5739,7 +5740,7 @@ setInterval(()=>{
 
   }
 
-},60000);
+},15000);
 
 // Actualiza el contador visual cada 15 segundos sin inventar datos del marcador.
 setInterval(()=>{
