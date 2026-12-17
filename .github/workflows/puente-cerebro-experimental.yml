@@ -105,6 +105,7 @@ jobs:
             git fetch --depth=1 origin cerebro-independiente-v2
             git reset --hard origin/cerebro-independiente-v2
             curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o /tmp/referencias_cuotas_actuales.json
+            set +e
             python - <<'PY'
           import json, sys
           from datetime import datetime
@@ -124,6 +125,7 @@ jobs:
           print("Feed 1xBet vigente; publicación autorizada.")
           PY
             estado=$?
+            set -e
             if [ "$estado" -eq 10 ]; then
               echo "Diagnóstico desfasado; se espera la próxima ejecución."
               exit 0
