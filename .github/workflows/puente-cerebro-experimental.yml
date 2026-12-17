@@ -86,12 +86,21 @@ jobs:
           assert isinstance(resumen.get("diagnostico_cuotas"), dict)
           propios = [p for p in data.get("pronosticos", []) if p.get("modelo_version") == "independiente_v2"]
           assert resumen.get("capturadas") == len(propios)
+          pendientes_propios = [p for p in propios if p.get("resultado") is None]
+          cuotas_vigentes = 0
           for p in propios:
               assert p.get("independiente") is True
               assert p.get("probabilidad_vortex") is None
               assert float(p.get("probabilidad_cerebro") or 0) >= 65
-              assert float(p.get("cuota_betano") or 0) >= 1.50
-          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; los heredados no cuentan como aprendizaje.")
+              if p.get("resultado") is None:
+                  assert isinstance(p.get("cuota_betano_vigente"), bool), "Falta estado de vigencia de cuota."
+                  if p["cuota_betano_vigente"]:
+                      assert float(p.get("cuota_betano_actual") or 0) >= 1.50, "Cuota vigente por debajo del mínimo."
+                      cuotas_vigentes += 1
+                  else:
+                      assert p.get("cuota_betano_actual") is None, "Un precio histórico no puede presentarse como cuota actual."
+          assert resumen.get("pronosticos_pendientes_con_cuota_confirmada_actual", 0) == cuotas_vigentes, "Contador de cuotas actuales inconsistente."
+          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; {cuotas_vigentes} cuotas vigentes; los heredados no cuentan como aprendizaje.")
           PY
 
       - name: Publicar únicamente datos experimentales en su rama
