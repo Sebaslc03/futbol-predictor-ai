@@ -7,6 +7,7 @@ Salida exclusiva: datos/cerebro_sombra.json. Nunca lee predicciones.json ni escr
 archivos oficiales, auditoría oficial o Telegram.
 """
 import json
+import os
 import math
 import re
 from collections import defaultdict
