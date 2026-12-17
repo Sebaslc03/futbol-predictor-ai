@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Cerebro independiente v2: modelo propio, modo sombra y sin dependencia de VORTEX.
+
+Entradas: fixtures, histórico de resultados/estadísticas y cuotas Betano confirmadas.
+Salida exclusiva: datos/cerebro_sombra.json. Nunca lee predicciones.json ni escribe
+archivos oficiales, auditoría oficial o Telegram.
+"""
+import json
+import math
+import os
+import re
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+import seguimiento_predicciones as seguimiento
+
+DATA = Path("datos")
+F_PARTIDOS = DATA / "partidos.json"
+F_HISTORICO = DATA / "historico_resultados.json"
+F_CUOTAS = DATA / "cuotas_betano.json"
+F_SALIDA = DATA / "cerebro_sombra.json"
+VERSION = "independiente_v2"
+MIN_MUESTRA_EQUIPO = 6
+MIN_MUESTRA_LIGA = 12
+CUOTA_MIN = 1.50
+PROB_MIN = 65.0
+CUOTA_MAX_EDAD_MIN = 90
+MAX_DIA = 12
+MAX_FIXTURE = 3
+LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
+CAMPOS = {
+    "goles": "goles",
+    "córner": "corners", "corner": "corners",
+    "tarjeta amarilla": "amarillas", "amarilla": "amarillas",
+    "tarjeta roja": "rojas", "roja": "rojas",
+    "disparo a puerta": "tiros_arco", "tiros a puerta": "tiros_arco",
+    "tiros totales": "tiros_totales", "tiro total": "tiros_totales",
+    "falta": "faltas", "faltas": "faltas",
+}
+
+
+def load(path, default):
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"JSON inválido en {path}; se detiene sin sobrescribir datos: {exc}")
+
+
+def dt(value):
+    if not value:
+        return None
+    try:
+        value = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def number(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        value = float(value)
+        return value if math.isfinite(value) and value >= 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def key(value):
+    return " ".join(str(value or "").strip().casefold().split())
+
+
+def poisson_over(lam, line):
+    if lam is None or lam <= 0:
+        return None
+    # Para línea x.5, over significa X >= floor(x)+1.
+    threshold = math.floor(float(line)) + 1
+    cdf = sum(math.exp(-lam) * lam**k / math.factorial(k) for k in range(threshold))
+    return max(0.0, min(1.0, 1.0 - cdf))
+
+
+def extract_stats(record):
+    raw = record.get("estadisticas")
+    if isinstance(raw, dict) and isinstance(raw.get("por_equipo"), dict):
+        sides = raw["por_equipo"]
+        return {
+            side: {field: number((sides.get(side) or {}).get(field))
+                   for field in ("corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas")}
+            for side in ("local", "visitante")
+        }
+    normalized = seguimiento.estadisticas_api(record)
+    return normalized.get("por_equipo", {})
+
+
+def historical_rows():
+    hist = load(F_HISTORICO, {})
+    rows = hist if isinstance(hist, list) else hist.get("partidos", [])
+    result = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict) or str(row.get("estado", "FT")).upper() not in {"FT", "AET", "PEN", "AWD", "WO"}:
+            continue
+        kickoff = dt(row.get("fecha"))
+        home_goals, away_goals = number(row.get("goles_local")), number(row.get("goles_visitante"))
+        if not kickoff or home_goals is None or away_goals is None:
+            continue
+        result.append({
+            "fixture_id": str(row.get("fixture_id") or ""),
+            "fecha": kickoff,
+            "liga_id": str(row.get("liga_id") or ""),
+            "home_id": str(row.get("local_id") or ""),
+            "away_id": str(row.get("visitante_id") or ""),
+            "home": key(row.get("local")),
+            "away": key(row.get("visitante")),
+            "goals_home": home_goals,
+            "goals_away": away_goals,
+            "stats": extract_stats(row),
+        })
+    return result
+
+
+def fixture_rows():
+    source = load(F_PARTIDOS, {})
+    rows = source.get("partidos", []) if isinstance(source, dict) else []
+    result = []
+    for row in rows if isinstance(rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        fixture = row.get("fixture") or {}
+        status = str((fixture.get("status") or {}).get("short") or "").upper()
+        kickoff = dt(fixture.get("date"))
+        if not kickoff or kickoff <= datetime.now(timezone.utc) or status not in {"NS", "TBD", ""}:
+            continue
+        teams, league = row.get("teams") or {}, row.get("league") or {}
+        home, away = teams.get("home") or {}, teams.get("away") or {}
+        if not home.get("id") or not away.get("id"):
+            continue
+        result.append({
+            "fixture_id": str(fixture.get("id")),
+            "fecha": fixture.get("date"),
+            "kickoff": kickoff,
+            "liga_id": str(league.get("id") or ""),
+            "liga": league.get("name") or "",
+            "pais": league.get("country") or "",
+            "local": home.get("name") or "",
+            "visitante": away.get("name") or "",
+            "local_id": str(home.get("id")),
+            "visitante_id": str(away.get("id")),
+            "estado": status or "NS",
+        })
+    return result
+
+
+def mean(values):
+    values = [v for v in values if v is not None]
+    return sum(values) / len(values) if values else None
+
+
+def team_sample(rows, team_id, side, metric, league_id=None):
+    found = []
+    for row in rows:
+        if row["fecha"] >= datetime.now(timezone.utc):
+            continue
+        if side == "local" and row["home_id"] == team_id:
+            value = row["goals_home"] if metric == "goles" else (row["stats"].get("local") or {}).get(metric)
+        elif side == "visitante" and row["away_id"] == team_id:
+            value = row["goals_away"] if metric == "goles" else (row["stats"].get("visitante") or {}).get(metric)
+        elif side == "contra_local" and row["away_id"] == team_id:
+            value = row["goals_away"] if metric == "goles" else (row["stats"].get("visitante") or {}).get(metric)
+        elif side == "contra_visitante" and row["home_id"] == team_id:
+            value = row["goals_home"] if metric == "goles" else (row["stats"].get("local") or {}).get(metric)
+        else:
+            continue
+        if value is not None and (not league_id or row["liga_id"] == league_id):
+            found.append((row["fecha"], float(value)))
+    return [v for _, v in sorted(found, reverse=True)[:20]]
+
+
+def estimate(rows, fixture, metric, side):
+    home_id, away_id, league_id = fixture["local_id"], fixture["visitante_id"], fixture["liga_id"]
+    if metric == "goles":
+        if side == "partido":
+            h_for = team_sample(rows, home_id, "local", metric)
+            a_for = team_sample(rows, away_id, "visitante", metric)
+            h_against = team_sample(rows, home_id, "contra_local", metric)
+            a_against = team_sample(rows, away_id, "contra_visitante", metric)
+            league_home = mean([r["goals_home"] for r in rows if r["liga_id"] == league_id])
+            league_away = mean([r["goals_away"] for r in rows if r["liga_id"] == league_id])
+            if min(map(len, (h_for, a_for, h_against, a_against))) < MIN_MUESTRA_EQUIPO:
+                return None
+            home_rate = (mean(h_for) + mean(a_against)) / 2
+            away_rate = (mean(a_for) + mean(h_against)) / 2
+            return home_rate + away_rate if league_home is not None and league_away is not None else None
+        return None
+    if side == "local":
+        samples = team_sample(rows, home_id, "local", metric)
+        against = team_sample(rows, away_id, "visitante", metric)
+    elif side == "visitante":
+        samples = team_sample(rows, away_id, "visitante", metric)
+        against = team_sample(rows, home_id, "local", metric)
+    else:
+        samples = team_sample(rows, home_id, "local", metric) + team_sample(rows, away_id, "visitante", metric)
+        against = []
+    if len(samples) < MIN_MUESTRA_EQUIPO:
+        return None
+    if side in {"local", "visitante"}:
+        if len(against) < MIN_MUESTRA_EQUIPO:
+            return None
+        return max(0.05, (mean(samples) + mean(against)) / 2)
+    return max(0.05, mean(samples))
+
+
+def parse_market(market):
+    name = str(market or "").strip().lower()
+    match = re.search(r"(más de|menos de)\s*(\d+(?:\.\d+)?)", name)
+    if not match:
+        return None
+    side = "over" if match.group(1) == "más de" else "under"
+    line = float(match.group(2))
+    team_side = "local" if re.search(r"\b(local|home)\b", name) else (
+        "visitante" if re.search(r"\b(visitante|away)\b", name) else "partido"
+    )
+    metric = next((v for k, v in CAMPOS.items() if k in name), None)
+    if metric is None:
+        return None
+    if metric == "goles" and team_side != "partido":
+        return None
+    return side, line, metric, team_side
+
+
+def get_quote(quotes, fixture_id, market, now):
+    match = (quotes.get("partidos") or {}).get(str(fixture_id), {})
+    data = (match.get("cuotas") or {}).get(market)
+    if not isinstance(data, dict) or data.get("estado") != "confirmada":
+        return None
+    price = number(data.get("cuota"))
+    stamp = dt(data.get("confirmada_en") or data.get("actualizada_en"))
+    if price is None or price < CUOTA_MIN or not stamp:
+        return None
+    age = (now - stamp).total_seconds() / 60
+    return round(price, 3) if -2 <= age <= CUOTA_MAX_EDAD_MIN else None
+
+
+def resolve_old(records, results):
+    for p in records:
+        if p.get("resultado") in (0, 1):
+            continue
+        result = results.get(str(p.get("fixture_id")))
+        if not result or result.get("estado") not in {"FT", "AET", "PEN", "AWD", "WO"}:
+            continue
+        hit = seguimiento.evaluar(p.get("mercado"), result)
+        if isinstance(hit, bool):
+            p["resultado"] = int(hit)
+            p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
+            p["estado_partido"] = result.get("estado")
+            p["fuente_resultado"] = "resultado_real"
+
+
+def run():
+    now = datetime.now(timezone.utc)
+    history = historical_rows()
+    fixtures = fixture_rows()
+    quotes = load(F_CUOTAS, {})
+    state = load(F_SALIDA, {}) or {}
+    all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
+    # No se reescribe ni elimina el legado; se conserva separado y etiquetado.
+    for item in all_predictions:
+        if item.get("modelo_version") != VERSION:
+            item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
+    current = {p.get("id"): p for p in all_predictions if p.get("id")}
+    new_candidates = []
+    for fixture in fixtures:
+        odds = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
+        for market in odds:
+            parsed = parse_market(market)
+            if not parsed:
+                continue
+            direction, line, metric, team_side = parsed
+            price = get_quote(quotes, fixture["fixture_id"], market, now)
+            if price is None:
+                continue
+            if metric == "goles":
+                lam = estimate(history, fixture, metric, "partido")
+            else:
+                lam = estimate(history, fixture, metric, team_side)
+            prob_over = poisson_over(lam, line) if lam is not None else None
+            if prob_over is None:
+                continue
+            probability = prob_over if direction == "over" else 1.0 - prob_over
+            probability_pct = round(probability * 100, 1)
+            if probability_pct < PROB_MIN:
+                continue
+            pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
+            if pid in current:
+                continue
+            new_candidates.append({
+                "id": pid, "fixture_id": fixture["fixture_id"], "fecha": fixture["fecha"],
+                "liga": fixture["liga"], "pais": fixture["pais"],
+                "local": fixture["local"], "visitante": fixture["visitante"],
+                "mercado": market, "probabilidad_cerebro": probability_pct,
+                "cuota_betano": price, "capturado_en": now.isoformat(),
+                "resultado": None, "evaluado_en": None, "estado_partido": "NS",
+                "modo": "SOMBRA", "modelo_version": VERSION,
+                "modelo_fuente": "historico_resultados + partidos + betano",
+                "metodo": "Poisson independiente con medias recientes local/visitante",
+                "independiente": True, "probabilidad_vortex": None,
+                "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
+            })
+    # Elegir hasta 12 mejores del día, máximo 3 por partido. No rellenar huecos.
+    today = now.astimezone(timezone.utc).date().isoformat()
+    already_today = [p for p in current.values()
+                     if p.get("modelo_version") == VERSION and str(p.get("capturado_en", ""))[:10] == today]
+    used_fixtures = defaultdict(int)
+    for p in already_today:
+        used_fixtures[str(p.get("fixture_id"))] += 1
+    remaining = max(0, MAX_DIA - len(already_today))
+    new_candidates.sort(key=lambda p: (p["probabilidad_cerebro"], p["cuota_betano"]), reverse=True)
+    for p in new_candidates:
+        if remaining <= 0:
+            break
+        if used_fixtures[p["fixture_id"]] >= MAX_FIXTURE:
+            continue
+        current[p["id"]] = p
+        used_fixtures[p["fixture_id"]] += 1
+        remaining -= 1
+    predictions = list(current.values())
+    results = seguimiento.construir_resultados()
+    resolve_old(predictions, results)
+    predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
+    independent = [p for p in predictions if p.get("modelo_version") == VERSION]
+    closed = [p for p in independent if p.get("resultado") in (0, 1)]
+    wins = sum(p["resultado"] == 1 for p in closed)
+    summary = {
+        "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
+        "independiente": True,
+        "capturadas": len(independent),
+        "pendientes": len(independent) - len(closed),
+        "evaluadas": len(closed),
+        "aciertos": wins,
+        "fallos": len(closed) - wins,
+        "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
+        "objetivo_diario": MAX_DIA,
+        "maximo_por_partido": MAX_FIXTURE,
+        "candidatos_nuevos_detectados": len(new_candidates),
+    }
+    output = {
+        "version": 2, "modo": "sombra", "generado_en": now.isoformat(),
+        "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
+        "usa_predicciones_vortex_como_entrada": False,
+        "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures)},
+        "resumen": summary, "pronosticos": predictions,
+    }
+    temp = F_SALIDA.with_suffix(".tmp")
+    temp.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, F_SALIDA)
+    print(json.dumps(summary, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    run()
