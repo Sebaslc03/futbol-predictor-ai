@@ -300,6 +300,23 @@ def get_quote(quotes, fixture_id, market, now):
     return price if status == "confirmada" else None
 
 
+def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
+    """Marca si la cuota de cada pronóstico propio pendiente sigue confirmada hoy.
+    El precio histórico se conserva, pero nunca se presenta como cuota actual si Betano
+    no lo devuelve en la consulta vigente o si supera la ventana de 90 minutos.
+    """
+    for item in predictions:
+        if item.get("modelo_version") != VERSION or item.get("resultado") in (0, 1):
+            continue
+        status, price = diagnosticar_cuota(
+            quotes, item.get("fixture_id"), item.get("mercado"), now
+        )
+        item["cuota_estado_actual"] = status
+        item["cuota_betano_vigente"] = status == "confirmada"
+        item["cuota_betano_actual"] = price if status == "confirmada" else None
+        item["cuota_estado_actualizado_en"] = now.isoformat()
+
+
 def resolve_old(records, results):
     for p in records:
         if p.get("resultado") in (0, 1):
@@ -419,6 +436,7 @@ def run():
     predictions = list(current.values())
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
+    actualizar_estado_cuotas_predicciones(predictions, quotes, now)
     predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
     independent = [p for p in predictions if p.get("modelo_version") == VERSION]
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
@@ -445,6 +463,10 @@ def run():
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
+        "pronosticos_pendientes_con_cuota_confirmada_actual": sum(
+            p.get("modelo_version") == VERSION and p.get("resultado") is None
+            and p.get("cuota_betano_vigente") is True for p in predictions
+        ),
         "diagnostico_filtros": counters,
         "diagnostico_cuotas": {
             "confirmadas_vigentes": counters["cuotas_confirmadas_vigentes"],
