@@ -14,10 +14,6 @@ on:
       - 'datos/alertas_errores_cuota.json'
       - 'datos/cerebro_sombra.json'
   workflow_dispatch:
-  workflow_run:
-    workflows: [Actualizar cuotas reales Betano]
-    types: [completed]
-    branches: [main, cerebro-independiente-v2]
 
 permissions:
   contents: write
@@ -29,7 +25,7 @@ concurrency:
 
 jobs:
   aprender-y-predecir:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
