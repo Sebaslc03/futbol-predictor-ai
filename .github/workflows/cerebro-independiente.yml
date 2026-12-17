@@ -87,9 +87,9 @@ jobs:
           assert resumen.get("nuevos_generados_ejecucion", 0) == resumen.get("diagnostico_filtros", {}).get("pronosticos_nuevos_generados", 0), "Contador de nuevos inconsistente."
           for item in propios:
               assert item.get("independiente") is True
-              if item.get("casa_cuotas"):
+              if item.get("cuota_casa") is not None:
                   assert item.get("casa_cuotas") == "1xBet"
-                  assert item.get("cuota_casa", 0) >= 1.50
+                  assert item.get("cuota_casa") >= 1.50
               assert item.get("probabilidad_vortex") is None
               assert item.get("probabilidad_cerebro", 0) >= 65
               if item.get("resultado") is None:
