@@ -578,6 +578,21 @@ def main():
         referencias = {}
         nombres_referencia = set()
         mercados_solicitados = set(meta.get("mercados_solicitados") or [])
+
+        # Diagnóstico explícito de cobertura: distingue si Betano no aparece
+        # en la respuesta de API-Football o si aparece con mercados no mapeados.
+        casas_respuesta = {}
+        mercados_betano_fuente = set()
+        for event in response:
+            for bookmaker in event.get("bookmakers", []):
+                bid = bookmaker.get("id")
+                bname = str(bookmaker.get("name") or "").strip()
+                if bname:
+                    casas_respuesta[str(bid)] = bname
+                if str(bid) == str(bookmaker_id) or bname.casefold() == NOMBRE_CASA.casefold():
+                    for bet in bookmaker.get("bets", []):
+                        mercados_betano_fuente.add(str(bet.get("name") or "").strip())
+
         for event in response:
             for bookmaker in event.get("bookmakers", []):
                 bid = bookmaker.get("id")
@@ -628,8 +643,38 @@ def main():
             "cuotas": fusionadas,
         }
         referencias_partidos[fid] = referencias
+        diagnostico_partido = {
+            "fixture_id": str(fid),
+            "partido": f"{meta.get('local')} vs {meta.get('visitante')}",
+            "casas_dev_alta_api": casas_respuesta,
+            "betano_en_respuesta": any(
+                str(bid) == str(bookmaker_id) or nombre.casefold() == NOMBRE_CASA.casefold()
+                for bid, nombre in casas_respuesta.items()
+            ),
+            "mercados_betano_fuente": sorted(x for x in mercados_betano_fuente if x),
+            "mercados_solicitados": sorted(mercados_solicitados),
+            "mercados_betano_mapeados": sorted(nuevas_betano),
+        }
+        resultado.setdefault("diagnostico_disponibilidad_betano", {})
+        resultado["diagnostico_disponibilidad_betano"].setdefault("partidos", []).append(diagnostico_partido)
+
         print("Cuotas Betano nuevas:", len(nuevas_betano),
               "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
+        print("Casas devueltas por API:", ", ".join(
+            f"{nombre} (ID {bid})" for bid, nombre in sorted(casas_respuesta.items())
+        ) or "ninguna")
+        print("Betano en respuesta:", diagnostico_partido["betano_en_respuesta"],
+              "| mercados Betano:", len(mercados_betano_fuente),
+              "| mercados mapeados:", len(nuevas_betano))
+
+    diagnostico = resultado.get("diagnostico_disponibilidad_betano", {})
+    diagnostico["capturado_en"] = sello
+    diagnostico["bookmaker_id_verificado"] = bookmaker_id
+    diagnostico["partidos_muestreados"] = len(diagnostico.get("partidos", []))
+    diagnostico["partidos_con_betano"] = sum(
+        1 for item in diagnostico.get("partidos", []) if item.get("betano_en_respuesta")
+    )
+    resultado["diagnostico_disponibilidad_betano"] = diagnostico
 
     guardar_referencias({"partidos": referencias_partidos})
     resultado["total_partidos_consultados"] = consultados
