@@ -83,3 +83,89 @@ jobs:
 
           echo "ERROR: No se pudo publicar tras 3 intentos."
           exit 1
+
+      - name: Validar y ejecutar Cerebro independiente con las cuotas recién guardadas
+        if: success()
+        run: |
+          set -euo pipefail
+          python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+          python -m unittest discover -s tests -v
+          python -u cerebro_independiente.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("datos/cerebro_sombra.json").read_text(encoding="utf-8"))
+          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("envia_telegram") is False
+          assert isinstance(data.get("pronosticos"), list)
+          resumen = data.get("resumen") or {}
+          assert isinstance(resumen.get("diagnostico_filtros"), dict)
+          assert isinstance(resumen.get("diagnostico_cuotas"), dict)
+          propios = [x for x in data["pronosticos"] if x.get("modelo_version") == "independiente_v2"]
+          heredados = [x for x in data["pronosticos"] if x.get("modelo_version") != "independiente_v2"]
+          assert resumen.get("capturadas") == len(propios)
+          assert resumen.get("registros_heredados") == len(heredados)
+          assert resumen.get("nuevos_generados_ejecucion", 0) == resumen.get("diagnostico_filtros", {}).get("pronosticos_nuevos_generados", 0)
+          for item in propios:
+              assert item.get("independiente") is True
+              assert item.get("probabilidad_vortex") is None
+              assert item.get("probabilidad_cerebro", 0) >= 65
+              if item.get("resultado") is None:
+                  assert isinstance(item.get("cuota_betano_vigente"), bool)
+                  if item["cuota_betano_vigente"]:
+                      assert item.get("cuota_betano_actual", 0) >= 1.50
+          print(f"Validación correcta: {len(propios)} pronósticos propios; {len(heredados)} heredados excluidos.")
+          PY
+
+      - name: Publicar diagnóstico del Cerebro después de Betano
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp datos/cerebro_sombra.json /tmp/cerebro_sombra_generado.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3 4 5; do
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            python - <<'PY'
+          import json, subprocess, sys
+          from datetime import datetime
+          local = json.load(open("/tmp/cerebro_sombra_generado.json", encoding="utf-8"))
+          usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
+          remoto = json.loads(subprocess.check_output(
+              ["git", "show", "origin/" + __import__("os").environ["GITHUB_REF_NAME"] + ":datos/cuotas_betano.json"],
+              text=True
+          )).get("ultima_ejecucion_en")
+          def fecha(v):
+              return datetime.fromisoformat(str(v).replace("Z", "+00:00")) if v else None
+          if not usado or not remoto:
+              raise SystemExit("ERROR: no se puede comprobar la versión de cuotas.")
+          if fecha(remoto) > fecha(usado):
+              print("Diagnóstico descartado: hay cuotas más recientes que las consumidas.")
+              sys.exit(10)
+          if fecha(remoto) < fecha(usado):
+              raise SystemExit("ERROR: el Cerebro consumió una versión de cuotas futura/inconsistente.")
+          print("Confirmado: Cerebro consumió exactamente el último snapshot de Betano.")
+          PY
+            estado=$?
+            if [ "$estado" -eq 10 ]; then
+              echo "No se publica un diagnóstico obsoleto; la siguiente actualización lo recalculará."
+              exit 0
+            fi
+            cp /tmp/cerebro_sombra_generado.json datos/cerebro_sombra.json
+            git add datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "El diagnóstico ya está actualizado."
+              exit 0
+            fi
+            git commit -m "Publicar Cerebro independiente tras cuotas Betano"
+            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "DIAGNÓSTICO DEL CEREBRO PUBLICADO TRAS BETANO."
+              exit 0
+            fi
+            echo "Push concurrente en intento ${intento}; se vuelve a comprobar el snapshot."
+          done
+          echo "ERROR: no se pudo publicar el diagnóstico tras cinco intentos."
+          exit 1
