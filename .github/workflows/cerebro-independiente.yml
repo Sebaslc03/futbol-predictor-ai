@@ -76,15 +76,18 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "$GITHUB_REF_NAME"
-          set +e
-          python - <<'PY'
-          import json, os, subprocess, sys
+          cp datos/cerebro_sombra.json /tmp/cerebro_sombra_generado.json
+          for intento in 1 2 3 4 5; do
+            git fetch origin cerebro-independiente-v2
+            git reset --hard origin/cerebro-independiente-v2
+            set +e
+            python - <<'PY'
+          import json, subprocess, sys
           from datetime import datetime
-          local = json.loads(open("datos/cerebro_sombra.json", encoding="utf-8").read())
+          with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
+              local = json.load(f)
           usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
-          ref = os.environ["GITHUB_REF_NAME"]
-          remoto_txt = subprocess.check_output(["git", "show", f"origin/{ref}:datos/cuotas_betano.json"], text=True)
+          remoto_txt = subprocess.check_output(["git", "show", "origin/cerebro-independiente-v2:datos/cuotas_betano.json"], text=True)
           remoto = json.loads(remoto_txt).get("ultima_ejecucion_en")
           def fecha(valor):
               return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
@@ -95,30 +98,25 @@ jobs:
               sys.exit(10)
           print("Diagnóstico calculado con la versión de cuotas más reciente disponible.")
           PY
-          estado=$?
-          set -e
-          if [ "$estado" -eq 10 ]; then exit 0; fi
-          if [ "$estado" -ne 0 ]; then exit "$estado"; fi
-          git add datos/cerebro_sombra.json
-          if git diff --cached --quiet; then
-            echo "Sin cambios experimentales para publicar."
-            exit 0
-          fi
-          git commit -m "Actualizar aprendizaje del Cerebro independiente"
-
-          for intento in 1 2 3; do
-            git fetch origin cerebro-independiente-v2
-            if ! git rebase origin/cerebro-independiente-v2; then
-              echo "ERROR: conflicto al integrar datos publicados durante el cálculo."
-              git rebase --abort || true
-              exit 1
+            estado=$?
+            set -e
+            if [ "$estado" -eq 10 ]; then
+              echo "No se publica: hay cuotas más recientes. Se requiere una nueva ejecución."
+              exit 0
             fi
+            if [ "$estado" -ne 0 ]; then exit "$estado"; fi
+            cp /tmp/cerebro_sombra_generado.json datos/cerebro_sombra.json
+            git add datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "Sin cambios experimentales para publicar."
+              exit 0
+            fi
+            git commit -m "Actualizar aprendizaje del Cerebro independiente"
             if git push origin HEAD:cerebro-independiente-v2; then
               echo "DIAGNÓSTICO DEL CEREBRO PUBLICADO CORRECTAMENTE."
               exit 0
             fi
-            echo "Push concurrente; se actualizará la rama antes de reintentar."
-            sleep 2
+            echo "Push concurrente en intento $intento; se parte del HEAD remoto."
           done
-          echo "ERROR: no se pudo publicar el diagnóstico tras tres intentos."
+          echo "ERROR: no se pudo publicar el diagnóstico tras cinco intentos."
           exit 1
