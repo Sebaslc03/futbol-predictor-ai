@@ -442,7 +442,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
 
     # Mantiene el orden de calidad ya calculado dentro de cada día.
     dias = sorted(grupos_por_dia, key=lambda x: (x[1], x[0]))
-    pendientes = []
+    pendientes_por_casa = {}
     combos = []
 
     def agregar_combo(grupo):
@@ -464,8 +464,10 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             "casa": str(grupo[0].get("cuota_casa") or "Betano"),
         })
 
-    for dia in dias:
-        pendientes.extend(grupos_por_dia[dia])
+    for clave_grupo in dias:
+        casa, dia = clave_grupo
+        pendientes = pendientes_por_casa.setdefault(casa, [])
+        pendientes.extend(grupos_por_dia[clave_grupo])
         while len(pendientes) >= tamano:
             grupo = pendientes[:tamano]
             del pendientes[:tamano]
@@ -604,7 +606,14 @@ def registrar_prediccion_enviada(item, combo=None):
         existente.update({
             "combo_id": combo.get("id") if combo else None,
             "combo_cuota_total": combo.get("cuota_total") if combo else None,
+            "combo_casa": combo.get("casa") if combo else None,
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
+            "cuota": item.get("cuota", item.get("cuota_betano")),
+            "cuota_casa": item.get("cuota_casa", "Betano"),
+            "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
+            "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
+            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_betano_capturada_en") or item.get("cuota_betano_confirmada_en"),
+            "cuota_betano": item.get("cuota_betano"),
             "enviada_en": datetime.now(timezone.utc).isoformat(),
             "version_filtro": VERSION_FILTRO_ALERTAS,
         })
