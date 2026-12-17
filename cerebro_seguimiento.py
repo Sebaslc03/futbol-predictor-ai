@@ -207,3 +207,13 @@ def evaluar(mercado, resultado):
     if valor is None:
         return None
     return valor > linea if lado == "más de" else valor < linea
+
+
+def leer(ruta, defecto):
+    """Lee JSON de entrada sin modificar el archivo de origen."""
+    try:
+        return json.loads(Path(ruta).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return defecto
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"JSON inválido en {ruta}; se detiene sin alterar datos: {exc}")
