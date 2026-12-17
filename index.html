@@ -2175,7 +2175,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
           </div>
           <div class="cerebro-agenda">
             <section class="cerebro-agenda-bloque"><h4>📅 Partidos de hoy</h4><p class="secundario" id="cerebroHoyResumen">Consultando…</p><div id="cerebroHoy" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
-            <section class="cerebro-agenda-bloque"><h4>⏭️ Partidos de mañana</h4><p class="secundario" id="cerebroMananaResumen">Consultando…</p><div id="cerebroManana" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
+            <section class="cerebro-agenda-bloque"><h4>⏭️ Próximos partidos</h4><p class="secundario" id="cerebroMananaResumen">Consultando…</p><div id="cerebroManana" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
             <details class="cerebro-historial" open>
               <summary>📚 Seguimiento e historial del Cerebro</summary>
               <section class="cerebro-agenda-bloque"><h4>Resultados evaluados · aciertos y errores</h4><p class="secundario" id="cerebroHistorialResumen">Esperando resultados…</p><div id="cerebroHistorial" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
@@ -5916,7 +5916,7 @@ programarActualizacionPanel();
   const now=new Date(),today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000)),minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
-  const todayRows=allV2.filter(p=>p&&p.resultado==null&&day(p)===today),tomorrowRows=allV2.filter(p=>p&&p.resultado==null&&day(p)===tomorrow);
+  const todayRows=allV2.filter(p=>p&&p.resultado==null&&day(p)===today),tomorrowRows=allV2.filter(p=>p&&p.resultado==null&&day(p)>today);
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(p=>p.cuota_betano!=null&&p.cuota_betano!==""&&Number.isFinite(Number(p.cuota_betano))),ok=confirmed.filter(p=>Number(p.cuota_betano)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
@@ -5941,7 +5941,7 @@ programarActualizacionPanel();
     card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext+" · "+(q!=null&&q>=minOdds?"PASA FILTRO DE CUOTA":"NO APROBADA; pendiente de validación")));box.append(card);
    });
   };
-  render("cerebroHoy","cerebroHoyResumen",todayRows,12,"agenda");render("cerebroManana","cerebroMananaResumen",tomorrowRows,12,"agenda");
+  render("cerebroHoy","cerebroHoyResumen",todayRows,12,"agenda");
   const closedRows=allV2.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const olderPending=allV2.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const renderPaginado=(target,summary,rows,pageSize,modo,descripcion)=>{
@@ -5954,6 +5954,7 @@ programarActualizacionPanel();
    };
    pintar();
   };
+  renderPaginado("cerebroManana","cerebroMananaResumen",tomorrowRows,12,"agenda","pronósticos futuros");
   renderPaginado("cerebroHistorial","cerebroHistorialResumen",closedRows,40,"historial","resultados evaluados");
   renderPaginado("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores","partidos anteriores pendientes");
   cargarEstadoDirecto();if(window.cerebroEstadoTimer)clearInterval(window.cerebroEstadoTimer);window.cerebroEstadoTimer=setInterval(cargarEstadoDirecto,60000);
@@ -5966,7 +5967,7 @@ programarActualizacionPanel();
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent="En validación independiente";if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent="No comparable";if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(r.acierto_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent="—";if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent="—";
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 2 pronósticos por partido; prioriza partidos distintos. Filtro VORTEX ≥65%; cuota mínima 1.50, pendiente de confirmación cuando no existe dato.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 3 pronósticos por partido y 12 por día. Filtro propio del Cerebro: probabilidad ≥65% y cuota Betano confirmada y vigente ≥1.50.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
 })();;
 </script>
