@@ -5995,7 +5995,7 @@ programarActualizacionPanel();
   const now=new Date(),today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000)),minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>p?.modelo_version==="independiente_v2"&&Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
-  const quoteValue=p=>p?.cuota_operativa??p?.cuota_betano??p?.cuota_referencia??null,quoteSource=p=>p?.cuota_operativa_fuente||(p?.cuota_fuente==="referencia_multicasa"?"Consenso multicasa":p?.cuota_betano!=null?"Betano":"SIN CONFIRMAR");
+  const quoteValue=p=>p?.cuota_operativa_vigente===true&&Number.isFinite(Number(p.cuota_operativa_actual))?Number(p.cuota_operativa_actual):null,quoteSource=p=>p?.cuota_operativa_vigente===true?(p?.cuota_operativa_fuente||"Fuente confirmada"):"SIN CONFIRMAR";
   const nuevasRows=all.filter(p=>qualifies(p)&&p.resultado==null&&(day(p)===today||day(p)===tomorrow)&&Date.parse(p.fecha)>=now.getTime());
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
