@@ -19,9 +19,11 @@ permissions:
   pages: write
   id-token: write
 
+# No interrumpir una publicación que ya está en curso.
+# Las ejecuciones se serializan para evitar despliegues parciales.
 concurrency:
   group: github-pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   publicar:
