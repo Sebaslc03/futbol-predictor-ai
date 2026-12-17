@@ -6041,19 +6041,17 @@ programarActualizacionPanel();
    [["Probabilidad inferior al 65%",low.length],["Cuota confirmada inferior a 1.50",lowOdds.length],["Cuota sin confirmar (no se inventa)",noOdds.length],["Fuera de hoy/mañana o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
-  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(all.length)+" registros guardados · "+fmt(closedRows.length)+" evaluados · máximo 12 tarjetas por fecha";
+  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
   if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 2 pronósticos por partido; prioriza partidos distintos. Filtro VORTEX ≥65%; cuota mínima 1.50, pendiente de confirmación cuando no existe dato.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
+ const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR CEREBRO <span aria-hidden="true">－</span>':'🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
 })();;
 </script>
 
 
-<script id="cerebro-toggle-principal-script">
-(()=>{const b=document.getElementById("cerebroTogglePrincipal"),c=document.getElementById("cerebroContenidoPrincipal");if(!b||!c)return;const apply=open=>{c.hidden=!open;b.setAttribute("aria-expanded",String(open));b.innerHTML=open?'🧠 CERRAR CEREBRO <span aria-hidden="true">－</span>':'🧠 ABRIR CEREBRO <span aria-hidden="true">＋</span>';};apply(false);b.addEventListener("click",()=>apply(c.hidden));})();
-</script>
 
 </body>
 </html>
