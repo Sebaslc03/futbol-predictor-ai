@@ -198,20 +198,25 @@ def estimate(rows, fixture, metric, side):
         return None
     if side == "local":
         samples = team_sample(rows, home_id, "local", metric)
-        against = team_sample(rows, away_id, "visitante", metric)
-    elif side == "visitante":
-        samples = team_sample(rows, away_id, "visitante", metric)
-        against = team_sample(rows, home_id, "local", metric)
-    else:
-        samples = team_sample(rows, home_id, "local", metric) + team_sample(rows, away_id, "visitante", metric)
-        against = []
-    if len(samples) < MIN_MUESTRA_EQUIPO:
-        return None
-    if side in {"local", "visitante"}:
-        if len(against) < MIN_MUESTRA_EQUIPO:
+        against = team_sample(rows, away_id, "contra_visitante", metric)
+        if len(samples) < MIN_MUESTRA_EQUIPO or len(against) < MIN_MUESTRA_EQUIPO:
             return None
         return max(0.05, (mean(samples) + mean(against)) / 2)
-    return max(0.05, mean(samples))
+    if side == "visitante":
+        samples = team_sample(rows, away_id, "visitante", metric)
+        against = team_sample(rows, home_id, "contra_local", metric)
+        if len(samples) < MIN_MUESTRA_EQUIPO or len(against) < MIN_MUESTRA_EQUIPO:
+            return None
+        return max(0.05, (mean(samples) + mean(against)) / 2)
+    home_for = team_sample(rows, home_id, "local", metric)
+    away_against = team_sample(rows, away_id, "contra_visitante", metric)
+    away_for = team_sample(rows, away_id, "visitante", metric)
+    home_against = team_sample(rows, home_id, "contra_local", metric)
+    if min(len(home_for), len(away_against), len(away_for), len(home_against)) < MIN_MUESTRA_EQUIPO:
+        return None
+    expected_home = (mean(home_for) + mean(away_against)) / 2
+    expected_away = (mean(away_for) + mean(home_against)) / 2
+    return max(0.05, expected_home + expected_away)
 
 
 def learn_from_errors(base_probability, market, kickoff, previous):
