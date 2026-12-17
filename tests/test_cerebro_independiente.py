@@ -39,6 +39,31 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertLessEqual(points, 5.0)
         self.assertEqual(sample, 25)
 
+    def test_learning_coverage_excludes_legacy_pending_and_future_results(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        rows = [
+            {"modelo_version": cerebro.VERSION, "resultado": 1,
+             "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00"},
+            {"modelo_version": cerebro.VERSION, "resultado": 0,
+             "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T13:00:00+00:00"},
+            {"modelo_version": "legacy", "resultado": 1,
+             "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T14:00:00+00:00"},
+            {"modelo_version": cerebro.VERSION, "resultado": None,
+             "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T15:00:00+00:00"},
+            {"modelo_version": cerebro.VERSION, "resultado": 1,
+             "mercado": "Más de 1.5 goles", "fecha": "2026-12-18T15:00:00+00:00"},
+        ]
+        self.assertEqual(cerebro.learning_coverage(rows, now), {"más de 1.5 goles": 2})
+
+    def test_learning_is_not_active_before_twenty_own_closed_results(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        rows = [{
+            "modelo_version": cerebro.VERSION, "resultado": 1,
+            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00"
+        } for _ in range(19)]
+        coverage = cerebro.learning_coverage(rows, now)
+        self.assertFalse(any(count >= 20 for count in coverage.values()))
+
     def test_expired_quote_is_never_accepted(self):
         now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
         quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
