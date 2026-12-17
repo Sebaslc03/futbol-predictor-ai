@@ -2177,7 +2177,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
     <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
       <div class="mensaje">Cargando predicciones del Cerebro…</div>
     </div>
-    <p class="cerebro-fuente">Solo se muestran predicciones propias con cuota Betano confirmada, vigente y ≥1.50. CEREBRO no envía Telegram ni modifica los pronósticos oficiales.</p>
+    <p class="cerebro-fuente">Solo se muestran predicciones propias de CEREBRO con cuota real de 1xBet (ID 11), capturada ≥1.50; si no sigue vigente se identifica como no reconfirmada. CEREBRO no depende de Betano, no envía Telegram ni modifica los pronósticos oficiales.</p>
   </div>
 </section>
         <details class="info-drawer">
@@ -5986,7 +5986,7 @@ programarActualizacionPanel();
  const localDay=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  try{
-  const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/cerebro-independiente-v2/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
+  const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
   const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version==="independiente_v2"&&p.independiente===true):[];
   let partidosEnDirecto=new Map();
   const cargarEstadoDirecto=async()=>{try{const resp=await fetch("./datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
