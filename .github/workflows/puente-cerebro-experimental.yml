@@ -1,17 +1,145 @@
-name: Puente antiguo del Cerebro (desactivado)
+name: Ejecutar CEREBRO independiente (1xBet)
 
 'on':
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/puente-cerebro-experimental.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - "Actualizar cuotas reales Betano"
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '3,18,33,48 * * * *'
 
 permissions:
-  contents: read
+  contents: write
 
-# El puente anterior calculaba y publicaba sobre el mismo archivo que ahora
-# pertenece exclusivamente al motor independiente de CEREBRO. Se deja
-# desactivado para impedir que VORTEX sobrescriba su aprendizaje.
+concurrency:
+  group: cerebro-independiente-programado
+  cancel-in-progress: false
+
 jobs:
-  puente-antiguo-desactivado:
-    if: false
+  ejecutar-cerebro-independiente:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - run: echo "Puente antiguo desactivado. CEREBRO independiente publica su propio archivo."
+      - name: Descargar exclusivamente el código experimental
+        uses: actions/checkout@v4
+        with:
+          ref: cerebro-independiente-v2
+          fetch-depth: 1
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Obtener el feed multi-casa y filtrar 1xBet
+        shell: bash
+        run: |
+          set -euo pipefail
+          MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o datos/referencias_cuotas.json
+          test -s datos/referencias_cuotas.json
+          echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("datos/referencias_cuotas.json").read_text(encoding="utf-8"))
+          partidos = data.get("partidos") or {}
+          n = sum(1 for markets in partidos.values() for options in markets.values()
+                  if isinstance(options, list) for q in options
+                  if isinstance(q, dict) and str(q.get("bookmaker_id")) == "11"
+                  and str(q.get("casa") or "").strip().casefold() == "1xbet")
+          print(f"Feed 1xBet: {n} precios en {len(partidos)} partidos.")
+          PY
+
+      - name: Validar código y pruebas independientes
+        run: |
+          python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+          python -m unittest discover -s tests -v
+
+      - name: Ejecutar modelo independiente
+        run: python -u cerebro_independiente.py
+
+      - name: Validar aislamiento y cuotas 1xBet
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("datos/cerebro_sombra.json").read_text(encoding="utf-8"))
+          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("envia_telegram") is False
+          own = [p for p in data.get("pronosticos", []) if p.get("modelo_version") == "independiente_v2"]
+          summary = data.get("resumen") or {}
+          assert summary.get("capturadas") == len(own)
+          for p in own:
+              assert p.get("independiente") is True
+              assert p.get("probabilidad_vortex") is None
+              assert float(p.get("probabilidad_cerebro") or 0) >= 65
+              if p.get("cuota_casa") is not None:
+                  assert p.get("casa_cuotas") == "1xBet"
+                  assert float(p["cuota_casa"]) >= 1.50
+              if p.get("resultado") is None:
+                  assert isinstance(p.get("cuota_casa_vigente"), bool)
+                  if p["cuota_casa_vigente"]:
+                      assert float(p.get("cuota_casa_actual") or 0) >= 1.50
+          assert summary.get("nuevos_generados_ejecucion", 0) == (summary.get("diagnostico_filtros") or {}).get("pronosticos_nuevos_generados", 0)
+          print("CEREBRO independiente validado:", len(own), "registros propios; nuevos en esta ejecución:", summary.get("nuevos_generados_ejecucion", 0))
+          print("Estado:", summary.get("estado_funcional"))
+          PY
+
+      - name: Publicar exclusivamente el archivo de CEREBRO
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp datos/cerebro_sombra.json /tmp/cerebro_sombra_independiente.json
+          for intento in 1 2 3 4 5; do
+            git fetch --depth=1 origin cerebro-independiente-v2
+            git reset --hard origin/cerebro-independiente-v2
+            curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o /tmp/referencias_cuotas_actuales.json
+            python - <<'PY'
+          import json, sys
+          from datetime import datetime
+          with open("/tmp/cerebro_sombra_independiente.json", encoding="utf-8") as f:
+              local = json.load(f)
+          with open("/tmp/referencias_cuotas_actuales.json", encoding="utf-8") as f:
+              remote = json.load(f)
+          used = (local.get("fuentes") or {}).get("archivo_referencias_cuotas_actualizado_en")
+          latest = remote.get("actualizado_en")
+          def parse(value):
+              return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+          if not used or not latest:
+              raise SystemExit("No se pudo verificar la vigencia del feed 1xBet.")
+          if parse(latest) > parse(used):
+              print("Hay cuotas 1xBet más recientes; no se publica un diagnóstico desfasado.")
+              sys.exit(10)
+          print("Feed 1xBet vigente; publicación autorizada.")
+          PY
+            estado=$?
+            if [ "$estado" -eq 10 ]; then
+              echo "Diagnóstico desfasado; se espera la próxima ejecución."
+              exit 0
+            fi
+            cp /tmp/cerebro_sombra_independiente.json datos/cerebro_sombra.json
+            git add datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "Sin cambios nuevos en el archivo independiente."
+              exit 0
+            fi
+            git commit -m "Actualizar predicciones y aprendizaje propio de CEREBRO"
+            if git push origin HEAD:cerebro-independiente-v2; then
+              echo "CEREBRO independiente publicado correctamente."
+              exit 0
+            fi
+            echo "Push concurrente; reintentando intento $intento/5."
+          done
+          echo "No se pudo publicar el archivo de CEREBRO."
+          exit 1
