@@ -4454,15 +4454,9 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
-      // La pantalla muestra exclusivamente predicciones registradas como enviadas a Telegram.
-      // Se muestran todas las fechas; no se limita la vista al día de mañana.
+      // La fuente oficial de tarjetas es Telegram. Conservar todos los envíos,
+      // incluidos los combos de apuestas anteriores, hasta que el usuario pulse QUITAR.
       if(!o._seguimientoTelegram)return false;
-      // Mantener visibles solo los pronósticos enviados ayer y hoy (fecha de envío, Colombia).
-      const envio=new Date(o.enviada_en||"");
-      if(Number.isNaN(envio.getTime()))return false;
-      const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(envio);
-      const ayerEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-24*60*60*1000));
-      if(diaEnvio!==fechaHoyCO&&diaEnvio!==ayerEnvio)return false;
       // No filtrar selecciones de combos individualmente: una marca antigua por selección
       // podía romper el grupo y mostrar sus miembros como tarjetas sueltas.
       if(o._archivada)return true;
@@ -4534,6 +4528,18 @@ function mostrarCentroOportunidades(){
   const gruposCombos=new Map(),seleccionesSueltas=[];
   let combosOcultos={};
   try{combosOcultos=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};}catch(_){combosOcultos={};}
+  // Restauración única de combos oficiales: las apuestas ya enviadas vuelven a mostrarse
+  // aunque una eliminación anterior solo las hubiera ocultado en el navegador.
+  const claveRestauracionCombos="vortex_combos_apuestas_restaurados_v1";
+  try{
+    if(localStorage.getItem(claveRestauracionCombos)!=="1"){
+      const idsCombosOficiales=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
+        .filter(p=>p?.combo_id).map(p=>String(p.combo_id)));
+      idsCombosOficiales.forEach(id=>delete combosOcultos[id]);
+      localStorage.setItem("vortex_combos_ocultos_v1",JSON.stringify(combosOcultos));
+      localStorage.setItem(claveRestauracionCombos,"1");
+    }
+  }catch(_){}
   vigentes.forEach(o=>{
     if(o.combo_id){
       const id=String(o.combo_id);
