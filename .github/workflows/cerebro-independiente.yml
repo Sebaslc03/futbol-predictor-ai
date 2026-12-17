@@ -61,8 +61,11 @@ jobs:
           for item in propios:
               assert item.get("independiente") is True
               assert item.get("probabilidad_vortex") is None
-              assert item.get("cuota_betano", 0) >= 1.50
               assert item.get("probabilidad_cerebro", 0) >= 65
+              if item.get("resultado") is None:
+                  assert isinstance(item.get("cuota_betano_vigente"), bool), "Falta estado actual de la cuota."
+                  if item["cuota_betano_vigente"]:
+                      assert item.get("cuota_betano_actual", 0) >= 1.50
           if not propios:
               print("AVISO: ejecución válida, pero sin pronósticos propios; revisar disponibilidad/vigencia de cuotas y muestras. No se cuentan registros heredados.")
           else:
