@@ -2,6 +2,19 @@ name: Actualizar cuotas reales Betano
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [cerebro-independiente-v2]
+    paths:
+      - 'actualizar_cuotas_betano.py'
+      - 'tests/test_actualizar_cuotas_betano.py'
+      - '.github/workflows/actualizar-cuotas-betano.yml'
+      - 'datos/partidos.json'
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_run:
+    workflows: [Actualizar partidos, historial y predicciones]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -20,6 +33,8 @@ jobs:
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
       - name: Preparar Python
         uses: actions/setup-python@v5

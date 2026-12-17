@@ -1,0 +1,125 @@
+name: Cerebro independiente v2
+
+on:
+  push:
+    branches: [cerebro-independiente-v2]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: cerebro-independiente-v2-refresh
+  cancel-in-progress: false
+
+jobs:
+  aprender-y-predecir:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar la versión que terminó de actualizar los datos
+        uses: actions/checkout@v4
+        with:
+          ref: cerebro-independiente-v2
+          fetch-depth: 1
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Comprobar sintaxis Python
+        run: python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+
+      - name: Ejecutar pruebas unitarias
+        run: python -m unittest discover -s tests -v
+
+      - name: Ejecutar Cerebro independiente
+        run: python -u cerebro_independiente.py
+
+      - name: Validar archivo experimental y aislar cambios
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("datos/cerebro_sombra.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("envia_telegram") is False
+          assert isinstance(data.get("pronosticos"), list)
+          resumen = data.get("resumen") or {}
+          assert isinstance(resumen.get("diagnostico_filtros"), dict), "Faltan contadores de filtros."
+          assert isinstance(resumen.get("diagnostico_cuotas"), dict), "Falta diagnóstico de cuotas."
+          propios = [x for x in data["pronosticos"] if x.get("modelo_version") == "independiente_v2"]
+          heredados = [x for x in data["pronosticos"] if x.get("modelo_version") != "independiente_v2"]
+          assert resumen.get("capturadas") == len(propios), "El contador de propios no coincide."
+          assert resumen.get("registros_heredados") == len(heredados), "El contador de heredados no coincide."
+          assert resumen.get("nuevos_generados_ejecucion", 0) == resumen.get("diagnostico_filtros", {}).get("pronosticos_nuevos_generados", 0), "Contador de nuevos inconsistente."
+          for item in propios:
+              assert item.get("independiente") is True
+              assert item.get("probabilidad_vortex") is None
+              assert item.get("probabilidad_cerebro", 0) >= 65
+              if item.get("resultado") is None:
+                  assert isinstance(item.get("cuota_betano_vigente"), bool), "Falta estado actual de la cuota."
+                  if item["cuota_betano_vigente"]:
+                      assert item.get("cuota_betano_actual", 0) >= 1.50
+          if not propios:
+              print("AVISO: ejecución válida, pero sin pronósticos propios; revisar disponibilidad/vigencia de cuotas y muestras. No se cuentan registros heredados.")
+          else:
+              print(f"Cerebro independiente v2: {len(propios)} pronósticos propios validados.")
+          print("Cerebro independiente v2: JSON, filtros y aislamiento correctos.")
+          PY
+
+      - name: Publicar únicamente el archivo experimental
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp datos/cerebro_sombra.json /tmp/cerebro_sombra_generado.json
+          for intento in 1 2 3 4 5; do
+            git fetch origin cerebro-independiente-v2
+            git reset --hard origin/cerebro-independiente-v2
+            set +e
+            python - <<'PY'
+          import json, subprocess, sys
+          from datetime import datetime
+          with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
+              local = json.load(f)
+          usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
+          remoto_txt = subprocess.check_output(["git", "show", "origin/cerebro-independiente-v2:datos/cuotas_betano.json"], text=True)
+          remoto = json.loads(remoto_txt).get("ultima_ejecucion_en")
+          def fecha(valor):
+              return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
+          if not usado or not remoto:
+              raise SystemExit("ERROR: no se puede verificar la versión de cuotas usada por el Cerebro.")
+          if fecha(remoto) > fecha(usado):
+              print("Ejecución obsoleta: hay cuotas Betano más recientes. Se descarta este diagnóstico.")
+              sys.exit(10)
+          print("Diagnóstico calculado con la versión de cuotas más reciente disponible.")
+          PY
+            estado=$?
+            set -e
+            if [ "$estado" -eq 10 ]; then
+              echo "No se publica: hay cuotas más recientes. Se requiere una nueva ejecución."
+              exit 0
+            fi
+            if [ "$estado" -ne 0 ]; then exit "$estado"; fi
+            cp /tmp/cerebro_sombra_generado.json datos/cerebro_sombra.json
+            git add datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "Sin cambios experimentales para publicar."
+              exit 0
+            fi
+            git commit -m "Actualizar aprendizaje del Cerebro independiente"
+            if git push origin HEAD:cerebro-independiente-v2; then
+              echo "DIAGNÓSTICO DEL CEREBRO PUBLICADO CORRECTAMENTE."
+              exit 0
+            fi
+            echo "Push concurrente en intento $intento; se parte del HEAD remoto."
+          done
+          echo "ERROR: no se pudo publicar el diagnóstico tras cinco intentos."
+          exit 1
