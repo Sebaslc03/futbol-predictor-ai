@@ -75,7 +75,7 @@ class CerebroIndependienteTests(unittest.TestCase):
     def test_operational_view_excludes_expired_pending_invalid_and_old_quotes(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         quotes = {"partidos": {"1": {"cuotas": {
-            "vigente": {"estado": "confirmada", "cuota": 1.80, "confirmada_en": "2026-12-17T11:30:00+00:00"},
+            "vigente": {"estado": "confirmada", "cuota": 1.80, "confirmada_en": "2026-12-17T11:55:00+00:00"},
             "antigua": {"estado": "confirmada", "cuota": 1.90, "confirmada_en": "2026-12-12T11:30:00+00:00"},
             "caducada": {"estado": "caducada", "cuota": 2.00, "confirmada_en": "2026-12-17T11:30:00+00:00"},
             "pendiente": {"estado": "pendiente", "cuota": 2.10, "confirmada_en": "2026-12-17T11:30:00+00:00"},
@@ -101,7 +101,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
         quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
             "estado": "confirmada", "cuota": 1.75,
-            "confirmada_en": "2026-12-16T11:30:00+00:00"
+            "confirmada_en": "2026-12-16T11:55:00+00:00"
         }}}}}
         self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("confirmada", 1.75))
 
@@ -160,7 +160,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         quotes = {"partidos": {"2": {"cuotas": {"Más de 1.5 goles": {
             "estado": "confirmada",
             "cuota": 1.85,
-            "confirmada_en": "2026-12-17T11:30:00+00:00",
+            "confirmada_en": "2026-12-17T11:55:00+00:00",
         }}}}}
         cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
         self.assertTrue(predictions[0]["cuota_betano_vigente"])
