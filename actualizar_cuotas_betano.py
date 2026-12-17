@@ -497,6 +497,17 @@ def consultar_odds_con_fallback_betano(fixture_id, bookmaker_id, key):
         diagnostico["error_consulta_dirigida"] = mensaje[:300]
     return response, restantes, diagnostico
 
+def estado_actualizacion_cuotas(confirmadas, referencias, rate_limited=False):
+    """Describe por separado cuotas Betano y precios de referencia."""
+    if rate_limited:
+        return "limite_api_429_cuotas_conservadas"
+    if confirmadas:
+        return "cuotas_betano_y_referencias_actualizadas" if referencias else "cuotas_betano_actualizadas"
+    if referencias:
+        return "solo_referencias_actualizadas_sin_betano"
+    return "sin_cuotas_betano_nuevas_memoria_conservada"
+
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -569,19 +580,17 @@ def main():
         "| pendientes para rotación:", len(candidatos) - len(fixtures),
     )
 
-    bookmaker_id = anterior.get("bookmaker_id")
-    bookmaker_name = anterior.get("casa_confirmada_por_api")
-    if bookmaker_id is None or str(bookmaker_name or "").strip().casefold() != NOMBRE_CASA.casefold():
-        try:
-            bookmaker_id, bookmaker_name, restantes = descubrir_betano(key)
-        except Exception as exc:
-            resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
-            resultado["detalle_error"] = str(exc)
-            guardar(resultado)
-            print("RADAR BETANO: consulta fallida; cuotas anteriores conservadas:", str(exc))
-            return
-    else:
-        restantes = "No consultado (Betano verificado en caché)"
+    # No confiar indefinidamente en el ID guardado: la API puede cambiar
+    # el catálogo o el identificador del bookmaker. Redescubrir Betano en
+    # cada ejecución permite recuperar automáticamente un ID actualizado.
+    try:
+        bookmaker_id, bookmaker_name, restantes = descubrir_betano(key)
+    except Exception as exc:
+        resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
+        resultado["detalle_error"] = str(exc)
+        guardar(resultado)
+        print("RADAR BETANO: no se pudo verificar Betano en el catálogo; cuotas anteriores conservadas:", str(exc))
+        return
 
     resultado["bookmaker_id"] = bookmaker_id
     resultado["casa_confirmada_por_api"] = bookmaker_name
@@ -754,11 +763,17 @@ def main():
     if rate_limited:
         resultado["estado"] = "limite_api_429_cuotas_conservadas"
         resultado["detalle_error"] = detalle_rate_limit
-    else:
+    elif confirmados:
         resultado["estado"] = (
-            "cuotas_y_referencias_actualizadas" if confirmados or referencias_nuevas
-            else "sin_nuevas_cuotas_memoria_conservada"
+            "cuotas_betano_y_referencias_actualizadas" if referencias_nuevas
+            else "cuotas_betano_actualizadas"
         )
+        resultado.pop("detalle_error", None)
+    elif referencias_nuevas:
+        resultado["estado"] = "solo_referencias_actualizadas_sin_betano"
+        resultado.pop("detalle_error", None)
+    else:
+        resultado["estado"] = "sin_cuotas_betano_nuevas_memoria_conservada"
         resultado.pop("detalle_error", None)
     if errores:
         resultado["errores_consulta"] = errores
