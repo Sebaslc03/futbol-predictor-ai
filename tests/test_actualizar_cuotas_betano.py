@@ -152,6 +152,28 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
 
 
+    def test_estado_distingue_betano_de_referencias(self):
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 12),
+            "solo_referencias_actualizadas_sin_betano",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(3, 12),
+            "cuotas_betano_y_referencias_actualizadas",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(2, 0),
+            "cuotas_betano_actualizadas",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 0),
+            "sin_cuotas_betano_nuevas_memoria_conservada",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 0, True),
+            "limite_api_429_cuotas_conservadas",
+        )
+
     def test_fixtures_sin_betano_rotan_por_ultima_consulta(self):
         fixtures = {
             str(i): {
