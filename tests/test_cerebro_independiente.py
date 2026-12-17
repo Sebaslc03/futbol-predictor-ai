@@ -7,6 +7,24 @@ import cerebro_independiente as cerebro
 
 
 class CerebroIndependienteTests(unittest.TestCase):
+    def test_reference_normalizer_uses_only_fresh_1xbet_prices(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        refs = {"actualizado_en": "2026-12-17T11:59:00+00:00", "partidos": {"7": {
+            "Más de 1.5 goles": [
+                {"casa": "Bet365", "bookmaker_id": 8, "cuota": 1.80, "actualizada_en": "2026-12-17T11:59:00+00:00"},
+                {"casa": "1xBet", "bookmaker_id": 11, "cuota": 1.91, "actualizada_en": "2026-12-17T11:59:00+00:00"}
+            ],
+            "Menos de 2.5 goles": [
+                {"casa": "1xBet", "bookmaker_id": 11, "cuota": 2.10, "actualizada_en": "2026-12-17T11:30:00+00:00"}
+            ]
+        }}}
+        markets = cerebro.normalizar_cuotas_1xbet(refs, now)["partidos"]["7"]["cuotas"]
+        self.assertEqual(markets["Más de 1.5 goles"]["cuota"], 1.91)
+        self.assertEqual(markets["Más de 1.5 goles"]["bookmaker_id"], 11)
+        self.assertEqual(markets["Más de 1.5 goles"]["estado"], "confirmada")
+        self.assertEqual(markets["Menos de 2.5 goles"]["estado"], "caducada")
+        self.assertNotIn("Bet365", str(cerebro.normalizar_cuotas_1xbet(refs, now)))
+
     def test_poisson_over_returns_probability(self):
         value = cerebro.poisson_over(2.5, 1.5)
         self.assertIsNotNone(value)
@@ -119,11 +137,11 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_CUOTAS", "F_SALIDA"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_REFERENCIAS_CUOTAS", "F_SALIDA"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
-        self.assertEqual(cerebro.F_CUOTAS, cerebro.DATA / "cuotas_betano.json")
+        self.assertEqual(cerebro.F_REFERENCIAS_CUOTAS, cerebro.DATA / "referencias_cuotas.json")
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
 
@@ -134,7 +152,7 @@ class CerebroIndependienteTests(unittest.TestCase):
             "fixture_id": "1",
             "mercado": "Más de 1.5 goles",
             "resultado": None,
-            "cuota_betano": 1.90,
+            "cuota_casa": 1.90,
             "cuota_confirmada_en": "2026-12-17T10:00:00+00:00",
         }]
         quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
@@ -143,19 +161,19 @@ class CerebroIndependienteTests(unittest.TestCase):
             "confirmada_en": "2026-12-17T10:00:00+00:00",
         }}}}}
         cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
-        self.assertFalse(predictions[0]["cuota_betano_vigente"])
-        self.assertIsNone(predictions[0]["cuota_betano_actual"])
+        self.assertFalse(predictions[0]["cuota_casa_vigente"])
+        self.assertIsNone(predictions[0]["cuota_casa_actual"])
         self.assertEqual(predictions[0]["cuota_estado_actual"], "pendiente")
-        self.assertEqual(predictions[0]["cuota_betano"], 1.90)  # Se conserva solo como historial.
+        self.assertEqual(predictions[0]["cuota_casa"], 1.90)  # Se conserva solo como historial.
 
-    def test_prediction_uses_only_fresh_confirmed_betano_price(self):
+    def test_prediction_uses_only_fresh_confirmed_1xbet_price(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         predictions = [{
             "modelo_version": cerebro.VERSION,
             "fixture_id": "2",
             "mercado": "Más de 1.5 goles",
             "resultado": None,
-            "cuota_betano": 1.70,
+            "cuota_casa": 1.70,
         }]
         quotes = {"partidos": {"2": {"cuotas": {"Más de 1.5 goles": {
             "estado": "confirmada",
@@ -163,8 +181,8 @@ class CerebroIndependienteTests(unittest.TestCase):
             "confirmada_en": "2026-12-17T11:55:00+00:00",
         }}}}}
         cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
-        self.assertTrue(predictions[0]["cuota_betano_vigente"])
-        self.assertEqual(predictions[0]["cuota_betano_actual"], 1.85)
+        self.assertTrue(predictions[0]["cuota_casa_vigente"])
+        self.assertEqual(predictions[0]["cuota_casa_actual"], 1.85)
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
 
 
