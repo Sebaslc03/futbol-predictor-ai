@@ -194,7 +194,7 @@ class CerebroIndependienteTests(unittest.TestCase):
             "cuota": 1.85,
             "confirmada_en": "2026-12-17T11:55:00+00:00",
         }}}}}
-        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, {}, now)
         self.assertTrue(predictions[0]["cuota_betano_vigente"])
         self.assertEqual(predictions[0]["cuota_betano_actual"], 1.85)
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
