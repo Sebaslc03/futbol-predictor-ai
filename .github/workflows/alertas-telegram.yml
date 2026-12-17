@@ -4,13 +4,9 @@ name: Alertas VORTEX AI por Telegram
   workflow_dispatch:
   schedule:
     # Revisión periódica de oportunidades.
-    # Se ejecuta 5 minutos después del motor y 5 minutos antes de resultados.
+    # Único disparador automático: 5 minutos después del motor.
+    # No usar workflow_run además del cron, para no revisar/enviar dos veces.
     - cron: '5,20,35,50 * * * *'
-  workflow_run:
-    workflows:
-      - "Ejecutar motor VORTEX AI"
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -27,8 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Descargar proyecto
+      - name: Descargar la versión más reciente de main
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Preparar Python
         uses: actions/setup-python@v5
