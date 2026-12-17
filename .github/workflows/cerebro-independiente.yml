@@ -82,4 +82,20 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar aprendizaje del Cerebro independiente"
-          git push origin HEAD:cerebro-independiente-v2
+
+          for intento in 1 2 3; do
+            git fetch origin cerebro-independiente-v2
+            if ! git rebase origin/cerebro-independiente-v2; then
+              echo "ERROR: conflicto al integrar datos publicados durante el cálculo."
+              git rebase --abort || true
+              exit 1
+            fi
+            if git push origin HEAD:cerebro-independiente-v2; then
+              echo "DIAGNÓSTICO DEL CEREBRO PUBLICADO CORRECTAMENTE."
+              exit 0
+            fi
+            echo "Push concurrente; se actualizará la rama antes de reintentar."
+            sleep 2
+          done
+          echo "ERROR: no se pudo publicar el diagnóstico tras tres intentos."
+          exit 1
