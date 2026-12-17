@@ -37,6 +37,27 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertLessEqual(points, 5.0)
         self.assertEqual(sample, 25)
 
+    def test_expired_quote_is_never_accepted(self):
+        now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
+        quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
+            "estado": "caducada", "cuota": 2.0,
+            "confirmada_en": "2026-12-16T10:00:00+00:00"
+        }}}}}
+        self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("caducada", None))
+
+    def test_pending_quote_is_distinguished(self):
+        now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
+        quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {"estado": "pendiente"}}}}}
+        self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("pendiente", None))
+
+    def test_confirmed_fresh_quote_requires_minimum_price(self):
+        now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)
+        quotes = {"partidos": {"1": {"cuotas": {"Más de 1.5 goles": {
+            "estado": "confirmada", "cuota": 1.75,
+            "confirmada_en": "2026-12-16T11:30:00+00:00"
+        }}}}}
+        self.assertEqual(cerebro.diagnosticar_cuota(quotes, "1", "Más de 1.5 goles", now), ("confirmada", 1.75))
+
     def test_only_independent_data_sources_are_loaded(self):
         source = Path(cerebro.__file__).read_text(encoding="utf-8")
         tree = ast.parse(source)
