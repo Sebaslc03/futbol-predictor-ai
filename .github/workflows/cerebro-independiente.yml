@@ -10,7 +10,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cerebro-independiente-v2
+  group: cerebro-independiente-v2-refresh
   cancel-in-progress: false
 
 jobs:
@@ -76,6 +76,29 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$GITHUB_REF_NAME"
+          set +e
+          python - <<'PY'
+          import json, os, subprocess, sys
+          from datetime import datetime
+          local = json.loads(open("datos/cerebro_sombra.json", encoding="utf-8").read())
+          usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
+          ref = os.environ["GITHUB_REF_NAME"]
+          remoto_txt = subprocess.check_output(["git", "show", f"origin/{ref}:datos/cuotas_betano.json"], text=True)
+          remoto = json.loads(remoto_txt).get("ultima_ejecucion_en")
+          def fecha(valor):
+              return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
+          if not usado or not remoto:
+              raise SystemExit("ERROR: no se puede verificar la versión de cuotas usada por el Cerebro.")
+          if fecha(remoto) > fecha(usado):
+              print("Ejecución obsoleta: hay cuotas Betano más recientes. Se descarta este diagnóstico.")
+              sys.exit(10)
+          print("Diagnóstico calculado con la versión de cuotas más reciente disponible.")
+          PY
+          estado=$?
+          set -e
+          if [ "$estado" -eq 10 ]; then exit 0; fi
+          if [ "$estado" -ne 0 ]; then exit "$estado"; fi
           git add datos/cerebro_sombra.json
           if git diff --cached --quiet; then
             echo "Sin cambios experimentales para publicar."
