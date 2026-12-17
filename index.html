@@ -4454,11 +4454,17 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
-      // La fuente oficial de tarjetas es Telegram. Conservar todos los envíos,
-      // incluidos los combos de apuestas anteriores, hasta que el usuario pulse QUITAR.
+      // La fuente oficial de tarjetas es Telegram.
       if(!o._seguimientoTelegram)return false;
-      // No filtrar selecciones de combos individualmente: una marca antigua por selección
-      // podía romper el grupo y mostrar sus miembros como tarjetas sueltas.
+      // Los combos apostados permanecen visibles sin límite de fecha hasta QUITAR.
+      // Las selecciones individuales mantienen la ventana de ayer y hoy para evitar
+      // recuperar tarjetas antiguas que no forman parte de un combo.
+      if(o.combo_id)return true;
+      const envio=new Date(o.enviada_en||"");
+      if(Number.isNaN(envio.getTime()))return false;
+      const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(envio);
+      const ayerEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-24*60*60*1000));
+      if(diaEnvio!==fechaHoyCO&&diaEnvio!==ayerEnvio)return false;
       if(o._archivada)return true;
       if(["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado))return true;
       // Las tarjetas archivadas permanecen aunque la cuota cambie o el partido termine.
