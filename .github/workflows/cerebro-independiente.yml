@@ -3,9 +3,6 @@ name: Cerebro independiente v2
 on:
   push:
     branches: [cerebro-independiente-v2]
-  workflow_run:
-    workflows: ["Actualizar partidos en directo"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -18,14 +15,14 @@ concurrency:
 
 jobs:
   aprender-y-predecir:
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - name: Descargar la versión que terminó de actualizar los datos
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          ref: cerebro-independiente-v2
           fetch-depth: 0
 
       - name: Preparar Python
@@ -81,4 +78,4 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar aprendizaje del Cerebro independiente"
-          git push origin HEAD:${{ github.event.workflow_run.head_branch || github.ref_name }}
+          git push origin HEAD:cerebro-independiente-v2
