@@ -64,7 +64,8 @@ def mensaje_resultado(registro, resultado, estado):
     liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
     mercado = html.escape(str(registro.get("mercado") or "Mercado"))
     prob = float(registro.get("probabilidad") or 0)
-    cuota = registro.get("cuota_betano")
+    cuota = registro.get("cuota", registro.get("cuota_betano"))
+    casa_cuota = html.escape(str(registro.get("cuota_casa") or "Betano"))
     cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
     if resultado:
         marcador = (
@@ -88,7 +89,7 @@ def mensaje_resultado(registro, resultado, estado):
         f"🏆 {liga}\n"
         f"📍 <b>Marcador:</b> {marcador}\n"
         f"🎯 <b>Mercado:</b> {mercado}\n"
-        f"💹 <b>Cuota Betano enviada:</b> {cuota_txt}\n"
+        f"💹 <b>Cuota {casa_cuota} enviada:</b> {cuota_txt}\n"
         f"📊 <b>Probabilidad estimada:</b> {prob:.1f}%\n\n"
         f"<b>Resultado de la predicción: {estado_txt}</b>\n"
         "ℹ️ Evaluación basada en el resultado/estadística final disponible de API-Football."
@@ -150,7 +151,7 @@ def mensaje_resultado_combo(selecciones):
     partes = [
         "📣 <b>VORTEX AI | RESULTADO DEL COMBO</b>",
         f"🧾 <b>{etiqueta_numero}</b>",
-        f"🎯 Selecciones: {len(selecciones)} | Cuota combinada Betano: <b>{cuota_txt}</b>",
+        f"🎯 Selecciones: {len(selecciones)} | Cuota combinada referencial: <b>{cuota_txt}</b>",
         "",
     ]
     for i, registro in enumerate(selecciones, 1):
@@ -158,7 +159,8 @@ def mensaje_resultado_combo(selecciones):
         visitante = html.escape(str(registro.get("visitante") or "Visitante"))
         liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
         mercado = html.escape(str(registro.get("mercado") or "Mercado"))
-        cuota_leg = registro.get("cuota_betano")
+        cuota_leg = registro.get("cuota", registro.get("cuota_betano"))
+        casa_leg = html.escape(str(registro.get("cuota_casa") or "Betano"))
         cuota_leg_txt = f"{float(cuota_leg):.2f}" if cuota_leg is not None else "N/D"
         marcador = registro.get("marcador_final")
         if isinstance(marcador, dict) and marcador.get("local") is not None:
@@ -170,7 +172,7 @@ def mensaje_resultado_combo(selecciones):
         partes.extend([
             f"<b>{i}. {local} vs {visitante}</b>",
             f"🏆 {liga} | ⚽ {marcador_txt}",
-            f"🎯 {mercado} | Cuota: {cuota_leg_txt}",
+            f"🎯 {mercado} | Cuota {casa_leg}: {cuota_leg_txt}",
             f"Resultado: <b>{etiqueta_estado(registro.get('estado'))}</b>",
             "",
         ])
