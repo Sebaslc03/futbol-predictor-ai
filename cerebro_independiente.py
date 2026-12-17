@@ -21,6 +21,7 @@ DATA = Path("datos")
 F_PARTIDOS = DATA / "partidos.json"
 F_HISTORICO = DATA / "historico_resultados.json"
 F_CUOTAS = DATA / "cuotas_betano.json"
+F_REFERENCIAS = DATA / "referencias_cuotas.json"
 F_SALIDA = DATA / "cerebro_sombra.json"
 VERSION = "independiente_v2"
 MIN_MUESTRA_EQUIPO = 6
@@ -28,6 +29,7 @@ MIN_MUESTRA_LIGA = 12
 CUOTA_MIN = 1.50
 PROB_MIN = 65.0
 CUOTA_MAX_EDAD_MIN = 10
+MIN_CASAS_REFERENCIA = 3
 MAX_DIA = 12
 MAX_FIXTURE = 3
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
@@ -304,6 +306,43 @@ def get_quote(quotes, fixture_id, market, now):
     return price if status == "confirmada" else None
 
 
+def diagnosticar_cuota_referencia(references, fixture_id, market, now):
+    """Consenso de al menos tres casas distintas; Betano nunca participa."""
+    fixture = (references.get("partidos") or {}).get(str(fixture_id), {})
+    rows = fixture.get(market, []) if isinstance(fixture, dict) else []
+    latest_by_book = {}
+    for item in rows if isinstance(rows, list) else []:
+        if not isinstance(item, dict):
+            continue
+        book = str(item.get("casa") or "").strip()
+        if not book or book.casefold() == "betano":
+            continue
+        price = number(item.get("cuota"))
+        stamp = dt(item.get("actualizada_en"))
+        if price is None or price <= 1 or stamp is None:
+            continue
+        age = (now - stamp).total_seconds() / 60
+        if age < -2 or age > CUOTA_MAX_EDAD_MIN:
+            continue
+        book_key = key(book)
+        previous = latest_by_book.get(book_key)
+        if previous is None or stamp > previous["stamp"]:
+            latest_by_book[book_key] = {"casa": book, "cuota": price, "stamp": stamp}
+    valid = list(latest_by_book.values())
+    if len(valid) < MIN_CASAS_REFERENCIA:
+        return "referencia_insuficiente", None
+    prices = sorted(item["cuota"] for item in valid)
+    middle = len(prices) // 2
+    median = prices[middle] if len(prices) % 2 else (prices[middle - 1] + prices[middle]) / 2
+    oldest = min(item["stamp"] for item in valid)
+    return "confirmada_referencia", {
+        "cuota": round(median, 3),
+        "casas": sorted(item["casa"] for item in valid),
+        "actualizada_en": oldest.isoformat(),
+        "cantidad_casas": len(valid),
+    }
+
+
 def filtrar_cuotas_operativas(quotes, now):
     """Vista aislada: solo cuotas confirmadas, frescas y con precio operable.
 
@@ -324,20 +363,30 @@ def filtrar_cuotas_operativas(quotes, now):
     return clean
 
 
-def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
-    """Marca si la cuota de cada pronóstico propio pendiente sigue confirmada hoy.
-    El precio histórico se conserva, pero nunca se presenta como cuota actual si Betano
-    no lo devuelve en la consulta vigente o si supera la ventana de 10 minutos.
-    """
+def actualizar_estado_cuotas_predicciones(predictions, quotes, references, now):
+    """Revalida la fuente exacta usada: Betano o consenso multicasa independiente."""
     for item in predictions:
         if item.get("modelo_version") != VERSION or item.get("resultado") in (0, 1):
             continue
-        status, price = diagnosticar_cuota(
-            quotes, item.get("fixture_id"), item.get("mercado"), now
-        )
+        if item.get("cuota_fuente") == "referencia_multicasa":
+            status, reference = diagnosticar_cuota_referencia(
+                references, item.get("fixture_id"), item.get("mercado"), now
+            )
+            price = reference["cuota"] if reference else None
+            item["cuota_casas_referencia"] = reference["casas"] if reference else []
+            item["cuota_operativa_fuente"] = "Consenso multicasa" if reference else None
+            item["cuota_betano_vigente"] = False
+            item["cuota_betano_actual"] = None
+        else:
+            status, price = diagnosticar_cuota(
+                quotes, item.get("fixture_id"), item.get("mercado"), now
+            )
+            item["cuota_operativa_fuente"] = "Betano" if status == "confirmada" else None
+            item["cuota_betano_vigente"] = status == "confirmada"
+            item["cuota_betano_actual"] = price if status == "confirmada" else None
+        item["cuota_operativa_vigente"] = price is not None and price >= CUOTA_MIN
+        item["cuota_operativa_actual"] = price if item["cuota_operativa_vigente"] else None
         item["cuota_estado_actual"] = status
-        item["cuota_betano_vigente"] = status == "confirmada"
-        item["cuota_betano_actual"] = price if status == "confirmada" else None
         item["cuota_estado_actualizado_en"] = now.isoformat()
 
 
@@ -363,8 +412,7 @@ def run():
     history = historical_rows()
     fixtures = fixture_rows()
     quotes = load(F_CUOTAS, {})
-    # El archivo fuente conserva el histórico; el motor solo recibe una vista limpia.
-    quotes_operativas = filtrar_cuotas_operativas(quotes, now)
+    references = load(F_REFERENCIAS, {})
     state = load(F_SALIDA, {}) or {}
     stored_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
     # Los registros heredados no alimentan aprendizaje, resultados, métricas ni tarjetas.
@@ -377,7 +425,7 @@ def run():
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
         "mercado_no_soportado": 0, "cuotas_confirmadas_vigentes": 0,
         "cuotas_pendientes": 0, "cuotas_caducadas": 0,
-        "cuotas_invalidas": 0, "cuotas_inferiores_1_50": 0,
+        "cuotas_referencia_vigentes": 0, "cuotas_invalidas": 0, "cuotas_inferiores_1_50": 0,
         "estadisticas_insuficientes": 0, "probabilidad_inferior_65": 0,
         "duplicados": 0, "limite_por_partido": 0,
         "limite_diario": 0, "candidatos_elegibles": 0,
@@ -386,8 +434,9 @@ def run():
     new_candidates = []
     for fixture in fixtures:
         odds_originales = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        odds_operativas = (quotes_operativas.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        for market, quote_data_original in odds_originales.items():
+        odds_referencia = (references.get("partidos") or {}).get(fixture["fixture_id"], {})
+        for market in sorted(set(odds_originales) | set(odds_referencia)):
+            quote_data_original = odds_originales.get(market)
             counters["mercados_revisados"] += 1
             parsed = parse_market(market)
             if not parsed:
@@ -395,24 +444,33 @@ def run():
                 continue
             direction, line, metric, team_side = parsed
             quote_status, price = diagnosticar_cuota(quotes, fixture["fixture_id"], market, now)
-            if quote_status == "pendiente":
-                counters["cuotas_pendientes"] += 1
-                continue
-            if quote_status == "caducada":
-                counters["cuotas_caducadas"] += 1
-                continue
-            if quote_status == "invalida":
-                counters["cuotas_invalidas"] += 1
-                continue
-            if quote_status == "cuota_inferior":
+            quote_source = "betano"
+            quote_data = None
+            if quote_status == "confirmada":
+                quote_data = odds_originales.get(market) or {}
+                counters["cuotas_confirmadas_vigentes"] += 1
+            elif quote_status == "cuota_inferior":
                 counters["cuotas_inferiores_1_50"] += 1
                 continue
-            # Segunda barrera: una cuota no llega al modelo si no sobrevivió al filtro.
-            quote_data = odds_operativas.get(market)
-            if not isinstance(quote_data, dict):
-                counters["cuotas_invalidas"] += 1
+            else:
+                ref_status, ref_data = diagnosticar_cuota_referencia(
+                    references, fixture["fixture_id"], market, now
+                )
+                if ref_status != "confirmada_referencia":
+                    if quote_status == "pendiente":
+                        counters["cuotas_pendientes"] += 1
+                    elif quote_status == "caducada":
+                        counters["cuotas_caducadas"] += 1
+                    elif quote_status == "invalida":
+                        counters["cuotas_invalidas"] += 1
+                    continue
+                quote_source = "referencia_multicasa"
+                quote_data = ref_data
+                price = ref_data["cuota"]
+                counters["cuotas_referencia_vigentes"] += 1
+            if price is None or price < CUOTA_MIN:
+                counters["cuotas_inferiores_1_50"] += 1
                 continue
-            counters["cuotas_confirmadas_vigentes"] += 1
             lam = estimate(history, fixture, metric, "partido" if metric == "goles" else team_side)
             prob_over = poisson_over(lam, line) if lam is not None else None
             if prob_over is None:
@@ -439,10 +497,10 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
-                "cuota_betano": price, "cuota_confirmada_en": quote_data.get("confirmada_en"),
+                "cuota_betano": price if quote_source == "betano" else None,\n                "cuota_referencia": price if quote_source == "referencia_multicasa" else None,\n                "cuota_operativa": price, "cuota_fuente": quote_source,\n                "cuota_casas_referencia": quote_data.get("casas", []) if quote_source == "referencia_multicasa" else [],\n                "cuota_confirmada_en": quote_data.get("confirmada_en") or quote_data.get("actualizada_en"),
                 "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
                 "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
-                "modelo_fuente": "historico_resultados + partidos + betano",
+                "modelo_fuente": "historico_resultados + partidos + cuotas_operativas_verificadas",
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
@@ -456,7 +514,7 @@ def run():
     for p in already_today:
         used_fixtures[str(p.get("fixture_id"))] += 1
     remaining = max(0, MAX_DIA - len(already_today))
-    new_candidates.sort(key=lambda p: (p["probabilidad_cerebro"], p["cuota_betano"]), reverse=True)
+    new_candidates.sort(key=lambda p: (p["probabilidad_cerebro"], p["cuota_operativa"]), reverse=True)
     for p in new_candidates:
         if remaining <= 0:
             counters["limite_diario"] += 1
@@ -472,7 +530,7 @@ def run():
     predictions = list(current.values())
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
-    actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+    actualizar_estado_cuotas_predicciones(predictions, quotes, references, now)
     predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
     independent = [p for p in predictions if p.get("modelo_version") == VERSION]
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
@@ -482,8 +540,8 @@ def run():
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
     if counters["pronosticos_nuevos_generados"] > 0:
         functional_status = "operativo_sombra_con_pronosticos_nuevos"
-    elif counters["cuotas_confirmadas_vigentes"] == 0:
-        functional_status = "bloqueado_sin_cuotas_betano_confirmadas"
+    elif counters["cuotas_confirmadas_vigentes"] + counters["cuotas_referencia_vigentes"] == 0:
+        functional_status = "bloqueado_sin_cuotas_operativas_confirmadas"
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
@@ -500,13 +558,14 @@ def run():
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
-        "pronosticos_pendientes_con_cuota_confirmada_actual": sum(
+        "pronosticos_pendientes_con_cuota_operativa_actual": sum(
             p.get("modelo_version") == VERSION and p.get("resultado") is None
-            and p.get("cuota_betano_vigente") is True for p in predictions
+            and p.get("cuota_operativa_vigente") is True for p in predictions
         ),
         "diagnostico_filtros": counters,
         "diagnostico_cuotas": {
             "confirmadas_vigentes": counters["cuotas_confirmadas_vigentes"],
+            "referencias_multicasa_vigentes": counters["cuotas_referencia_vigentes"],
             "pendientes": counters["cuotas_pendientes"],
             "caducadas": counters["cuotas_caducadas"],
             "invalidas": counters["cuotas_invalidas"],
@@ -519,6 +578,7 @@ def run():
         "usa_predicciones_externas_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
                     "archivo_cuotas_actualizado_en": quotes.get("actualizado_en"),
+                    "archivo_referencias_actualizado_en": references.get("actualizado_en"),
                     "archivo_cuotas_ultima_ejecucion": quotes.get("ultima_ejecucion_en"),
                     "registros_heredados_excluidos": legacy_excluded},
         "resumen": summary, "pronosticos": predictions,
