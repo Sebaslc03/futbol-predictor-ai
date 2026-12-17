@@ -2,6 +2,13 @@ name: Actualizar cuotas reales Betano
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [cerebro-independiente-v2]
+    paths:
+      - 'actualizar_cuotas_betano.py'
+      - 'tests/test_actualizar_cuotas_betano.py'
+      - '.github/workflows/actualizar-cuotas-betano.yml'
+      - 'datos/partidos.json'
   schedule:
     - cron: '*/15 * * * *'
   workflow_run:
