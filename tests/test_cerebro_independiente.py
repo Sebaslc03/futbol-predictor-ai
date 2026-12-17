@@ -1,5 +1,7 @@
+import ast
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 
 import cerebro_independiente as cerebro
 
@@ -35,11 +37,26 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertLessEqual(points, 5.0)
         self.assertEqual(sample, 25)
 
-    def test_no_vortex_prediction_input(self):
-        from pathlib import Path
+    def test_only_independent_data_sources_are_loaded(self):
         source = Path(cerebro.__file__).read_text(encoding="utf-8")
-        self.assertNotIn("predicciones.json", source)
-        self.assertNotIn("predicciones_vortex", source)
+        tree = ast.parse(source)
+        loaded_paths = {
+            node.args[0].id
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "load"
+            and node.args
+            and isinstance(node.args[0], ast.Name)
+        }
+        self.assertEqual(
+            loaded_paths,
+            {"F_PARTIDOS", "F_HISTORICO", "F_CUOTAS", "F_SALIDA"},
+        )
+        self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
+        self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
+        self.assertEqual(cerebro.F_CUOTAS, cerebro.DATA / "cuotas_betano.json")
+        self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
 
 if __name__ == "__main__":
