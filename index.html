@@ -2409,8 +2409,8 @@ const URL_PREDICCIONES="./datos/predicciones.json";
 const URL_CALIBRACION="./datos/calibracion_probabilidades.json";
 const URL_BACKTEST="./datos/backtest_historico.json";
 const URL_HISTORIAL="./datos/historico_resultados.json";
-const URL_EN_DIRECTO="./datos/en_directo.json";
-const URL_ESTADO_DIRECTO="./datos/en_directo_estado.json";
+const URL_EN_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json";
+const URL_ESTADO_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo_estado.json";
 const URL_CUOTAS_BETANO="./datos/cuotas_betano.json";
 const URL_ALERTAS_CUOTA="./datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="./datos/auditoria_predicciones.json";
@@ -5257,7 +5257,7 @@ async function refrescarEnDirecto(){
     // Si existe manifiesto pero aún no se ha descargado la primera versión,
     // se continúa y se obtiene el JSON completo.
     const datos=await cargarJson(URL_EN_DIRECTO,false);
-    const prediccionesLive=await cargarJson("./datos/predicciones_en_directo.json",false);
+    const prediccionesLive=await cargarJson("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_en_directo.json",false);
 
     listaPrediccionesDirecto=
       Array.isArray(prediccionesLive.partidos)
@@ -5390,7 +5390,7 @@ async function iniciar(){
 
       cargarJson(URL_EN_DIRECTO,false),
 
-      cargarJson("./datos/predicciones_en_directo.json",false),
+      cargarJson("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_en_directo.json",false),
 
       cargarJson(URL_CUOTAS_BETANO,false),
 
@@ -5990,7 +5990,7 @@ programarActualizacionPanel();
   const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
   const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version==="independiente_v2"&&p.independiente===true&&p.modo==="SOMBRA"&&p.casa_cuotas==="1xBet"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
   let partidosEnDirecto=new Map();
-  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("./datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
+  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
   const actualizarEstadosVisibles=()=>document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
   const now=new Date(),today=localDay(now),agendaHasta=now.getTime()+7*86400000,minProb=65,minOdds=1.5;
