@@ -24,7 +24,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cerebro-independiente-v2-refresh-1xbet
+  group: cerebro-independiente-v2-refresh-1xbet-v2
   cancel-in-progress: false
 
 jobs:
@@ -120,23 +120,24 @@ jobs:
             git fetch origin cerebro-independiente-v2
             git reset --hard origin/cerebro-independiente-v2
             set +e
-            git fetch --no-tags origin main
+            curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o /tmp/referencias_cuotas_actuales.json
           python - <<'PY'
-          import json, subprocess, sys
+          import json, sys
           from datetime import datetime
           with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
               local = json.load(f)
+          with open("/tmp/referencias_cuotas_actuales.json", encoding="utf-8") as f:
+              remoto_data = json.load(f)
           usado = (local.get("fuentes") or {}).get("archivo_referencias_cuotas_actualizado_en")
-          remoto_txt = subprocess.check_output(["git", "show", "origin/main:datos/referencias_cuotas.json"], text=True)
-          remoto = json.loads(remoto_txt).get("actualizado_en")
+          remoto = remoto_data.get("actualizado_en")
           def fecha(valor):
               return datetime.fromisoformat(str(valor).replace("Z", "+00:00")) if valor else None
           if not usado or not remoto:
-              raise SystemExit("ERROR: no se puede verificar la versión de cuotas usada por el Cerebro.")
+              raise SystemExit("ERROR: no se puede verificar la versión del feed 1xBet usado por CEREBRO.")
           if fecha(remoto) > fecha(usado):
               print("Ejecución obsoleta: hay referencias 1xBet más recientes. Se descarta este diagnóstico.")
               sys.exit(10)
-          print("Diagnóstico calculado con la versión de cuotas más reciente disponible.")
+          print("Diagnóstico calculado con el feed 1xBet más reciente disponible.")
           PY
             estado=$?
             set -e
