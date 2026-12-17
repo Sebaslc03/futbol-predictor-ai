@@ -38,7 +38,7 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
                         "status": {"short": "FT"}},
             "teams": {"home": {"id": 12, "name": "Local 3"}, "away": {"id": 22, "name": "Visitante 3"}},
         }]
-        fixtures = cuotas.construir_fixtures_candidatos(partidos, self.ahora)
+        fixtures = cuotas.construir_fixtures_candidatos(partidos, self.ahora, league_ids=[99])
         self.assertEqual(list(fixtures), ["1"])
         mercados = fixtures["1"]["mercados_solicitados"]
         self.assertIn("Más de 2.5 goles", mercados)
@@ -46,6 +46,10 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertIn("Más de 21.5 tiros totales", mercados)
         self.assertIn("Más de 8.5 disparos a puerta", mercados)
         self.assertGreater(len(mercados), 30)
+
+    def test_rechaza_consultas_sin_ligas_prioritarias(self):
+        with self.assertRaises(ValueError):
+            cuotas.construir_fixtures_candidatos([], self.ahora, league_ids=[])
 
     def test_no_depende_del_archivo_de_predicciones_vortex(self):
         self.assertEqual(cuotas.ENTRADA, Path("datos/partidos.json"))
