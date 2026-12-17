@@ -9,7 +9,9 @@ name: Puente automático del Cerebro experimental
   schedule:
     - cron: '*/15 * * * *'
   workflow_run:
-    workflows: ["Actualizar partidos en directo"]
+    workflows:
+      - "Actualizar partidos en directo"
+      - "Actualizar cuotas reales Betano"
     types: [completed]
 
 permissions:
@@ -26,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Descargar exclusivamente la rama experimental
+      - name: Descargar exclusivamente el código de la rama experimental
         uses: actions/checkout@v4
         with:
           ref: cerebro-independiente-v2
@@ -37,56 +39,70 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Validar pruebas del actualizador de cuotas
-        run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
+      - name: Sincronizar la base de datos oficial de VORTEX
+        id: vortex-data
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          VORTEX_MAIN_SHA="$(git rev-parse FETCH_HEAD)"
+          echo "VORTEX_MAIN_SHA=$VORTEX_MAIN_SHA" >> "$GITHUB_ENV"
+          mkdir -p datos
+          for archivo in partidos.json historico_resultados.json cuotas_betano.json; do
+            git show "FETCH_HEAD:datos/$archivo" > "datos/$archivo"
+            test -s "datos/$archivo"
+            echo "Fuente VORTEX sincronizada: datos/$archivo"
+          done
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("partidos.json", "historico_resultados.json", "cuotas_betano.json"):
+              path = Path("datos") / name
+              with path.open(encoding="utf-8") as f:
+                  data = json.load(f)
+              if not isinstance(data, (dict, list)):
+                  raise SystemExit(f"Formato inesperado en {path}")
+              print(f"JSON VORTEX válido: {path}")
+          quotes = json.loads(Path("datos/cuotas_betano.json").read_text(encoding="utf-8"))
+          print("Última actualización cuotas:", quotes.get("actualizado_en"))
+          print("Última ejecución cuotas:", quotes.get("ultima_ejecucion_en"))
+          print("Partidos con snapshot de cuotas:", len(quotes.get("partidos") or {}))
+          PY
 
-      - name: Actualizar cuotas reales Betano
-        env:
-          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: ${{ github.event_name == 'workflow_run' && '5' || '20' }}
-          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '15'
-        run: python -u actualizar_cuotas_betano.py
-
-      - name: Detectar anomalías de cuotas
-        run: python -u detectar_errores_cuota.py
-
-      - name: Validar y ejecutar el Cerebro independiente
+      - name: Validar y ejecutar el Cerebro independiente con datos VORTEX
         run: |
           python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
           python -m unittest discover -s tests -v
           python -u cerebro_independiente.py
 
-      - name: Validar independencia, filtros y datos publicados
+      - name: Certificar fuente compartida y filtros
         run: |
           python - <<'PY'
-          import json
+          import json, os
           from pathlib import Path
 
-          requeridos = [
-              "datos/cuotas_betano.json",
-              "datos/referencias_cuotas.json",
-              "datos/alertas_errores_cuota.json",
-              "datos/cerebro_sombra.json",
-          ]
-          for nombre in requeridos:
-              ruta = Path(nombre)
-              if not ruta.exists():
-                  raise SystemExit(f"ERROR: falta {nombre}")
-              with ruta.open(encoding="utf-8") as f:
-                  json.load(f)
-              print("JSON OK:", nombre)
-
-          data = json.loads(Path("datos/cerebro_sombra.json").read_text(encoding="utf-8"))
+          data_path = Path("datos/cerebro_sombra.json")
+          if not data_path.exists():
+              raise SystemExit("ERROR: el Cerebro no publicó su diagnóstico.")
+          data = json.loads(data_path.read_text(encoding="utf-8"))
           assert data.get("usa_predicciones_vortex_como_entrada") is False
           assert data.get("interviene_en_predicciones_oficiales") is False
           assert data.get("envia_telegram") is False
+          fuentes = data.setdefault("fuentes", {})
+          fuentes["vortex_main_commit"] = os.environ["VORTEX_MAIN_SHA"]
+          fuentes["base_compartida_vortex"] = [
+              "datos/partidos.json",
+              "datos/historico_resultados.json",
+              "datos/cuotas_betano.json",
+          ]
+          data_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
           resumen = data.get("resumen") or {}
           filtros = resumen.get("diagnostico_filtros") or {}
           assert isinstance(filtros, dict)
           assert isinstance(resumen.get("diagnostico_cuotas"), dict)
           propios = [p for p in data.get("pronosticos", []) if p.get("modelo_version") == "independiente_v2"]
           assert resumen.get("capturadas") == len(propios)
-          pendientes_propios = [p for p in propios if p.get("resultado") is None]
           cuotas_vigentes = 0
           for p in propios:
               assert p.get("independiente") is True
@@ -98,62 +114,45 @@ jobs:
                       assert float(p.get("cuota_betano_actual") or 0) >= 1.50, "Cuota vigente por debajo del mínimo."
                       cuotas_vigentes += 1
                   else:
-                      assert p.get("cuota_betano_actual") is None, "Un precio histórico no puede presentarse como cuota actual."
+                      assert p.get("cuota_betano_actual") is None, "Una cuota histórica no puede presentarse como actual."
           assert resumen.get("pronosticos_pendientes_con_cuota_confirmada_actual", 0) == cuotas_vigentes, "Contador de cuotas actuales inconsistente."
-          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; {cuotas_vigentes} cuotas vigentes; los heredados no cuentan como aprendizaje.")
+          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; {cuotas_vigentes} cuotas vigentes.")
+          print("BASE COMPARTIDA VORTEX:", os.environ["VORTEX_MAIN_SHA"])
           PY
 
-      - name: Publicar únicamente datos experimentales en su rama
+      - name: Publicar solo el diagnóstico del Cerebro en la rama experimental
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           respaldo="/tmp/cerebro-bridge"
           mkdir -p "$respaldo"
-          for archivo in cuotas_betano.json referencias_cuotas.json alertas_errores_cuota.json cerebro_sombra.json; do
-            cp "datos/$archivo" "$respaldo/$archivo"
-          done
+          cp datos/cerebro_sombra.json "$respaldo/cerebro_sombra.json"
+
+          # Si VORTEX cambió sus datos mientras se calculaba, no publicamos un diagnóstico desfasado.
+          git fetch --no-tags --depth=1 origin main
+          SHA_FINAL="$(git rev-parse FETCH_HEAD)"
+          if [ "$SHA_FINAL" != "$VORTEX_MAIN_SHA" ]; then
+            echo "VORTEX publicó datos nuevos durante el cálculo. Se descarta este resultado; la siguiente ejecución usará la base actual."
+            exit 1
+          fi
 
           for intento in 1 2 3 4 5; do
             git fetch --depth=1 origin cerebro-independiente-v2
             git reset --hard origin/cerebro-independiente-v2
-
-            # No publicar un diagnóstico calculado con cuotas más antiguas que las remotas.
-            python - "$respaldo" <<'PY'
-          import json, sys
-          from pathlib import Path
-          from datetime import datetime
-
-          carpeta = Path(sys.argv[1])
-          local_cuotas = json.loads((carpeta / "cuotas_betano.json").read_text(encoding="utf-8"))
-          remoto_cuotas = json.loads(Path("datos/cuotas_betano.json").read_text(encoding="utf-8"))
-          local_diag = json.loads((carpeta / "cerebro_sombra.json").read_text(encoding="utf-8"))
-          remoto = remoto_cuotas.get("ultima_ejecucion_en")
-          usado = (local_diag.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
-          def fecha(v):
-              return datetime.fromisoformat(str(v).replace("Z", "+00:00")) if v else None
-          if remoto and usado and fecha(remoto) > fecha(usado):
-              raise SystemExit("La rama ya contiene cuotas más recientes; se descarta este diagnóstico para evitar publicar datos obsoletos.")
-          if not local_cuotas.get("ultima_ejecucion_en"):
-              raise SystemExit("El actualizador no dejó una marca de ejecución de cuotas; no se publica.")
-          PY
-
-            for archivo in cuotas_betano.json referencias_cuotas.json alertas_errores_cuota.json cerebro_sombra.json; do
-              cp "$respaldo/$archivo" "datos/$archivo"
-            done
-            git add datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+            cp "$respaldo/cerebro_sombra.json" datos/cerebro_sombra.json
+            git add datos/cerebro_sombra.json
             if git diff --cached --quiet; then
-              echo "No hay cambios nuevos que publicar en la rama experimental."
+              echo "El diagnóstico ya está actualizado."
               exit 0
             fi
-            git commit -m "Actualizar cuotas y diagnóstico del Cerebro experimental"
+            git commit -m "Publicar diagnóstico del Cerebro con base VORTEX compartida"
             if git push origin HEAD:cerebro-independiente-v2; then
-              echo "CUOTAS Y DIAGNÓSTICO DEL CEREBRO PUBLICADOS EN LA RAMA EXPERIMENTAL."
+              echo "DIAGNÓSTICO PUBLICADO. LOS DATOS DE ENTRADA PROCEDEN DE MAIN/VORTEX."
               exit 0
             fi
-            echo "Conflicto de publicación; se vuelve a integrar la última versión (intento $intento/5)."
+            echo "Conflicto al publicar diagnóstico; reintentando ($intento/5)."
           done
           echo "ERROR: no se pudo publicar tras cinco intentos."
           exit 1
