@@ -13,8 +13,15 @@ on:
       - 'analisis_valor_cuotas.py'
       - 'detectar_errores_cuota.py'
       - 'actualizar_cuotas_betano.py'
+      - '.github/workflows/ejecutar-motor-vortex.yml'
+      - '.github/workflows/actualizar-cuotas-betano.yml'
   schedule:
     - cron: '*/15 * * * *'
+  workflow_run:
+    workflows:
+      - "Actualizar cuotas reales Betano"
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -26,12 +33,15 @@ concurrency:
 
 jobs:
   ejecutar-motor:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
-      - name: Descargar repositorio
+      - name: Descargar código y datos de la rama oficial
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -57,7 +67,7 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: "5"
-          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: "60"
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: "5"
         run: python -u actualizar_cuotas_betano.py
 
       - name: Analizar posibles anomalías de cuota
@@ -87,7 +97,7 @@ jobs:
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: "20"
-          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: "15"
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: "5"
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
