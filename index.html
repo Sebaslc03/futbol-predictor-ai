@@ -4129,7 +4129,7 @@ function cuotaBetanoVigente(dato){
   if(!dato||dato.estado!=="confirmada"||!dato.confirmada_en)return false;
   const t=Date.parse(dato.confirmada_en);
   const edad=Date.now()-t;
-  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=90*60*1000;
+  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=10*60*1000;
 }
 
 function textoEstadoCuota(dato){
@@ -4142,7 +4142,7 @@ function textoEstadoCuota(dato){
   if(sello){
     const t=Date.parse(sello);
     const edad=Date.now()-t;
-    if(dato.estado==="caducada"||(Number.isFinite(t)&&edad>90*60*1000)){
+    if(dato.estado==="caducada"||(Number.isFinite(t)&&edad>10*60*1000)){
       return "Cuota caducada: "+valor.toFixed(2)+" · solo referencia histórica ("+fechaHora(sello)+")";
     }
     if(Number.isFinite(t)&&edad< -2*60*1000){
@@ -4238,15 +4238,30 @@ function mostrarRadarBetano(){
   const actualizado=datosCuotasBetano.actualizado_en?fechaHora(datosCuotasBetano.actualizado_en):"Sin actualización registrada";
   const casaConfirmada=datosCuotasBetano.casa_confirmada_por_api||"Betano pendiente de verificación";
   const idCasa=datosCuotasBetano.bookmaker_id??"No asignado";
+  const sellosConfirmacion=Object.values(datosCuotasBetano.partidos||{}).flatMap(partido=>
+    Object.values(partido?.cuotas||{}).map(dato=>Date.parse(dato?.confirmada_en||dato?.actualizada_en||"")).filter(Number.isFinite)
+  );
+  const ultimaConfirmacionMs=sellosConfirmacion.reduce((maximo,sello)=>Math.max(maximo,sello),0);
+  const ultimaConfirmacion=ultimaConfirmacionMs?fechaHora(new Date(ultimaConfirmacionMs).toISOString()):"Sin confirmación histórica";
+  const diagnosticoBetano=datosCuotasBetano.diagnostico_disponibilidad_betano||{};
+  const muestraBetano=Number(diagnosticoBetano.partidos_muestreados||0);
+  const partidosConBetano=Number(diagnosticoBetano.partidos_con_betano||0);
+  const cuotasNuevas=Number(datosCuotasBetano.total_cuotas_confirmadas_en_ejecucion||0);
   estado.innerHTML='<strong>Fuente: API-Football · '+escapar(casaConfirmada)+' (ID '+escapar(idCasa)+')</strong><br>'+
     'Estado: '+escapar(datosCuotasBetano.estado||"Sin estado")+'<br>'+
     'Última consulta: '+escapar(actualizado)+'<br>'+
-    'Partidos consultados: '+Number(datosCuotasBetano.total_partidos_consultados||0)+
-    ' · Partidos con cuotas guardadas: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
+    'Última cuota Betano confirmada: '+escapar(ultimaConfirmacion)+'<br>'+
+    'Cuotas Betano nuevas en la última consulta: '+cuotasNuevas+'<br>'+
+    'Betano disponible en la muestra: '+partidosConBetano+'/'+muestraBetano+' partidos<br>'+
+    'Partidos consultados en el último lote: '+Number(datosCuotasBetano.total_partidos_consultados||0)+
+    ' · Partidos con snapshots históricos: '+Number(datosCuotasBetano.total_partidos_con_cuotas||0);
   if(!enlazadas.length){
+    const sinBetanoEnMuestra=muestraBetano>0&&partidosConBetano===0;
     const detalleEstado=datosCuotasBetano.detalle_error
       ? " Motivo: "+escapar(datosCuotasBetano.detalle_error)
-      : " Todavía no existe una cuota guardada que coincida con los mercados futuros del modelo.";
+      : sinBetanoEnMuestra
+        ? " La API-Football no devolvió cuotas Betano en los "+muestraBetano+" partidos muestreados. Las cuotas de otras casas no se presentan como Betano."
+        : " Todavía no existe una cuota Betano confirmada que coincida con los mercados futuros del modelo.";
     destino.innerHTML='<p class="sin-datos">No hay cuotas Betano guardadas para mostrar.'+detalleEstado+'</p>';
     return;
   }
