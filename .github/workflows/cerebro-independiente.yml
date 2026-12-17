@@ -31,6 +31,9 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Comprobar sintaxis Python
+        run: python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
+
       - name: Ejecutar Cerebro independiente
         run: python -u cerebro_independiente.py
 
