@@ -24,7 +24,7 @@ SALIDA_REFERENCIAS = Path("datos/referencias_cuotas.json")
 F_LIGAS_PRIORITARIAS = Path("datos/ligas_prioritarias.json")
 
 
-def consultar(endpoint, params, key):
+def consultar(endpoint, params, key, diagnostico=None):
     url = BASE + endpoint + "?" + urlencode(params)
     req = Request(url, headers={"x-apisports-key": key})
     try:
@@ -38,7 +38,31 @@ def consultar(endpoint, params, key):
         raise RuntimeError(f"Error de conexión: {exc}")
     if payload.get("errors"):
         raise RuntimeError("API-Football: " + json.dumps(payload["errors"], ensure_ascii=False))
+    if isinstance(diagnostico, dict):
+        diagnostico.update({
+            "endpoint": endpoint,
+            "parametros": {k: v for k, v in params.items() if k != "api_key"},
+            "resultados_api": payload.get("results"),
+            "paginacion": payload.get("paging"),
+            "elementos_respuesta": len(payload.get("response", [])),
+        })
     return payload.get("response", []), remaining
+
+
+def resumir_bookmakers(response):
+    """Devuelve únicamente IDs/nombres de casas recibidas; nunca precios ni credenciales."""
+    encontrados = {}
+    for event in response if isinstance(response, list) else []:
+        if not isinstance(event, dict):
+            continue
+        for bookmaker in event.get("bookmakers", []):
+            if not isinstance(bookmaker, dict):
+                continue
+            bid = bookmaker.get("id")
+            name = str(bookmaker.get("name") or "").strip()
+            if name:
+                encontrados[str(bid or "sin_id")] = name
+    return [{"id": bid, "nombre": name} for bid, name in sorted(encontrados.items())]
 
 
 def descubrir_betano(key):
@@ -601,6 +625,7 @@ def main():
     detalle_rate_limit = None
     consultas_betano_dirigidas = 0
     errores_consulta_betano_dirigida = 0
+    diagnosticos_cobertura = []
 
     for fid, meta in fixtures.items():
         consultados += 1
@@ -611,23 +636,43 @@ def main():
         try:
             # Sin parámetro bookmaker: una llamada recupera todas las casas disponibles
             # para el partido y evita multiplicar el consumo por número de casas.
-            response, restantes = consultar("/odds", {"fixture": fid}, key)
-            # La respuesta multi-casa puede venir paginada y omitir Betano de la
-            # primera página. Si no aparece, se consulta el bookmaker 32 de forma
-            # dirigida para no confundir ausencia en la página con ausencia real.
+            diagnostico_multi = {}
+            response, restantes = consultar("/odds", {"fixture": fid}, key, diagnostico_multi)
+            casas_multi = resumir_bookmakers(response)
+            diagnostico_directo = None
+            # La respuesta multi-casa puede no incluir Betano para ese fixture.
+            # Consultamos el ID verificado y registramos qué casas devuelve realmente
+            # el filtro, para distinguir falta de cobertura de un filtro ignorado.
             if not respuesta_contiene_betano(response, bookmaker_id):
                 consultas_betano_dirigidas += 1
+                diagnostico_directo = {}
                 try:
                     respuesta_betano, restantes_betano = consultar(
-                        "/odds", {"fixture": fid, "bookmaker": bookmaker_id}, key
+                        "/odds", {"fixture": fid, "bookmaker": bookmaker_id}, key, diagnostico_directo
+                    )
+                    casas_directas = resumir_bookmakers(respuesta_betano)
+                    diagnostico_directo["casas_devueltas"] = casas_directas
+                    diagnostico_directo["betano_id_en_respuesta"] = respuesta_contiene_betano(
+                        respuesta_betano, bookmaker_id
                     )
                     if respuesta_betano:
                         response = list(response) + list(respuesta_betano)
                     restantes = restantes_betano
                 except Exception as exc:
                     errores_consulta_betano_dirigida += 1
+                    diagnostico_directo["error"] = str(exc)[:300]
                     print("ADVERTENCIA: consulta dirigida a Betano falló; se conservan referencias multi-casa:",
                           str(exc))
+            else:
+                casas_directas = []
+            diagnostico_cobertura = {
+                "fixture_id": str(fid),
+                "partido": f"{meta.get('local', '')} vs {meta.get('visitante', '')}",
+                "consulta_multi": diagnostico_multi,
+                "casas_multi": casas_multi,
+                "consulta_betano_dirigida": diagnostico_directo,
+                "betano_en_respuesta_final": respuesta_contiene_betano(response, bookmaker_id),
+            }
             # El sello se toma al recibir la última respuesta, no al inicio del lote.
             capturado_en = datetime.now(timezone.utc).isoformat()
         except Exception as exc:
@@ -714,8 +759,12 @@ def main():
             "cuotas": fusionadas,
         }
         referencias_partidos[fid] = referencias
+        diagnosticos_cobertura.append(diagnostico_cobertura)
         print("Cuotas Betano nuevas:", len(nuevas_betano),
-              "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
+              "| referencias de otras casas:", sum(len(v) for v in referencias.values()),
+              "| casas multi:", len(casas_multi),
+              "| casas consulta dirigida:", len(diagnostico_directo.get("casas_devueltas", [])) if diagnostico_directo else 0,
+              "| Betano en respuesta:", diagnostico_cobertura["betano_en_respuesta_final"])
 
     guardar_referencias({"partidos": referencias_partidos})
     resultado["total_partidos_consultados"] = consultados
@@ -727,6 +776,12 @@ def main():
     resultado["total_precios_referencia_en_ejecucion"] = referencias_nuevas
     resultado["consultas_betano_dirigidas_en_ejecucion"] = consultas_betano_dirigidas
     resultado["errores_consulta_betano_dirigida_en_ejecucion"] = errores_consulta_betano_dirigida
+    resultado["diagnostico_cobertura_betano"] = {
+        "total_fixtures_con_diagnostico": len(diagnosticos_cobertura),
+        "fixtures_con_betano_en_respuesta": sum(1 for x in diagnosticos_cobertura if x.get("betano_en_respuesta_final")),
+        "fixtures_sin_betano_en_respuesta": sum(1 for x in diagnosticos_cobertura if not x.get("betano_en_respuesta_final")),
+        "muestras": diagnosticos_cobertura[:20],
+    }
     resultado["solicitudes_restantes"] = restantes
     if rate_limited:
         resultado["estado"] = "limite_api_429_cuotas_conservadas"
