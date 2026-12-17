@@ -38,14 +38,40 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Obtener el feed multi-casa y filtrar 1xBet
+      - name: Sincronizar estadísticas históricas y feed 1xBet sin descargas innecesarias
         shell: bash
         run: |
           set -euo pipefail
           MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
           curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o datos/referencias_cuotas.json
           test -s datos/referencias_cuotas.json
-          echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
+
+          # Compara los SHA de los archivos grandes; solo descarga si cambiaron en main.
+          curl -fsSL "https://api.github.com/repos/Sebaslc03/futbol-predictor-ai/git/trees/${MAIN_SHA}?recursive=1" -o /tmp/vortex_main_tree.json
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          tree = json.loads(Path("/tmp/vortex_main_tree.json").read_text(encoding="utf-8"))
+          remote = {x["path"]: x["sha"] for x in tree.get("tree", []) if x.get("type") == "blob"}
+          changed = []
+          for path in ("datos/partidos.json", "datos/historico_resultados.json"):
+              remote_sha = remote.get(path)
+              local = subprocess.run(["git", "rev-parse", f"HEAD:{path}"], capture_output=True, text=True)
+              local_sha = local.stdout.strip() if local.returncode == 0 else ""
+              if remote_sha and remote_sha != local_sha:
+                  changed.append(path)
+          Path("/tmp/vortex_files_to_sync.txt").write_text("\n".join(changed), encoding="utf-8")
+          print("Archivos históricos que requieren sincronización:", changed or "ninguno")
+          PY
+          while IFS= read -r archivo; do
+            [ -n "$archivo" ] || continue
+            mkdir -p "$(dirname "$archivo")"
+            curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/${archivo}" -o "${archivo}"
+            test -s "${archivo}"
+            echo "Sincronizado desde main: ${archivo}"
+          done < /tmp/vortex_files_to_sync.txt
+
           python - <<'PY'
           import json
           from pathlib import Path
@@ -56,6 +82,9 @@ jobs:
                   if isinstance(q, dict) and str(q.get("bookmaker_id")) == "11"
                   and str(q.get("casa") or "").strip().casefold() == "1xbet")
           print(f"Feed 1xBet: {n} precios en {len(partidos)} partidos.")
+          for name in ("partidos.json", "historico_resultados.json"):
+              path = Path("datos") / name
+              print(f"{name}: {path.stat().st_size if path.exists() else 0} bytes")
           PY
 
       - name: Validar código y pruebas independientes
