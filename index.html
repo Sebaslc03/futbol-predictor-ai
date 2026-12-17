@@ -4576,7 +4576,8 @@ function mostrarCentroOportunidades(){
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
       const enviada=items.map(x=>Date.parse(x.enviada_en||"")).filter(Number.isFinite).sort((a,b)=>a-b)[0]||0;
       const cuota=Number(items.find(x=>Number(x.combo_cuota_total)>1)?.combo_cuota_total)||null;
-      return {id,items,estado,enviada,cuota};
+      const casa=String(items[0]?.combo_casa||items[0]?.cuota_casa||"Betano");
+      return {id,items,estado,enviada,cuota,casa};
     })
     .sort((a,b)=>b.enviada-a.enviada);
   // Si por datos históricos hay un grupo incompleto, no se inventa un combo: se conserva por selección.
@@ -4604,7 +4605,7 @@ function mostrarCentroOportunidades(){
       .slice(0,12);
     const bloqueMotorPendiente=candidatosMotorPendientes.length
       ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
-       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta confirmar una cuota real y vigente de Betano.</p>'+
+       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de Betano o una referencia 1xBet reciente para el mismo mercado.</p>'+
        '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>
          '<article class="oportunidad-pro">'+
            '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
@@ -4613,10 +4614,10 @@ function mostrarCentroOportunidades(){
            '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
            '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
            '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
-           '<span class="estado-pendiente">CUOTA BETANO PENDIENTE · NO ENVIADO A TELEGRAM</span>'+
+           '<span class="estado-pendiente">CUOTA VIGENTE PENDIENTE · NO ENVIADO A TELEGRAM</span>'+
          '</article>'
        ).join("")+'</div>'
-      :'<div class="mensaje">El motor no tiene pronósticos validados con inicio en las próximas 24 horas que estén pendientes de cuota Betano.</div>';
+      :'<div class="mensaje">El motor no tiene pronósticos validados con inicio en las próximas 24 horas pendientes de una cuota utilizable.</div>';
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">Todavía no hay combos nuevos registrados como enviados a Telegram.</div>'+
       bloqueMotorPendiente;
@@ -4665,7 +4666,7 @@ function mostrarCentroOportunidades(){
           '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPartido+'</div>'+
           '<div class="meta">🕒 Inicio: '+escapar(horaPartido)+'</div>'+
           '<div class="meta">'+escapar(o.liga||"")+' · '+escapar(o.mercado||"Mercado")+' · Probabilidad '+prob+'</div>'+
-          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota: '+(Number(o.cuota_betano)>1?Number(o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
+          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota '+escapar(o.cuota_casa||"Betano")+': '+(Number(o.cuota??o.cuota_betano)>1?Number(o.cuota??o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
         '</div>';
       }).join("");
       return '<article class="oportunidad-pro '+clasesCombo(g.estado)+'">' +
@@ -4674,7 +4675,7 @@ function mostrarCentroOportunidades(){
         '<h3>COMBO #'+String(i+1).padStart(2,"0")+'</h3>'+
         estadoCombo(g.estado)+
         '<div class="meta">Enviado: '+escapar(fecha)+'</div>'+
-        '<div class="meta">3 selecciones · Cuota combinada Betano: <strong>'+(g.cuota?g.cuota.toFixed(2):"No disponible en el registro")+'</strong></div>'+
+        '<div class="meta">3 selecciones · Cuota combinada '+escapar(g.casa)+': <strong>'+(g.cuota?g.cuota.toFixed(2):"No disponible en el registro")+'</strong></div>'+
         '<div class="combo-selecciones-lista">'+selecciones+'</div>'+
         '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(g.id)+'">QUITAR TARJETA</button>'+
       '</article>';
@@ -4792,7 +4793,7 @@ function resumenRentabilidadDiariaTelegram(datos, resultados){
   const porClave=new Map(registrosResultado.map(r=>[String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""),r]));
   const registros=registrosBase.map(r=>{
     const resultado=(r?.id&&porId.get(String(r.id)))||porClave.get(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""));
-    return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
+    return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota:r.cuota??resultado.cuota,cuota_casa:r.cuota_casa??resultado.cuota_casa,cuota_fuente:r.cuota_fuente??resultado.cuota_fuente,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
   });
   const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
   const hoy=dia(new Date());
@@ -4985,7 +4986,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
               ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
               :"—";
-            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-prob">'+(r.cuota_betano?'@ '+Number(r.cuota_betano).toFixed(2):'No registrada')+'</strong>'+(r.cuota_betano_capturada_en?'<small class="audit-competition">'+escapar(fechaHora(r.cuota_betano_capturada_en))+'</small>':'')+'</td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-prob">'+(r.cuota!=null?'@ '+Number(r.cuota).toFixed(2)+' · '+escapar(r.cuota_casa||'Betano'):r.cuota_betano?'@ '+Number(r.cuota_betano).toFixed(2)+' · Betano':'No registrada')+'</strong>'+((r.cuota_capturada_en||r.cuota_betano_capturada_en)?'<small class="audit-competition">'+escapar(fechaHora(r.cuota_capturada_en||r.cuota_betano_capturada_en))+'</small>':'')+'</td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
           }).join("")||'<tr><td colspan="6">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
         </tbody>
       </table>
@@ -5048,7 +5049,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
         <td><div class="audit-match">${escapar(r.local||"Local")} <span>vs</span> ${escapar(r.visitante||"Visitante")}</div><small class="audit-competition">${escapar(r.liga||"Competición")} · ${escapar(fechaHora(r.fecha_partido||r.generada_en))}</small></td>
         <td><span class="audit-market">${escapar(r.mercado||"Mercado no indicado")}</span></td>
         <td><strong class="audit-prob">${porcentaje(r.probabilidad)}</strong></td>
-        <td><strong class="audit-prob">${r.cuota_betano ? "@ " + Number(r.cuota_betano).toFixed(2) : "No registrada"}</strong>${r.cuota_betano_capturada_en ? '<small class="audit-competition">' + escapar(fechaHora(r.cuota_betano_capturada_en)) + '</small>' : ""}</td>
+        <td><strong class="audit-prob">${r.cuota != null ? "@ " + Number(r.cuota).toFixed(2) + " · " + escapar(r.cuota_casa || "Betano") : r.cuota_betano ? "@ " + Number(r.cuota_betano).toFixed(2) + " · Betano" : "No registrada"}</strong>${r.cuota_capturada_en || r.cuota_betano_capturada_en ? '<small class="audit-competition">' + escapar(fechaHora(r.cuota_capturada_en || r.cuota_betano_capturada_en)) + '</small>' : ""}</td>
         <td><strong class="audit-scoreline">${marcador}</strong></td>
         <td><span class="audit-status ${clase}"><i></i>${escapar(estado)}</span></td>
       </tr>`;
@@ -5865,7 +5866,7 @@ programarActualizacionPanel();
     const grupos=new Map();
     (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>p?.combo_id&&p?.enviada_en).forEach(p=>{
       const id=String(p.combo_id);
-      if(!grupos.has(id))grupos.set(id,{id,items:[],cuota:Number(p.combo_cuota_total)||1,enviada_en:p.enviada_en});
+      if(!grupos.has(id))grupos.set(id,{id,items:[],cuota:Number(p.combo_cuota_total)||1,casa:String(p.combo_casa||p.cuota_casa||"Betano"),enviada_en:p.enviada_en});
       const g=grupos.get(id);g.items.push(p);
       if(Number(p.combo_cuota_total)>1)g.cuota=Number(p.combo_cuota_total);
       if(new Date(p.enviada_en)<new Date(g.enviada_en))g.enviada_en=p.enviada_en;
@@ -5878,7 +5879,7 @@ programarActualizacionPanel();
     sel.innerHTML='<option value="">Selecciona el combo que jugaste...</option>'+combos.map(g=>{
       const fecha=new Date(g.enviada_en).toLocaleDateString("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short"});
       const estado=registrados.has(g.id)?" · YA REGISTRADO":"";
-      return '<option value="'+escapeHTML(g.id)+'">'+escapeHTML(fecha)+' · COMBO '+g.id.slice(0,6).toUpperCase()+' · '+g.items.length+' partidos · Cuota '+g.cuota.toFixed(2)+estado+'</option>';
+      return '<option value="'+escapeHTML(g.id)+'">'+escapeHTML(fecha)+' · COMBO '+g.id.slice(0,6).toUpperCase()+' · '+g.items.length+' partidos · '+escapeHTML(g.casa)+' '+g.cuota.toFixed(2)+estado+'</option>';
     }).join("");
     if(anterior&&combos.some(g=>g.id===anterior))sel.value=anterior;
     if(!combos.length)sel.innerHTML='<option value="">Aún no hay combos identificados en el historial de Telegram</option>';
@@ -5896,9 +5897,9 @@ programarActualizacionPanel();
     const fecha=new Date(g.enviada_en).toLocaleDateString("en-CA",{timeZone:"America/Bogota"});
     $r("registroFecha").value=fecha;
     $r("registroPartido").value="COMBO "+g.id.slice(0,8).toUpperCase()+" · "+items.map(p=>p.local+" vs "+p.visitante).join(" / ");
-    $r("registroMercado").value=items.length+" selecciones · Cuota combinada Betano";
+    $r("registroMercado").value=items.length+" selecciones · Cuota combinada "+g.casa;
     $r("registroCuota").value=g.cuota.toFixed(2);
-    $r("registroComboDetalle").innerHTML='<strong>Cuota combinada: '+g.cuota.toFixed(2)+'</strong><div class="registro-combo-selecciones">'+items.map((p,i)=>(i+1)+'. '+escapeHTML(p.local)+' vs '+escapeHTML(p.visitante)+' — '+escapeHTML(p.mercado)+' ('+Number(p.cuota_betano||0).toFixed(2)+')').join("<br>")+'</div>';
+    $r("registroComboDetalle").innerHTML='<strong>Cuota combinada '+escapeHTML(g.casa)+': '+g.cuota.toFixed(2)+'</strong><div class="registro-combo-selecciones">'+items.map((p,i)=>(i+1)+'. '+escapeHTML(p.local)+' vs '+escapeHTML(p.visitante)+' — '+escapeHTML(p.mercado)+' ('+escapeHTML(p.cuota_casa||"Betano")+' '+Number(p.cuota??p.cuota_betano??0).toFixed(2)+')').join("<br>")+'</div>';
   }
   function render(){
     const items=leer(),resueltas=items.filter(a=>neto(a)!==null),balance=resueltas.reduce((s,a)=>s+neto(a),0),apostado=resueltas.reduce((s,a)=>s+(Number(a.stake)||0),0);
@@ -5923,7 +5924,7 @@ programarActualizacionPanel();
     if(!combo){alert("Selecciona primero un combo real del historial de Telegram.");return}
     const itemsPrevios=leer();
     if(itemsPrevios.some(a=>a.combo_id===comboId)){alert("Este combo ya está registrado en tu historial.");return}
-    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota_betano)||0,estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
+    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota??p.cuota_betano)||0,cuota_casa:p.cuota_casa||"Betano",estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
     if(!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Selecciona un combo válido e introduce el importe apostado.");return}
     itemsPrevios.push(apuesta);if(!guardar(itemsPrevios))return;
     e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
