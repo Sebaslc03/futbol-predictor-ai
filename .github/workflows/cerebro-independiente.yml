@@ -4,6 +4,10 @@ on:
   push:
     branches: [cerebro-independiente-v2]
   workflow_dispatch:
+  # Se ejecuta diez minutos después de cada ventana de cuotas (*/15),
+  # para consumir el snapshot que acaba de publicar Betano.
+  schedule:
+    - cron: '10,25,40,55 * * * *'
 
 permissions:
   contents: write
