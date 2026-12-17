@@ -129,13 +129,14 @@ jobs:
           for intento in 1 2 3 4 5; do
             git fetch origin "${GITHUB_REF_NAME}"
             git reset --hard "origin/${GITHUB_REF_NAME}"
+            set +e
             python - <<'PY'
-          import json, subprocess, sys
+          import json, subprocess, sys, os
           from datetime import datetime
           local = json.load(open("/tmp/cerebro_sombra_generado.json", encoding="utf-8"))
           usado = (local.get("fuentes") or {}).get("archivo_cuotas_ultima_ejecucion")
           remoto = json.loads(subprocess.check_output(
-              ["git", "show", "origin/" + __import__("os").environ["GITHUB_REF_NAME"] + ":datos/cuotas_betano.json"],
+              ["git", "show", "origin/" + os.environ["GITHUB_REF_NAME"] + ":datos/cuotas_betano.json"],
               text=True
           )).get("ultima_ejecucion_en")
           def fecha(v):
@@ -150,6 +151,7 @@ jobs:
           print("Confirmado: Cerebro consumió exactamente el último snapshot de Betano.")
           PY
             estado=$?
+            set -e
             if [ "$estado" -eq 10 ]; then
               echo "No se publica un diagnóstico obsoleto; la siguiente actualización lo recalculará."
               exit 0
