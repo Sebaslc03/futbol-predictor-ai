@@ -24,7 +24,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: cerebro-independiente-v2-refresh
+  group: cerebro-independiente-v2-refresh-1xbet
   cancel-in-progress: false
 
 jobs:
@@ -39,18 +39,24 @@ jobs:
           ref: cerebro-independiente-v2
           fetch-depth: 1
 
-      - name: Sincronizar datos oficiales desde main (solo lectura)
+      - name: Actualizar feed ligero de cuotas 1xBet desde main
         shell: bash
         run: |
           set -euo pipefail
-          git fetch --no-tags origin main
-          MAIN_SHA="$(git rev-parse origin/main)"
-          for archivo in datos/partidos.json datos/historico_resultados.json datos/referencias_cuotas.json; do
-            git show "origin/main:${archivo}" > "${archivo}"
-            test -s "${archivo}"
-          done
+          MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          curl -fsSL "https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/referencias_cuotas.json" -o datos/referencias_cuotas.json
+          test -s datos/referencias_cuotas.json
           echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
-          echo "Datos sincronizados desde main: ${MAIN_SHA}"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("datos/referencias_cuotas.json").read_text(encoding="utf-8"))
+          partidos = data.get("partidos") or {}
+          n = sum(1 for markets in partidos.values() for options in markets.values()
+                  if isinstance(options, list) for q in options
+                  if isinstance(q, dict) and str(q.get("bookmaker_id")) == "11")
+          print(f"Feed 1xBet actualizado: {n} precios en {len(partidos)} partidos.")
+          PY
 
       - name: Preparar Python
         uses: actions/setup-python@v5
