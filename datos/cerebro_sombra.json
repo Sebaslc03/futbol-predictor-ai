@@ -5,18 +5,18 @@
   "interviene_en_predicciones_oficiales": false,
   "envia_telegram": false,
   "usa_consultas_api": false,
-  "generado_en": "2026-12-17T01:05:26.942494+00:00",
+  "generado_en": "2026-12-17T02:25:22.142133+00:00",
   "fuentes": {
     "auditoria_registros_total": 14145,
     "auditoria_cerrados_utilizados": 5472,
     "historico_partidos_disponibles": 11982,
     "partidos_api_guardados": 4502,
-    "resultados_reales_disponibles": 14209,
-    "resultados_sombra_resueltos_en_esta_ejecucion": 0,
+    "resultados_reales_disponibles": 14210,
+    "resultados_sombra_resueltos_en_esta_ejecucion": 47,
     "backtest_historico_registros": 1941,
     "backtest_estadisticas_registros": 296,
-    "observaciones_entrenamiento_unicas": 29184,
-    "pronosticos_sombra_resueltos_aprendidos": 86,
+    "observaciones_entrenamiento_unicas": 29231,
+    "pronosticos_sombra_resueltos_aprendidos": 133,
     "partidos_con_registro_de_cuotas_betano": 510,
     "partidos_con_cuotas_de_referencia": 4,
     "estado_calibracion_vortex": "calibracion_validada",
@@ -39,15 +39,15 @@
   "resumen": {
     "estado": "MODO PRUEBA · SIN CONEXIÓN AL MOTOR OFICIAL",
     "predicciones_capturadas": 7489,
-    "pendientes": 7403,
-    "evaluadas": 86,
+    "pendientes": 7356,
+    "evaluadas": 133,
     "metricas_globales": {
-      "evaluados": 86,
-      "acierto_vortex_pct": 84.88,
-      "acierto_cerebro_pct": 84.88,
-      "brier_vortex": 0.132362,
-      "brier_cerebro": 0.124542,
-      "mejora_brier_pct": 5.91
+      "evaluados": 133,
+      "acierto_vortex_pct": 81.2,
+      "acierto_cerebro_pct": 81.2,
+      "brier_vortex": 0.148446,
+      "brier_cerebro": 0.142446,
+      "mejora_brier_pct": 4.04
     },
     "por_mercado": {
       "Ambos marcan: Sí": {
@@ -59,20 +59,20 @@
         "mejora_brier_pct": 14.57
       },
       "Doble oportunidad 12": {
-        "evaluados": 12,
+        "evaluados": 13,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.084164,
-        "brier_cerebro": 0.057772,
-        "mejora_brier_pct": 31.36
+        "brier_vortex": 0.08513,
+        "brier_cerebro": 0.058568,
+        "mejora_brier_pct": 31.2
       },
       "Doble oportunidad 1X": {
-        "evaluados": 5,
-        "acierto_vortex_pct": 60.0,
-        "acierto_cerebro_pct": 60.0,
-        "brier_vortex": 0.252247,
-        "brier_cerebro": 0.260638,
-        "mejora_brier_pct": -3.33
+        "evaluados": 6,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.290478,
+        "brier_cerebro": 0.305529,
+        "mejora_brier_pct": -5.18
       },
       "Doble oportunidad X2": {
         "evaluados": 3,
@@ -82,21 +82,69 @@
         "brier_cerebro": 0.193207,
         "mejora_brier_pct": 0.18
       },
-      "Menos de 11.5 disparos a puerta": {
+      "Menos de 10.5 córners": {
         "evaluados": 1,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.090601,
-        "brier_cerebro": 0.056169,
-        "mejora_brier_pct": 38.0
+        "brier_vortex": 0.113569,
+        "brier_cerebro": 0.113569,
+        "mejora_brier_pct": 0.0
+      },
+      "Menos de 10.5 disparos a puerta": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 0.0,
+        "acierto_cerebro_pct": 0.0,
+        "brier_vortex": 0.456976,
+        "brier_cerebro": 0.516961,
+        "mejora_brier_pct": -13.13
+      },
+      "Menos de 11.5 córners": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.070225,
+        "brier_cerebro": 0.075076,
+        "mejora_brier_pct": -6.91
+      },
+      "Menos de 11.5 disparos a puerta": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.322069,
+        "brier_cerebro": 0.354516,
+        "mejora_brier_pct": -10.07
       },
       "Menos de 12.5 disparos a puerta": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.049812,
+        "brier_cerebro": 0.025113,
+        "mejora_brier_pct": 49.59
+      },
+      "Menos de 13.5 faltas del local": {
         "evaluados": 1,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.0576,
-        "brier_cerebro": 0.030625,
-        "mejora_brier_pct": 46.83
+        "brier_vortex": 0.101124,
+        "brier_cerebro": 0.088209,
+        "mejora_brier_pct": 12.77
+      },
+      "Menos de 13.5 faltas del visitante": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.076729,
+        "brier_cerebro": 0.076729,
+        "mejora_brier_pct": 0.0
+      },
+      "Menos de 13.5 tiros totales del visitante": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 0.0,
+        "acierto_cerebro_pct": 0.0,
+        "brier_vortex": 0.519841,
+        "brier_cerebro": 0.538756,
+        "mejora_brier_pct": -3.64
       },
       "Menos de 2.5 tarjetas amarillas del local": {
         "evaluados": 1,
@@ -106,21 +154,37 @@
         "brier_cerebro": 0.041616,
         "mejora_brier_pct": 41.62
       },
-      "Menos de 28.5 faltas": {
+      "Menos de 26.5 faltas": {
         "evaluados": 1,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.121104,
-        "brier_cerebro": 0.110224,
-        "mejora_brier_pct": 8.98
+        "brier_vortex": 0.074529,
+        "brier_cerebro": 0.074529,
+        "mejora_brier_pct": 0.0
       },
-      "Menos de 3.5 goles": {
-        "evaluados": 4,
+      "Menos de 28.5 faltas": {
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.083362,
-        "brier_cerebro": 0.104309,
-        "mejora_brier_pct": -25.13
+        "brier_vortex": 0.08136,
+        "brier_cerebro": 0.072784,
+        "mejora_brier_pct": 10.54
+      },
+      "Menos de 28.5 tiros totales": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 0.0,
+        "acierto_cerebro_pct": 0.0,
+        "brier_vortex": 0.440896,
+        "brier_cerebro": 0.440896,
+        "mejora_brier_pct": 0.0
+      },
+      "Menos de 3.5 goles": {
+        "evaluados": 5,
+        "acierto_vortex_pct": 80.0,
+        "acierto_cerebro_pct": 80.0,
+        "brier_vortex": 0.19437,
+        "brier_cerebro": 0.200187,
+        "mejora_brier_pct": -2.99
       },
       "Menos de 3.5 tarjetas amarillas del local": {
         "evaluados": 1,
@@ -131,20 +195,20 @@
         "mejora_brier_pct": 54.01
       },
       "Menos de 3.5 tarjetas amarillas del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.070225,
-        "brier_cerebro": 0.034225,
-        "mejora_brier_pct": 51.26
+        "brier_vortex": 0.080113,
+        "brier_cerebro": 0.041313,
+        "mejora_brier_pct": 48.43
       },
       "Menos de 30.5 faltas": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.068644,
-        "brier_cerebro": 0.053361,
-        "mejora_brier_pct": 22.26
+        "brier_vortex": 0.047606,
+        "brier_cerebro": 0.035392,
+        "mejora_brier_pct": 25.66
       },
       "Menos de 4.5 disparos a puerta del visitante": {
         "evaluados": 1,
@@ -152,6 +216,14 @@
         "acierto_cerebro_pct": 0.0,
         "brier_vortex": 0.427716,
         "brier_cerebro": 0.427716,
+        "mejora_brier_pct": 0.0
+      },
+      "Menos de 5.5 córners del local": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.091809,
+        "brier_cerebro": 0.091809,
         "mejora_brier_pct": 0.0
       },
       "Menos de 5.5 tarjetas amarillas": {
@@ -162,13 +234,21 @@
         "brier_cerebro": 0.045796,
         "mejora_brier_pct": 29.57
       },
-      "Menos de 6.5 córners del visitante": {
+      "Menos de 6.5 córners del local": {
         "evaluados": 1,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.094249,
-        "brier_cerebro": 0.085849,
-        "mejora_brier_pct": 8.91
+        "brier_vortex": 0.0484,
+        "brier_cerebro": 0.045796,
+        "mejora_brier_pct": 5.38
+      },
+      "Menos de 6.5 córners del visitante": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.308489,
+        "brier_cerebro": 0.314509,
+        "mejora_brier_pct": -1.95
       },
       "Menos de 6.5 tarjetas amarillas": {
         "evaluados": 1,
@@ -179,44 +259,44 @@
         "mejora_brier_pct": 50.7
       },
       "Menos de 7.5 tarjetas amarillas": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.023104,
-        "brier_cerebro": 0.005329,
-        "mejora_brier_pct": 76.93
+        "brier_vortex": 0.052737,
+        "brier_cerebro": 0.024296,
+        "mejora_brier_pct": 53.93
       },
       "Más de 0.5 tarjetas amarillas del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.086436,
-        "brier_cerebro": 0.069169,
-        "mejora_brier_pct": 19.98
+        "brier_vortex": 0.055859,
+        "brier_cerebro": 0.042777,
+        "mejora_brier_pct": 23.42
       },
       "Más de 0.5 tarjetas amarillas del visitante": {
-        "evaluados": 1,
-        "acierto_vortex_pct": 0.0,
-        "acierto_cerebro_pct": 0.0,
-        "brier_vortex": 0.632025,
-        "brier_cerebro": 0.680625,
-        "mejora_brier_pct": -7.69
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.333873,
+        "brier_cerebro": 0.352953,
+        "mejora_brier_pct": -5.71
       },
       "Más de 1.5 disparos a puerta del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.022801,
-        "brier_cerebro": 0.014884,
-        "mejora_brier_pct": 34.72
+        "brier_vortex": 0.021913,
+        "brier_cerebro": 0.01417,
+        "mejora_brier_pct": 35.34
       },
       "Más de 1.5 disparos a puerta del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.047961,
-        "brier_cerebro": 0.036864,
-        "mejora_brier_pct": 23.14
+        "brier_vortex": 0.046241,
+        "brier_cerebro": 0.03536,
+        "mejora_brier_pct": 23.53
       },
       "Más de 1.5 goles": {
         "evaluados": 11,
@@ -226,13 +306,29 @@
         "brier_cerebro": 0.133625,
         "mejora_brier_pct": 2.76
       },
-      "Más de 11.5 tiros totales del local": {
+      "Más de 1.5 tarjetas amarillas del local": {
+        "evaluados": 1,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.069696,
+        "brier_cerebro": 0.069696,
+        "mejora_brier_pct": 0.0
+      },
+      "Más de 1.5 tarjetas amarillas del visitante": {
         "evaluados": 1,
         "acierto_vortex_pct": 0.0,
         "acierto_cerebro_pct": 0.0,
-        "brier_vortex": 0.703921,
-        "brier_cerebro": 0.6241,
-        "mejora_brier_pct": 11.34
+        "brier_vortex": 0.425104,
+        "brier_cerebro": 0.425104,
+        "mejora_brier_pct": 0.0
+      },
+      "Más de 11.5 tiros totales del local": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 0.0,
+        "acierto_cerebro_pct": 0.0,
+        "brier_vortex": 0.606859,
+        "brier_cerebro": 0.533163,
+        "mejora_brier_pct": 12.14
       },
       "Más de 13.5 tiros totales del local": {
         "evaluados": 1,
@@ -243,44 +339,52 @@
         "mejora_brier_pct": -2.06
       },
       "Más de 18.5 faltas": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.030625,
-        "brier_cerebro": 0.032761,
-        "mejora_brier_pct": -6.97
+        "brier_vortex": 0.053677,
+        "brier_cerebro": 0.056425,
+        "mejora_brier_pct": -5.12
       },
       "Más de 18.5 tiros totales": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.023409,
-        "brier_cerebro": 0.020449,
-        "mejora_brier_pct": 12.64
+        "brier_vortex": 0.027905,
+        "brier_cerebro": 0.024675,
+        "mejora_brier_pct": 11.58
       },
       "Más de 2.5 córners del local": {
-        "evaluados": 1,
-        "acierto_vortex_pct": 100.0,
-        "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.032761,
-        "brier_cerebro": 0.030276,
-        "mejora_brier_pct": 7.59
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.269852,
+        "brier_cerebro": 0.273619,
+        "mejora_brier_pct": -1.4
       },
       "Más de 2.5 córners del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.047089,
-        "brier_cerebro": 0.069696,
-        "mejora_brier_pct": -48.01
+        "brier_vortex": 0.051393,
+        "brier_cerebro": 0.074892,
+        "mejora_brier_pct": -45.73
       },
       "Más de 2.5 disparos a puerta del local": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 100.0,
+        "acierto_cerebro_pct": 100.0,
+        "brier_vortex": 0.040064,
+        "brier_cerebro": 0.044164,
+        "mejora_brier_pct": -10.23
+      },
+      "Más de 2.5 disparos a puerta del visitante": {
         "evaluados": 1,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.043264,
-        "brier_cerebro": 0.047524,
-        "mejora_brier_pct": -9.85
+        "brier_vortex": 0.112896,
+        "brier_cerebro": 0.104329,
+        "mejora_brier_pct": 7.59
       },
       "Más de 2.5 goles": {
         "evaluados": 4,
@@ -299,12 +403,12 @@
         "mejora_brier_pct": 4.26
       },
       "Más de 20.5 tiros totales": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.036481,
-        "brier_cerebro": 0.026569,
-        "mejora_brier_pct": 27.17
+        "brier_vortex": 0.04704,
+        "brier_cerebro": 0.035757,
+        "mejora_brier_pct": 23.99
       },
       "Más de 22.5 faltas": {
         "evaluados": 1,
@@ -315,12 +419,12 @@
         "mejora_brier_pct": 0.0
       },
       "Más de 22.5 tiros totales": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.065025,
-        "brier_cerebro": 0.051984,
-        "mejora_brier_pct": 20.06
+        "brier_vortex": 0.086633,
+        "brier_cerebro": 0.071594,
+        "mejora_brier_pct": 17.36
       },
       "Más de 24.5 tiros totales": {
         "evaluados": 1,
@@ -347,44 +451,52 @@
         "mejora_brier_pct": -1.88
       },
       "Más de 3.5 disparos a puerta del local": {
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.279877,
+        "brier_cerebro": 0.272296,
+        "mejora_brier_pct": 2.71
+      },
+      "Más de 3.5 tarjetas amarillas": {
         "evaluados": 1,
         "acierto_vortex_pct": 0.0,
         "acierto_cerebro_pct": 0.0,
-        "brier_vortex": 0.483025,
-        "brier_cerebro": 0.456976,
-        "mejora_brier_pct": 5.39
+        "brier_vortex": 0.5476,
+        "brier_cerebro": 0.5476,
+        "mejora_brier_pct": 0.0
       },
       "Más de 5.5 faltas del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.017689,
-        "brier_cerebro": 0.005776,
-        "mejora_brier_pct": 67.35
+        "brier_vortex": 0.019649,
+        "brier_cerebro": 0.006938,
+        "mejora_brier_pct": 64.69
       },
       "Más de 5.5 faltas del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.017424,
-        "brier_cerebro": 0.010609,
-        "mejora_brier_pct": 39.11
+        "brier_vortex": 0.021037,
+        "brier_cerebro": 0.013496,
+        "mejora_brier_pct": 35.84
       },
       "Más de 5.5 tiros totales del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.015625,
-        "brier_cerebro": 0.010816,
-        "mejora_brier_pct": 30.78
+        "brier_vortex": 0.016004,
+        "brier_cerebro": 0.011133,
+        "mejora_brier_pct": 30.44
       },
       "Más de 5.5 tiros totales del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.018496,
-        "brier_cerebro": 0.015876,
-        "mejora_brier_pct": 14.17
+        "brier_vortex": 0.021416,
+        "brier_cerebro": 0.018596,
+        "mejora_brier_pct": 13.17
       },
       "Más de 7.5 córners": {
         "evaluados": 1,
@@ -403,36 +515,36 @@
         "mejora_brier_pct": -20.54
       },
       "Más de 7.5 faltas del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.027225,
-        "brier_cerebro": 0.020449,
-        "mejora_brier_pct": 24.89
+        "brier_vortex": 0.036511,
+        "brier_cerebro": 0.028657,
+        "mejora_brier_pct": 21.51
       },
       "Más de 7.5 faltas del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.026244,
-        "brier_cerebro": 0.021609,
-        "mejora_brier_pct": 17.66
+        "brier_vortex": 0.042163,
+        "brier_cerebro": 0.036342,
+        "mejora_brier_pct": 13.8
       },
       "Más de 7.5 tiros totales del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.016129,
-        "brier_cerebro": 0.015129,
-        "mejora_brier_pct": 6.2
+        "brier_vortex": 0.018147,
+        "brier_cerebro": 0.017087,
+        "mejora_brier_pct": 5.84
       },
       "Más de 7.5 tiros totales del visitante": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.032041,
-        "brier_cerebro": 0.0484,
-        "mejora_brier_pct": -51.06
+        "brier_vortex": 0.044581,
+        "brier_cerebro": 0.0634,
+        "mejora_brier_pct": -42.21
       },
       "Más de 8.5 córners": {
         "evaluados": 1,
@@ -443,12 +555,12 @@
         "mejora_brier_pct": 6.32
       },
       "Más de 9.5 faltas del local": {
-        "evaluados": 1,
+        "evaluados": 2,
         "acierto_vortex_pct": 100.0,
         "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.061504,
-        "brier_cerebro": 0.059049,
-        "mejora_brier_pct": 3.99
+        "brier_vortex": 0.091653,
+        "brier_cerebro": 0.088693,
+        "mejora_brier_pct": 3.23
       },
       "Más de 9.5 faltas del visitante": {
         "evaluados": 1,
@@ -459,12 +571,12 @@
         "mejora_brier_pct": -0.83
       },
       "Más de 9.5 tiros totales del local": {
-        "evaluados": 1,
-        "acierto_vortex_pct": 100.0,
-        "acierto_cerebro_pct": 100.0,
-        "brier_vortex": 0.018225,
-        "brier_cerebro": 0.024964,
-        "mejora_brier_pct": -36.98
+        "evaluados": 2,
+        "acierto_vortex_pct": 50.0,
+        "acierto_cerebro_pct": 50.0,
+        "brier_vortex": 0.337973,
+        "brier_cerebro": 0.322954,
+        "mejora_brier_pct": 4.44
       },
       "Más de 9.5 tiros totales del visitante": {
         "evaluados": 1,
@@ -2990,9 +3102,15 @@
         "ajuste_pp": -4.11
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "092ee53f730e106eab098ebaf2651b13afcca2060907e7358da4e0adb2aaf1b8",
@@ -3013,9 +3131,15 @@
         "ajuste_pp": 8.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "17d66d421aec5f3f5c86e1d2dcb16cc05c90cb425ce8e20775945033dd312b56",
@@ -3036,9 +3160,15 @@
         "ajuste_pp": 2.08
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "1ce39e2afd2ea5a5ff54957333fa23b821802020fe83fbda15ba2d219786d162",
@@ -3059,9 +3189,15 @@
         "ajuste_pp": 1.01
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "245480ef62a253d0f0f71ede82490ee576ed0e5401950bac93d752fe26454ea4",
@@ -3082,9 +3218,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "29750b88b05311da1713c4faa68d21e0b264ba7550f825f3b97369f0ea3c2a9d",
@@ -3105,9 +3247,15 @@
         "ajuste_pp": 2.91
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "2bcc89884f254fe811818f1bf0d23492741d484b66158cdfc9f6f77f73951ea1",
@@ -3128,9 +3276,15 @@
         "ajuste_pp": 3.41
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "2ce5ab3f17b5c1fd18782f4e6eef9fcbd02093038b6e5fea2e99193d8b28159e",
@@ -3151,9 +3305,15 @@
         "ajuste_pp": 4.98
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "393d24ad4bcfcabcc77032b0b02dad1285e62dec3b598566b418705767fc8bf9",
@@ -3174,9 +3334,15 @@
         "ajuste_pp": 1.01
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "3a4cdcff932506663807fd06597ea55bfba0794f8f767a5e7dead26f7180c683",
@@ -3197,9 +3363,15 @@
         "ajuste_pp": 3.05
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "3a56b85db6062166008a1365e65646fcf5a30f5fc5ea895c244c005a2c8efea8",
@@ -3220,9 +3392,15 @@
         "ajuste_pp": -0.99
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "45d80f0777faf860bdea17e25e0d4911c4e0c7c3ef6cc4ecbd6fd692775cd54d",
@@ -3243,9 +3421,15 @@
         "ajuste_pp": -4.94
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "49afe0116022df48622616c8abefd0510d879bf2689f46872f8ee7fb11c40712",
@@ -3266,9 +3450,15 @@
         "ajuste_pp": -3.51
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "4aad4ccf156b372315936abcb8a07e34ffe1c58ea64205e925c9a71b8ff9c984",
@@ -3289,9 +3479,15 @@
         "ajuste_pp": 3.12
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "4fec44fe25df6fad531a44559213f237647d185e0493d0e27e4a154e0d0a47e7",
@@ -3312,9 +3508,15 @@
         "ajuste_pp": 0.38
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "5165ad6a027c12b7dac267c77e9732d0c647eb606b722f6a1e5a067f9f6c5e28",
@@ -3335,9 +3537,15 @@
         "ajuste_pp": 2.06
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "554bb791702496344ea2826c986fc15f37df9b6e830a164dd07e4a7535374d47",
@@ -3358,9 +3566,15 @@
         "ajuste_pp": -0.64
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "5e76242c735c937e1cc358401fcb62e42bd50a2b2a4f908b0f2779440d4e9d98",
@@ -3381,9 +3595,15 @@
         "ajuste_pp": 4.3
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6644c7314aa3241d13b72aefbece4ead1a49e0e9f15cafe99d3dd6224f66f68d",
@@ -3404,9 +3624,15 @@
         "ajuste_pp": 6.53
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "669cc8e905afe8660bb06422b56a78e9286d876171da41ad19fa7f6d2919af33",
@@ -3427,9 +3653,15 @@
         "ajuste_pp": -0.93
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6830581c9b3d414f38d4ba9fce708ef2bc03e767f80ea64d25a7b43063643a5c",
@@ -3450,9 +3682,15 @@
         "ajuste_pp": 0.68
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6c821d7392c47f82167a11c24856c74513309b254d389a7231dce3e5630372af",
@@ -3473,9 +3711,15 @@
         "ajuste_pp": 2.92
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6e9a4edad3e5c4999eda12536a1a2331ad44b47833e474a7a653b67bad52dfce",
@@ -3496,9 +3740,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6f70f4a7b84c8796920be949dbb3e44543d554f0d8b0e31456dd6ed8cae19da4",
@@ -3519,9 +3769,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "6fb47894f8cc805c295b00e4005105fac28b469be648f2ac3236a98488bcb60e",
@@ -3542,9 +3798,15 @@
         "ajuste_pp": -0.03
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "7df2be71956ec23b9f24eb647511c5dbe3f22c80167361a68f94a5a61932496b",
@@ -3565,9 +3827,15 @@
         "ajuste_pp": 1.53
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "7e6548fe1bc863454b01e665e7256f78e44bc25f366352a3b686bfed73607bed",
@@ -3588,9 +3856,15 @@
         "ajuste_pp": 1.3
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "84a85651e1cc81ed23a1da8157009b188d4e4457c67b5ee1c64121841225b59b",
@@ -3611,9 +3885,15 @@
         "ajuste_pp": 1.43
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "8b92e9856368f11825e5dc29506c859c7c49996bc143c3815ae6298b9c7e25ae",
@@ -3634,9 +3914,15 @@
         "ajuste_pp": 6.36
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "8da5982191a59659ad22796c845cc631833215ef24f365e940a0611ebab2ce1c",
@@ -3657,9 +3943,15 @@
         "ajuste_pp": 0.55
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "9207b5b9ac88216036a7f1f0d1c35918bf70aa26b67f089ceaf2fe6d36ba4bad",
@@ -3680,9 +3972,15 @@
         "ajuste_pp": 1.31
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "9bc0340e7e7429fdbe7c785efef49b0052713e1e7482d75a1cd3ede80035f10b",
@@ -3703,9 +4001,15 @@
         "ajuste_pp": 2.18
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "9eee7a03ba8d6c760dffc27e2aef099f212f3e19a1814e40b23def39bd56200f",
@@ -3726,9 +4030,15 @@
         "ajuste_pp": 7.86
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "a19875e5f442a704b14bd0b6d47de3ab39cab1cf90442aa72ed4aa98158f0d25",
@@ -3749,9 +4059,15 @@
         "ajuste_pp": 0.49
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "a7f268d0c94b6c5c100d805312d1f2c2c7fd9a6c83ce0b3f6e5a2311e5c1fcbc",
@@ -3772,9 +4088,15 @@
         "ajuste_pp": 5.72
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "a97a1babcc9ba382b68a0b5449e3329a960318aa8f93295c52798c0be14f791c",
@@ -3795,9 +4117,15 @@
         "ajuste_pp": -4.72
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "bd624103c04bd3b4e662920465b9bfb27b5e0bd45d09823c040f18ac399ebd10",
@@ -3818,9 +4146,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "bda3b7e05fa5fa80204298f440d6238c6cef7fc89e78e7ebfcfe8e071eb49efa",
@@ -3841,9 +4175,15 @@
         "ajuste_pp": 2.81
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "c45e0b5b97d2de7b8da7d2d604ded048df36b70d4b9e083fa040523108b62410",
@@ -3864,9 +4204,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "cf83dc736ebb96ace4bf9e1fa41798e2045a246dda952bef874fbf6a75cdf638",
@@ -3887,9 +4233,15 @@
         "ajuste_pp": 2.72
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "d97d0575dfaca381eeae1bfd997e88218a68b34c84fe3ad9f6ad439b6b5c6d71",
@@ -3910,9 +4262,15 @@
         "ajuste_pp": 2.65
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "dcbbccf4255ff4ec08e0ff7dcf9f0978e536039fffca5cc65f5106ba43c5c0c9",
@@ -3933,9 +4291,15 @@
         "ajuste_pp": 1.61
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "dd8be4ed707b9aa5691c7e6e1db342262380c08846fd631e00397dcc2893457e",
@@ -3956,9 +4320,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "e7285f56b8dac50402041ff3323bb9579652a7047f0dceeac4bc2da4665cfde3",
@@ -3979,9 +4349,15 @@
         "ajuste_pp": -2.3
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "ef25d9e9f43042c67d9c76cd5de81e01024e5f157816166fc03880904b9313c3",
@@ -4002,9 +4378,15 @@
         "ajuste_pp": 2.99
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "ef8fa0a4f96d77272454679767c336cf618f7c3bff8f92812c360eb03ca26545",
@@ -4025,9 +4407,15 @@
         "ajuste_pp": 0.0
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 0,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "f690cc6d7292c4f31d73ef7c0132f248454ed0c3b3ad93726bd4d5b28540f30b",
@@ -4048,9 +4436,15 @@
         "ajuste_pp": -1.94
       },
       "capturado_en": "2026-12-16T16:18:56.200208+00:00",
-      "resultado": null,
-      "evaluado_en": null,
-      "modo": "SOMBRA"
+      "resultado": 1,
+      "evaluado_en": "2026-12-17T02:25:22.023082+00:00",
+      "modo": "SOMBRA",
+      "estado_partido": "FT",
+      "resultado_real": {
+        "goles_local": 1.0,
+        "goles_visitante": 3.0
+      },
+      "fuente_resultado": "historico_resultados/partidos"
     },
     {
       "id": "50a17417581729ca11edc434b173c283025db14664e2a93cfe7556c9c0758554",
