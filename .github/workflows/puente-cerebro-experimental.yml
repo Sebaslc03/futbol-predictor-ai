@@ -1,156 +1,17 @@
-name: Puente automático del Cerebro experimental
+name: Puente antiguo del Cerebro (desactivado)
 
 'on':
   workflow_dispatch:
-  workflow_run:
-    workflows:
-      - "Actualizar cuotas reales Betano"
-    types: [completed]
-    branches: [main]
-  # Respaldo programado: evita depender de encadenamientos workflow_run de varios niveles.
-  schedule:
-    - cron: '3,18,33,48 * * * *'
 
 permissions:
-  contents: write
+  contents: read
 
-concurrency:
-  group: vortex-data-pipeline
-  cancel-in-progress: false
-  queue: max
-
+# El puente anterior calculaba y publicaba sobre el mismo archivo que ahora
+# pertenece exclusivamente al motor independiente de CEREBRO. Se deja
+# desactivado para impedir que VORTEX sobrescriba su aprendizaje.
 jobs:
-  actualizar-y-ejecutar-cerebro:
-    # Ejecutar solo manualmente o tras una actualización exitosa de Betano en main.
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+  puente-antiguo-desactivado:
+    if: false
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - name: Descargar exclusivamente el código de la rama experimental
-        uses: actions/checkout@v4
-        with:
-          ref: cerebro-independiente-v2
-          fetch-depth: 1
-
-      - name: Preparar Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Sincronizar la base de datos oficial de VORTEX
-        id: vortex-data
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags --depth=1 origin main
-          VORTEX_MAIN_SHA="$(git rev-parse FETCH_HEAD)"
-          echo "VORTEX_MAIN_SHA=$VORTEX_MAIN_SHA" >> "$GITHUB_ENV"
-          mkdir -p datos
-          for archivo in partidos.json historico_resultados.json cuotas_betano.json; do
-            git show "FETCH_HEAD:datos/$archivo" > "datos/$archivo"
-            test -s "datos/$archivo"
-            echo "Fuente VORTEX sincronizada: datos/$archivo"
-          done
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          for name in ("partidos.json", "historico_resultados.json", "cuotas_betano.json"):
-              path = Path("datos") / name
-              with path.open(encoding="utf-8") as f:
-                  data = json.load(f)
-              if not isinstance(data, (dict, list)):
-                  raise SystemExit(f"Formato inesperado en {path}")
-              print(f"JSON VORTEX válido: {path}")
-          quotes = json.loads(Path("datos/cuotas_betano.json").read_text(encoding="utf-8"))
-          print("Última actualización cuotas:", quotes.get("actualizado_en"))
-          print("Última ejecución cuotas:", quotes.get("ultima_ejecucion_en"))
-          print("Partidos con snapshot de cuotas:", len(quotes.get("partidos") or {}))
-          PY
-
-      - name: Validar y ejecutar el Cerebro independiente con datos VORTEX
-        run: |
-          python -m py_compile cerebro_independiente.py seguimiento_predicciones.py
-          python -m unittest discover -s tests -v
-          python -u cerebro_independiente.py
-
-      - name: Certificar fuente compartida y filtros
-        run: |
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-
-          data_path = Path("datos/cerebro_sombra.json")
-          if not data_path.exists():
-              raise SystemExit("ERROR: el Cerebro no publicó su diagnóstico.")
-          data = json.loads(data_path.read_text(encoding="utf-8"))
-          assert data.get("usa_predicciones_vortex_como_entrada") is False
-          assert data.get("interviene_en_predicciones_oficiales") is False
-          assert data.get("envia_telegram") is False
-          fuentes = data.setdefault("fuentes", {})
-          fuentes["vortex_main_commit"] = os.environ["VORTEX_MAIN_SHA"]
-          fuentes["base_compartida_vortex"] = [
-              "datos/partidos.json",
-              "datos/historico_resultados.json",
-              "datos/cuotas_betano.json",
-          ]
-          data_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-
-          resumen = data.get("resumen") or {}
-          filtros = resumen.get("diagnostico_filtros") or {}
-          assert isinstance(filtros, dict)
-          assert isinstance(resumen.get("diagnostico_cuotas"), dict)
-          propios = [p for p in data.get("pronosticos", []) if p.get("modelo_version") == "independiente_v2"]
-          assert resumen.get("capturadas") == len(propios)
-          cuotas_vigentes = 0
-          for p in propios:
-              assert p.get("independiente") is True
-              assert p.get("probabilidad_vortex") is None
-              assert float(p.get("probabilidad_cerebro") or 0) >= 65
-              if p.get("resultado") is None:
-                  assert isinstance(p.get("cuota_betano_vigente"), bool), "Falta estado de vigencia de cuota."
-                  if p["cuota_betano_vigente"]:
-                      assert float(p.get("cuota_betano_actual") or 0) >= 1.50, "Cuota vigente por debajo del mínimo."
-                      cuotas_vigentes += 1
-                  else:
-                      assert p.get("cuota_betano_actual") is None, "Una cuota histórica no puede presentarse como actual."
-          assert resumen.get("pronosticos_pendientes_con_cuota_confirmada_actual", 0) == cuotas_vigentes, "Contador de cuotas actuales inconsistente."
-          print(f"VALIDACIÓN OK: {len(propios)} pronósticos propios; {cuotas_vigentes} cuotas vigentes.")
-          print("BASE COMPARTIDA VORTEX:", os.environ["VORTEX_MAIN_SHA"])
-          PY
-
-      - name: Publicar solo el diagnóstico del Cerebro en la rama experimental
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          respaldo="/tmp/cerebro-bridge"
-          mkdir -p "$respaldo"
-          cp datos/cerebro_sombra.json "$respaldo/cerebro_sombra.json"
-
-          # Si VORTEX cambió sus datos mientras se calculaba, no publicamos un diagnóstico desfasado.
-          git fetch --no-tags --depth=1 origin main
-          SHA_FINAL="$(git rev-parse FETCH_HEAD)"
-          if [ "$SHA_FINAL" != "$VORTEX_MAIN_SHA" ]; then
-            echo "VORTEX publicó datos nuevos durante el cálculo. Se descarta este resultado; la siguiente ejecución usará la base actual."
-            exit 1
-          fi
-
-          for intento in 1 2 3 4 5; do
-            git fetch --depth=1 origin cerebro-independiente-v2
-            git reset --hard origin/cerebro-independiente-v2
-            cp "$respaldo/cerebro_sombra.json" datos/cerebro_sombra.json
-            git add datos/cerebro_sombra.json
-            if git diff --cached --quiet; then
-              echo "El diagnóstico ya está actualizado."
-              exit 0
-            fi
-            git commit -m "Publicar diagnóstico del Cerebro con base VORTEX compartida"
-            if git push origin HEAD:cerebro-independiente-v2; then
-              echo "DIAGNÓSTICO PUBLICADO. LOS DATOS DE ENTRADA PROCEDEN DE MAIN/VORTEX."
-              exit 0
-            fi
-            echo "Conflicto al publicar diagnóstico; reintentando ($intento/5)."
-          done
-          echo "ERROR: no se pudo publicar tras cinco intentos."
-          exit 1
+      - run: echo "Puente antiguo desactivado. CEREBRO independiente publica su propio archivo."
