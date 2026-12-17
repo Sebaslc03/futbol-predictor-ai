@@ -112,7 +112,7 @@ jobs:
             git reset --hard origin/cerebro-autonomo-pruebas
             set +e
             git fetch --no-tags origin main
-          python - <<'PY'
+            python - <<'PY'
           import json, subprocess, sys
           from datetime import datetime
           with open("/tmp/cerebro_sombra_generado.json", encoding="utf-8") as f:
