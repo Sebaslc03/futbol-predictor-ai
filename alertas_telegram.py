@@ -34,8 +34,8 @@ SELECCIONES_POR_COMBO = 3
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "10"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
-MAX_ANTICIPACION_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_ANTICIPACION_HORAS", "24"))
-VERSION_FILTRO_ALERTAS = "hoy_24h_v1"
+MAX_ANTICIPACION_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_ANTICIPACION_HORAS", "72"))
+VERSION_FILTRO_ALERTAS = "hoy_72h_v1"
 MAX_ALERTAS_POR_EJECUCION = int(os.getenv("VORTEX_ALERTA_MAX_POR_EJECUCION", "0"))
 CONFIANZAS_VALIDAS = {"media", "alta", "muy alta", "media-alta"}
 
@@ -285,7 +285,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
-    # Primero partidos de hoy en Colombia; después los de mañana dentro de 24h.
+    # Primero partidos de hoy en Colombia; después los próximos partidos dentro de la ventana de 72 horas.
     hoy_colombia = ahora.astimezone(ZoneInfo("America/Bogota")).date()
     salida.sort(key=lambda x: (
         0 if fecha_iso(x.get("fecha")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_colombia else 1,

@@ -213,8 +213,13 @@ class AlertasTelegramTests(unittest.TestCase):
         item = dict(self.base, fecha=(self.ahora - timedelta(minutes=1)).isoformat())
         self.assertEqual(self.seleccionar([item]), [])
 
-    def test_rechaza_partido_a_mas_de_24_horas(self):
-        item = dict(self.base, fecha=(self.ahora + timedelta(hours=24, minutes=1)).isoformat())
+    def test_acepta_partido_dentro_de_72_horas(self):
+        item = dict(self.base, fecha=(self.ahora + timedelta(hours=48)).isoformat())
+        seleccionadas = self.seleccionar([item])
+        self.assertEqual(len(seleccionadas), 1)
+
+    def test_rechaza_partido_a_mas_de_72_horas(self):
+        item = dict(self.base, fecha=(self.ahora + timedelta(hours=72, minutes=1)).isoformat())
         self.assertEqual(self.seleccionar([item]), [])
 
     def test_prioriza_partidos_de_hoy_sobre_manana(self):
