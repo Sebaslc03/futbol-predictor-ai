@@ -412,6 +412,7 @@ def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168, league_i
         clave = str(fixture_id)
         fixtures[clave] = {
             "fixture_id": fixture_id,
+            "prioridad_liga": prioridades[str(league.get("id") or "")],
             "fecha": fixture.get("date"),
             "local": home.get("name") or "",
             "visitante": away.get("name") or "",
@@ -427,17 +428,30 @@ def fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos=15):
     if not mercados:
         return False
     cuotas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+    necesita = False
     for mercado in mercados:
         dato = cuotas.get(mercado) if isinstance(cuotas, dict) else None
         if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
-            return True
+            necesita = True
+            break
         captura = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en"))
         if captura is None:
-            return True
+            necesita = True
+            break
         edad = (fecha_utc(ahora) - captura).total_seconds() / 60
         if edad < -2 or edad >= float(max_edad_minutos):
-            return True
-    return False
+            necesita = True
+            break
+    if not necesita:
+        return False
+    # Si la última consulta no encontró Betano, esperar el intervalo de rotación
+    # antes de volver a consumir API para ese mismo fixture.
+    ultima = fecha_utc(anterior.get("ultima_consulta_en")) if isinstance(anterior, dict) else None
+    if ultima is not None:
+        edad_consulta = (fecha_utc(ahora) - ultima).total_seconds() / 60
+        if -2 <= edad_consulta < float(max_edad_minutos):
+            return False
+    return True
 
 
 def antiguedad_snapshot_minima(meta, anterior):
@@ -462,10 +476,10 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
         if fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos):
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
-            pendientes.append((snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2]))
+            pendientes.append((snapshot, int(meta.get("prioridad_liga", 9999)), fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3]))
     maximo = max(1, int(limite))
-    return {fila[2]: fila[3] for fila in pendientes[:maximo]}
+    return {fila[3]: fila[4] for fila in pendientes[:maximo]}
 
 
 
