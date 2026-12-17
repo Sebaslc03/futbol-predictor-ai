@@ -385,7 +385,7 @@ def construir_fixtures_candidatos(partidos, ahora, horizonte_horas=168, league_i
         return {}
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
     mercados = mercados_base_cerebro()
-    prioridades = {str(x) for x in (league_ids or [])}
+    prioridades = {str(x): indice for indice, x in enumerate(league_ids or [])}
     if not prioridades:
         raise ValueError("Se requiere una lista no vacía de ligas prioritarias para consultar cuotas.")
     fixtures = {}
