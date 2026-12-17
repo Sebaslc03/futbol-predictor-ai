@@ -114,6 +114,24 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         }
         self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
 
+    def test_no_reconsulta_fixture_sin_cuotas_antes_de_quince_minutos(self):
+        meta = {"mercados_solicitados": ["Más de 2.5 goles"]}
+        anterior = {"ultima_consulta_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+                    "cuotas": {"Más de 2.5 goles": {"estado": "sin_reconfirmar"}}}
+        self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+        anterior["ultima_consulta_en"] = (self.ahora - timedelta(minutes=16)).isoformat()
+        self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+    def test_lote_prioriza_ligas_mas_importantes_si_no_hay_snapshots(self):
+        fixtures = {
+            "baja": {"fixture_id": "baja", "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                     "prioridad_liga": 8, "mercados_solicitados": ["Más de 2.5 goles"]},
+            "alta": {"fixture_id": "alta", "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                     "prioridad_liga": 0, "mercados_solicitados": ["Más de 2.5 goles"]},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["alta"])
+
     def test_snapshot_reciente_no_se_consulta_de_nuevo(self):
         meta = {"mercados_solicitados": ["Menos de 3.5 goles"]}
         anterior = {
