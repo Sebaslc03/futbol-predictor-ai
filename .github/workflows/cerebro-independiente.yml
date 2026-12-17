@@ -49,8 +49,7 @@ jobs:
             git show "origin/main:${archivo}" > "${archivo}"
             test -s "${archivo}"
           done
-          echo "VORTEX_MAIN_COMMIT=${MAIN_SHA}" >> "$GITHUB_ENV"
-          echo "Datos sincronizados desde main: ${MAIN_SHA}"
+          echo "Datos comunes sincronizados desde main: ${MAIN_SHA}"
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -73,7 +72,7 @@ jobs:
           from pathlib import Path
           p = Path("datos/cerebro_sombra.json")
           data = json.loads(p.read_text(encoding="utf-8"))
-          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("usa_predicciones_externas_como_entrada") is False
           assert data.get("interviene_en_predicciones_oficiales") is False
           assert data.get("envia_telegram") is False
           assert isinstance(data.get("pronosticos"), list)
@@ -83,11 +82,11 @@ jobs:
           propios = [x for x in data["pronosticos"] if x.get("modelo_version") == "independiente_v2"]
           heredados = [x for x in data["pronosticos"] if x.get("modelo_version") != "independiente_v2"]
           assert resumen.get("capturadas") == len(propios), "El contador de propios no coincide."
-          assert resumen.get("registros_heredados") == len(heredados), "El contador de heredados no coincide."
+          assert not heredados, "El archivo público contiene registros heredados."
           assert resumen.get("nuevos_generados_ejecucion", 0) == resumen.get("diagnostico_filtros", {}).get("pronosticos_nuevos_generados", 0), "Contador de nuevos inconsistente."
           for item in propios:
               assert item.get("independiente") is True
-              assert item.get("probabilidad_vortex") is None
+              assert "probabilidad_vortex" not in item
               assert item.get("probabilidad_cerebro", 0) >= 65
               if item.get("resultado") is None:
                   assert isinstance(item.get("cuota_betano_vigente"), bool), "Falta estado actual de la cuota."
