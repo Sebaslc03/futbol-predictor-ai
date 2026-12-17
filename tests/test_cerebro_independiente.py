@@ -174,7 +174,7 @@ class CerebroIndependienteTests(unittest.TestCase):
             "cuota": 1.90,
             "confirmada_en": "2026-12-17T10:00:00+00:00",
         }}}}}
-        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, {}, now)
         self.assertFalse(predictions[0]["cuota_betano_vigente"])
         self.assertIsNone(predictions[0]["cuota_betano_actual"])
         self.assertEqual(predictions[0]["cuota_estado_actual"], "pendiente")
@@ -198,6 +198,39 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertTrue(predictions[0]["cuota_betano_vigente"])
         self.assertEqual(predictions[0]["cuota_betano_actual"], 1.85)
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
+
+    def test_stale_betano_falls_back_to_three_current_reference_books(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [{"modelo_version": cerebro.VERSION, "fixture_id": "3",
+                        "mercado": "Más de 2.5 goles", "resultado": None,
+                        "cuota_fuente": "betano"}]
+        quotes = {"partidos": {"3": {"cuotas": {"Más de 2.5 goles": {
+            "estado": "caducada", "cuota": 1.80,
+            "confirmada_en": "2026-12-17T11:30:00+00:00"}}}}}
+        stamp = "2026-12-17T11:55:00+00:00"
+        refs = {"partidos": {"3": {"Más de 2.5 goles": [
+            {"casa": "Bet365", "cuota": 1.80, "actualizada_en": stamp},
+            {"casa": "Pinnacle", "cuota": 1.90, "actualizada_en": stamp},
+            {"casa": "1xBet", "cuota": 1.85, "actualizada_en": stamp},
+        ]}}}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, refs, now)
+        self.assertEqual(predictions[0]["cuota_fuente"], "referencia_multicasa")
+        self.assertTrue(predictions[0]["cuota_operativa_vigente"])
+        self.assertFalse(predictions[0]["cuota_betano_vigente"])
+        self.assertEqual(predictions[0]["cuota_operativa_actual"], 1.85)
+
+    def test_current_betano_replaces_previous_multibook_reference(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [{"modelo_version": cerebro.VERSION, "fixture_id": "4",
+                        "mercado": "Más de 2.5 goles", "resultado": None,
+                        "cuota_fuente": "referencia_multicasa"}]
+        quotes = {"partidos": {"4": {"cuotas": {"Más de 2.5 goles": {
+            "estado": "confirmada", "cuota": 1.91,
+            "confirmada_en": "2026-12-17T11:58:00+00:00"}}}}}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, {}, now)
+        self.assertEqual(predictions[0]["cuota_fuente"], "betano")
+        self.assertEqual(predictions[0]["cuota_operativa_actual"], 1.91)
+        self.assertTrue(predictions[0]["cuota_betano_vigente"])
 
     def test_learning_rejects_results_resolved_after_target_kickoff(self):
         previous = [{
