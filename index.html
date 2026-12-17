@@ -2077,7 +2077,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
       <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
-      <a href="#panelCerebro"><span class="side-icon">🧠</span>Cerebro en prueba</a>
+      <a href="#panelNÉBULA AI"><span class="side-icon">🧠</span>NÉBULA AI en prueba</a>
       <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
       <a href="#panelHistorial"><span class="side-icon">◷</span>Historial y rendimiento</a>
       <a href="#panelInformacion"><span class="side-icon">⚙</span>Configuración e información</a>
@@ -2147,10 +2147,10 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
   </div>
 
 </section></div>
-        <section class="panel cerebro-panel" id="panelCerebro">
+        <section class="panel cerebro-panel" id="panelNÉBULA AI">
           <div class="cerebro-heading">
             <div>
-              <h2>🧠 Cerebro VORTEX · Laboratorio</h2>
+              <h2>🧠 NÉBULA AI VORTEX · Laboratorio</h2>
               <p class="secundario">Motor experimental independiente. Aprende de resultados cerrados y compara sus probabilidades con VORTEX.</p>
             </div>
             <span class="cerebro-badge">MODELO INDEPENDIENTE V2 · MODO PRUEBA</span>
@@ -2167,17 +2167,17 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
           </div>
           <div class="cerebro-comparacion">
             <div><span>VORTEX</span><strong id="cerebroAciertoVortex">No comparable</strong><small>Modelo independiente</small></div>
-            <div><span>Acierto del Cerebro</span><strong id="cerebroAciertoNuevo">—</strong><small>Resultados propios</small></div>
+            <div><span>Acierto del NÉBULA AI</span><strong id="cerebroAciertoNuevo">—</strong><small>Resultados propios</small></div>
           </div>
           <div class="cerebro-tarjetas-cabecera">
-            <div><h3>Tarjetas experimentales del Cerebro</h3><p>Pronósticos de prueba con los datos disponibles. No se publican en Telegram ni modifican las tarjetas oficiales.</p></div>
+            <div><h3>Tarjetas experimentales del NÉBULA AI</h3><p>Pronósticos de prueba con los datos disponibles. No se publican en Telegram ni modifican las tarjetas oficiales.</p></div>
             <span id="cerebroTarjetasTotal">Cargando…</span>
           </div>
           <div class="cerebro-agenda">
             <section class="cerebro-agenda-bloque"><h4>📅 Partidos de hoy</h4><p class="secundario" id="cerebroHoyResumen">Consultando…</p><div id="cerebroHoy" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
             <section class="cerebro-agenda-bloque"><h4>⏭️ Próximos partidos</h4><p class="secundario" id="cerebroMananaResumen">Consultando…</p><div id="cerebroManana" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
             <details class="cerebro-historial" open>
-              <summary>📚 Seguimiento e historial del Cerebro</summary>
+              <summary>📚 Seguimiento e historial del NÉBULA AI</summary>
               <section class="cerebro-agenda-bloque"><h4>Resultados evaluados · aciertos y errores</h4><p class="secundario" id="cerebroHistorialResumen">Esperando resultados…</p><div id="cerebroHistorial" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
               <section class="cerebro-agenda-bloque"><h4>Partidos anteriores pendientes de evaluar</h4><p class="secundario" id="cerebroAnterioresResumen">Esperando resultados…</p><div id="cerebroAnteriores" class="cerebro-tarjetas-lista" aria-live="polite"></div></section>
             </details>
@@ -5913,7 +5913,7 @@ programarActualizacionPanel();
   boton.addEventListener("click",()=>aplicar(contenido.hidden));
 })();
 
-// PANEL INFORMATIVO DEL CEREBRO EN MODO SOMBRA: SOLO LEE SU ARCHIVO AISLADO.
+// PANEL INFORMATIVO DEL NÉBULA AI EN MODO SOMBRA: SOLO LEE SU ARCHIVO AISLADO.
 (async()=>{
  const el=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0),pct=n=>n==null?"—":Number(n).toFixed(1)+"%",brier=n=>n==null?"—":Number(n).toFixed(4);
  const localDay=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
@@ -5980,7 +5980,7 @@ programarActualizacionPanel();
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent="En validación independiente";if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent="No comparable";if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(r.acierto_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent="—";if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent="—";
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 3 pronósticos por partido y 12 por día. Filtro propio del Cerebro: probabilidad ≥65% y cuota Betano confirmada y vigente ≥1.50.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modo experimental aislado. Máximo 3 pronósticos por partido y 12 por día. Filtro propio del NÉBULA AI: probabilidad ≥65% y cuota Betano confirmada y vigente ≥1.50.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
 })();;
 </script>
