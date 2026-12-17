@@ -8,7 +8,6 @@ archivos oficiales, auditoría oficial o Telegram.
 """
 import json
 import math
-import os
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -229,8 +228,12 @@ def learn_from_errors(base_probability, market, kickoff, previous):
         if key(item.get("mercado")) != market_key:
             continue
         old_date = dt(item.get("fecha"))
+        resolved_at = dt(item.get("evaluado_en"))
+        captured_at = dt(item.get("capturado_en"))
         old_probability = number(item.get("probabilidad_base_cerebro"))
-        if old_date and old_date < kickoff and old_probability is not None:
+        # Evita fuga temporal: predicción y resultado debían existir antes del kickoff objetivo.
+        if (old_date and old_date < kickoff and resolved_at and resolved_at < kickoff
+                and captured_at and captured_at < kickoff and old_probability is not None):
             prior.append((old_probability / 100.0, int(item["resultado"])))
     if len(prior) < 20:
         return round(base_probability, 1), 0.0, len(prior)
@@ -339,6 +342,8 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
 
 def resolve_old(records, results):
     for p in records:
+        if p.get("modelo_version") != VERSION:
+            continue
         if p.get("resultado") in (0, 1):
             continue
         result = results.get(str(p.get("fixture_id")))
@@ -360,10 +365,12 @@ def run():
     # El archivo fuente conserva el histórico; el motor solo recibe una vista limpia.
     quotes_operativas = filtrar_cuotas_operativas(quotes, now)
     state = load(F_SALIDA, {}) or {}
-    all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
-    for item in all_predictions:
-        if item.get("modelo_version") != VERSION:
-            item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
+    stored_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
+    # Los registros heredados no alimentan aprendizaje, resultados, métricas ni tarjetas.
+    legacy_excluded = sum(1 for item in stored_predictions
+                          if isinstance(item, dict) and item.get("modelo_version") != VERSION)
+    all_predictions = [item for item in stored_predictions
+                       if isinstance(item, dict) and item.get("modelo_version") == VERSION]
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
     counters = {
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
@@ -436,7 +443,7 @@ def run():
                 "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
                 "modelo_fuente": "historico_resultados + partidos + betano",
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
-                "independiente": True, "probabilidad_vortex": None,
+                "independiente": True,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
             })
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
@@ -482,7 +489,8 @@ def run():
         "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
         "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent),
-        "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
+        "registros_heredados_excluidos": legacy_excluded,
+        "pendientes": len(independent) - len(closed),
         "evaluadas": len(closed), "aciertos": wins, "fallos": len(closed) - wins,
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
@@ -507,11 +515,11 @@ def run():
     output = {
         "version": 2, "modo": "sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
-        "usa_predicciones_vortex_como_entrada": False,
+        "usa_predicciones_externas_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
                     "archivo_cuotas_actualizado_en": quotes.get("actualizado_en"),
                     "archivo_cuotas_ultima_ejecucion": quotes.get("ultima_ejecucion_en"),
-                    "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
+                    "registros_heredados_excluidos": legacy_excluded},
         "resumen": summary, "pronosticos": predictions,
     }
     temp = F_SALIDA.with_suffix(".tmp")
