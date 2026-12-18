@@ -1,0 +1,85 @@
+name: Actualizar cuotas reales Bet365
+
+'on':
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/actualizar-cuotas-bet365.yml'
+      - 'actualizar_cuotas_bet365.py'
+      - 'tests/test_actualizar_cuotas_bet365.py'
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_run:
+    workflows:
+      - "Actualizar partidos en directo"
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  # Comparte exclusión mutua con los demás procesos que publican archivos de datos.
+  group: vortex-data-pipeline
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  actualizar-cuotas:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar código y datos de la rama oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar selección y rotación de cuotas
+        run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_bet365.py' -v
+
+      - name: Consultar cuotas reales Bet365
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '5'
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '5'
+        run: python -u actualizar_cuotas_bet365.py
+
+      - name: Detectar posibles anomalías de precio
+        run: python -u detectar_errores_cuota.py
+
+      - name: Guardar cuotas y alertas en el repositorio
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios nuevos en las cuotas."
+            exit 0
+          fi
+          git commit -m "Actualizar cuotas reales Bet365"
+
+          for intento in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "CUOTAS BET365 GUARDADAS CORRECTAMENTE."
+              exit 0
+            fi
+
+            echo "Push rechazado por actualización concurrente. Integrando versión remota (intento ${intento})."
+            git pull --rebase -X ours origin main || {
+              echo "ERROR: No se pudo integrar la versión remota sin sobrescribir cuotas."
+              git rebase --abort || true
+              exit 1
+            }
+            sleep 2
+          done
+
+          echo "ERROR: No se pudo publicar tras 3 intentos."
+          exit 1
