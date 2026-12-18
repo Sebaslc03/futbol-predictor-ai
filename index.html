@@ -4686,7 +4686,7 @@ function mostrarCentroOportunidades(){
           '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPartido+'</div>'+
           '<div class="meta">🕒 Inicio: '+escapar(horaPartido)+'</div>'+
           '<div class="meta">'+escapar(o.liga||"")+' · '+escapar(o.mercado||"Mercado")+' · Probabilidad '+prob+'</div>'+
-          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota '+escapar(o.cuota_casa||"Betano")+': '+(Number(o.cuota??o.cuota_betano)>1?Number(o.cuota??o.cuota_betano).toFixed(2):"No registrada")+'</div>'+
+          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota '+escapar(o.cuota_casa==="Betano"?"Betano · histórico":(o.cuota_casa||"Bet365"))+': '+(Number(o.cuota??(o.cuota_casa==="Betano"?o.cuota_betano:o.cuota_bet365))>1?Number(o.cuota??(o.cuota_casa==="Betano"?o.cuota_betano:o.cuota_bet365)).toFixed(2):"No registrada")+'</div>'+
         '</div>';
       }).join("");
       return '<article class="oportunidad-pro '+clasesCombo(g.estado)+'">' +
@@ -5006,7 +5006,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
             const marcador=r.resultado_real&&r.resultado_real.goles_local!==undefined
               ?escapar(r.resultado_real.goles_local)+" – "+escapar(r.resultado_real.goles_visitante)
               :"—";
-            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-prob">'+(r.cuota!=null?'@ '+Number(r.cuota).toFixed(2)+' · '+escapar(r.cuota_casa||'Betano'):r.cuota_betano?'@ '+Number(r.cuota_betano).toFixed(2)+' · Betano':'No registrada')+'</strong>'+((r.cuota_capturada_en||r.cuota_betano_capturada_en)?'<small class="audit-competition">'+escapar(fechaHora(r.cuota_capturada_en||r.cuota_betano_capturada_en))+'</small>':'')+'</td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
+            return '<tr><td><div class="audit-match">'+escapar(r.local||"Local")+' <span>vs</span> '+escapar(r.visitante||"Visitante")+'</div><small class="audit-competition">'+escapar(r.liga||"Competición")+' · '+escapar(fechaHora(r.fecha))+'</small></td><td><span class="audit-market">'+escapar(r.mercado||"Mercado no indicado")+'</span></td><td><strong class="audit-prob">'+porcentaje(r.probabilidad)+'</strong></td><td><strong class="audit-prob">'+(r.cuota!=null?'@ '+Number(r.cuota).toFixed(2)+' · '+escapar(r.cuota_casa==='Betano'?'Betano · histórico':(r.cuota_casa||'Bet365')):r.cuota_betano?'@ '+Number(r.cuota_betano).toFixed(2)+' · Betano · histórico':'No registrada')+'</strong>'+((r.cuota_capturada_en||r.cuota_betano_capturada_en)?'<small class="audit-competition">'+escapar(fechaHora(r.cuota_capturada_en||r.cuota_betano_capturada_en))+'</small>':'')+'</td><td><strong class="audit-scoreline">'+marcador+'</strong></td><td><span class="audit-status '+clase+'"><i></i>'+escapar(estado)+'</span></tr>';
           }).join("")||'<tr><td colspan="6">Aún no hay oportunidades archivadas con 75% o más.</td></tr>'}
         </tbody>
       </table>
@@ -5069,7 +5069,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
         <td><div class="audit-match">${escapar(r.local||"Local")} <span>vs</span> ${escapar(r.visitante||"Visitante")}</div><small class="audit-competition">${escapar(r.liga||"Competición")} · ${escapar(fechaHora(r.fecha_partido||r.generada_en))}</small></td>
         <td><span class="audit-market">${escapar(r.mercado||"Mercado no indicado")}</span></td>
         <td><strong class="audit-prob">${porcentaje(r.probabilidad)}</strong></td>
-        <td><strong class="audit-prob">${r.cuota != null ? "@ " + Number(r.cuota).toFixed(2) + " · " + escapar(r.cuota_casa || "Betano") : r.cuota_betano ? "@ " + Number(r.cuota_betano).toFixed(2) + " · Betano" : "No registrada"}</strong>${r.cuota_capturada_en || r.cuota_betano_capturada_en ? '<small class="audit-competition">' + escapar(fechaHora(r.cuota_capturada_en || r.cuota_betano_capturada_en)) + '</small>' : ""}</td>
+        <td><strong class="audit-prob">${r.cuota != null ? "@ " + Number(r.cuota).toFixed(2) + " · " + escapar(r.cuota_casa === "Betano" ? "Betano · histórico" : (r.cuota_casa || "Bet365")) : r.cuota_betano ? "@ " + Number(r.cuota_betano).toFixed(2) + " · Betano · histórico" : "No registrada"}</strong>${r.cuota_capturada_en || r.cuota_betano_capturada_en ? '<small class="audit-competition">' + escapar(fechaHora(r.cuota_capturada_en || r.cuota_betano_capturada_en)) + '</small>' : ""}</td>
         <td><strong class="audit-scoreline">${marcador}</strong></td>
         <td><span class="audit-status ${clase}"><i></i>${escapar(estado)}</span></td>
       </tr>`;
@@ -5943,7 +5943,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
     $r("registroPartido").value="COMBO "+g.id.slice(0,8).toUpperCase()+" · "+items.map(p=>p.local+" vs "+p.visitante).join(" / ");
     $r("registroMercado").value=items.length+" selecciones · Cuota combinada "+g.casa;
     $r("registroCuota").value=g.cuota.toFixed(2);
-    $r("registroComboDetalle").innerHTML='<strong>Cuota combinada '+escapeHTML(g.casa)+': '+g.cuota.toFixed(2)+'</strong><div class="registro-combo-selecciones">'+items.map((p,i)=>(i+1)+'. '+escapeHTML(p.local)+' vs '+escapeHTML(p.visitante)+' — '+escapeHTML(p.mercado)+' ('+escapeHTML(p.cuota_casa||"Betano")+' '+Number(p.cuota??p.cuota_betano??0).toFixed(2)+')').join("<br>")+'</div>';
+    $r("registroComboDetalle").innerHTML='<strong>Cuota combinada '+escapeHTML(g.casa)+': '+g.cuota.toFixed(2)+'</strong><div class="registro-combo-selecciones">'+items.map((p,i)=>(i+1)+'. '+escapeHTML(p.local)+' vs '+escapeHTML(p.visitante)+' — '+escapeHTML(p.mercado)+' ('+escapeHTML(p.cuota_casa==="Betano"?"Betano · histórico":(p.cuota_casa||"Bet365"))+' '+Number(p.cuota??(p.cuota_casa==="Betano"?p.cuota_betano:p.cuota_bet365)??0).toFixed(2)+')').join("<br>")+'</div>';
   }
   function render(){
     const items=leer(),resueltas=items.filter(a=>neto(a)!==null),balance=resueltas.reduce((s,a)=>s+neto(a),0),apostado=resueltas.reduce((s,a)=>s+(Number(a.stake)||0),0);
@@ -5968,7 +5968,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
     if(!combo){alert("Selecciona primero un combo real del historial de Telegram.");return}
     const itemsPrevios=leer();
     if(itemsPrevios.some(a=>a.combo_id===comboId)){alert("Este combo ya está registrado en tu historial.");return}
-    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota??p.cuota_betano)||0,cuota_casa:p.cuota_casa||"Betano",estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
+    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota??p.cuota_bet365)||0,cuota_casa:p.cuota_casa||"Bet365",estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
     if(!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Selecciona un combo válido e introduce el importe apostado.");return}
     itemsPrevios.push(apuesta);if(!guardar(itemsPrevios))return;
     e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
