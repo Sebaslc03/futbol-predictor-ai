@@ -1,0 +1,69 @@
+name: Verificar cobertura Betano por liga
+
+on:
+  workflow_dispatch:
+    inputs:
+      limite:
+        description: "Máximo de partidos a consultar (1–15)"
+        type: string
+        required: true
+        default: "12"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-data-pipeline
+  cancel-in-progress: false
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar código oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validar verificador sin red
+        run: python -m unittest discover -s tests -p 'test_verificador_cobertura.py' -v
+
+      - name: Probar cobertura Betano por liga
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          LIMITE_PARTIDOS: ${{ inputs.limite }}
+        run: python -u verificar_cobertura_betano_lotes.py
+
+      - name: Conservar reporte como artifact
+        if: always() && hashFiles('datos/cobertura_betano_lote.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-betano-lote
+          path: datos/cobertura_betano_lote.json
+          retention-days: 7
+
+      - name: Guardar reporte de cobertura
+        if: success() && hashFiles('datos/cobertura_betano_lote.json') != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/cobertura_betano_lote.json
+          if git diff --cached --quiet; then
+            echo "El reporte de cobertura no cambió."
+            exit 0
+          fi
+          git commit -m "Verificar cobertura Betano por liga"
+          for intento in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "REPORTE DE COBERTURA GUARDADO."
+              exit 0
+            fi
+            git pull --rebase origin main || exit 1
+          done
+          exit 1
