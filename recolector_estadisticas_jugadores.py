@@ -257,7 +257,8 @@ def ejecutar_final_colombia():
     restantes = None
     for key, previo, pagina_inicial in tareas:
         pagina = pagina_inicial
-        while pagina is not None and solicitudes < MAX_CONSULTAS_FINAL_COLOMBIA:
+        consultas_equipo = 0
+        while pagina is not None and solicitudes < MAX_CONSULTAS_FINAL_COLOMBIA and consultas_equipo < MAX_CONSULTAS_FINAL_COLOMBIA // len(EQUIPOS_FINAL_COLOMBIA):
             team_id = EQUIPOS_FINAL_COLOMBIA[key]
             parametros = {"team": team_id, "league": 241, "season": 2026, "page": pagina}
             respuesta, paging, restantes = llamada_api(parametros, clave)
@@ -278,6 +279,7 @@ def ejecutar_final_colombia():
             previo["ultima_consulta"] = ahora().isoformat()
             previo["jugadores_capturados"] = len(previo["jugadores"])
             solicitudes += 1
+            consultas_equipo += 1
             estado["actualizado_en"] = ahora().isoformat()
             estado["ultima_ejecucion"] = {
                 "modo": "solo_estadisticas_final_colombia",
