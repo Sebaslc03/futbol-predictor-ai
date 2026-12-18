@@ -110,32 +110,32 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
 
     def test_respuesta_contiene_bet365_por_id_o_nombre(self):
         self.assertTrue(cuotas.respuesta_contiene_bet365(
-            [{"bookmakers": [{"id": 32, "name": "Bet365"}]}], 32
+            [{"bookmakers": [{"id": 8, "name": "Bet365"}]}], 8
         ))
         self.assertTrue(cuotas.respuesta_contiene_bet365(
-            [{"bookmakers": [{"id": 999, "name": "Bet365"}]}], 32
+            [{"bookmakers": [{"id": 999, "name": "Bet365"}]}], 8
         ))
         self.assertFalse(cuotas.respuesta_contiene_bet365(
-            [{"bookmakers": [{"id": 8, "name": "Bet365"}]}], 32
+            [{"bookmakers": [{"id": 8, "name": "Bet365"}]}], 8
         ))
 
     def test_consulta_dirigida_a_bet365_si_no_aparece_en_multi_casa(self):
         multi = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
-        directa = [{"bookmakers": [{"id": 32, "name": "Bet365"}]}]
+        directa = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
         with patch.object(cuotas, "consultar", side_effect=[(multi, "4000"), (directa, "3999")]) as mock:
-            respuesta, restantes, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 32, "key")
+            respuesta, restantes, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 8, "key")
         self.assertEqual(mock.call_count, 2)
         self.assertEqual(mock.call_args_list[1].args[0], "/odds")
-        self.assertEqual(mock.call_args_list[1].args[1], {"fixture": 123, "bookmaker": 32})
+        self.assertEqual(mock.call_args_list[1].args[1], {"fixture": 123, "bookmaker": 8})
         self.assertTrue(diagnostico["consulta_dirigida_bet365"])
         self.assertTrue(diagnostico["bet365_en_respuesta_dirigida"])
         self.assertEqual(restantes, "3999")
         self.assertTrue(cuotas.respuesta_contiene_bet365(respuesta, 32))
 
     def test_no_repite_consulta_dirigida_si_bet365_ya_esta_en_multi(self):
-        multi = [{"bookmakers": [{"id": 32, "name": "Bet365"}]}]
+        multi = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
         with patch.object(cuotas, "consultar", return_value=(multi, "4000")) as mock:
-            _, _, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 32, "key")
+            _, _, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 8, "key")
         self.assertEqual(mock.call_count, 1)
         self.assertFalse(diagnostico["consulta_dirigida_bet365"])
 
@@ -151,7 +151,7 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         anteriores = {
             "900": {"liga": "Premier League", "pais_liga": "Inglaterra",
                     "cuotas": {"Menos de 3.5 goles": {"estado": "caducada",
-                    "bookmaker_id": 32, "cuota": 1.8}}},
+                    "bookmaker_id": 8, "cuota": 1.8}}},
         }
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
         self.assertEqual(list(lote), ["101"])
