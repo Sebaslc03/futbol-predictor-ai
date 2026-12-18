@@ -116,10 +116,10 @@ def planificar(partidos, estado, momento):
 
 
 def fixtures_para_bajas(partidos, momento, estado_datos=None):
-    """Selecciona bajas por fixture; un partido nuevo no hereda el cooldown de otro."""
-    salida = []
+    """Selecciona bajas por fixture; prioriza Colombia y respeta cooldown individual."""
+    elegibles = []
     registros = (estado_datos or {}).get("fixtures") or {}
-    for partido in partidos:
+    for indice, partido in enumerate(partidos):
         fecha = fecha_fixture(partido)
         fid = (partido.get("fixture") or {}).get("id")
         estado = str(((partido.get("fixture") or {}).get("status") or {}).get("short") or "").upper()
@@ -133,8 +133,11 @@ def fixtures_para_bajas(partidos, momento, estado_datos=None):
                     continue
             except (TypeError, ValueError):
                 pass
-        salida.append(str(fid))
-    return salida[:20]
+        pais = ((partido.get("league") or {}).get("country") or "")
+        prioridad = 0 if pais == "Colombia" else 1
+        elegibles.append((prioridad, fecha, indice, str(fid)))
+    elegibles.sort(key=lambda item: (item[0], item[1], item[2]))
+    return [item[3] for item in elegibles[:20]]
 
 
 def llamada_api(endpoint, parametros, clave):

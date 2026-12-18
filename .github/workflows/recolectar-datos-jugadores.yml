@@ -99,4 +99,21 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar estadísticas y datos de jugadores"
-          git push origin HEAD:main
+
+          # Otros workflows también escriben en main. Reintenta integrando
+          # commits ajenos; si hay conflicto en los JSON, falla sin sobrescribirlos.
+          for intento in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Conflicto al integrar datos concurrentes. No se sobrescribió main; requiere reconciliación."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Datos de jugadores guardados correctamente en main."
+              exit 0
+            fi
+            echo "::warning::main avanzó durante el intento $intento; se volverá a integrar."
+          done
+          echo "::error::No se pudo guardar después de 3 intentos. Los datos quedan protegidos en el log de esta ejecución."
+          exit 1
