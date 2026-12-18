@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cruza resultados cerrados con snapshots históricos de cuotas Betano.
+"""Cruza resultados cerrados con snapshots históricos de cuotas Bet365.
 
 Solo incluye cuotas cuyo instante de captura puede vincularse temporalmente
 al envío real de Telegram o a la generación del pronóstico del motor.
@@ -81,8 +81,8 @@ def seleccionar_snapshot(r):
                 return cuota, capturada.isoformat(), "snapshot_telegram_legacy"
         return None
 
-    cuota = numero(r.get("cuota_betano"))
-    capturada = fecha(r.get("cuota_betano_capturada_en"))
+    cuota = numero(r.get("cuota_bet365"))
+    capturada = fecha(r.get("cuota_bet365_capturada_en"))
     generada = fecha(r.get("generada_en"))
     if cuota is None or cuota <= 1 or not capturada or not generada:
         return None
@@ -146,11 +146,11 @@ def registros_telegram_sin_hora(datos):
             continue
         if seleccionar_snapshot(r) is not None:
             continue
-        if str(r.get("cuota_betano_estado") or "").strip().lower() != "confirmada":
+        if str(r.get("cuota_bet365_estado") or "").strip().lower() != "confirmada":
             continue
-        cuota = numero(r.get("telegram_cuota_betano"))
+        cuota = numero(r.get("telegram_cuota_bet365"))
         if cuota is None:
-            cuota = numero(r.get("cuota_betano"))
+            cuota = numero(r.get("cuota_bet365"))
         prob = numero(r.get("telegram_probabilidad"))
         if prob is None:
             prob = numero(r.get("probabilidad"))
@@ -189,7 +189,7 @@ def registros_telegram_pendientes_con_snapshot(datos):
         )
         if not es_telegram:
             continue
-        if str(r.get("cuota_betano_estado") or "").strip().lower() != "confirmada":
+        if str(r.get("cuota_bet365_estado") or "").strip().lower() != "confirmada":
             continue
         snapshot = seleccionar_snapshot(r)
         if snapshot is None:
@@ -286,7 +286,7 @@ def analizar(datos):
         "version": 4,
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuente": "datos/auditoria_predicciones.json",
-        "casa": "Betano",
+        "casa": "Bet365",
         "criterio": (
             "Solo resultados cerrados con cuota confirmada y timestamp verificable. "
             "Para Telegram se usa el snapshot guardado al envío y se exige proximidad "
@@ -372,7 +372,7 @@ def main():
     temporal = SALIDA.with_suffix(".tmp")
     temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(SALIDA)
-    print("Análisis de valor por cuotas Betano actualizado.")
+    print("Análisis de valor por cuotas Bet365 actualizado.")
     print("Pronósticos cerrados:", resultado["total_cerrados_con_resultado"])
     print("Con cuota y hora verificables:", resultado["total_cerrados_con_cuota_y_hora_verificables"])
     print("ROI histórico:", resultado["global"]["roi_unidad_pct"])
