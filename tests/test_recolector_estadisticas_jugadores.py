@@ -59,6 +59,20 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         self.assertEqual(tareas[0][0], "10:39:2026")
         self.assertEqual(tareas[0][2], 4)
 
+    def test_reintenta_temporada_completa_sin_jugadores(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1), team_home=10, team_away=20)
+        estado = {"competiciones": {
+            "10:39:2026": {
+                "team_id": 10, "league_id": 39, "season": 2026,
+                "team_name": "Local", "league_name": "Liga", "country": "Colombia",
+                "estado": "completo", "jugadores": [], "jugadores_capturados": 0,
+                "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
+            }
+        }}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        self.assertTrue(any(t[1]["team_id"] == 10 for t in tareas))
+
     def test_limite_cero_no_programa_tareas(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         p = partido(1, ahora + timedelta(days=1))
