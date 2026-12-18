@@ -4,10 +4,24 @@ name: Recolectar datos completos de jugadores
   workflow_dispatch:
     inputs:
       confirmar_consultas:
-        description: "FALSE = solo plan, 0 consultas API. TRUE = autoriza hasta 10 consultas reales (5 páginas + 4 tareas + 1 consulta agrupada)."
+        description: "FALSE = 0 consultas API. TRUE = autoriza el modo completo (hasta 10) o el modo aislado (1)."
         required: true
         type: boolean
         default: false
+      modo_captura:
+        description: "Selecciona el alcance. El modo aislado nunca consulta otros fixtures."
+        required: true
+        type: choice
+        options:
+          - plan_seguro
+          - solo_bajas_fixture
+          - completo
+        default: plan_seguro
+      fixture_bajas:
+        description: "ID exacto del fixture colombiano para solo_bajas_fixture (ejemplo: 1656656)."
+        required: false
+        type: string
+        default: "1656656"
 
 permissions:
   contents: write
@@ -33,11 +47,12 @@ jobs:
       - name: Identificar modo solicitado
         shell: bash
         run: |
-          if [ "${{ inputs.confirmar_consultas }}" = "true" ]; then
-            echo "::warning::MODO REAL AUTORIZADO: se consumirán consultas de API-Football."
-            echo "Límite configurado: hasta 10 solicitudes (5 páginas + 4 tareas + 1 consulta agrupada)."
+          if [ "${{ inputs.confirmar_consultas }}" != "true" ] || [ "${{ inputs.modo_captura }}" = "plan_seguro" ]; then
+            echo "::notice::MODO SEGURO: no se consumirá API-Football."
+          elif [ "${{ inputs.modo_captura }}" = "solo_bajas_fixture" ]; then
+            echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture ${{ inputs.fixture_bajas }}."
           else
-            echo "::notice::MODO SEGURO: confirmar_consultas=false; no se consumirá API-Football."
+            echo "::warning::MODO COMPLETO AUTORIZADO: hasta 10 solicitudes API-Football."
           fi
 
       - name: Validar archivos de entrada
@@ -47,28 +62,34 @@ jobs:
           python -m unittest discover -s tests -p 'test_recolector_*.py' -v
 
       - name: Mostrar planes sin consultar la API
-        if: inputs.confirmar_consultas != true
+        if: inputs.confirmar_consultas != true || inputs.modo_captura == 'plan_seguro'
         run: |
           echo "::notice::MODO SEGURO CONFIRMADO. Este despacho no realizará consultas ni usará el secreto API_FOOTBALL_KEY."
           python -u recolector_estadisticas_jugadores.py
           python -u recolector_datos_jugadores.py
 
+      - name: MODO AISLADO - consultar bajas de un único fixture colombiano (máximo 1 solicitud)
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_bajas_fixture'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u recolector_datos_jugadores.py --solo-bajas-fixture "${{ inputs.fixture_bajas }}" --ejecutar
+
       - name: MODO REAL - recolectar estadísticas individuales (máximo 5 páginas)
-        if: inputs.confirmar_consultas == true
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_PAGINAS_JUGADORES_TEMPORADA: "5"
         run: python -u recolector_estadisticas_jugadores.py --ejecutar
 
       - name: MODO REAL - recolectar alineaciones, bajas y rendimiento (máximo 4 tareas)
-        if: inputs.confirmar_consultas == true
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_JUGADORES_MAX_FIXTURES: "4"
         run: python -u recolector_datos_jugadores.py --ejecutar
 
       - name: Validar archivos de salida
-        if: inputs.confirmar_consultas == true
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
         run: |
           python - <<'PY'
           import json
@@ -84,7 +105,7 @@ jobs:
           PY
 
       - name: Guardar únicamente los nuevos datos de jugadores
-        if: inputs.confirmar_consultas == true
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
         shell: bash
         run: |
           set -euo pipefail
