@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Recolector incremental de estadísticas de jugadores por equipo, liga y temporada.
+
+Por defecto solo muestra el plan. --ejecutar habilita consultas API.
+Máximo configurable de páginas por ejecución; no toca históricos, predicciones ni Telegram.
+"""
+import json
+import os
+import sys
+import shutil
+from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+BASE = "https://v3.football.api-sports.io"
+ENTRADA = Path("datos/partidos.json")
+SALIDA = Path("datos/estadisticas_jugadores_temporada.json")
+TZ = ZoneInfo("America/Bogota")
+MAX_PAGINAS_POR_EJECUCION = max(1, int(os.environ.get("VORTEX_PAGINAS_JUGADORES_TEMPORADA", "6")))
+VENTANA_DIAS = 14
+REINTENTO_HORAS = 24
+
+
+def ahora():
+    return datetime.now(TZ)
+
+
+def leer_json(ruta, defecto):
+    if not ruta.exists():
+        return defecto
+    with ruta.open("r", encoding="utf-8") as archivo:
+        datos = json.load(archivo)
+    if not isinstance(datos, dict):
+        raise RuntimeError(f"{ruta} debe contener un objeto JSON.")
+    return datos
+
+
+def guardar_json_seguro(ruta, datos):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_suffix(ruta.suffix + ".tmp")
+    respaldo = ruta.with_suffix(ruta.suffix + ".bak")
+    with temporal.open("w", encoding="utf-8") as archivo:
+        json.dump(datos, archivo, ensure_ascii=False, indent=2)
+        archivo.flush()
+        os.fsync(archivo.fileno())
+    if ruta.exists():
+        shutil.copy2(ruta, respaldo)
+    temporal.replace(ruta)
+
+
+def fecha_partido(partido):
+    valor = (partido.get("fixture") or {}).get("date")
+    if not valor:
+        return None
+    try:
+        fecha = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        return fecha.replace(tzinfo=TZ) if fecha.tzinfo is None else fecha.astimezone(TZ)
+    except (TypeError, ValueError):
+        return None
+
+
+def clave_competicion(team_id, league_id, season):
+    return f"{team_id}:{league_id}:{season}"
+
+
+def candidatos_temporada(partidos, estado, momento):
+    """Prioriza clubes con partido próximo; evita temporadas ya completas recientes."""
+    candidatos = {}
+    registros = estado.get("competiciones") or {}
+    for partido in partidos:
+        if not isinstance(partido, dict):
+            continue
+        fixture = partido.get("fixture") or {}
+        fecha = fecha_partido(partido)
+        liga = partido.get("league") or {}
+        temporada = liga.get("season")
+        liga_id = liga.get("id")
+        if fecha is None or not (momento <= fecha <= momento + timedelta(days=VENTANA_DIAS)):
+            continue
+        if temporada is None or liga_id is None:
+            continue
+        equipos = partido.get("teams") or {}
+        for lado in ("home", "away"):
+            equipo = equipos.get(lado) or {}
+            team_id = equipo.get("id")
+            if team_id is None:
+                continue
+            key = clave_competicion(team_id, liga_id, temporada)
+            previo = registros.get(key, {})
+            if previo.get("estado") == "completo":
+                continue
+            ultimo = previo.get("ultima_consulta")
+            if ultimo:
+                try:
+                    if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_HORAS):
+                        # Si quedan páginas pendientes, se permite continuar en ejecuciones
+                        # posteriores tras 24 h para no monopolizar la cuota.
+                        continue
+                except (TypeError, ValueError):
+                    pass
+            candidatos.setdefault(key, {
+                "team_id": int(team_id),
+                "league_id": int(liga_id),
+                "season": int(temporada),
+                "team_name": equipo.get("name"),
+                "league_name": liga.get("name"),
+                "proximo_fixture": fixture.get("id"),
+                "fecha_proximo": fecha.isoformat(),
+            })
+    return sorted(candidatos.values(), key=lambda x: x["fecha_proximo"])
+
+
+def planificar_paginas(partidos, estado, momento, limite=None):
+    limite = MAX_PAGINAS_POR_EJECUCION if limite is None else max(0, limite)
+    registros = estado.get("competiciones") or {}
+    tareas = []
+    for candidato in candidatos_temporada(partidos, estado, momento):
+        key = clave_competicion(candidato["team_id"], candidato["league_id"], candidato["season"])
+        previo = registros.get(key, {})
+        pagina = int(previo.get("siguiente_pagina") or 1)
+        tareas.append((key, candidato, pagina))
+        if len(tareas) >= limite:
+            break
+    return tareas
+
+
+def llamada_api(parametros, clave):
+    url = f"{BASE}/players?{urlencode(parametros)}"
+    solicitud = Request(url, headers={"x-apisports-key": clave})
+    try:
+        with urlopen(solicitud, timeout=35) as respuesta:
+            cuerpo = json.loads(respuesta.read().decode("utf-8"))
+            restantes = respuesta.headers.get("x-ratelimit-requests-remaining")
+    except HTTPError as error:
+        detalle = error.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"HTTP {error.code} en players: {detalle}")
+    except URLError as error:
+        raise RuntimeError(f"Conexión fallida en players: {error.reason}")
+    if cuerpo.get("errors"):
+        raise RuntimeError(f"API-Football players: {cuerpo['errors']}")
+    return cuerpo.get("response") or [], cuerpo.get("paging") or {}, restantes
+
+
+def ejecutar():
+    if not ENTRADA.exists():
+        raise RuntimeError("No existe datos/partidos.json; se cancela sin consultar la API.")
+    clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+    if not clave or "\n" in clave or "\r" in clave:
+        raise RuntimeError("Falta API_FOOTBALL_KEY o contiene saltos de línea.")
+    partidos = leer_json(ENTRADA, {}).get("partidos")
+    if not isinstance(partidos, list):
+        raise RuntimeError("datos/partidos.json no contiene una lista.")
+    estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
+    registros = estado.setdefault("competiciones", {})
+    momento = ahora()
+    sello = momento.isoformat()
+    tareas = planificar_paginas(partidos, estado, momento)
+    solicitudes = 0
+    restantes = None
+
+    for key, candidato, pagina in tareas:
+        parametros = {
+            "team": candidato["team_id"],
+            "league": candidato["league_id"],
+            "season": candidato["season"],
+            "page": pagina,
+        }
+        respuesta, paging, restantes = llamada_api(parametros, clave)
+        registro = registros.setdefault(key, {
+            **candidato, "jugadores": [], "paginas_completadas": [],
+            "siguiente_pagina": 1, "estado": "pendiente",
+        })
+        # Evita duplicados si una página se reintenta tras una interrupción.
+        existentes = {str((x.get("player") or {}).get("id")): x for x in registro.get("jugadores", [])}
+        for jugador in respuesta:
+            player_id = (jugador.get("player") or {}).get("id")
+            if player_id is not None:
+                existentes[str(player_id)] = jugador
+        registro["jugadores"] = list(existentes.values())
+        completadas = set(int(x) for x in registro.get("paginas_completadas", []))
+        completadas.add(pagina)
+        registro["paginas_completadas"] = sorted(completadas)
+        total = int(paging.get("total") or pagina)
+        registro["paginas_totales"] = total
+        registro["siguiente_pagina"] = pagina + 1 if pagina < total else None
+        registro["estado"] = "completo" if pagina >= total else "pendiente"
+        registro["ultima_consulta"] = sello
+        registro["jugadores_capturados"] = len(registro["jugadores"])
+        solicitudes += 1
+
+    estado["actualizado_en"] = sello
+    estado["ultima_ejecucion"] = {
+        "solicitudes": solicitudes,
+        "restantes_api": restantes,
+        "limite_paginas": MAX_PAGINAS_POR_EJECUCION,
+        "temporadas_en_cola": sum(1 for x in registros.values() if x.get("estado") != "completo"),
+    }
+    guardar_json_seguro(SALIDA, estado)
+    print(json.dumps(estado["ultima_ejecucion"], ensure_ascii=False))
+
+
+def main():
+    partidos = leer_json(ENTRADA, {}).get("partidos", [])
+    estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
+    tareas = planificar_paginas(partidos, estado, ahora())
+    print(f"Plan sin consultas: {len(tareas)} páginas de estadísticas individuales.")
+    for key, candidato, pagina in tareas:
+        print(f"- {candidato.get('team_name')} | {candidato.get('league_name')} {candidato['season']} | equipo {candidato['team_id']} | página {pagina}")
+    if "--ejecutar" not in sys.argv:
+        print("Modo seguro: no se consumió API-Football. Añade --ejecutar para autorizar consultas.")
+        return
+    ejecutar()
+
+
+if __name__ == "__main__":
+    main()
