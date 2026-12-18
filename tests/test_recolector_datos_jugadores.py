@@ -7,11 +7,14 @@ import recolector_datos_jugadores as r
 
 TZ = ZoneInfo("America/Bogota")
 
-def fixture(fid, fecha, estado="NS"):
-    return {
+def fixture(fid, fecha, estado="NS", pais=None):
+    partido = {
         "fixture": {"id": fid, "date": fecha.isoformat(), "status": {"short": estado}},
         "teams": {"home": {"name": "Local"}, "away": {"name": "Visitante"}},
     }
+    if pais:
+        partido["league"] = {"country": pais}
+    return partido
 
 class PruebasPlanificadorJugadores(unittest.TestCase):
     def test_selecciona_alineacion_solo_cerca_del_inicio(self):
@@ -65,6 +68,14 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [fixture(1, ahora + timedelta(days=10))]
         self.assertEqual(r.fixtures_para_bajas(partidos, ahora), [])
+
+    def test_prioriza_colombia_en_lote_de_bajas_de_mas_de_veinte_partidos(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(days=1), pais="England") for i in range(1, 26)]
+        partidos.append(fixture(1656656, ahora + timedelta(days=1), pais="Colombia"))
+        ids = r.fixtures_para_bajas(partidos, ahora)
+        self.assertEqual(len(ids), 20)
+        self.assertEqual(ids[0], "1656656")
 
     def test_cooldown_de_bajas_es_independiente_por_fixture(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
