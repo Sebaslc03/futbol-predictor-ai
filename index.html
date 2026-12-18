@@ -5359,6 +5359,9 @@ function actualizarEstadoConexion(partidos,directo,predicciones,cuotas){
 }
 
 let iniciandoPanel=false;
+let partidosCacheMemoria=null;
+let partidosCacheHora=0;
+const TTL_PARTIDOS_MEMORIA=30*60*1000;
 
 async function iniciar(){
 
@@ -5367,7 +5370,12 @@ async function iniciar(){
 
   try{
 
-    const partidos=await cargarJson(URL_PARTIDOS);
+    const ahoraCarga=Date.now();
+    const cachePartidosVigente=partidosCacheMemoria &&
+      (ahoraCarga-partidosCacheHora)<TTL_PARTIDOS_MEMORIA;
+    const partidos=cachePartidosVigente
+      ?partidosCacheMemoria
+      :await cargarJson(URL_PARTIDOS);
 
     const [
       predicciones,
@@ -5419,6 +5427,8 @@ async function iniciar(){
     }
 
     listaPartidos=partidos.partidos;
+    partidosCacheMemoria=partidos;
+    partidosCacheHora=Date.now();
 
     datosMotor=predicciones&&typeof predicciones==="object"
       ?predicciones
