@@ -12,9 +12,9 @@ class PruebasAnalisisValorCuotas(unittest.TestCase):
             "fixture_id": fid, "mercado": "Más de 1.5 goles",
             "estado": "Acertada" if acierto else "Fallida",
             "acierto": acierto, "probabilidad": prob,
-            "cuota_betano": cuota, "cuota_betano_estado": estado_cuota,
+            "cuota_bet365": cuota, "cuota_bet365_estado": estado_cuota,
             "origen": "Telegram", "telegram_enviado": True,
-            "telegram_cuota_betano": cuota,
+            "telegram_cuota_bet365": cuota,
             "telegram_cuota_confirmada_en": self.SELLO,
             "telegram_enviado_en": self.SELLO,
         }
