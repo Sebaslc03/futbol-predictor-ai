@@ -5427,8 +5427,10 @@ async function iniciar(){
     }
 
     listaPartidos=partidos.partidos;
-    partidosCacheMemoria=partidos;
-    partidosCacheHora=Date.now();
+    if(!cachePartidosVigente){
+      partidosCacheMemoria=partidos;
+      partidosCacheHora=Date.now();
+    }
 
     datosMotor=predicciones&&typeof predicciones==="object"
       ?predicciones
