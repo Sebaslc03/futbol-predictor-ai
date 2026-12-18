@@ -89,7 +89,6 @@ jobs:
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
-        env:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
