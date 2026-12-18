@@ -87,26 +87,16 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(dato["cuota"], 1.85)
         self.assertIn("caducada_en", dato)
 
-    def test_usa_1xbet_solo_como_respaldo_y_no_lo_etiqueta_bet365(self):
+    def test_no_usa_1xbet_como_cuota_oficial(self):
         datos_sin_bet365 = {
             "casa_confirmada_por_api": "Bet365",
             "bookmaker_id": 8,
             "partidos": {},
         }
-        referencia = {
-            "cuota": 1.85,
-            "casa": "1xBet",
-            "fuente": "API-Football / referencia 1xBet",
-            "bookmaker_id": 11,
-            "capturada_en": self.ahora.isoformat(),
-        }
-        with patch.object(alertas_telegram, "_cuota_1xbet_referencia", return_value=referencia):
+        with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
             seleccionadas = self.seleccionar(cuotas=datos_sin_bet365)
-        self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota"], 1.85)
-        self.assertEqual(seleccionadas[0]["cuota_casa"], "1xBet")
-        self.assertEqual(seleccionadas[0]["cuota_fuente"], "API-Football / referencia 1xBet")
-        self.assertNotIn("cuota_bet365", seleccionadas[0])
+        self.assertEqual(seleccionadas, [])
+        fallback.assert_not_called()
 
     def test_bet365_tiene_prioridad_sobre_referencia_1xbet(self):
         with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
