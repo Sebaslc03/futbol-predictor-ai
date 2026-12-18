@@ -543,5 +543,11 @@ class AlertasTelegramTests(unittest.TestCase):
         )
         self.assertEqual(alertas_telegram.APUESTA_POR_COMBO_COP, 10000)
 
+    def test_configuracion_limita_dos_combos_y_seis_selecciones_diarias(self):
+        self.assertEqual(alertas_telegram.SELECCIONES_POR_COMBO, 3)
+        self.assertEqual(alertas_telegram.MAX_SELECCIONES_DIARIAS, 6)
+        self.assertEqual(alertas_telegram.MAX_COMBOS_DIARIOS, 2)
+        self.assertEqual(alertas_telegram.APUESTA_POR_COMBO_COP, 10000)
+
 if __name__ == "__main__":
     unittest.main()
