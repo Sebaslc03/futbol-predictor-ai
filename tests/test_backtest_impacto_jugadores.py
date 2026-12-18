@@ -60,7 +60,7 @@ class PruebasBacktestImpactoJugadores(unittest.TestCase):
 
     def test_superar_umbral_requiere_100_entrenamiento_y_50_prueba(self):
         filas = []
-        for i in range(200):
+        for i in range(250):
             acierto = i % 2 == 0
             filas.append(self.fila(i, base=50, experimental=(50 if acierto else 1), acierto=acierto))
         resultado = modulo.evaluar({"registros": filas})
