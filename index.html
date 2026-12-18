@@ -2076,6 +2076,75 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 #cerebroContenidoPrincipal[hidden]{display:none!important}
 .cerebro-tarjetas-cabecera{display:flex!important}
 </style>
+<style id="vortex-dashboard-profesional-v3">
+/* Dashboard profesional: jerarquía clara, módulos compactos y navegación simple. */
+:root{--vd-bg:#09111d;--vd-panel:#101d2b;--vd-line:#26394b;--vd-text:#edf4f8;--vd-muted:#9aabba;--vd-green:#31d69a;--vd-cyan:#55c8e8}
+html{scroll-padding-top:24px}
+body{background:radial-gradient(ellipse at 52% -15%,rgba(40,105,112,.22),transparent 43%),#080f19!important;color:var(--vd-text)!important}
+main.vortex-app{background:transparent!important}
+.sidebar{background:linear-gradient(180deg,#08131e,#0b1b27 65%,#0b1420)!important;border-right:1px solid #203849!important;box-shadow:8px 0 30px #0005!important}
+.sidebar-brand strong span{color:var(--vd-green)!important}
+.sidebar-nav{gap:6px!important}
+.sidebar-nav a{min-height:43px!important;padding:11px 13px!important;border:1px solid transparent!important;border-radius:10px!important;background:transparent!important;color:#b9c8d3!important;font-size:12px!important}
+.sidebar-nav a:hover,.sidebar-nav a.active{background:linear-gradient(100deg,rgba(28,117,91,.3),rgba(22,58,68,.5))!important;border-color:rgba(49,214,154,.35)!important;color:#f3fff9!important;box-shadow:none!important}
+.sidebar-nav a.active .side-icon{color:var(--vd-green)!important}
+.sidebar-tools{margin:17px 5px 0;padding:11px;border:1px solid var(--vd-line);border-radius:11px;background:#0a1722}
+.sidebar-tools summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer;color:#c0cfda;font-size:11px;font-weight:800;list-style:none}
+.sidebar-tools summary::-webkit-details-marker{display:none}
+.sidebar-tools[open] summary{margin-bottom:9px;color:var(--vd-green)}
+.sidebar-tools a{display:block;padding:8px 5px;color:#9fb1bf;text-decoration:none;font-size:11px;border-top:1px solid rgba(125,155,175,.1)}
+.sidebar-tools a:hover{color:var(--vd-green)}
+.reference-hero{background:radial-gradient(ellipse at 78% 40%,rgba(38,129,132,.32),transparent 35%),linear-gradient(112deg,#0d202d,#102b38 56%,#111d2b)!important;border-color:#285366!important;box-shadow:0 18px 42px #0007,inset 0 1px #ffffff12!important}
+.reference-hero .hero-overline{color:#83e6c2!important}
+.reference-hero h1 span{background:linear-gradient(90deg,#f1f7f5,#54dfb1)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important}
+.hero-live-status{border-color:#2c6759!important;background:linear-gradient(110deg,#0a201d,#102b32)!important}
+.live-led{background:var(--vd-green)!important;box-shadow:0 0 12px rgba(49,214,154,.75)!important}
+.reference-stats{gap:11px!important}
+.stat-card{background:linear-gradient(145deg,#142432,#0d1a27)!important;border:1px solid #294252!important;box-shadow:0 9px 24px #0004!important}
+.stat-card:hover{border-color:#3a806f!important;box-shadow:0 10px 25px #0005!important}
+.stat-card .numero{color:var(--vd-green)!important}
+.dashboard-modules{margin:0 0 19px;padding:19px;border:1px solid #263d4b;border-radius:17px;background:linear-gradient(145deg,rgba(17,32,44,.97),rgba(10,21,31,.98));box-shadow:0 12px 30px #0004}
+.dashboard-modules-heading{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:15px}
+.dashboard-eyebrow{display:block;color:var(--vd-green);font-size:9px;font-weight:900;letter-spacing:.17em;margin-bottom:6px}
+.dashboard-modules-heading h2{font-size:18px;letter-spacing:-.025em;margin:0 0 5px;color:#eff8f4}
+.dashboard-modules-heading p{font-size:11px;color:var(--vd-muted);margin:0;line-height:1.5}
+.dashboard-live-tag{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid rgba(49,214,154,.25);border-radius:999px;color:#9ce9c9;font-size:9px;font-weight:900;letter-spacing:.08em;white-space:nowrap}
+.dashboard-live-tag i{width:6px;height:6px;border-radius:50%;background:var(--vd-green);box-shadow:0 0 9px var(--vd-green)}
+.dashboard-module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dashboard-module{display:flex;flex-direction:column;align-items:flex-start;min-height:145px;padding:14px;border:1px solid #263e4d;border-radius:12px;background:linear-gradient(145deg,#142635,#0d1b28);text-decoration:none;color:var(--vd-text);transition:border-color .18s,transform .18s,background .18s}
+.dashboard-module:hover{border-color:rgba(49,214,154,.65);background:linear-gradient(145deg,#17372f,#10232c);transform:translateY(-2px)}
+.dashboard-module-icon{display:grid;place-items:center;width:30px;height:30px;margin-bottom:10px;border:1px solid rgba(49,214,154,.28);border-radius:9px;background:rgba(49,214,154,.1);color:var(--vd-green);font-size:18px}
+.dashboard-module strong{font-size:13px;margin-bottom:5px}
+.dashboard-module small{font-size:10px;line-height:1.45;color:#9aabba;min-height:30px}
+.dashboard-module b{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:auto;padding-top:11px;color:#8de4bd;font-size:9px;letter-spacing:.07em}
+.dashboard-module b span{font-size:14px}
+.reference-opportunities,#panelEnDirecto,.side-panel,.reference-bottom-card,.registro-apuestas,.panel{border-color:#263e4d!important;box-shadow:0 10px 26px #0003!important}
+.reference-opportunities,#panelEnDirecto,.side-panel,.registro-apuestas,.reference-bottom-card{background:linear-gradient(145deg,#122331,#0c1925)!important}
+.oportunidad-pro,.combo-seleccion-tarjeta,.partido{background:linear-gradient(145deg,#142a37,#0d1b27)!important;border-color:#294553!important}
+.oportunidad-identificador{background:#153d37!important;border-color:#367c66!important;color:#a7f1d0!important}
+.oportunidad-pro.oportunidad-ganada{border-color:#27d995!important}
+.oportunidad-pro.oportunidad-perdida{border-color:#f06b7c!important}
+button.activo{background:var(--vd-green)!important;border-color:var(--vd-green)!important;color:#071b14!important}
+button:hover{border-color:var(--vd-green)!important}
+input:focus,select:focus{border-color:var(--vd-green)!important;outline-color:rgba(49,214,154,.2)!important}
+.numero,.prob strong,.dato strong,.mercado strong{color:var(--vd-green)!important}
+@media(max-width:760px){
+ .sidebar{padding:9px 10px!important}
+ .sidebar-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ .sidebar-nav a{min-height:39px!important;padding:9px!important;font-size:11px!important}
+ .sidebar-tools{margin:9px 2px 2px}
+ .dashboard-modules{padding:14px}
+ .dashboard-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-module{min-height:140px;padding:11px}
+ .dashboard-modules-heading{align-items:flex-start}
+}
+@media(max-width:390px){
+ .dashboard-module-grid{grid-template-columns:1fr}
+ .dashboard-module{min-height:120px}
+ .dashboard-live-tag{font-size:8px;padding:7px}
+}
+@media(prefers-reduced-motion:reduce){.dashboard-module{transition:none}}
+</style>
 </head>
 
 <body>
@@ -2089,16 +2158,22 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
     </a>
     <nav class="sidebar-nav" aria-label="Navegación principal">
       <a class="active" href="#inicio"><span class="side-icon">⌂</span>Inicio</a>
-      <a href="#panelOportunidades"><span class="side-icon">★</span>Mejores oportunidades</a>
-      <a href="#radar-bet365"><span class="side-icon bet365-icon">฿</span>Radar de cuotas Bet365</a>
-      <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
-      <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
-      <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
-      <a href="#panelCerebro"><span class="side-icon">🧠</span>NÉBULA AI en prueba</a>
-      <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
-      <a href="#panelHistorial"><span class="side-icon">◷</span>Historial y rendimiento</a>
-      <a href="#panelInformacion"><span class="side-icon">⚙</span>Configuración e información</a>
+      <a href="#panelOportunidades"><span class="side-icon">◎</span>Oportunidades</a>
+      <a href="#centroOportunidades"><span class="side-icon">▦</span>Combos</a>
+      <a href="#panelMotor"><span class="side-icon">✧</span>Análisis IA</a>
+      <a href="#panelRecolectorVisible"><span class="side-icon">▥</span>Estadísticas</a>
+      <a href="#panelAuditoria"><span class="side-icon">✓</span>Auditoría</a>
+      <a href="#panelInformacion"><span class="side-icon">⚙</span>Estado del sistema</a>
     </nav>
+    <details class="sidebar-tools">
+      <summary>Herramientas adicionales <span>＋</span></summary>
+      <a href="#radar-bet365">Radar de cuotas Bet365</a>
+      <a href="#panelRegistroApuestas">Mi control de apuestas</a>
+      <a href="#panelEnDirecto">Partidos en directo</a>
+      <a href="#panelCerebro">NÉBULA AI · modo prueba</a>
+      <a href="#ligas-destacadas">Ligas destacadas</a>
+      <a href="#panelHistorial">Historial de resultados</a>
+    </details>
     <div class="sidebar-promo"><div class="promo-crown">♛</div><strong>VORTEX ANALYTICS AI</strong><small>Analiza · Predice · Decide</small></div>
   </aside>
 
@@ -2123,6 +2198,21 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
       <article class="estadistica stat-card stat-trophy"><span class="stat-icon">🏆</span><div><strong class="numero" id="ligas">—</strong><span class="secundario">Competiciones</span></div><small class="stat-trend">COBERTURA DE LIGAS</small></article>
       <article class="estadistica stat-card stat-target"><span class="stat-icon">◎</span><div><strong class="numero" id="totalPredicciones">—</strong><span class="secundario">Análisis generados</span></div><small class="stat-trend">MOTOR VORTEX ANALYTICS AI</small></article>
       <article class="estadistica stat-card stat-check"><span class="stat-icon">✓</span><div><strong class="numero" id="totalHistorico">—</strong><span class="secundario">Resultados históricos</span></div><small class="stat-trend">REGISTRO HISTÓRICO</small></article>
+    </section>
+
+    <section class="dashboard-modules" aria-label="Módulos principales de VORTEX">
+      <div class="dashboard-modules-heading">
+        <div><span class="dashboard-eyebrow">CENTRO DE CONTROL</span><h2>Inteligencia deportiva</h2><p>Accede directamente a cada módulo. Los datos se muestran cuando están disponibles y verificados.</p></div>
+        <span class="dashboard-live-tag"><i></i> PANEL PRINCIPAL</span>
+      </div>
+      <div class="dashboard-module-grid">
+        <a class="dashboard-module" href="#panelOportunidades"><span class="dashboard-module-icon">◎</span><strong>Oportunidades</strong><small>Selecciones que superan los filtros de VORTEX.</small><b>VER OPORTUNIDADES <span>↗</span></b></a>
+        <a class="dashboard-module" href="#centroOportunidades"><span class="dashboard-module-icon">▦</span><strong>Combos</strong><small>Combos enviados y seguimiento de selecciones.</small><b>VER COMBOS <span>↗</span></b></a>
+        <a class="dashboard-module" href="#panelMotor"><span class="dashboard-module-icon">✧</span><strong>Análisis IA</strong><small>Modelos, contexto del partido y criterios de decisión.</small><b>ABRIR ANÁLISIS <span>↗</span></b></a>
+        <a class="dashboard-module" href="#panelRecolectorVisible"><span class="dashboard-module-icon">▥</span><strong>Estadísticas</strong><small>Cobertura de equipos, jugadores y datos históricos.</small><b>VER ESTADÍSTICAS <span>↗</span></b></a>
+        <a class="dashboard-module" href="#panelAuditoria"><span class="dashboard-module-icon">✓</span><strong>Auditoría</strong><small>Validación de cuotas, resultados y rendimiento real.</small><b>VER AUDITORÍA <span>↗</span></b></a>
+        <a class="dashboard-module" href="#panelInformacion"><span class="dashboard-module-icon">⌁</span><strong>Estado del sistema</strong><small>Actualizaciones, fuentes de datos y avisos operativos.</small><b>VER ESTADO <span>↗</span></b></a>
+      </div>
     </section>
 
     <div class="reference-grid">
@@ -6078,5 +6168,29 @@ window.addEventListener("pageshow",actualizarAlVolver);
 
 
 
+<script id="vortex-dashboard-navigation-v3">
+(()=> {
+ const menu=document.querySelector(".sidebar-nav");
+ if(menu){
+  const links=[...menu.querySelectorAll("a")];
+  links.forEach(link=>link.addEventListener("click",()=>{
+   links.forEach(item=>item.classList.toggle("active",item===link));
+  }));
+ }
+ document.addEventListener("click",event=>{
+  const link=event.target.closest('a[href^="#"]');
+  if(!link)return;
+  const id=decodeURIComponent(link.getAttribute("href").slice(1));
+  if(!["panelMotor","panelAuditoria","panelHistorial"].includes(id))return;
+  const drawer=document.getElementById("panelAnalisis");
+  const target=document.getElementById(id);
+  if(drawer&&target){
+   drawer.open=true;
+   event.preventDefault();
+   requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
+  }
+ });
+})();
+</script>
 </body>
 </html>
