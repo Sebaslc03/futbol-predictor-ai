@@ -1,0 +1,150 @@
+name: Diagnóstico de cobertura Betano en próximos partidos
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostico-cobertura-betano
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Consultar partidos próximos y cobertura Betano
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request, urllib.error
+          from datetime import datetime, timezone
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              raise SystemExit("ERROR: falta el secreto API_FOOTBALL_KEY.")
+          base = "https://v3.football.api-sports.io"
+          headers = {"x-apisports-key": key}
+          remaining = None
+
+          def get(path):
+              global remaining
+              req = urllib.request.Request(base + path, headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as resp:
+                      remaining = resp.headers.get("x-ratelimit-requests-remaining", remaining)
+                      return resp.status, json.loads(resp.read().decode("utf-8")), None
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  try:
+                      payload = json.loads(body)
+                  except Exception:
+                      payload = {}
+                  remaining = exc.headers.get("x-ratelimit-requests-remaining", remaining)
+                  return exc.code, payload, payload.get("errors") or body[:250]
+              except Exception as exc:
+                  return 0, {}, str(exc)[:250]
+
+          dates = ["2026-12-19", "2026-12-20"]
+          fixtures = []
+          date_results = []
+          for day in dates:
+              status, payload, err = get("/fixtures?date=" + day + "&timezone=America%2FBogota")
+              response = payload.get("response", []) if isinstance(payload, dict) else []
+              date_results.append({"fecha": day, "http": status, "total_partidos": len(response), "errores": err or payload.get("errors")})
+              # Una muestra distribuida por competiciones: primero uno por liga y luego completar.
+              chosen, seen_leagues = [], set()
+              for item in response:
+                  league = item.get("league", {})
+                  lid = league.get("id")
+                  if lid not in seen_leagues:
+                      chosen.append(item)
+                      seen_leagues.add(lid)
+                  if len(chosen) >= 6:
+                      break
+              if len(chosen) < 6:
+                  chosen_ids = {x.get("fixture", {}).get("id") for x in chosen}
+                  for item in response:
+                      fid = item.get("fixture", {}).get("id")
+                      if fid not in chosen_ids:
+                          chosen.append(item)
+                          chosen_ids.add(fid)
+                      if len(chosen) >= 6:
+                          break
+              fixtures.extend(chosen)
+
+          results = []
+          for fixture in fixtures:
+              f = fixture.get("fixture", {})
+              teams = fixture.get("teams", {})
+              league = fixture.get("league", {})
+              fid = f.get("id")
+              if not fid:
+                  continue
+              base_info = {
+                  "fixture_id": fid,
+                  "fecha": f.get("date"),
+                  "local": teams.get("home", {}).get("name"),
+                  "visitante": teams.get("away", {}).get("name"),
+                  "liga": league.get("name"),
+                  "pais": league.get("country")
+              }
+              status, payload, err = get("/odds?fixture=" + str(fid))
+              response = payload.get("response", []) if isinstance(payload, dict) else []
+              bookmakers = []
+              for event in response if isinstance(response, list) else []:
+                  bookmakers.extend(event.get("bookmakers", []))
+              has_betano = any(str(b.get("id")) == "32" or str(b.get("name", "")).casefold() == "betano" for b in bookmakers)
+              general = {
+                  "http": status,
+                  "eventos": len(response) if isinstance(response, list) else 0,
+                  "casas": [{"id": b.get("id"), "nombre": b.get("name")} for b in bookmakers],
+                  "betano_presente": has_betano,
+                  "errores": err or (payload.get("errors") if isinstance(payload, dict) else None)
+              }
+              targeted = None
+              if status == 200 and not has_betano:
+                  st2, p2, e2 = get("/odds?fixture=" + str(fid) + "&bookmaker=32")
+                  resp2 = p2.get("response", []) if isinstance(p2, dict) else []
+                  casas2 = []
+                  for event in resp2 if isinstance(resp2, list) else []:
+                      casas2.extend(event.get("bookmakers", []))
+                  targeted = {
+                      "http": st2,
+                      "eventos": len(resp2) if isinstance(resp2, list) else 0,
+                      "casas": [{"id": b.get("id"), "nombre": b.get("name")} for b in casas2],
+                      "betano_presente": any(str(b.get("id")) == "32" or str(b.get("name", "")).casefold() == "betano" for b in casas2),
+                      "errores": e2 or (p2.get("errors") if isinstance(p2, dict) else None)
+                  }
+              results.append({**base_info, "consulta_general": general, "consulta_dirigida_betano": targeted})
+              print(json.dumps(results[-1], ensure_ascii=False))
+              time.sleep(0.35)
+
+          betano_general = sum(1 for x in results if x["consulta_general"]["betano_presente"])
+          betano_targeted = sum(1 for x in results if x.get("consulta_dirigida_betano") and x["consulta_dirigida_betano"]["betano_presente"])
+          report = {
+              "generado_en": datetime.now(timezone.utc).isoformat(),
+              "fechas_consultadas": date_results,
+              "total_fixtures_muestra": len(results),
+              "betano_en_consulta_general": betano_general,
+              "betano_recuperado_consulta_dirigida": betano_targeted,
+              "sin_betano_en_ambas": len(results) - betano_general - betano_targeted,
+              "solicitudes_restantes": remaining,
+              "resultados": results
+          }
+          with open("cobertura_betano_proximos.json", "w", encoding="utf-8") as out:
+              json.dump(report, out, ensure_ascii=False, indent=2)
+          print("RESUMEN_COBERTURA=" + json.dumps({k:v for k,v in report.items() if k != "resultados"}, ensure_ascii=False))
+          PY
+
+      - name: Guardar informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura-betano-proximos
+          path: cobertura_betano_proximos.json
+          if-no-files-found: warn
+          retention-days: 7
