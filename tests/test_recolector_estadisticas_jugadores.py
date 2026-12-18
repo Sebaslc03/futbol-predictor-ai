@@ -47,6 +47,29 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         tareas = r.planificar_paginas([p], estado, ahora)
         self.assertEqual(tareas[0][2], 3)
 
+    def test_continua_pagina_pendiente_sin_esperar_24_horas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        estado = {"competiciones": {"10:39:2026": {
+            "team_id": 10, "league_id": 39, "season": 2026,
+            "estado": "pendiente", "siguiente_pagina": 2,
+            "ultima_consulta": (ahora - timedelta(minutes=5)).isoformat(),
+        }}}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        tarea_local = next(x for x in tareas if x[1]["team_id"] == 10)
+        self.assertEqual(tarea_local[2], 2)
+
+    def test_sin_datos_o_consulta_completa_sigue_respetando_24_horas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        estado = {"competiciones": {"10:39:2026": {
+            "team_id": 10, "league_id": 39, "season": 2026,
+            "estado": "sin_datos_reintentable", "siguiente_pagina": None,
+            "ultima_consulta": (ahora - timedelta(minutes=5)).isoformat(),
+        }}}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        self.assertFalse(any(x[1]["team_id"] == 10 for x in tareas))
+
     def test_conserva_tarea_pendiente_sin_fixture_en_ventana(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         estado = {"competiciones": {
