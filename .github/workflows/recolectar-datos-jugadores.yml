@@ -72,7 +72,38 @@ jobs:
         if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_bajas_fixture'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-        run: python -u recolector_datos_jugadores.py --solo-bajas-fixture "${{ inputs.fixture_bajas }}" --ejecutar
+          FIXTURE_BAJAS: ${{ inputs.fixture_bajas }}
+        run: python -u recolector_datos_jugadores.py --solo-bajas-fixture "$FIXTURE_BAJAS" --ejecutar
+
+      - name: Guardar únicamente el resultado de bajas del fixture aislado
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_bajas_fixture'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add datos/datos_jugadores.json
+          if [ -f datos/datos_jugadores.json.bak ]; then git add datos/datos_jugadores.json.bak; fi
+          if git diff --cached --quiet; then
+            echo "No hay cambios de bajas para guardar."
+            exit 0
+          fi
+          git commit -m "Actualizar bajas de fixture colombiano"
+          for intento in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Conflicto al integrar bajas del fixture. No se sobrescribió main."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Bajas del fixture guardadas correctamente en main."
+              exit 0
+            fi
+            echo "::warning::main avanzó durante el intento $intento; se volverá a integrar."
+          done
+          echo "::error::No se pudo guardar después de 3 intentos."
+          exit 1
 
       - name: MODO REAL - recolectar estadísticas individuales (máximo 5 páginas)
         if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
