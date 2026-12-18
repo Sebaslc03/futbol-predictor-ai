@@ -655,7 +655,7 @@ def main():
         resultado["estado"] = "bet365_no_verificado_cuotas_conservadas"
         resultado["detalle_error"] = str(exc)
         guardar(resultado)
-        print("RADAR BETANO: no se pudo verificar Bet365 en el catálogo; cuotas anteriores conservadas:", str(exc))
+        print("RADAR BET365: no se pudo verificar Bet365 en el catálogo; cuotas anteriores conservadas:", str(exc))
         return
 
     resultado["bookmaker_id"] = bookmaker_id
@@ -672,7 +672,7 @@ def main():
             previo = {}
         try:
             # Primero recupera todas las casas. Si Bet365 no aparece, consulta
-            # explícitamente bookmaker=32 (ID verificado por la API) para distinguir
+            # explícitamente bookmaker={bookmaker_id} (ID verificado por el catálogo API) para distinguir
             # ausencia de cobertura de un problema del filtro multi-casa.
             response, restantes, diagnostico_consulta = consultar_odds_con_fallback_bet365(
                 fid, bookmaker_id, key
