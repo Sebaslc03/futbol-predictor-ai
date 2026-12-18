@@ -65,6 +65,39 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         tareas = r.planificar_paginas([p], {"competiciones": {}}, ahora, limite=0)
         self.assertEqual(tareas, [])
 
+
+    def test_persiste_cada_pagina_antes_de_continuar(self):
+        from pathlib import Path
+        from unittest.mock import patch
+
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        tareas = [
+            ("10:39:2026", {"team_id": 10, "league_id": 39, "season": 2026}, 1),
+            ("20:39:2026", {"team_id": 20, "league_id": 39, "season": 2026}, 1),
+        ]
+        respuesta = {"response": [], "paging": {"total": 2}}
+        with patch.object(r, "ENTRADA", Path("partidos-test.json")), \
+             patch.object(r, "SALIDA", Path("jugadores-test.json")), \
+             patch.object(r, "leer_json", side_effect=[{"partidos": []}, {"version": 1, "competiciones": {}}]), \
+             patch.object(r, "ahora", return_value=ahora), \
+             patch.object(r, "planificar_paginas", return_value=tareas), \
+             patch.object(r, "llamada_api", side_effect=[
+                 ([], {"total": 2}, "100"),
+                 ([], {"total": 2}, "99"),
+             ]), \
+             patch.object(r, "guardar_json_seguro") as guardar, \
+             patch.dict("os.environ", {"API_FOOTBALL_KEY": "clave-prueba"}):
+            r.ejecutar()
+
+        # Dos checkpoints (uno por página) y un guardado final.
+        self.assertEqual(guardar.call_count, 3)
+        primer_checkpoint = guardar.call_args_list[0].args[1]
+        segundo_checkpoint = guardar.call_args_list[1].args[1]
+        self.assertEqual(primer_checkpoint["ultima_ejecucion"]["solicitudes"], 1)
+        self.assertEqual(segundo_checkpoint["ultima_ejecucion"]["solicitudes"], 2)
+        self.assertIn("10:39:2026", primer_checkpoint["competiciones"])
+        self.assertIn("20:39:2026", segundo_checkpoint["competiciones"])
+
     def test_limita_paginas_por_ejecucion(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [partido(i, ahora + timedelta(days=1), team_home=i*2, team_away=i*2+1) for i in range(1, 8)]
