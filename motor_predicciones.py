@@ -20,6 +20,8 @@ import json
 import math
 import sys
 from pathlib import Path
+
+import contexto_jugadores
 from datetime import datetime, timezone
 
 CARPETA = Path("datos")
@@ -1041,6 +1043,15 @@ def construir_motor():
     historico = cargar_json(ARCHIVO_HISTORIAL)
     datos_partidos = cargar_json(ARCHIVO_PARTIDOS)
     config_ligas = cargar_json(ARCHIVO_LIGAS_PRIORITARIAS)
+    datos_estadisticas_jugadores = contexto_jugadores.cargar_json_opcional(
+        contexto_jugadores.ARCHIVO_ESTADISTICAS
+    )
+    datos_jugadores_fixture = contexto_jugadores.cargar_json_opcional(
+        contexto_jugadores.ARCHIVO_DATOS_FIXTURE
+    )
+    indice_jugadores = contexto_jugadores.construir_indice_temporada(
+        datos_estadisticas_jugadores
+    )
     league_ids = set(
         str(x) for x in (config_ligas.get("league_ids", []) if isinstance(config_ligas, dict) else [])
     )
@@ -1256,6 +1267,11 @@ def construir_motor():
             "visitante": visitante.get("name"),
         }
 
+        contexto_jugadores_partido = contexto_jugadores.contexto_para_partido(
+            fixture.get("id"), local_id, visitante_id, liga_id,
+            liga.get("season"), indice_jugadores, datos_jugadores_fixture
+        )
+
         analisis_corners = analizar_corners(
             local_id, visitante_id, fecha, liga_id,
             corners_equipos, corners_ligas
@@ -1358,6 +1374,7 @@ def construir_motor():
             "explicacion": explicacion,
             "prioridad_liga": prioridad,
             "mercados": mercados_ordenados,
+            "contexto_jugadores": contexto_jugadores_partido,
             "candidatos_para_comparar_cuotas": candidatos,
             "selector_oportunidades": oportunidades,
             "analisis_corners": analisis_corners,
@@ -1399,6 +1416,24 @@ def construir_motor():
         "partidos_con_fecha_vencida_ignorados": partidos_con_fecha_vencida_ignorados,
         "partidos_sin_datos_basicos": partidos_sin_datos_basicos,
         "partidos_analizados": len(predicciones),
+        "partidos_con_contexto_jugadores": sum(
+            1 for p in predicciones if (p.get("contexto_jugadores") or {}).get("disponible")
+        ),
+        "partidos_con_estadisticas_jugadores": sum(
+            1 for p in predicciones
+            if any((p.get("contexto_jugadores") or {}).get(lado, {}).get("estadisticas_temporada")
+                   for lado in ("local", "visitante"))
+        ),
+        "partidos_con_bajas_verificadas": sum(
+            1 for p in predicciones
+            if any((p.get("contexto_jugadores") or {}).get(lado, {}).get("bajas", {}).get("estado") == "disponible"
+                   for lado in ("local", "visitante"))
+        ),
+        "partidos_con_alineacion_confirmada": sum(
+            1 for p in predicciones
+            if any((p.get("contexto_jugadores") or {}).get(lado, {}).get("alineacion", {}).get("estado") == "disponible"
+                   for lado in ("local", "visitante"))
+        ),
         "partidos_con_modelo": partidos_con_modelo,
         "partidos_con_datos_insuficientes": partidos_con_datos_insuficientes,
         "partidos_sin_referencia": partidos_sin_referencia,
