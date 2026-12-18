@@ -1,6 +1,11 @@
 name: Recolectar datos completos de jugadores
 
 'on':
+  pull_request:
+    paths:
+      - '.github/workflows/recolectar-datos-jugadores.yml'
+      - 'recolector_estadisticas_jugadores.py'
+      - 'tests/test_recolector_estadisticas_jugadores.py'
   workflow_dispatch:
     inputs:
       confirmar_consultas:
