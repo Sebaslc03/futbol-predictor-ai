@@ -1,0 +1,87 @@
+name: Diagnóstico directo API-Football Betano
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostico-api-betano
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Consultar catálogo y cuotas de un fixture de prueba
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              raise SystemExit("ERROR: falta el secreto API_FOOTBALL_KEY.")
+          base = "https://v3.football.api-sports.io"
+          pruebas = [
+              ("catalogo_betano", "/odds/bookmakers?search=Betano"),
+              ("cuotas_generales_fixture", "/odds?fixture=1563345"),
+              ("cuotas_betano_fixture", "/odds?fixture=1563345&bookmaker=32"),
+          ]
+          resumen = {"fixture_id": 1563345, "bookmaker_esperado": 32, "pruebas": []}
+          for nombre, ruta in pruebas:
+              req = urllib.request.Request(base + ruta, headers={"x-apisports-key": key})
+              item = {"prueba": nombre, "ruta": ruta}
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as resp:
+                      payload = json.loads(resp.read().decode("utf-8"))
+                      item["http"] = resp.status
+                      item["restantes"] = resp.headers.get("x-ratelimit-requests-remaining")
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  item["http"] = exc.code
+                  try:
+                      payload = json.loads(body)
+                  except Exception:
+                      payload = {}
+                  item["error_http"] = payload.get("errors") or body[:300]
+              except Exception as exc:
+                  item["error_conexion"] = str(exc)[:300]
+                  payload = {}
+
+              item["errores_api"] = payload.get("errors") if isinstance(payload, dict) else None
+              response = payload.get("response", []) if isinstance(payload, dict) else []
+              if nombre == "catalogo_betano":
+                  item["bookmakers_betano"] = [
+                      {"id": b.get("id"), "nombre": b.get("name")}
+                      for b in response if isinstance(b, dict)
+                      and "betano" in str(b.get("name", "")).casefold()
+                  ]
+              else:
+                  casas = []
+                  for event in response if isinstance(response, list) else []:
+                      for b in event.get("bookmakers", []) if isinstance(event, dict) else []:
+                          casas.append({"id": b.get("id"), "nombre": b.get("name")})
+                  item["eventos_dev_ueltos"] = len(response) if isinstance(response, list) else 0
+                  item["casas_devueltas"] = casas
+                  item["betano_id_32_presente"] = any(
+                      str(b.get("id")) == "32" or str(b.get("nombre", "")).casefold() == "betano"
+                      for b in casas
+                  )
+              resumen["pruebas"].append(item)
+              print(json.dumps(item, ensure_ascii=False))
+          with open("diagnostico_api_betano.json", "w", encoding="utf-8") as f:
+              json.dump(resumen, f, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Guardar informe de diagnóstico
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-api-betano
+          path: diagnostico_api_betano.json
+          if-no-files-found: warn
+          retention-days: 7
