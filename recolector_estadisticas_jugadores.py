@@ -245,7 +245,7 @@ def ejecutar_final_colombia():
     if not ENTRADA.exists():
         raise RuntimeError("No existe datos/partidos.json; no se consulta la API.")
     clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
-    if not clave or "\\n" in clave or "\\r" in clave:
+    if not clave or "\n" in clave or "\r" in clave:
         raise RuntimeError("Falta API_FOOTBALL_KEY o contiene saltos de línea.")
     estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
     registros = estado.setdefault("competiciones", {})
@@ -253,36 +253,40 @@ def ejecutar_final_colombia():
     tareas = planificar_final_colombia(estado, momento)
     solicitudes = 0
     restantes = None
-    for key, previo, pagina in tareas:
-        team_id = EQUIPOS_FINAL_COLOMBIA[key]
-        parametros = {"team": team_id, "league": 241, "season": 2026, "page": pagina}
-        respuesta, paging, restantes = llamada_api(parametros, clave)
-        existentes = {str((x.get("player") or {}).get("id")): x for x in previo.get("jugadores", [])}
-        for jugador in respuesta:
-            player_id = (jugador.get("player") or {}).get("id")
-            if player_id is not None:
-                existentes[str(player_id)] = jugador
-        previo["jugadores"] = list(existentes.values())
-        completadas = set(int(x) for x in previo.get("paginas_completadas", []))
-        completadas.add(pagina)
-        previo["paginas_completadas"] = sorted(completadas)
-        total = int(paging.get("total") or pagina)
-        previo["paginas_totales"] = total
-        previo["siguiente_pagina"] = pagina + 1 if pagina < total else None
-        previo["estado"] = ("completo" if previo["jugadores"] else "sin_datos_reintentable") if pagina >= total else "pendiente"
-        previo["ultima_consulta"] = momento.isoformat()
-        previo["jugadores_capturados"] = len(previo["jugadores"])
-        solicitudes += 1
-        estado["actualizado_en"] = ahora().isoformat()
-        estado["ultima_ejecucion"] = {
-            "modo": "solo_estadisticas_final_colombia",
-            "solicitudes": solicitudes,
-            "restantes_api": restantes,
-            "limite_solicitudes": MAX_CONSULTAS_FINAL_COLOMBIA,
-            "equipos_permitidos": [1136, 1138],
-            "tareas_pendientes": len(planificar_final_colombia(estado, ahora())),
-        }
-        guardar_json_seguro(SALIDA, estado)
+    for key, previo, pagina_inicial in tareas:
+        pagina = pagina_inicial
+        while pagina is not None and solicitudes < MAX_CONSULTAS_FINAL_COLOMBIA:
+            team_id = EQUIPOS_FINAL_COLOMBIA[key]
+            parametros = {"team": team_id, "league": 241, "season": 2026, "page": pagina}
+            respuesta, paging, restantes = llamada_api(parametros, clave)
+            existentes = {str((x.get("player") or {}).get("id")): x for x in previo.get("jugadores", [])}
+            for jugador in respuesta:
+                player_id = (jugador.get("player") or {}).get("id")
+                if player_id is not None:
+                    existentes[str(player_id)] = jugador
+            previo["jugadores"] = list(existentes.values())
+            completadas = set(int(x) for x in previo.get("paginas_completadas", []))
+            completadas.add(pagina)
+            previo["paginas_completadas"] = sorted(completadas)
+            total = int(paging.get("total") or pagina)
+            previo["paginas_totales"] = total
+            pagina = pagina + 1 if pagina < total else None
+            previo["siguiente_pagina"] = pagina
+            previo["estado"] = ("completo" if previo["jugadores"] else "sin_datos_reintentable") if pagina is None else "pendiente"
+            previo["ultima_consulta"] = ahora().isoformat()
+            previo["jugadores_capturados"] = len(previo["jugadores"])
+            solicitudes += 1
+            estado["actualizado_en"] = ahora().isoformat()
+            estado["ultima_ejecucion"] = {
+                "modo": "solo_estadisticas_final_colombia",
+                "solicitudes": solicitudes,
+                "restantes_api": restantes,
+                "limite_solicitudes": MAX_CONSULTAS_FINAL_COLOMBIA,
+                "equipos_permitidos": [1136, 1138],
+            }
+            guardar_json_seguro(SALIDA, estado)
+            if pagina is None:
+                break
     estado["actualizado_en"] = ahora().isoformat()
     estado["ultima_ejecucion"] = {
         "modo": "solo_estadisticas_final_colombia",
@@ -290,10 +294,11 @@ def ejecutar_final_colombia():
         "restantes_api": restantes,
         "limite_solicitudes": MAX_CONSULTAS_FINAL_COLOMBIA,
         "equipos_permitidos": [1136, 1138],
-        "tareas_pendientes": len(planificar_final_colombia(estado, ahora())),
+        "equipos_procesados": len(tareas),
     }
     guardar_json_seguro(SALIDA, estado)
     print(json.dumps(estado["ultima_ejecucion"], ensure_ascii=False))
+
 
 def llamada_api(parametros, clave):
     url = f"{BASE}/players?{urlencode(parametros)}"
