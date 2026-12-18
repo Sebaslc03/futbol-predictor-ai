@@ -69,7 +69,9 @@ class PruebasTemporadaJugadores(unittest.TestCase):
     def test_persiste_cada_pagina_antes_de_continuar(self):
         from pathlib import Path
         from unittest.mock import patch
+        from copy import deepcopy
 
+        snapshots = []
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         tareas = [
             ("10:39:2026", {"team_id": 10, "league_id": 39, "season": 2026}, 1),
@@ -85,14 +87,14 @@ class PruebasTemporadaJugadores(unittest.TestCase):
                  ([], {"total": 2}, "100"),
                  ([], {"total": 2}, "99"),
              ]), \
-             patch.object(r, "guardar_json_seguro") as guardar, \
+             patch.object(r, "guardar_json_seguro", side_effect=lambda ruta, datos: snapshots.append(deepcopy(datos))) as guardar, \
              patch.dict("os.environ", {"API_FOOTBALL_KEY": "clave-prueba"}):
             r.ejecutar()
 
         # Dos checkpoints (uno por página) y un guardado final.
         self.assertEqual(guardar.call_count, 3)
-        primer_checkpoint = guardar.call_args_list[0].args[1]
-        segundo_checkpoint = guardar.call_args_list[1].args[1]
+        primer_checkpoint = snapshots[0]
+        segundo_checkpoint = snapshots[1]
         self.assertEqual(primer_checkpoint["ultima_ejecucion"]["solicitudes"], 1)
         self.assertEqual(segundo_checkpoint["ultima_ejecucion"]["solicitudes"], 2)
         self.assertIn("10:39:2026", primer_checkpoint["competiciones"])
