@@ -101,6 +101,29 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         self.assertIn("10:39:2026", primer_checkpoint["competiciones"])
         self.assertIn("20:39:2026", segundo_checkpoint["competiciones"])
 
+
+    def test_prioriza_colombia_sobre_otros_paises(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        colombia = partido(1, ahora + timedelta(days=3), team_home=10, team_away=20, league=241)
+        colombia["league"]["name"] = "Copa Colombia"
+        colombia["league"]["country"] = "Colombia"
+        inglaterra = partido(2, ahora + timedelta(hours=1), team_home=30, team_away=40, league=39)
+        inglaterra["league"]["name"] = "Premier League"
+        inglaterra["league"]["country"] = "England"
+        tareas = r.planificar_paginas([inglaterra, colombia], {"competiciones": {}}, ahora, limite=1)
+        self.assertEqual(tareas[0][1]["team_id"], 10)
+
+    def test_prioriza_liga_principal_sobre_division_inferior(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        segunda = partido(1, ahora + timedelta(hours=1), team_home=10, team_away=20, league=40)
+        segunda["league"]["name"] = "Championship"
+        segunda["league"]["country"] = "England"
+        premier = partido(2, ahora + timedelta(days=2), team_home=30, team_away=40, league=39)
+        premier["league"]["name"] = "Premier League"
+        premier["league"]["country"] = "England"
+        tareas = r.planificar_paginas([segunda, premier], {"competiciones": {}}, ahora, limite=1)
+        self.assertEqual(tareas[0][1]["team_id"], 30)
+
     def test_limita_paginas_por_ejecucion(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [partido(i, ahora + timedelta(days=1), team_home=i*2, team_away=i*2+1) for i in range(1, 8)]
