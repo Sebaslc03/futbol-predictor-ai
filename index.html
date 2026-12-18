@@ -5358,7 +5358,12 @@ function actualizarEstadoConexion(partidos,directo,predicciones,cuotas){
   estado.innerHTML="<b></b> "+texto;
 }
 
+let iniciandoPanel=false;
+
 async function iniciar(){
+
+  if(iniciandoPanel)return;
+  iniciandoPanel=true;
 
   try{
 
@@ -5531,19 +5536,28 @@ async function iniciar(){
 
   }catch(error){
 
-    $("estadoSistema").textContent=
-      "● "+(error&&error.message?error.message:"Error de conexión");
+    console.error("Error cargando el panel:",error);
+    const estado=$("estadoSistema");
+    if(estado){
+      estado.textContent="● "+(error&&error.message?error.message:"Error de conexión");
+      estado.className="error";
+    }
 
-    $("estadoSistema").className="error";
+    const contenedor=$("partidos");
+    if(contenedor && !Array.isArray(listaPartidos)){
+      contenedor.innerHTML=
+        '<div class="mensaje error">'+
+        escapar(error.message)+
+        '</div>';
+    }
 
-    $("partidos").innerHTML=
-      '<div class="mensaje error">'+
-      escapar(error.message)+
-      '</div>';
+    const contador=$("contador");
+    if(contador && !Array.isArray(listaPartidos)){
+      contador.textContent="No fue posible cargar los partidos.";
+    }
 
-    $("contador").textContent=
-      "No fue posible cargar los partidos.";
-
+  }finally{
+    iniciandoPanel=false;
   }
 
 }
@@ -5823,9 +5837,10 @@ async function refrescarPanelCompleto(){
   if(actualizandoPanelCompleto || document.visibilityState!=="visible")return;
   actualizandoPanelCompleto=true;
   try{
+    // iniciar() ya descarga y procesa partidos, directo, cuotas, Telegram,
+    // auditoría y estado del recolector. Evitamos repetir esas mismas consultas.
     await iniciar();
-    await Promise.all([refrescarEnDirecto(),refrescarCuotasBetano()]);
-    console.log("VORTEX ANALYTICS AI: panel actualizado automáticamente",new Date().toLocaleString("es-CO",{timeZone:"America/Bogota"}));
+    console.log("VORTEX ANALYTICS AI: panel actualizado",new Date().toLocaleString("es-CO",{timeZone:"America/Bogota"}));
   }catch(error){
     console.error("No se pudo completar la actualización automática:",error);
   }finally{
@@ -5833,8 +5848,8 @@ async function refrescarPanelCompleto(){
   }
 }
 
-// Refrescar todos los datos publicados cada 60 segundos, sin esperar
-// al reinicio programado de 15 minutos ni depender de GitHub Pages.
+// Actualización general cada 60 segundos. Los marcadores en directo conservan
+// su comprobación ligera cada 15 segundos.
 if(window.vortexPanelRefreshTimer)clearInterval(window.vortexPanelRefreshTimer);
 window.vortexPanelRefreshTimer=setInterval(()=>{
   if(document.visibilityState==="visible")refrescarPanelCompleto();
@@ -5852,33 +5867,22 @@ function programarActualizacionPanel(){
   const espera=Math.max(1000,siguienteRecargaPanel-Date.now());
   temporizadorPanel=setTimeout(()=>{
     temporizadorPanel=null;
-    if(document.visibilityState==="visible"){
-      // Recarga completa: actualiza la interfaz y vuelve a solicitar todos los JSON.
-      window.location.reload();
-      return;
-    }
-    // Si iOS suspende la pestaña en segundo plano, visibilitychange
-    // realizará la recarga al volver a mostrarla.
+    if(document.visibilityState==="visible")refrescarPanelCompleto();
+    programarActualizacionPanel();
   },espera);
 }
 
-// ACTUALIZAR AL VOLVER A LA PESTAÑA
-
-document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState!=="visible")return;
+// Al regresar a la pestaña, sincronizar datos sin reiniciar la página.
+function actualizarAlVolver(){
+  if(document.visibilityState && document.visibilityState!=="visible")return;
   if(siguienteRecargaPanel && Date.now()>=siguienteRecargaPanel){
-    window.location.reload();
-    return;
+    programarActualizacionPanel();
   }
   refrescarPanelCompleto();
-});
+}
+document.addEventListener("visibilitychange",actualizarAlVolver);
+window.addEventListener("pageshow",actualizarAlVolver);
 
-
-// INICIAR LA PLATAFORMA
-
-configurarToggleRadarBetano();
-iniciar();
-programarActualizacionPanel();
 
 
 // ===== CONTROL DE APUESTAS Y SELECCIÓN DE COMBOS TELEGRAM =====
