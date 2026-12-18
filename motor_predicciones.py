@@ -79,12 +79,20 @@ def convertir_fecha(valor):
 
 
 def fecha_maxima_entrenamiento(partidos, fecha_partido):
-    """Último encuentro histórico anterior al fixture usado como corte temporal."""
+    """Último encuentro histórico normalizado anterior al fixture."""
+    fecha_partido = convertir_fecha(fecha_partido)
+    if fecha_partido is None:
+        return None
     fechas = []
     for partido in partidos:
         if not isinstance(partido, dict):
             continue
-        fecha_hist = convertir_fecha((partido.get("fixture") or {}).get("date"))
+        # combinar_historiales() entrega registros normalizados con "fecha";
+        # se admite también "fixture.date" para entradas sin normalizar.
+        valor_fecha = partido.get("fecha")
+        if valor_fecha is None:
+            valor_fecha = (partido.get("fixture") or {}).get("date")
+        fecha_hist = convertir_fecha(valor_fecha)
         if fecha_hist is not None and fecha_hist < fecha_partido:
             fechas.append(fecha_hist)
     return max(fechas) if fechas else None
