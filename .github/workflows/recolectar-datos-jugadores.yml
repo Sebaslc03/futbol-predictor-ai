@@ -46,11 +46,13 @@ jobs:
 
       - name: Identificar modo solicitado
         shell: bash
+        env:
+          FIXTURE_BAJAS: ${{ inputs.fixture_bajas }}
         run: |
           if [ "${{ inputs.confirmar_consultas }}" != "true" ] || [ "${{ inputs.modo_captura }}" = "plan_seguro" ]; then
             echo "::notice::MODO SEGURO: no se consumirá API-Football."
           elif [ "${{ inputs.modo_captura }}" = "solo_bajas_fixture" ]; then
-            echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture ${{ inputs.fixture_bajas }}."
+            echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture $FIXTURE_BAJAS."
           else
             echo "::warning::MODO COMPLETO AUTORIZADO: hasta 10 solicitudes API-Football."
           fi
