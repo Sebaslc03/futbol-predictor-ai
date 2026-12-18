@@ -359,6 +359,7 @@ def ejecutar():
     if not isinstance(partidos, list):
         raise RuntimeError("datos/partidos.json no contiene una lista.")
     estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
+    normalizar_estados_sin_datos(estado)
     registros = estado.setdefault("competiciones", {})
     momento = ahora()
     sello = momento.isoformat()
