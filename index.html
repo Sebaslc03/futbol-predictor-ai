@@ -3225,7 +3225,7 @@ function obtenerPartidosPopulares(){
       if(b.puntos!==a.puntos)return b.puntos-a.puntos;
       return new Date(a.partido.fixture?.date||0)-new Date(b.partido.fixture?.date||0);
     })
-    .slice(0,12);
+    .slice(0,6);
 }
 
 function mostrarPartidosPopulares(){
@@ -4397,9 +4397,9 @@ function mostrarCentroOportunidades(){
     if(claveEnvio!=="|")enviosHoyUnicos.set(claveEnvio,p);
   });
   const seleccionesEnviadasHoy=enviosHoyUnicos.size;
-  const progresoDiario=Math.min(100,seleccionesEnviadasHoy/12*100);
-  const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 12">'+
-    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/12</strong><span>'+seleccionesEnviadasHoy+' de 12 selecciones enviadas a Telegram</span></div>'+
+  const progresoDiario=Math.min(100,seleccionesEnviadasHoy/6*100);
+  const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 6">'+
+    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/6</strong><span>'+seleccionesEnviadasHoy+' de 6 selecciones enviadas a Telegram</span></div>'+
     '<div class="resumen-cupo-diario-barra"><i style="width:'+progresoDiario+'%"></i></div>'+
     '</div>';
   let seleccionesDiarias={};
