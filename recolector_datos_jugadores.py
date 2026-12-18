@@ -115,14 +115,25 @@ def planificar(partidos, estado, momento):
     return (tareas_rendimiento or tareas_alineacion)[:limite]
 
 
-def fixtures_para_bajas(partidos, momento):
+def fixtures_para_bajas(partidos, momento, estado_datos=None):
+    """Selecciona bajas por fixture; un partido nuevo no hereda el cooldown de otro."""
     salida = []
+    registros = (estado_datos or {}).get("fixtures") or {}
     for partido in partidos:
         fecha = fecha_fixture(partido)
         fid = (partido.get("fixture") or {}).get("id")
         estado = str(((partido.get("fixture") or {}).get("status") or {}).get("short") or "").upper()
-        if fid is not None and fecha and estado in {"NS", "TBD"} and momento <= fecha <= momento + timedelta(days=VENTANA_BAJAS_DIAS):
-            salida.append(str(fid))
+        if fid is None or not fecha or estado not in {"NS", "TBD"} or not momento <= fecha <= momento + timedelta(days=VENTANA_BAJAS_DIAS):
+            continue
+        previo = registros.get(str(fid), {})
+        ultimo = previo.get("bajas_consultadas_en")
+        if ultimo:
+            try:
+                if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_BAJAS_HORAS):
+                    continue
+            except (TypeError, ValueError):
+                pass
+        salida.append(str(fid))
     return salida[:20]
 
 
@@ -165,11 +176,8 @@ def ejecutar():
     restantes = None
 
     # Una sola consulta agrupada de bajas para hasta 20 fixtures próximos.
-    ids = fixtures_para_bajas(partidos, momento)
-    ultimo_bajas = estado.get("bajas_actualizadas_en")
-    debe_actualizar_bajas = bool(ids) and (
-        not ultimo_bajas or momento - datetime.fromisoformat(ultimo_bajas) >= timedelta(hours=REINTENTO_BAJAS_HORAS)
-    )
+    ids = fixtures_para_bajas(partidos, momento, estado)
+    debe_actualizar_bajas = bool(ids)
     if debe_actualizar_bajas:
         respuesta, restantes = llamada_api("injuries", {"ids": "-".join(ids)}, clave)
         solicitudes += 1
@@ -219,8 +227,8 @@ def main():
     estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
     momento = ahora()
     tareas = planificar(partidos, estado, momento)
-    ids = fixtures_para_bajas(partidos, momento)
-    print(f"Plan sin consultas: {len(ids)} fixtures candidatos para bajas agrupadas; {len(tareas)} tareas individuales.")
+    ids = fixtures_para_bajas(partidos, momento, estado)
+    print(f"Plan sin consultas: {len(ids)} fixtures que necesitan consulta de bajas; {len(tareas)} tareas individuales.")
     for tipo, partido in tareas:
         fixture = partido.get("fixture") or {}
         equipos = partido.get("teams") or {}
