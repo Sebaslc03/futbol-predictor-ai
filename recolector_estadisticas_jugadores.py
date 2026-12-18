@@ -131,8 +131,15 @@ def candidatos_temporada(partidos, estado, momento):
             # Registros antiguos sin identificadores completos se reconstruyen
             # cuando el equipo vuelva a aparecer en próximos partidos.
             continue
+        # Si una temporada quedó pendiente porque la API devolvió más páginas,
+        # continuar con la siguiente página no es un reintento: es la misma tarea.
+        # El cooldown de 24 h se reserva para consultas completas/sin datos.
+        continuar_paginacion = (
+            previo.get("estado") == "pendiente"
+            and previo.get("siguiente_pagina") is not None
+        )
         ultimo = previo.get("ultima_consulta")
-        if ultimo:
+        if ultimo and not continuar_paginacion:
             try:
                 if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_HORAS):
                     continue
@@ -172,8 +179,12 @@ def candidatos_temporada(partidos, estado, momento):
             previo = registros.get(key, {})
             if (previo.get("estado") == "completo" and int(previo.get("jugadores_capturados") or len(previo.get("jugadores") or [])) > 0) or key in candidatos:
                 continue
+            continuar_paginacion = (
+                previo.get("estado") == "pendiente"
+                and previo.get("siguiente_pagina") is not None
+            )
             ultimo = previo.get("ultima_consulta")
-            if ultimo:
+            if ultimo and not continuar_paginacion:
                 try:
                     if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_HORAS):
                         continue
