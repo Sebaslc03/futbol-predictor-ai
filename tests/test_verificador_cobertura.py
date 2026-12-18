@@ -52,14 +52,14 @@ class TestVerificador(unittest.TestCase):
         result = ver.resumen_verificacion(rows)
         self.assertEqual(result["veredicto"], "diagnostico_incompleto_por_errores_api")
         self.assertEqual(result["consultas_con_error"], 1)
-        self.assertEqual(result["sin_betano_confirmado"], 1)
+        self.assertEqual(result["sin_betano_en_respuesta"], 1)
 
     def test_ausencia_general_requiere_ocho_consultas_validas(self):
         rows = [{"fixture_id": str(i), "liga": "A", "errores": [],
                  "estado_consulta": "sin_betano_en_respuesta",
                  "betano_multi": False, "betano_dirigida": False} for i in range(8)]
         self.assertEqual(ver.resumen_verificacion(rows)["veredicto"],
-                         "ausencia_general_betano_en_muestra_valida")
+                         "sin_betano_en_muestra_de_8_o_mas_partidos")
 
     def test_api_http200_con_errors_es_error(self):
         with patch.object(ver.urllib.request, "urlopen") as urlopen:
