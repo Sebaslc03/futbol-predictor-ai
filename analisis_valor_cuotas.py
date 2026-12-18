@@ -64,7 +64,7 @@ def seleccionar_snapshot(r):
         or r.get("modelo_origen") == "Oportunidad enviada por Telegram"
     )
     if es_telegram:
-        cuota = numero(r.get("telegram_cuota_betano"))
+        cuota = numero(r.get("telegram_cuota_bet365"))
         capturada = fecha(r.get("telegram_cuota_confirmada_en"))
         enviada = fecha(r.get("telegram_enviado_en"))
         if cuota is not None and cuota > 1 and capturada and enviada:
@@ -73,8 +73,8 @@ def seleccionar_snapshot(r):
                 return cuota, capturada.isoformat(), "snapshot_telegram"
         # Compatibilidad con registros Telegram antiguos: solo aceptar el campo
         # principal si su sello también está presente y cercano al envío.
-        cuota = numero(r.get("cuota_betano"))
-        capturada = fecha(r.get("cuota_betano_capturada_en"))
+        cuota = numero(r.get("cuota_bet365"))
+        capturada = fecha(r.get("cuota_bet365_capturada_en"))
         if cuota is not None and cuota > 1 and capturada and enviada:
             diferencia = abs((capturada - enviada).total_seconds()) / 60
             if diferencia <= MAX_DIFERENCIA_SNAPSHOT_MINUTOS:
@@ -100,7 +100,7 @@ def registros_cerrados(datos):
             continue
         if not isinstance(r.get("acierto"), bool):
             continue
-        if str(r.get("cuota_betano_estado") or "").strip().lower() != "confirmada":
+        if str(r.get("cuota_bet365_estado") or "").strip().lower() != "confirmada":
             continue
         snapshot = seleccionar_snapshot(r)
         if snapshot is None:
