@@ -1,0 +1,92 @@
+name: Recolectar datos completos de jugadores
+
+'on':
+  workflow_dispatch:
+    inputs:
+      confirmar_consultas:
+        description: "Autorizar consultas reales a API-Football (máximo 10 solicitudes por ejecución: 5 páginas, 4 tareas y 1 consulta agrupada)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-recolectores-jugadores
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  recolectar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar archivos de entrada
+        run: |
+          test -f datos/partidos.json
+          python -m py_compile recolector_estadisticas_jugadores.py recolector_datos_jugadores.py
+          python -m unittest discover -s tests -p 'test_recolector_estadisticas_jugadores.py' -v
+
+      - name: Mostrar planes sin consultar la API
+        if: inputs.confirmar_consultas != true
+        run: |
+          echo "MODO SEGURO: no se harán consultas a API-Football."
+          python -u recolector_estadisticas_jugadores.py
+          python -u recolector_datos_jugadores.py
+
+      - name: Recolectar estadísticas individuales (máximo 5 páginas)
+        if: inputs.confirmar_consultas == true
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_PAGINAS_JUGADORES_TEMPORADA: "5"
+        run: python -u recolector_estadisticas_jugadores.py --ejecutar
+
+      - name: Recolectar alineaciones, bajas y rendimiento (máximo 4 tareas)
+        if: inputs.confirmar_consultas == true
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_JUGADORES_MAX_FIXTURES: "4"
+        run: python -u recolector_datos_jugadores.py --ejecutar
+
+      - name: Validar archivos de salida
+        if: inputs.confirmar_consultas == true
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for nombre in ("estadisticas_jugadores_temporada.json", "datos_jugadores.json"):
+              ruta = Path("datos") / nombre
+              if not ruta.exists():
+                  raise SystemExit(f"Falta el archivo esperado: {ruta}")
+              datos = json.loads(ruta.read_text(encoding="utf-8"))
+              if not isinstance(datos, dict):
+                  raise SystemExit(f"Formato inválido: {ruta}")
+              print("OK", ruta, "registros:", len(datos.get("competiciones", datos.get("fixtures", {}))))
+          PY
+
+      - name: Guardar únicamente los nuevos datos de jugadores
+        if: inputs.confirmar_consultas == true
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add datos/estadisticas_jugadores_temporada.json datos/datos_jugadores.json
+          for archivo in datos/estadisticas_jugadores_temporada.json.bak datos/datos_jugadores.json.bak; do
+            if [ -f "$archivo" ]; then git add "$archivo"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No hay cambios de datos para guardar."
+            exit 0
+          fi
+          git commit -m "Actualizar estadísticas y datos de jugadores"
+          git push origin HEAD:main

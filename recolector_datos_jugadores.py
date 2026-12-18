@@ -175,8 +175,9 @@ def ejecutar():
             registro["bajas_consultadas_en"] = sello
         estado["bajas_actualizadas_en"] = sello
 
+    tareas_procesadas = 0
     for tipo, partido in planificar(partidos, estado, momento):
-        if solicitudes >= MAX_FIXTURES_POR_EJECUCION + 1:
+        if tareas_procesadas >= MAX_FIXTURES_POR_EJECUCION:
             break
         fixture = partido.get("fixture") or {}
         fid = str(fixture["id"])
@@ -191,6 +192,7 @@ def ejecutar():
             registro["rendimiento_individual_estado"] = "disponible" if respuesta else "sin_datos_reintentable"
             registro["rendimiento_individual_consultado_en"] = sello
         solicitudes += 1
+        tareas_procesadas += 1
 
     estado["actualizado_en"] = sello
     estado["ultima_ejecucion"] = {
