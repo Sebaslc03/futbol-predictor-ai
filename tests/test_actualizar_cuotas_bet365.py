@@ -116,11 +116,11 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
             [{"bookmakers": [{"id": 999, "name": "Bet365"}]}], 8
         ))
         self.assertFalse(cuotas.respuesta_contiene_bet365(
-            [{"bookmakers": [{"id": 8, "name": "Bet365"}]}], 8
+            [{"bookmakers": [{"id": 32, "name": "Betano"}]}], 8
         ))
 
     def test_consulta_dirigida_a_bet365_si_no_aparece_en_multi_casa(self):
-        multi = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
+        multi = [{"bookmakers": [{"id": 32, "name": "Betano"}]}]
         directa = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
         with patch.object(cuotas, "consultar", side_effect=[(multi, "4000"), (directa, "3999")]) as mock:
             respuesta, restantes, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 8, "key")
@@ -130,7 +130,7 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         self.assertTrue(diagnostico["consulta_dirigida_bet365"])
         self.assertTrue(diagnostico["bet365_en_respuesta_dirigida"])
         self.assertEqual(restantes, "3999")
-        self.assertTrue(cuotas.respuesta_contiene_bet365(respuesta, 32))
+        self.assertTrue(cuotas.respuesta_contiene_bet365(respuesta, 8))
 
     def test_no_repite_consulta_dirigida_si_bet365_ya_esta_en_multi(self):
         multi = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
