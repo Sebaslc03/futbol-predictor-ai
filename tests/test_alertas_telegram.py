@@ -44,11 +44,11 @@ class AlertasTelegramTests(unittest.TestCase):
     def seleccionar(self, oportunidades=None, generado=None, cuotas=None):
         datos_cuotas = self.cuotas if cuotas is None else cuotas
         datos_cuotas.setdefault("casa_confirmada_por_api", "Bet365")
-        datos_cuotas.setdefault("bookmaker_id", 32)
+        datos_cuotas.setdefault("bookmaker_id", 8)
         for fixture_id, partido in datos_cuotas.get("partidos", {}).items():
             for dato in partido.get("cuotas", {}).values():
                 dato.setdefault("fixture_id", fixture_id)
-                dato.setdefault("bookmaker_id", 32)
+                dato.setdefault("bookmaker_id", 8)
         return alertas_telegram.seleccionar_oportunidades(
             self.datos(oportunidades, generado), self.ahora, datos_cuotas
         )
@@ -90,7 +90,7 @@ class AlertasTelegramTests(unittest.TestCase):
     def test_usa_1xbet_solo_como_respaldo_y_no_lo_etiqueta_bet365(self):
         datos_sin_bet365 = {
             "casa_confirmada_por_api": "Bet365",
-            "bookmaker_id": 32,
+            "bookmaker_id": 8,
             "partidos": {},
         }
         referencia = {
@@ -310,15 +310,15 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertIn("80.0%", mensaje)
 
     def test_rechaza_cuota_de_otro_fixture(self):
-        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 32,
+        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 8,
                   "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
                       "cuota": 1.75, "estado": "confirmada",
                       "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
-                      "fixture_id": 999, "bookmaker_id": 32}}}}}
+                      "fixture_id": 999, "bookmaker_id": 8}}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
     def test_rechaza_cuota_de_otra_casa(self):
-        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 32,
+        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 8,
                   "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
                       "cuota": 1.75, "estado": "confirmada",
                       "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
@@ -327,7 +327,7 @@ class AlertasTelegramTests(unittest.TestCase):
 
     def test_rechaza_archivo_sin_bet365_verificado(self):
         cuotas = dict(self.cuotas)
-        cuotas["casa_confirmada_por_api"] = "Bet365"
+        cuotas["casa_confirmada_por_api"] = "Betano"
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
     def test_acepta_id_bookmaker_descubierto_dinamicamente_para_bet365(self):
