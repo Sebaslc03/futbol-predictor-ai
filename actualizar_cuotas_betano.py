@@ -573,6 +573,14 @@ def estado_actualizacion_cuotas(confirmadas, referencias, rate_limited=False):
     return "sin_cuotas_betano_nuevas_memoria_conservada"
 
 
+def calcular_limite_lote_cuotas(limite_configurado, ejecuciones_sin_betano=0):
+    """Respeta el límite configurado; la falta de cobertura no lo aumenta."""
+    try:
+        return max(1, min(10, int(limite_configurado)))
+    except (TypeError, ValueError):
+        return 5
+
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -615,15 +623,12 @@ def main():
         print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
         return
 
-    try:
-        max_lote = max(1, min(10, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "5"))))
-    except (TypeError, ValueError):
-        max_lote = 5
-    # Solo ampliar a diez tras tres ejecuciones consecutivas sin cobertura Betano.
     cobertura_previa = anterior.get("cobertura_betano", {}) if isinstance(anterior, dict) else {}
     sin_betano = int((cobertura_previa or {}).get("ejecuciones_sin_betano_consecutivas", 0) or 0)
-    if sin_betano >= 3:
-        max_lote = 10
+    max_lote = calcular_limite_lote_cuotas(
+        os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "5"),
+        sin_betano,
+    )
     try:
         max_edad_reconsulta = max(5.0, min(60.0, float(os.getenv("VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS", "15"))))
     except (TypeError, ValueError):
