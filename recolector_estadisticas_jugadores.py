@@ -68,9 +68,41 @@ def clave_competicion(team_id, league_id, season):
 
 
 def candidatos_temporada(partidos, estado, momento):
-    """Prioriza clubes con partido próximo; evita temporadas ya completas recientes."""
+    """Une equipos próximos con tareas pendientes persistidas, aunque ya no tengan fixture próximo."""
     candidatos = {}
     registros = estado.get("competiciones") or {}
+
+    # Primero recupera tareas pendientes guardadas: nunca se abandonan al salir
+    # un equipo de la ventana de 14 días de próximos partidos.
+    for key, previo in registros.items():
+        if not isinstance(previo, dict) or previo.get("estado") == "completo":
+            continue
+        try:
+            team_id = int(previo["team_id"])
+            league_id = int(previo["league_id"])
+            season = int(previo["season"])
+        except (KeyError, TypeError, ValueError):
+            # Registros antiguos sin identificadores completos se reconstruyen
+            # cuando el equipo vuelva a aparecer en próximos partidos.
+            continue
+        ultimo = previo.get("ultima_consulta")
+        if ultimo:
+            try:
+                if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_HORAS):
+                    continue
+            except (TypeError, ValueError):
+                pass
+        candidatos[key] = {
+            "team_id": team_id,
+            "league_id": league_id,
+            "season": season,
+            "team_name": previo.get("team_name"),
+            "league_name": previo.get("league_name"),
+            "proximo_fixture": previo.get("proximo_fixture"),
+            "fecha_proximo": previo.get("fecha_proximo") or "9999-12-31",
+        }
+
+    # Añade equipos nuevos que juegan dentro de los próximos 14 días.
     for partido in partidos:
         if not isinstance(partido, dict):
             continue
@@ -91,18 +123,16 @@ def candidatos_temporada(partidos, estado, momento):
                 continue
             key = clave_competicion(team_id, liga_id, temporada)
             previo = registros.get(key, {})
-            if previo.get("estado") == "completo":
+            if previo.get("estado") == "completo" or key in candidatos:
                 continue
             ultimo = previo.get("ultima_consulta")
             if ultimo:
                 try:
                     if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_HORAS):
-                        # Si quedan páginas pendientes, se permite continuar en ejecuciones
-                        # posteriores tras 24 h para no monopolizar la cuota.
                         continue
                 except (TypeError, ValueError):
                     pass
-            candidatos.setdefault(key, {
+            candidatos[key] = {
                 "team_id": int(team_id),
                 "league_id": int(liga_id),
                 "season": int(temporada),
@@ -110,12 +140,14 @@ def candidatos_temporada(partidos, estado, momento):
                 "league_name": liga.get("name"),
                 "proximo_fixture": fixture.get("id"),
                 "fecha_proximo": fecha.isoformat(),
-            })
+            }
     return sorted(candidatos.values(), key=lambda x: x["fecha_proximo"])
 
 
 def planificar_paginas(partidos, estado, momento, limite=None):
     limite = MAX_PAGINAS_POR_EJECUCION if limite is None else max(0, limite)
+    if limite == 0:
+        return []
     registros = estado.get("competiciones") or {}
     tareas = []
     for candidato in candidatos_temporada(partidos, estado, momento):
@@ -126,7 +158,6 @@ def planificar_paginas(partidos, estado, momento, limite=None):
         if len(tareas) >= limite:
             break
     return tareas
-
 
 def llamada_api(parametros, clave):
     url = f"{BASE}/players?{urlencode(parametros)}"
