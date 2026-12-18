@@ -147,5 +147,36 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         tareas = r.planificar_paginas(partidos, {"competiciones": {}}, ahora, limite=3)
         self.assertEqual(len(tareas), 3)
 
+
+    def test_modo_final_colombia_solo_incluye_los_dos_equipos_autorizados(self):
+        ahora = datetime(2026, 12, 19, 5, 0, tzinfo=TZ)
+        estado = {"competiciones": {
+            "1136:241:2026": {"team_id": 1136, "league_id": 241, "season": 2026, "team_name": "Once Caldas", "estado": "completo", "jugadores": [], "jugadores_capturados": 0, "ultima_consulta": (ahora - timedelta(hours=25)).isoformat()},
+            "1138:241:2026": {"team_id": 1138, "league_id": 241, "season": 2026, "team_name": "America de Cali", "estado": "completo", "jugadores": [], "jugadores_capturados": 0, "ultima_consulta": (ahora - timedelta(hours=25)).isoformat()},
+            "55:39:2026": {"team_id": 55, "league_id": 39, "season": 2026, "team_name": "Brentford", "estado": "pendiente", "jugadores": [], "ultima_consulta": (ahora - timedelta(hours=25)).isoformat()},
+        }}
+        tareas = r.planificar_final_colombia(estado, ahora)
+        self.assertEqual({t[1]["team_id"] for t in tareas}, {1136, 1138})
+
+    def test_modo_final_colombia_respeta_cooldown_de_24_horas(self):
+        ahora = datetime(2026, 12, 19, 3, 0, tzinfo=TZ)
+        estado = {"competiciones": {
+            "1136:241:2026": {"team_id": 1136, "league_id": 241, "season": 2026, "jugadores": [], "ultima_consulta": "2026-12-18T04:24:50.129827-05:00"},
+            "1138:241:2026": {"team_id": 1138, "league_id": 241, "season": 2026, "jugadores": [], "ultima_consulta": "2026-12-18T04:24:50.129827-05:00"},
+        }}
+        self.assertEqual(r.planificar_final_colombia(estado, ahora), [])
+
+    def test_modo_final_colombia_limita_a_diez_consultas(self):
+        ahora = datetime(2026, 12, 19, 5, 0, tzinfo=TZ)
+        estado = {"competiciones": {}}
+        for team_id in (1136, 1138):
+            key = f"{team_id}:241:2026"
+            estado["competiciones"][key] = {
+                "team_id": team_id, "league_id": 241, "season": 2026,
+                "jugadores": [], "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
+                "paginas_totales": 20, "siguiente_pagina": 1,
+            }
+        self.assertEqual(len(r.planificar_final_colombia(estado, ahora)), 10)
+
 if __name__ == "__main__":
     unittest.main()
