@@ -140,6 +140,70 @@ def fixtures_para_bajas(partidos, momento, estado_datos=None):
     return [item[3] for item in elegibles[:20]]
 
 
+def fixture_para_baja_unica(partidos, fixture_id, momento, estado_datos=None):
+    """Valida un único fixture y su cooldown sin ampliar la consulta a otros partidos."""
+    objetivo = str(fixture_id).strip()
+    if not objetivo.isdigit():
+        raise RuntimeError("El ID de fixture para bajas debe ser numérico.")
+    encontrados = [
+        p for p in partidos
+        if str(((p.get("fixture") or {}).get("id"))) == objetivo
+    ]
+    if len(encontrados) != 1:
+        raise RuntimeError(f"El fixture {objetivo} no existe de forma única en datos/partidos.json.")
+    partido = encontrados[0]
+    fixture = partido.get("fixture") or {}
+    fecha = fecha_fixture(partido)
+    estado = str((fixture.get("status") or {}).get("short") or "").upper()
+    if ((partido.get("league") or {}).get("country") or "") != "Colombia":
+        raise RuntimeError(f"El fixture {objetivo} no pertenece a Colombia; se cancela la captura aislada.")
+    if estado not in {"NS", "TBD"} or fecha is None:
+        raise RuntimeError(f"El fixture {objetivo} no está pendiente; no se consultan bajas.")
+    if not momento <= fecha <= momento + timedelta(days=VENTANA_BAJAS_DIAS):
+        raise RuntimeError(f"El fixture {objetivo} está fuera de la ventana de captura de bajas.")
+    previo = ((estado_datos or {}).get("fixtures") or {}).get(objetivo, {})
+    ultimo = previo.get("bajas_consultadas_en")
+    if ultimo:
+        try:
+            if momento - datetime.fromisoformat(ultimo) < timedelta(hours=REINTENTO_BAJAS_HORAS):
+                raise RuntimeError(f"El fixture {objetivo} sigue dentro del cooldown de 24 horas.")
+        except ValueError:
+            pass
+    return partido
+
+
+def ejecutar_solo_bajas_fixture(fixture_id):
+    """Realiza exactamente una consulta injuries para un único fixture colombiano."""
+    if not ENTRADA.exists():
+        raise RuntimeError("No existe datos/partidos.json; no se consulta la API.")
+    clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+    if not clave or "\n" in clave or "\r" in clave:
+        raise RuntimeError("Falta API_FOOTBALL_KEY o contiene saltos de línea.")
+    partidos = cargar_json(ENTRADA, {"partidos": []}).get("partidos")
+    if not isinstance(partidos, list):
+        raise RuntimeError("datos/partidos.json no contiene una lista.")
+    estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
+    momento = ahora()
+    partido = fixture_para_baja_unica(partidos, fixture_id, momento, estado)
+    fid = str(fixture_id).strip()
+    respuesta, restantes = llamada_api("injuries", {"fixture": fid}, clave)
+    sello = momento.isoformat()
+    registro = estado.setdefault("fixtures", {}).setdefault(fid, {})
+    registro["bajas"] = marca_respuesta(respuesta)
+    registro["bajas_consultadas_en"] = sello
+    estado["actualizado_en"] = sello
+    estado["ultima_ejecucion"] = {
+        "modo": "solo_bajas_fixture",
+        "solicitudes": 1,
+        "restantes_api": restantes,
+        "fixture": fid,
+        "fixtures_bajas": 1,
+        "limite_solicitudes": 1,
+    }
+    guardar_json_seguro(SALIDA, estado)
+    print(json.dumps(estado["ultima_ejecucion"], ensure_ascii=False))
+
+
 def llamada_api(endpoint, parametros, clave):
     url = f"{BASE}/{endpoint}?{urlencode(parametros)}"
     solicitud = Request(url, headers={"x-apisports-key": clave})
@@ -226,6 +290,21 @@ def ejecutar():
 
 
 def main():
+    if "--solo-bajas-fixture" in sys.argv:
+        indice = sys.argv.index("--solo-bajas-fixture")
+        if indice + 1 >= len(sys.argv):
+            raise RuntimeError("Falta el ID después de --solo-bajas-fixture.")
+        fixture_id = sys.argv[indice + 1]
+        if "--ejecutar" not in sys.argv:
+            partidos = cargar_json(ENTRADA, {"partidos": []}).get("partidos", [])
+            estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}})
+            partido = fixture_para_baja_unica(partidos, fixture_id, ahora(), estado)
+            equipos = partido.get("teams") or {}
+            print(f"Plan seguro: una sola consulta de bajas para fixture {fixture_id} | {(equipos.get('home') or {}).get('name')} vs {(equipos.get('away') or {}).get('name')}. No se consultó la API.")
+            return
+        ejecutar_solo_bajas_fixture(fixture_id)
+        return
+
     partidos = cargar_json(ENTRADA, {"partidos": []}).get("partidos", [])
     estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
     momento = ahora()

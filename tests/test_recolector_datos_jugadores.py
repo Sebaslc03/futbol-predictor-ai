@@ -77,6 +77,32 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         self.assertEqual(len(ids), 20)
         self.assertEqual(ids[0], "1656656")
 
+    def test_fixture_unico_de_bajas_acepta_solo_fixture_colombiano_elegible(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1656656, ahora + timedelta(hours=24), pais="Colombia")
+        elegido = r.fixture_para_baja_unica([partido], 1656656, ahora, {"fixtures": {}})
+        self.assertEqual(elegido["fixture"]["id"], 1656656)
+
+    def test_fixture_unico_rechaza_otro_pais(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1656656, ahora + timedelta(hours=24), pais="England")
+        with self.assertRaisesRegex(RuntimeError, "no pertenece a Colombia"):
+            r.fixture_para_baja_unica([partido], 1656656, ahora, {"fixtures": {}})
+
+    def test_fixture_unico_respeta_cooldown_24_horas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1656656, ahora + timedelta(hours=24), pais="Colombia")
+        estado = {"fixtures": {"1656656": {"bajas_consultadas_en": (ahora - timedelta(hours=2)).isoformat()}}}
+        with self.assertRaisesRegex(RuntimeError, "cooldown de 24 horas"):
+            r.fixture_para_baja_unica([partido], 1656656, ahora, estado)
+
+    def test_fixture_unico_no_amplia_la_consulta_a_otros_partidos(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        colombia = fixture(1656656, ahora + timedelta(hours=24), pais="Colombia")
+        inglaterra = fixture(99, ahora + timedelta(hours=24), pais="England")
+        elegido = r.fixture_para_baja_unica([colombia, inglaterra], 1656656, ahora, {"fixtures": {}})
+        self.assertEqual(elegido["fixture"]["id"], 1656656)
+
     def test_cooldown_de_bajas_es_independiente_por_fixture(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [fixture(1, ahora + timedelta(days=1)), fixture(2, ahora + timedelta(days=1))]
