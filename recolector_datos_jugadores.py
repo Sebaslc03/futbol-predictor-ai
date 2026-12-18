@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Captura aislada de alineaciones, bajas y rendimiento individual por fixture.
+
+Por seguridad, solo muestra el plan por defecto. La opción --ejecutar habilita
+consultas API explícitas. No modifica partidos.json, históricos, predicciones ni Telegram.
+"""
+import json
+import os
+import sys
+import shutil
+from pathlib import Path
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+
+BASE = "https://v3.football.api-sports.io"
+ENTRADA = Path("datos/partidos.json")
+SALIDA = Path("datos/datos_jugadores.json")
+TZ = ZoneInfo("America/Bogota")
+MAX_FIXTURES_POR_EJECUCION = int(os.environ.get("VORTEX_JUGADORES_MAX_FIXTURES", "4"))
+VENTANA_ALINEACION_MIN = 120
+REINTENTO_ALINEACION_MIN = 15
+VENTANA_BAJAS_DIAS = 7
+REINTENTO_BAJAS_HORAS = 24
+ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
+
+
+def ahora():
+    return datetime.now(TZ)
+
+
+def fecha_fixture(partido):
+    valor = ((partido.get("fixture") or {}).get("date"))
+    if not valor:
+        return None
+    try:
+        fecha = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        return fecha.replace(tzinfo=TZ) if fecha.tzinfo is None else fecha.astimezone(TZ)
+    except (TypeError, ValueError):
+        return None
+
+
+def cargar_json(ruta, defecto):
+    if not ruta.exists():
+        return defecto
+    with ruta.open("r", encoding="utf-8") as archivo:
+        datos = json.load(archivo)
+    if not isinstance(datos, dict):
+        raise RuntimeError(f"{ruta} debe contener un objeto JSON.")
+    return datos
+
+
+def guardar_json_seguro(ruta, datos):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_suffix(ruta.suffix + ".tmp")
+    respaldo = ruta.with_suffix(ruta.suffix + ".bak")
+    with temporal.open("w", encoding="utf-8") as archivo:
+        json.dump(datos, archivo, ensure_ascii=False, indent=2)
+        archivo.flush()
+        os.fsync(archivo.fileno())
+    if ruta.exists():
+        shutil.copy2(ruta, respaldo)
+    temporal.replace(ruta)
+
+
+def planificar(partidos, estado, momento):
+    """Devuelve fixtures próximos para alineación y finalizados para stats individuales."""
+    registros = estado.get("fixtures") or {}
+    proximos, finalizados = [], []
+    for partido in partidos:
+        if not isinstance(partido, dict):
+            continue
+        fixture = partido.get("fixture") or {}
+        fid = fixture.get("id")
+        if fid is None:
+            continue
+        fecha = fecha_fixture(partido)
+        if fecha is None:
+            continue
+        short = str((fixture.get("status") or {}).get("short") or "").upper()
+        previo = registros.get(str(fid), {})
+        if short in {"NS", "TBD"} and momento <= fecha <= momento + timedelta(minutes=VENTANA_ALINEACION_MIN):
+            sello = previo.get("alineacion_consultada_en")
+            if not sello or momento - datetime.fromisoformat(sello) >= timedelta(minutes=REINTENTO_ALINEACION_MIN):
+                proximos.append((fecha, partido))
+        elif short in ESTADOS_FINALIZADOS and fecha >= momento - timedelta(days=2):
+            if previo.get("rendimiento_individual_estado") not in {"disponible", "sin_datos_definitivo"}:
+                finalizados.append((fecha, partido))
+    proximos.sort(key=lambda x: x[0])
+    finalizados.sort(key=lambda x: x[0], reverse=True)
+    limite = max(1, MAX_FIXTURES_POR_EJECUCION)
+    tareas = [("alineacion", p) for _, p in proximos]
+    tareas += [("rendimiento_individual", p) for _, p in finalizados]
+    return tareas[:limite]
+
+
+def fixtures_para_bajas(partidos, momento):
+    salida = []
+    for partido in partidos:
+        fecha = fecha_fixture(partido)
+        fid = (partido.get("fixture") or {}).get("id")
+        estado = str(((partido.get("fixture") or {}).get("status") or {}).get("short") or "").upper()
+        if fid is not None and fecha and estado in {"NS", "TBD"} and momento <= fecha <= momento + timedelta(days=VENTANA_BAJAS_DIAS):
+            salida.append(str(fid))
+    return salida[:20]
+
+
+def llamada_api(endpoint, parametros, clave):
+    url = f"{BASE}/{endpoint}?{urlencode(parametros)}"
+    solicitud = Request(url, headers={"x-apisports-key": clave})
+    try:
+        with urlopen(solicitud, timeout=35) as respuesta:
+            cuerpo = json.loads(respuesta.read().decode("utf-8"))
+            restantes = respuesta.headers.get("x-ratelimit-requests-remaining")
+    except HTTPError as error:
+        detalle = error.read().decode("utf-8", errors="replace")[:400]
+        raise RuntimeError(f"HTTP {error.code} en {endpoint}: {detalle}")
+    except URLError as error:
+        raise RuntimeError(f"Conexión fallida en {endpoint}: {error.reason}")
+    if cuerpo.get("errors"):
+        raise RuntimeError(f"API-Football {endpoint}: {cuerpo['errors']}")
+    return cuerpo.get("response") or [], restantes
+
+
+def marca_respuesta(datos, estado_disponible="disponible"):
+    return {"estado": estado_disponible if datos else "sin_datos", "datos": datos}
+
+
+def ejecutar():
+    if not ENTRADA.exists():
+        raise RuntimeError("No existe datos/partidos.json; no se consulta la API.")
+    clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
+    if not clave or "\n" in clave or "\r" in clave:
+        raise RuntimeError("Falta API_FOOTBALL_KEY o contiene saltos de línea.")
+    datos_partidos = cargar_json(ENTRADA, {"partidos": []})
+    partidos = datos_partidos.get("partidos")
+    if not isinstance(partidos, list):
+        raise RuntimeError("datos/partidos.json no contiene una lista.")
+    estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
+    registros = estado.setdefault("fixtures", {})
+    momento = ahora()
+    sello = momento.isoformat()
+    solicitudes = 0
+    restantes = None
+
+    # Una sola consulta agrupada de bajas para hasta 20 fixtures próximos.
+    ids = fixtures_para_bajas(partidos, momento)
+    ultimo_bajas = estado.get("bajas_actualizadas_en")
+    debe_actualizar_bajas = bool(ids) and (
+        not ultimo_bajas or momento - datetime.fromisoformat(ultimo_bajas) >= timedelta(hours=REINTENTO_BAJAS_HORAS)
+    )
+    if debe_actualizar_bajas:
+        respuesta, restantes = llamada_api("injuries", {"ids": "-".join(ids)}, clave)
+        solicitudes += 1
+        por_fixture = {}
+        for baja in respuesta:
+            fid = (baja.get("fixture") or {}).get("id")
+            if fid is not None:
+                por_fixture.setdefault(str(fid), []).append(baja)
+        for fid in ids:
+            registro = registros.setdefault(fid, {})
+            registro["bajas"] = marca_respuesta(por_fixture.get(fid, []))
+            registro["bajas_consultadas_en"] = sello
+        estado["bajas_actualizadas_en"] = sello
+
+    for tipo, partido in planificar(partidos, estado, momento):
+        if solicitudes >= MAX_FIXTURES_POR_EJECUCION + 1:
+            break
+        fixture = partido.get("fixture") or {}
+        fid = str(fixture["id"])
+        registro = registros.setdefault(fid, {})
+        if tipo == "alineacion":
+            respuesta, restantes = llamada_api("fixtures/lineups", {"fixture": fid}, clave)
+            registro["alineacion"] = marca_respuesta(respuesta)
+            registro["alineacion_consultada_en"] = sello
+        else:
+            respuesta, restantes = llamada_api("fixtures/players", {"fixture": fid}, clave)
+            registro["rendimiento_individual"] = marca_respuesta(respuesta)
+            registro["rendimiento_individual_estado"] = "disponible" if respuesta else "sin_datos_reintentable"
+            registro["rendimiento_individual_consultado_en"] = sello
+        solicitudes += 1
+
+    estado["actualizado_en"] = sello
+    estado["ultima_ejecucion"] = {
+        "solicitudes": solicitudes,
+        "restantes_api": restantes,
+        "fixtures_bajas": len(ids) if debe_actualizar_bajas else 0,
+        "limite_fixtures": MAX_FIXTURES_POR_EJECUCION,
+    }
+    guardar_json_seguro(SALIDA, estado)
+    print(json.dumps(estado["ultima_ejecucion"], ensure_ascii=False))
+
+
+def main():
+    partidos = cargar_json(ENTRADA, {"partidos": []}).get("partidos", [])
+    estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
+    momento = ahora()
+    tareas = planificar(partidos, estado, momento)
+    ids = fixtures_para_bajas(partidos, momento)
+    print(f"Plan sin consultas: {len(ids)} fixtures candidatos para bajas agrupadas; {len(tareas)} tareas individuales.")
+    for tipo, partido in tareas:
+        fixture = partido.get("fixture") or {}
+        equipos = partido.get("teams") or {}
+        print(f"- {tipo}: {fixture.get('id')} | {(equipos.get('home') or {}).get('name')} vs {(equipos.get('away') or {}).get('name')}")
+    if "--ejecutar" not in sys.argv:
+        print("Modo seguro: no se consumió API-Football. Añade --ejecutar para autorizar consultas.")
+        return
+    ejecutar()
+
+
+if __name__ == "__main__":
+    main()
