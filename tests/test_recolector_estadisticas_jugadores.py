@@ -44,6 +44,27 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         tareas = r.planificar_paginas([p], estado, ahora)
         self.assertEqual(tareas[0][2], 3)
 
+    def test_conserva_tarea_pendiente_sin_fixture_en_ventana(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        estado = {"competiciones": {
+            "10:39:2026": {
+                "team_id": 10, "league_id": 39, "season": 2026,
+                "team_name": "Local", "league_name": "Liga",
+                "estado": "pendiente", "siguiente_pagina": 4,
+                "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
+            }
+        }}
+        tareas = r.planificar_paginas([], estado, ahora)
+        self.assertEqual(len(tareas), 1)
+        self.assertEqual(tareas[0][0], "10:39:2026")
+        self.assertEqual(tareas[0][2], 4)
+
+    def test_limite_cero_no_programa_tareas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        tareas = r.planificar_paginas([p], {"competiciones": {}}, ahora, limite=0)
+        self.assertEqual(tareas, [])
+
     def test_limita_paginas_por_ejecucion(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [partido(i, ahora + timedelta(days=1), team_home=i*2, team_away=i*2+1) for i in range(1, 8)]
