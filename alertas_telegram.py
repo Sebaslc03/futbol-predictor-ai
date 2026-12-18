@@ -22,7 +22,7 @@ from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
-ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_betano.json"
+ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_bet365.json"
 ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
@@ -140,7 +140,7 @@ def _cuota_bet365_confirmada(item, datos_cuotas, ahora):
     edad = (ahora - confirmada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
         return None
-    return {"cuota": cuota, "casa": "Bet365", "fuente": "API-Football / Betano",
+    return {"cuota": cuota, "casa": "Bet365", "fuente": "API-Football / Bet365",
             "bookmaker_id": bookmaker_global, "capturada_en": sello}
 
 
@@ -282,14 +282,14 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["cuota_fuente"] = cuota["fuente"]
         oportunidad["cuota_bookmaker_id"] = cuota["bookmaker_id"]
         oportunidad["cuota_capturada_en"] = sello_captura
-        if cuota["casa"] == "Betano":
-            oportunidad["cuota_betano"] = cuota["cuota"]
+        if cuota["casa"] == "Bet365":
+            oportunidad["cuota_bet365"] = cuota["cuota"]
             oportunidad["cuota_bet365_confirmada_en"] = sello_captura
             oportunidad["cuota_bet365_capturada_en"] = sello_captura
         else:
-            oportunidad.pop("cuota_betano", None)
-            oportunidad.pop("cuota_betano_confirmada_en", None)
-            oportunidad.pop("cuota_betano_capturada_en", None)
+            oportunidad.pop("cuota_bet365", None)
+            oportunidad.pop("cuota_bet365_confirmada_en", None)
+            oportunidad.pop("cuota_bet365_capturada_en", None)
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
@@ -446,7 +446,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             continue
         fixtures_vistos.add(fixture_id)
         dia = inicio.astimezone(zona).date()
-        grupos_por_dia.setdefault((str(item.get("cuota_casa") or "Betano"), dia), []).append(item)
+        grupos_por_dia.setdefault((str(item.get("cuota_casa") or "Bet365"), dia), []).append(item)
 
     # Mantiene el orden de calidad ya calculado dentro de cada día.
     dias = sorted(grupos_por_dia, key=lambda x: (x[1], x[0]))
@@ -461,7 +461,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
         combo_id = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()
         cuota_total = 1.0
         for item in grupo:
-            cuota = float(item.get("cuota", item.get("cuota_betano", 0)))
+            cuota = float(item.get("cuota", item.get("cuota_bet365", 0)))
             if cuota <= 1:
                 raise ValueError("Combo contiene una cuota inválida.")
             cuota_total *= cuota
@@ -469,7 +469,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             "id": combo_id,
             "selecciones": list(grupo),
             "cuota_total": round(cuota_total, 2),
-            "casa": str(grupo[0].get("cuota_casa") or "Betano"),
+            "casa": str(grupo[0].get("cuota_casa") or "Bet365"),
             "apuesta_cop": APUESTA_POR_COMBO_COP,
             "retorno_bruto_cop": round(APUESTA_POR_COMBO_COP * cuota_total),
         })
@@ -507,7 +507,7 @@ def construir_mensaje_combo(combo, numero):
             f"🎯 {mercado}",
             f"📊 Probabilidad: {float(item.get('probabilidad', 0)):.1f}%",
             ("⚠️ Probabilidad EXPERIMENTAL · aún sin validación histórica" if item.get("probabilidad_validada") is not True else "✅ Probabilidad validada fuera de muestra"),
-            f"💹 Cuota {html.escape(str(item.get('cuota_casa') or 'Betano'))}: {float(item.get('cuota', item.get('cuota_betano', 0))):.2f}",
+            f"💹 Cuota {html.escape(str(item.get('cuota_casa') or 'Bet365'))}: {float(item.get('cuota', item.get('cuota_bet365', 0))):.2f}",
             f"🕒 Inicio: {fecha_txt}",
             "",
         ])
@@ -526,7 +526,7 @@ def construir_mensaje(item):
     confianza = html.escape(str(
         item.get("confianza_modelo", item.get("confianza", "No especificada"))
     ))
-    cuota = item.get("cuota", item.get("cuota_betano"))
+    cuota = item.get("cuota", item.get("cuota_bet365"))
     casa_cuota = html.escape(str(item.get("cuota_casa") or "Betano"))
     valor_esperado = item.get("valor_esperado_pct")
     valor_esperado_txt = f"{float(valor_esperado):+.1f}%" if isinstance(valor_esperado, (int, float)) else "No disponible"
@@ -621,12 +621,12 @@ def registrar_prediccion_enviada(item, combo=None):
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
             "combo_apuesta_cop": combo.get("apuesta_cop", APUESTA_POR_COMBO_COP) if combo else None,
             "combo_retorno_bruto_cop": combo.get("retorno_bruto_cop") if combo else None,
-            "cuota": item.get("cuota", item.get("cuota_betano")),
+            "cuota": item.get("cuota", item.get("cuota_bet365")),
             "cuota_casa": item.get("cuota_casa", "Betano"),
             "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
             "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
-            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_betano_capturada_en") or item.get("cuota_betano_confirmada_en"),
-            "cuota_betano": item.get("cuota_betano"),
+            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_bet365_capturada_en") or item.get("cuota_bet365_confirmada_en"),
+            "cuota_bet365": item.get("cuota_bet365"),
             "enviada_en": datetime.now(timezone.utc).isoformat(),
             "version_filtro": VERSION_FILTRO_ALERTAS,
         })
@@ -651,14 +651,14 @@ def registrar_prediccion_enviada(item, combo=None):
         "mercado": item.get("mercado"),
         "probabilidad": float(item.get("probabilidad", 0)),
         "confianza": item.get("confianza_modelo", item.get("confianza")),
-        "cuota": item.get("cuota", item.get("cuota_betano")),
+        "cuota": item.get("cuota", item.get("cuota_bet365")),
         "cuota_casa": item.get("cuota_casa", "Betano"),
         "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
         "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
-        "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_betano_capturada_en") or item.get("cuota_betano_confirmada_en"),
-        "cuota_betano": item.get("cuota_betano"),
-        "cuota_betano_confirmada_en": item.get("cuota_betano_confirmada_en"),
-        "cuota_betano_capturada_en": item.get("cuota_betano_capturada_en"),
+        "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_bet365_capturada_en") or item.get("cuota_bet365_confirmada_en"),
+        "cuota_bet365": item.get("cuota_bet365"),
+        "cuota_bet365_confirmada_en": item.get("cuota_bet365_confirmada_en"),
+        "cuota_bet365_capturada_en": item.get("cuota_bet365_capturada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "puntuacion_calidad": item.get("puntuacion_calidad"),
         "criterios_calidad": item.get("criterios_calidad"),
