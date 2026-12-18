@@ -616,9 +616,14 @@ def main():
         return
 
     try:
-        max_lote = max(1, min(50, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "20"))))
+        max_lote = max(1, min(10, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "5"))))
     except (TypeError, ValueError):
-        max_lote = 20
+        max_lote = 5
+    # Solo ampliar a diez tras tres ejecuciones consecutivas sin cobertura Betano.
+    cobertura_previa = anterior.get("cobertura_betano", {}) if isinstance(anterior, dict) else {}
+    sin_betano = int((cobertura_previa or {}).get("ejecuciones_sin_betano_consecutivas", 0) or 0)
+    if sin_betano >= 3:
+        max_lote = 10
     try:
         max_edad_reconsulta = max(5.0, min(60.0, float(os.getenv("VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS", "15"))))
     except (TypeError, ValueError):
