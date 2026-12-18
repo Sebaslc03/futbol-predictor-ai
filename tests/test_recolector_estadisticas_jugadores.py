@@ -15,6 +15,25 @@ def partido(fid, fecha, team_home=10, team_away=20, league=39, season=2026):
     }
 
 class PruebasTemporadaJugadores(unittest.TestCase):
+    def test_normaliza_completo_sin_jugadores_a_estado_reintentable(self):
+        estado = {"competiciones": {
+            "1136:241:2026": {
+                "estado": "completo", "jugadores": [],
+                "jugadores_capturados": 0,
+                "ultima_consulta": "2026-12-18T09:00:00-05:00",
+            },
+            "10:39:2026": {
+                "estado": "completo", "jugadores": [{"player": {"id": 1}}],
+                "jugadores_capturados": 1,
+            },
+        }}
+        corregidos = r.normalizar_estados_sin_datos(estado)
+        self.assertEqual(corregidos, 1)
+        self.assertEqual(estado["competiciones"]["1136:241:2026"]["estado"], "sin_datos_reintentable")
+        self.assertEqual(estado["competiciones"]["1136:241:2026"]["ultima_consulta"], "2026-12-18T09:00:00-05:00")
+        self.assertEqual(estado["competiciones"]["10:39:2026"]["estado"], "completo")
+
+
     def test_planifica_los_dos_equipos_de_partido_proximo(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         p = partido(1, ahora + timedelta(days=1))

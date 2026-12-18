@@ -39,6 +39,22 @@ def leer_json(ruta, defecto):
     return datos
 
 
+def normalizar_estados_sin_datos(estado):
+    """Evita presentar como completa una temporada consultada sin jugadores."""
+    registros = estado.setdefault("competiciones", {})
+    corregidos = 0
+    for registro in registros.values():
+        if not isinstance(registro, dict):
+            continue
+        jugadores = registro.get("jugadores") or []
+        capturados = int(registro.get("jugadores_capturados") or len(jugadores))
+        if registro.get("estado") == "completo" and capturados == 0:
+            registro["estado"] = "sin_datos_reintentable"
+            registro["jugadores_capturados"] = 0
+            corregidos += 1
+    return corregidos
+
+
 def guardar_json_seguro(ruta, datos):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     temporal = ruta.with_suffix(ruta.suffix + ".tmp")
@@ -261,6 +277,7 @@ def ejecutar_final_colombia():
     if not clave or "\n" in clave or "\r" in clave:
         raise RuntimeError("Falta API_FOOTBALL_KEY o contiene saltos de línea.")
     estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
+    normalizar_estados_sin_datos(estado)
     registros = estado.setdefault("competiciones", {})
     momento = ahora()
     tareas = planificar_final_colombia(estado, momento)
@@ -342,6 +359,7 @@ def ejecutar():
     if not isinstance(partidos, list):
         raise RuntimeError("datos/partidos.json no contiene una lista.")
     estado = leer_json(SALIDA, {"version": 1, "competiciones": {}})
+    normalizar_estados_sin_datos(estado)
     registros = estado.setdefault("competiciones", {})
     momento = ahora()
     sello = momento.isoformat()
