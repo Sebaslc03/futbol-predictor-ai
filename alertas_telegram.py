@@ -182,11 +182,8 @@ def _cuota_1xbet_referencia(item, ahora):
 
 
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Prioriza Bet365; usa 1xBet solo como referencia explícita si Bet365 no está fresca."""
-    cuota = _cuota_bet365_confirmada(item, datos_cuotas, ahora)
-    if cuota is not None:
-        return cuota
-    return _cuota_1xbet_referencia(item, ahora)
+    """Solo acepta cuotas Bet365 confirmadas; otras casas no habilitan envíos oficiales."""
+    return _cuota_bet365_confirmada(item, datos_cuotas, ahora)
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
