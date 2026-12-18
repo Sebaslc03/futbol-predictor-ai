@@ -103,12 +103,12 @@ def clave_mercado_equivalente(valor):
     return texto
 
 
-def _cuota_betano_confirmada(item, datos_cuotas, ahora):
+def _cuota_bet365_confirmada(item, datos_cuotas, ahora):
     if not isinstance(datos_cuotas, dict):
         return None
     casa = str(datos_cuotas.get("casa_confirmada_por_api") or datos_cuotas.get("casa") or "").strip().casefold()
     bookmaker_global = datos_cuotas.get("bookmaker_id")
-    if casa != "betano" or bookmaker_global is None:
+    if casa != "bet365" or bookmaker_global is None:
         return None
     partidos = datos_cuotas.get("partidos", {})
     partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
@@ -140,7 +140,7 @@ def _cuota_betano_confirmada(item, datos_cuotas, ahora):
     edad = (ahora - confirmada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
         return None
-    return {"cuota": cuota, "casa": "Betano", "fuente": "API-Football / Betano",
+    return {"cuota": cuota, "casa": "Bet365", "fuente": "API-Football / Betano",
             "bookmaker_id": bookmaker_global, "capturada_en": sello}
 
 
@@ -183,7 +183,7 @@ def _cuota_1xbet_referencia(item, ahora):
 
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
     """Prioriza Betano; usa 1xBet solo como referencia explícita si Betano no está fresca."""
-    cuota = _cuota_betano_confirmada(item, datos_cuotas, ahora)
+    cuota = _cuota_bet365_confirmada(item, datos_cuotas, ahora)
     if cuota is not None:
         return cuota
     return _cuota_1xbet_referencia(item, ahora)
@@ -284,8 +284,8 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["cuota_capturada_en"] = sello_captura
         if cuota["casa"] == "Betano":
             oportunidad["cuota_betano"] = cuota["cuota"]
-            oportunidad["cuota_betano_confirmada_en"] = sello_captura
-            oportunidad["cuota_betano_capturada_en"] = sello_captura
+            oportunidad["cuota_bet365_confirmada_en"] = sello_captura
+            oportunidad["cuota_bet365_capturada_en"] = sello_captura
         else:
             oportunidad.pop("cuota_betano", None)
             oportunidad.pop("cuota_betano_confirmada_en", None)
@@ -490,7 +490,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
 def construir_mensaje_combo(combo, numero):
     partes = [
         f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
-        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Betano'))}): {combo['cuota_total']:.2f}</b>",
+        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Bet365'))}): {combo['cuota_total']:.2f}</b>",
         f"💰 Apuesta por combo: ${int(combo.get('apuesta_cop', APUESTA_POR_COMBO_COP)):,} COP | Retorno bruto teórico: ${int(combo.get('retorno_bruto_cop', APUESTA_POR_COMBO_COP * combo['cuota_total'])):,} COP",
         "",
     ]
