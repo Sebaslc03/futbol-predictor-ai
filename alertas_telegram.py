@@ -182,7 +182,7 @@ def _cuota_1xbet_referencia(item, ahora):
 
 
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Prioriza Betano; usa 1xBet solo como referencia explícita si Betano no está fresca."""
+    """Prioriza Bet365; usa 1xBet solo como referencia explícita si Bet365 no está fresca."""
     cuota = _cuota_bet365_confirmada(item, datos_cuotas, ahora)
     if cuota is not None:
         return cuota
@@ -527,7 +527,7 @@ def construir_mensaje(item):
         item.get("confianza_modelo", item.get("confianza", "No especificada"))
     ))
     cuota = item.get("cuota", item.get("cuota_bet365"))
-    casa_cuota = html.escape(str(item.get("cuota_casa") or "Betano"))
+    casa_cuota = html.escape(str(item.get("cuota_casa") or "Bet365"))
     valor_esperado = item.get("valor_esperado_pct")
     valor_esperado_txt = f"{float(valor_esperado):+.1f}%" if isinstance(valor_esperado, (int, float)) else "No disponible"
     if isinstance(cuota, (int, float)) and cuota > 1:
