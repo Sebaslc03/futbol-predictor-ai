@@ -66,5 +66,17 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         partidos = [fixture(1, ahora + timedelta(days=10))]
         self.assertEqual(r.fixtures_para_bajas(partidos, ahora), [])
 
+    def test_cooldown_de_bajas_es_independiente_por_fixture(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(1, ahora + timedelta(days=1)), fixture(2, ahora + timedelta(days=1))]
+        estado = {"fixtures": {"1": {"bajas_consultadas_en": (ahora - timedelta(hours=2)).isoformat()}}}
+        self.assertEqual(r.fixtures_para_bajas(partidos, ahora, estado), ["2"])
+
+    def test_reintenta_bajas_del_mismo_fixture_tras_24_horas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(1, ahora + timedelta(days=1))]
+        estado = {"fixtures": {"1": {"bajas_consultadas_en": (ahora - timedelta(hours=25)).isoformat()}}}
+        self.assertEqual(r.fixtures_para_bajas(partidos, ahora, estado), ["1"])
+
 if __name__ == "__main__":
     unittest.main()

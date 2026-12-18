@@ -4,7 +4,7 @@ name: Recolectar datos completos de jugadores
   workflow_dispatch:
     inputs:
       confirmar_consultas:
-        description: "Autorizar consultas reales a API-Football (máximo 10 solicitudes por ejecución: 5 páginas, 4 tareas y 1 consulta agrupada)"
+        description: "FALSE = solo plan, 0 consultas API. TRUE = autoriza hasta 10 consultas reales (5 páginas + 4 tareas + 1 consulta agrupada)."
         required: true
         type: boolean
         default: false
@@ -30,6 +30,16 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Identificar modo solicitado
+        shell: bash
+        run: |
+          if [ "${{ inputs.confirmar_consultas }}" = "true" ]; then
+            echo "::warning::MODO REAL AUTORIZADO: se consumirán consultas de API-Football."
+            echo "Límite configurado: hasta 10 solicitudes (5 páginas + 4 tareas + 1 consulta agrupada)."
+          else
+            echo "::notice::MODO SEGURO: confirmar_consultas=false; no se consumirá API-Football."
+          fi
+
       - name: Validar archivos de entrada
         run: |
           test -f datos/partidos.json
@@ -39,18 +49,18 @@ jobs:
       - name: Mostrar planes sin consultar la API
         if: inputs.confirmar_consultas != true
         run: |
-          echo "MODO SEGURO: no se harán consultas a API-Football."
+          echo "::notice::MODO SEGURO CONFIRMADO. Este despacho no realizará consultas ni usará el secreto API_FOOTBALL_KEY."
           python -u recolector_estadisticas_jugadores.py
           python -u recolector_datos_jugadores.py
 
-      - name: Recolectar estadísticas individuales (máximo 5 páginas)
+      - name: MODO REAL - recolectar estadísticas individuales (máximo 5 páginas)
         if: inputs.confirmar_consultas == true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_PAGINAS_JUGADORES_TEMPORADA: "5"
         run: python -u recolector_estadisticas_jugadores.py --ejecutar
 
-      - name: Recolectar alineaciones, bajas y rendimiento (máximo 4 tareas)
+      - name: MODO REAL - recolectar alineaciones, bajas y rendimiento (máximo 4 tareas)
         if: inputs.confirmar_consultas == true
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
