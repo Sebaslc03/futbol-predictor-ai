@@ -20,7 +20,7 @@ BASE = "https://v3.football.api-sports.io"
 ENTRADA = Path("datos/partidos.json")
 SALIDA = Path("datos/estadisticas_jugadores_temporada.json")
 TZ = ZoneInfo("America/Bogota")
-MAX_PAGINAS_POR_EJECUCION = max(1, int(os.environ.get("VORTEX_PAGINAS_JUGADORES_TEMPORADA", "6")))
+MAX_PAGINAS_POR_EJECUCION = max(1, int(os.environ.get("VORTEX_PAGINAS_JUGADORES_TEMPORADA", "20")))
 VENTANA_DIAS = 14
 REINTENTO_HORAS = 24
 
@@ -67,6 +67,52 @@ def clave_competicion(team_id, league_id, season):
     return f"{team_id}:{league_id}:{season}"
 
 
+# Orden de prioridad para la cola: primero Colombia; después las ligas
+# principales de mayor seguimiento; luego otros torneos de países prioritarios.
+PAISES_PRIORITARIOS = [
+    "Colombia", "England", "Spain", "Italy", "Germany", "France",
+    "Brazil", "Argentina", "Portugal", "Netherlands", "Belgium",
+    "Scotland", "Turkey", "Mexico", "USA", "Saudi-Arabia", "Japan",
+]
+LIGAS_PRINCIPALES = {
+    ("England", "Premier League"),
+    ("Spain", "La Liga"),
+    ("Italy", "Serie A"),
+    ("Germany", "Bundesliga"),
+    ("France", "Ligue 1"),
+    ("Brazil", "Serie A"),
+    ("Argentina", "Liga Profesional"),
+    ("Argentina", "Primera División"),
+    ("Portugal", "Primeira Liga"),
+    ("Netherlands", "Eredivisie"),
+    ("Belgium", "Jupiler Pro League"),
+    ("Scotland", "Premiership"),
+    ("Turkey", "Süper Lig"),
+    ("Mexico", "Liga MX"),
+    ("USA", "Major League Soccer"),
+    ("Saudi-Arabia", "Pro League"),
+    ("Japan", "J1 League"),
+}
+
+
+def prioridad_candidato(candidato):
+    pais = candidato.get("country") or ""
+    liga = candidato.get("league_name") or ""
+    if pais == "Colombia":
+        nivel = 0
+    elif (pais, liga) in LIGAS_PRINCIPALES:
+        nivel = 1
+    elif pais in PAISES_PRIORITARIOS:
+        nivel = 2
+    else:
+        nivel = 3
+    try:
+        orden_pais = PAISES_PRIORITARIOS.index(pais)
+    except ValueError:
+        orden_pais = len(PAISES_PRIORITARIOS)
+    return nivel, orden_pais
+
+
 def candidatos_temporada(partidos, estado, momento):
     """Une equipos próximos con tareas pendientes persistidas, aunque ya no tengan fixture próximo."""
     candidatos = {}
@@ -98,6 +144,7 @@ def candidatos_temporada(partidos, estado, momento):
             "season": season,
             "team_name": previo.get("team_name"),
             "league_name": previo.get("league_name"),
+            "country": previo.get("country"),
             "proximo_fixture": previo.get("proximo_fixture"),
             "fecha_proximo": previo.get("fecha_proximo") or "9999-12-31",
         }
@@ -138,10 +185,14 @@ def candidatos_temporada(partidos, estado, momento):
                 "season": int(temporada),
                 "team_name": equipo.get("name"),
                 "league_name": liga.get("name"),
+                "country": liga.get("country"),
                 "proximo_fixture": fixture.get("id"),
                 "fecha_proximo": fecha.isoformat(),
             }
-    return sorted(candidatos.values(), key=lambda x: x["fecha_proximo"])
+    return sorted(
+        candidatos.values(),
+        key=lambda x: (*prioridad_candidato(x), x["fecha_proximo"], x.get("league_name") or ""),
+    )
 
 
 def planificar_paginas(partidos, estado, momento, limite=None):
