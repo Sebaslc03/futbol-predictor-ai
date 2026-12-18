@@ -9,7 +9,7 @@ name: Recolectar datos completos de jugadores
   workflow_dispatch:
     inputs:
       confirmar_consultas:
-        description: "FALSE = 0 consultas API. TRUE autoriza solo el alcance elegido; estadísticas de la final colombiana: máximo 10."
+        description: "FALSE = 0 consultas API. TRUE autoriza solo el alcance elegido; estadísticas generales aisladas: máximo 5."
         required: true
         type: boolean
         default: false
@@ -21,6 +21,7 @@ name: Recolectar datos completos de jugadores
           - plan_seguro
           - solo_bajas_fixture
           - solo_estadisticas_final_colombia
+          - solo_estadisticas_generales
           - completo
         default: plan_seguro
       fixture_bajas:
@@ -61,6 +62,8 @@ jobs:
             echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture $FIXTURE_BAJAS."
           elif [ "${{ inputs.modo_captura }}" = "solo_estadisticas_final_colombia" ]; then
             echo "::warning::MODO AISLADO: máximo 10 solicitudes de estadísticas solo para Once Caldas y América."
+          elif [ "${{ inputs.modo_captura }}" = "solo_estadisticas_generales" ]; then
+            echo "::warning::MODO AISLADO: máximo 5 solicitudes de estadísticas individuales; no ejecuta alineaciones ni bajas."
           else
             echo "::warning::MODO COMPLETO AUTORIZADO: hasta 10 solicitudes API-Football."
           fi
@@ -144,6 +147,43 @@ jobs:
             fi
             if git push origin HEAD:main; then
               echo "Bajas del fixture guardadas correctamente en main."
+              exit 0
+            fi
+            echo "::warning::main avanzó durante el intento $intento; se volverá a integrar."
+          done
+          echo "::error::No se pudo guardar después de 3 intentos."
+          exit 1
+
+      - name: MODO AISLADO - estadísticas generales de jugadores (máximo 5 consultas)
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_estadisticas_generales'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_PAGINAS_JUGADORES_TEMPORADA: "5"
+        run: python -u recolector_estadisticas_jugadores.py --ejecutar
+
+      - name: Guardar únicamente estadísticas generales de jugadores
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_estadisticas_generales'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add datos/estadisticas_jugadores_temporada.json
+          if [ -f datos/estadisticas_jugadores_temporada.json.bak ]; then git add datos/estadisticas_jugadores_temporada.json.bak; fi
+          if git diff --cached --quiet; then
+            echo "No hay cambios de estadísticas generales para guardar."
+            exit 0
+          fi
+          git commit -m "Actualizar estadísticas generales de jugadores"
+          for intento in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Conflicto al integrar estadísticas generales. No se sobrescribió main."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Estadísticas generales de jugadores guardadas correctamente en main."
               exit 0
             fi
             echo "::warning::main avanzó durante el intento $intento; se volverá a integrar."
