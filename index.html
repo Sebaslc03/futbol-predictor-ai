@@ -1667,7 +1667,7 @@ main.vortex-app{max-width:none!important;width:100%;margin:0!important;padding:0
 .sidebar-nav{display:flex;flex-direction:column;gap:7px;padding-top:18px}
 .sidebar-nav a{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 9px;border:1px solid transparent;border-radius:10px;color:#dbe6f8;text-decoration:none;font-size:12px;font-weight:700;line-height:1.25;transition:.18s}
 .sidebar-nav a:hover,.sidebar-nav a.active{background:linear-gradient(105deg,#4312a8,#160b4e);border-color:#6232d8;box-shadow:0 0 18px #702aff3b;color:#fff}
-.side-icon{width:23px;flex:0 0 23px;text-align:center;font-size:18px;color:#bca1ff}.betano-icon{color:#ff9d22;font-weight:900}
+.side-icon{width:23px;flex:0 0 23px;text-align:center;font-size:18px;color:#bca1ff}.bet365-icon{color:#ff9d22;font-weight:900}
 .sidebar-promo{margin-top:auto;padding:16px 8px 13px;border:1px solid #6433df;border-radius:13px;text-align:center;background:radial-gradient(circle at 50% 10%,#5831a9,#110d35 75%);box-shadow:0 0 24px #6b2aff55}
 .sidebar-promo .promo-crown{font-size:35px;color:#ffd55d;text-shadow:0 0 15px #ffb928}.sidebar-promo strong{display:block;font-size:15px}.sidebar-promo small{font-size:10px;color:#d5d9ed}
 .app-content{min-width:0;padding:0 14px 30px;overflow:hidden}
@@ -2090,7 +2090,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
     <nav class="sidebar-nav" aria-label="Navegación principal">
       <a class="active" href="#inicio"><span class="side-icon">⌂</span>Inicio</a>
       <a href="#panelOportunidades"><span class="side-icon">★</span>Mejores oportunidades</a>
-      <a href="#radar-betano"><span class="side-icon betano-icon">฿</span>Radar de cuotas Bet365</a>
+      <a href="#radar-bet365"><span class="side-icon bet365-icon">฿</span>Radar de cuotas Bet365</a>
       <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
@@ -2247,9 +2247,9 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
 </section>
       </div>
       <aside class="reference-side-column">
-        <div id="radar-betano"><section class="side-panel radar-side">
+        <div id="radar-bet365"><section class="side-panel radar-side">
       <div class="radar-encabezado"><h2>🎯 Radar de cuotas</h2><button type="button" id="botonToggleRadarBet365" class="radar-toggle" aria-expanded="false" aria-controls="radarBet365Contenido">VER INFORMACIÓN <span aria-hidden="true">⌄</span></button></div>
-      <div class="radar-brand"><span>฿</span><b>BETANO</b></div>
+      <div class="radar-brand"><span>฿</span><b>BET365</b></div>
       <p class="side-hint">Comparación con cuotas reales disponibles.</p>
       <div id="radarBet365Contenido" class="radar-contenido" hidden>
         <div id="radarBet365Estado" class="radar-note">Comprobando conexión y cuotas verificadas...</div>
@@ -4108,7 +4108,7 @@ function mostrarResumenMotor(){
 
 
 
-// RADAR BETANO: SOLO CUOTAS REALES DEVUELTAS POR API-FOOTBALL
+// RADAR BET365: SOLO CUOTAS REALES DEVUELTAS POR API-FOOTBALL
 function obtenerCuotaBet365(fixtureId, mercado){
   const partido=datosCuotasBet365?.partidos?.[String(fixtureId)];
   const dato=partido?.cuotas?.[mercado];
@@ -4625,7 +4625,7 @@ function mostrarCentroOportunidades(){
       .slice(0,12);
     const bloqueMotorPendiente=candidatosMotorPendientes.length
       ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
-       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de Bet365 o una referencia 1xBet reciente para el mismo mercado.</p>'+
+       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de Bet365 para el mismo mercado.</p>'+
        '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>
          '<article class="oportunidad-pro">'+
            '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
@@ -4813,16 +4813,16 @@ function resumenRentabilidadDiariaTelegram(datos, resultados){
   const porClave=new Map(registrosResultado.map(r=>[String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""),r]));
   const registros=registrosBase.map(r=>{
     const resultado=(r?.id&&porId.get(String(r.id)))||porClave.get(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""));
-    return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota:r.cuota??resultado.cuota,cuota_casa:r.cuota_casa??resultado.cuota_casa,cuota_fuente:r.cuota_fuente??resultado.cuota_fuente,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
+    return resultado?{...r,...resultado,enviada_en:r.enviada_en||resultado.enviada_en,cuota:r.cuota??resultado.cuota,cuota_casa:r.cuota_casa??resultado.cuota_casa,cuota_fuente:r.cuota_fuente??resultado.cuota_fuente,cuota_bet365:r.cuota_bet365??resultado.cuota_bet365,cuota_bet365_capturada_en:r.cuota_bet365_capturada_en??resultado.cuota_bet365_capturada_en,cuota_betano:r.cuota_betano??resultado.cuota_betano}:r;
   });
   const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
   const hoy=dia(new Date());
-  const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en);return !Number.isNaN(f.getTime())&&dia(f)===hoy;});
+  const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en);return !Number.isNaN(f.getTime())&&dia(f)===hoy&&(r.cuota_casa==="Bet365"||r.cuota_bet365!=null);});
   const ganadas=delDia.filter(r=>r.estado==="GANADA"),perdidas=delDia.filter(r=>r.estado==="PERDIDA");
   const anuladas=delDia.filter(r=>["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(r.estado));
   const pendientes=delDia.filter(r=>["PENDIENTE","PENDIENTE_ESTADISTICA"].includes(r.estado));
   let neto=0,liquidadas=0;
-  ganadas.forEach(r=>{const q=Number(r.cuota_betano);if(Number.isFinite(q)&&q>1){neto+=q-1;liquidadas++;}});
+  ganadas.forEach(r=>{const q=Number(r.cuota_bet365??(r.cuota_casa==="Bet365"?r.cuota:null));if(Number.isFinite(q)&&q>1){neto+=q-1;liquidadas++;}});
   perdidas.forEach(()=>{neto-=1;liquidadas++;});
   const roi=liquidadas?neto/liquidadas*100:null;
   const fmt=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
@@ -4998,7 +4998,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>CUOTA BETANO</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / FECHA</th><th>MERCADO</th><th>PROBABILIDAD ORIGINAL</th><th>CASA / CUOTA</th><th>RESULTADO</th><th>ESTADO</th></tr></thead>
         <tbody>
           ${oportunidadesDestacadas.map(r=>{
             const estado=String(r.estado||"Sin estado");
@@ -5033,7 +5033,7 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
     </div>
     <div class="audit-table-wrap">
       <table class="audit-table">
-        <thead><tr><th>PARTIDO / COMPETICIÓN</th><th>MERCADO</th><th>PROBABILIDAD</th><th>CUOTA BETANO</th><th>MARCADOR REAL</th><th>ESTADO</th></tr></thead>
+        <thead><tr><th>PARTIDO / COMPETICIÓN</th><th>MERCADO</th><th>PROBABILIDAD</th><th>CASA / CUOTA</th><th>MARCADOR REAL</th><th>ESTADO</th></tr></thead>
         <tbody data-audit-rows></tbody>
       </table>
       <div class="audit-no-results" data-audit-empty hidden>No hay registros que coincidan con la búsqueda o el filtro.</div>
