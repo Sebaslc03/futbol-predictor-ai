@@ -87,8 +87,17 @@ def planificar(partidos, estado, momento):
             if not sello or momento - datetime.fromisoformat(sello) >= timedelta(minutes=REINTENTO_ALINEACION_MIN):
                 proximos.append((fecha, partido))
         elif short in ESTADOS_FINALIZADOS and fecha >= momento - timedelta(days=2):
-            if previo.get("rendimiento_individual_estado") not in {"disponible", "sin_datos_definitivo"}:
-                finalizados.append((fecha, partido))
+            estado_individual = previo.get("rendimiento_individual_estado")
+            ultimo_individual = previo.get("rendimiento_individual_consultado_en")
+            if estado_individual == "disponible" or estado_individual == "sin_datos_definitivo":
+                continue
+            if estado_individual == "sin_datos_reintentable" and ultimo_individual:
+                try:
+                    if momento - datetime.fromisoformat(ultimo_individual) < timedelta(hours=24):
+                        continue
+                except (TypeError, ValueError):
+                    pass
+            finalizados.append((fecha, partido))
     proximos.sort(key=lambda x: x[0])
     finalizados.sort(key=lambda x: x[0], reverse=True)
     limite = max(1, MAX_FIXTURES_POR_EJECUCION)
