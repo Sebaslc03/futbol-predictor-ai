@@ -176,7 +176,8 @@ class PruebasTemporadaJugadores(unittest.TestCase):
                 "jugadores": [], "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
                 "paginas_totales": 20, "siguiente_pagina": 1,
             }
-        self.assertEqual(len(r.planificar_final_colombia(estado, ahora)), 2)\n        self.assertEqual(r.MAX_CONSULTAS_FINAL_COLOMBIA, 10)
+        self.assertEqual(len(r.planificar_final_colombia(estado, ahora)), 2)
+        self.assertEqual(r.MAX_CONSULTAS_FINAL_COLOMBIA, 10)
 
 if __name__ == "__main__":
     unittest.main()
