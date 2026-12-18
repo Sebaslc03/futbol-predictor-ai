@@ -186,14 +186,14 @@ def resumen_verificacion(filas):
     elif validas and con_betano == validas:
         veredicto = "betano_presente_en_todos_los_consultados"
     elif con_betano == 0 and validas >= 8:
-        veredicto = "ausencia_general_betano_en_muestra_valida"
+        veredicto = "sin_betano_en_muestra_de_8_o_mas_partidos"
     elif con_betano == 0:
-        veredicto = "ausencia_betano_muestra_pequena"
+        veredicto = "sin_betano_en_muestra_pequena"
     else:
         veredicto = "presencia_parcial_betano_por_partido"
     return {"total_probados": len(filas), "consultas_validas": validas,
             "consultas_con_error": errores, "con_betano": con_betano,
-            "sin_betano_confirmado": sin_betano, "por_liga": dict(ligas),
+            "sin_betano_en_respuesta": sin_betano, "por_liga": dict(ligas),
             "veredicto": veredicto}
 
 def main():
@@ -234,13 +234,13 @@ def main():
         "parametros": {"limite": args.limite, "ventana_horas": VENTANA_HORAS,
                        "probabilidad_minima": PROB_MINIMA, "bookmaker_id": BOOKMAKER_ID},
         **resumen, "partidos": filas,
-        "notas": "Solo se considera ausencia cuando ambas consultas responden sin errores. No modifica cuotas ni CEREBRO.",
+        "notas": "El resultado describe únicamente lo que API-Football entregó para esta muestra; no demuestra ausencia global. No modifica cuotas ni CEREBRO.",
     }
     Path(args.salida).parent.mkdir(parents=True, exist_ok=True)
     Path(args.salida).write_text(json.dumps(reporte, ensure_ascii=False, indent=2), encoding="utf-8")
     print("RESUMEN:", json.dumps({k: resumen[k] for k in
           ("veredicto", "total_probados", "consultas_validas", "consultas_con_error",
-           "con_betano", "sin_betano_confirmado")}, ensure_ascii=False))
+           "con_betano", "sin_betano_en_respuesta")}, ensure_ascii=False))
     print("Reporte guardado en", args.salida)
     return 0
 
