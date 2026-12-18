@@ -165,6 +165,12 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=50)
         self.assertEqual(len(lote), 10)
 
+    def test_falta_de_cobertura_betano_no_aumenta_el_limite_configurado(self):
+        self.assertEqual(cuotas.calcular_limite_lote_cuotas("5", 102), 5)
+        self.assertEqual(cuotas.calcular_limite_lote_cuotas("5", 0), 5)
+        self.assertEqual(cuotas.calcular_limite_lote_cuotas("50", 102), 10)
+        self.assertEqual(cuotas.calcular_limite_lote_cuotas("invalido", 102), 5)
+
     def test_cobertura_distingue_una_deteccion_de_recuperacion_confirmada(self):
         primera = cuotas.actualizar_estado_cobertura({}, [
             {"betano_en_respuesta": True, "mercados_betano_mapeados": []}
