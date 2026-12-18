@@ -43,6 +43,7 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
     def test_equilibra_rendimiento_y_alineaciones(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 5)]
+        partidos.append(fixture(98, ahora - timedelta(hours=3), "FT"))
         partidos.append(fixture(99, ahora - timedelta(hours=2), "FT"))
         tareas = r.planificar(partidos, {"fixtures": {}}, ahora)
         tipos = [tipo for tipo, _ in tareas]
