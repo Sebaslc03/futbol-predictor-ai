@@ -82,7 +82,9 @@ def main():
         lid = str(wanted["id"])
         row = catalog.get(lid)
         league = (row or {}).get("league") or {}
-        coverage = (row or {}).get("coverage") or {}
+        season_rows = (row or {}).get("seasons") or []
+        season_data = next((s for s in season_rows if int(s.get("year", 0)) == SEASON), {})
+        coverage = season_data.get("coverage") or (row or {}).get("coverage") or {}
         fixtures_coverage = coverage.get("fixtures") or {}
         result = {
             "league_id": wanted["id"],
