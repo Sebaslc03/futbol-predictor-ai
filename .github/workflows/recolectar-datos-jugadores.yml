@@ -34,7 +34,7 @@ jobs:
         run: |
           test -f datos/partidos.json
           python -m py_compile recolector_estadisticas_jugadores.py recolector_datos_jugadores.py
-          python -m unittest discover -s tests -p 'test_recolector_estadisticas_jugadores.py' -v
+          python -m unittest discover -s tests -p 'test_recolector_*.py' -v
 
       - name: Mostrar planes sin consultar la API
         if: inputs.confirmar_consultas != true

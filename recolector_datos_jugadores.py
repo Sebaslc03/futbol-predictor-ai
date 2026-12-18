@@ -82,7 +82,7 @@ def planificar(partidos, estado, momento):
             continue
         short = str((fixture.get("status") or {}).get("short") or "").upper()
         previo = registros.get(str(fid), {})
-        if short in {"NS", "TBD"} and momento <= fecha <= momento + timedelta(minutes=VENTANA_ALINEACION_MIN):
+        if short in {"NS", "TBD", "1H", "HT", "2H", "ET", "BT"} and fecha - timedelta(minutes=VENTANA_ALINEACION_MIN) <= momento <= fecha + timedelta(minutes=90):
             sello = previo.get("alineacion_consultada_en")
             if not sello or momento - datetime.fromisoformat(sello) >= timedelta(minutes=REINTENTO_ALINEACION_MIN):
                 proximos.append((fecha, partido))
@@ -101,9 +101,18 @@ def planificar(partidos, estado, momento):
     proximos.sort(key=lambda x: x[0])
     finalizados.sort(key=lambda x: x[0], reverse=True)
     limite = max(1, MAX_FIXTURES_POR_EJECUCION)
-    tareas = [("alineacion", p) for _, p in proximos]
-    tareas += [("rendimiento_individual", p) for _, p in finalizados]
-    return tareas[:limite]
+    tareas_alineacion = [("alineacion", p) for _, p in proximos]
+    tareas_rendimiento = [("rendimiento_individual", p) for _, p in finalizados]
+
+    # Evita que una cola de partidos próximos consuma las cuatro plazas y
+    # deje sin consultar indefinidamente el rendimiento de partidos finalizados.
+    if tareas_alineacion and tareas_rendimiento:
+        cupo_rendimiento = (limite + 1) // 2
+        cupo_alineacion = limite - cupo_rendimiento
+        seleccionadas = tareas_rendimiento[:cupo_rendimiento] + tareas_alineacion[:cupo_alineacion]
+        restantes = tareas_rendimiento[cupo_rendimiento:] + tareas_alineacion[cupo_alineacion:]
+        return (seleccionadas + restantes)[:limite]
+    return (tareas_rendimiento or tareas_alineacion)[:limite]
 
 
 def fixtures_para_bajas(partidos, momento):
