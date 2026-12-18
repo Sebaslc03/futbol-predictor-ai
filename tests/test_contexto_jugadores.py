@@ -63,7 +63,8 @@ class PruebasContextoJugadores(unittest.TestCase):
         }}}
         resultado = contexto.contexto_para_partido(123, 10, 20, 39, 2026, indice, fixtures)
         self.assertEqual(resultado["local"]["bajas"]["cantidad"], 1)
-        self.assertEqual(resultado["visitante"]["bajas"]["cantidad"], 0)
+        self.assertEqual(resultado["visitante"]["bajas"]["cantidad"], 1)
+        self.assertEqual(resultado["visitante"]["bajas"]["jugadores"][0]["nombre"], "Rival")
         self.assertEqual(resultado["local"]["alineacion"]["titulares"], 1)
         self.assertEqual(resultado["local"]["alineacion"]["suplentes"], 1)
         self.assertEqual(resultado["local"]["alineacion"]["formacion"], "4-3-3")
