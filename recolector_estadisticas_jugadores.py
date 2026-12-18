@@ -227,6 +227,8 @@ def planificar_final_colombia(estado, momento):
             continue
         if int(previo.get("team_id") or 0) != team_id or int(previo.get("league_id") or 0) != 241 or int(previo.get("season") or 0) != 2026:
             continue
+        if previo.get("estado") == "completo" and int(previo.get("jugadores_capturados") or len(previo.get("jugadores") or [])) > 0:
+            continue
         ultimo = previo.get("ultima_consulta")
         if ultimo:
             try:
