@@ -101,7 +101,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
+          git add datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
@@ -139,7 +139,7 @@ jobs:
             python -m py_compile motor_predicciones.py actualizar_cuotas_betano.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
             python -m unittest discover -s tests -v
 
-            git add datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+            git add datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_betano.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
             if git diff --cached --quiet; then
               echo "La última versión remota ya contiene los resultados vigentes."
               exit 0
