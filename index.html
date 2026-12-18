@@ -2094,7 +2094,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
       <a href="#panelRegistroApuestas"><span class="side-icon">💰</span>Mi control de apuestas</a>
       <a href="#ligas-destacadas"><span class="side-icon">🏆</span>Ligas destacadas</a>
       <a href="#panelEnDirecto"><span class="side-icon">◉</span>Partidos en directo</a>
-      <a href="#panelNÉBULA AI"><span class="side-icon">🧠</span>NÉBULA AI en prueba</a>
+      <a href="#panelCerebro"><span class="side-icon">🧠</span>NÉBULA AI en prueba</a>
       <a href="#panelAnalisis"><span class="side-icon">▥</span>Análisis avanzado</a>
       <a href="#panelHistorial"><span class="side-icon">◷</span>Historial y rendimiento</a>
       <a href="#panelInformacion"><span class="side-icon">⚙</span>Configuración e información</a>
@@ -2164,7 +2164,7 @@ input,select,textarea{background:#08152b!important;border:1px solid #35517e!impo
   </div>
 
 </section></div>
-        <section class="panel cerebro-panel" id="panelNÉBULA AI">
+        <section class="panel cerebro-panel" id="panelCerebro">
   <button type="button" id="cerebroTogglePrincipal" class="cerebro-toggle-principal" aria-expanded="false" aria-controls="cerebroContenidoPrincipal">
     🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>
   </button>
@@ -6060,7 +6060,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
   if(el("cerebroEstado"))el("cerebroEstado").textContent="Modelo propio independiente. Máximo 12 tarjetas; máximo 2 pronósticos por partido. Probabilidad propia ≥65% y cuota 1xBet (ID 11) confirmada al capturar y ≥1.50. Si caduca, la tarjeta conserva el precio capturado y lo marca como no reconfirmado; nunca lo presenta como actual. Sin dependencia de Betano, Telegram ni pronósticos oficiales.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
- const botonNÉBULA AI=document.getElementById("cerebroTogglePrincipal"),contenidoNÉBULA AI=document.getElementById("cerebroContenidoPrincipal");if(botonNÉBULA AI&&contenidoNÉBULA AI){const aplicarNÉBULA AI=abierto=>{contenidoNÉBULA AI.hidden=!abierto;botonNÉBULA AI.setAttribute("aria-expanded",String(abierto));botonNÉBULA AI.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarNÉBULA AI(false);botonNÉBULA AI.addEventListener("click",()=>aplicarNÉBULA AI(contenidoNÉBULA AI.hidden));}
+ const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
 })();;
 </script>
 
