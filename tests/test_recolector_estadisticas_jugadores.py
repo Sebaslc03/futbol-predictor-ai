@@ -80,6 +80,7 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         respuesta = {"response": [], "paging": {"total": 2}}
         with patch.object(r, "ENTRADA", Path("partidos-test.json")), \
              patch.object(r, "SALIDA", Path("jugadores-test.json")), \
+             patch.object(Path, "exists", return_value=True), \
              patch.object(r, "leer_json", side_effect=[{"partidos": []}, {"version": 1, "competiciones": {}}]), \
              patch.object(r, "ahora", return_value=ahora), \
              patch.object(r, "planificar_paginas", return_value=tareas), \
