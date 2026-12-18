@@ -34,7 +34,7 @@ jobs:
       - name: Descargar código y datos de la rama oficial
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Preparar Python
         uses: actions/setup-python@v5
