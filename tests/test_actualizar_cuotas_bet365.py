@@ -1,0 +1,318 @@
+import unittest
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
+from datetime import datetime, timedelta, timezone
+
+import actualizar_cuotas_bet365 as cuotas
+
+
+class PruebasLoteCuotasBet365(unittest.TestCase):
+    def setUp(self):
+        self.ahora = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
+
+    def oportunidad(self, fixture_id, horas=2, mercado="Menos de 3.5 goles", validada=True, prob=70):
+        return {
+            "fixture_id": fixture_id,
+            "fecha": (self.ahora + timedelta(hours=horas)).isoformat(),
+            "local": f"Local {fixture_id}",
+            "visitante": f"Visitante {fixture_id}",
+            "mercado": mercado,
+            "probabilidad": prob,
+            "probabilidad_validada": validada,
+        }
+
+    def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
+        oportunidades = [
+            self.oportunidad(1),
+            self.oportunidad(2, validada=False),
+            self.oportunidad(3, horas=170),
+            self.oportunidad(6, horas=167),
+            self.oportunidad(4, mercado="Menos de 2.5 tarjetas rojas"),
+            self.oportunidad(5, prob=64.9),
+        ]
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        self.assertEqual(list(fixtures), ["1", "6"])
+        self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
+
+    def test_agrupa_varios_mercados_del_mismo_fixture(self):
+        oportunidades = [
+            self.oportunidad(10, mercado="Menos de 3.5 goles"),
+            self.oportunidad(10, mercado="Más de 2.5 goles"),
+        ]
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        self.assertEqual(len(fixtures), 1)
+        self.assertEqual(
+            set(fixtures["10"]["mercados_solicitados"]),
+            {"Menos de 3.5 goles", "Más de 2.5 goles"},
+        )
+
+    def test_el_lote_prioriza_fixtures_sin_snapshot(self):
+        fixtures = {
+            str(i): {
+                "fixture_id": i,
+                "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                "mercados_solicitados": ["Menos de 3.5 goles"],
+            }
+            for i in range(1, 5)
+        }
+        anteriores = {}
+        for i in (1, 2):
+            anteriores[str(i)] = {
+                "cuotas": {
+                    "Menos de 3.5 goles": {
+                        "estado": "confirmada",
+                        "cuota": 1.8,
+                        "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+                    }
+                }
+            }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=2)
+        self.assertEqual(list(lote), ["3", "4"])
+
+    def test_el_lote_refresca_primero_el_snapshot_mas_antiguo(self):
+        fixtures = {
+            str(i): {
+                "fixture_id": i,
+                "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                "mercados_solicitados": ["Menos de 3.5 goles"],
+            }
+            for i in range(1, 4)
+        }
+        anteriores = {}
+        for i, minutos in ((1, 50), (2, 30), (3, 5)):
+            anteriores[str(i)] = {
+                "cuotas": {
+                    "Menos de 3.5 goles": {
+                        "estado": "confirmada",
+                        "cuota": 1.8,
+                        "confirmada_en": (self.ahora - timedelta(minutes=minutos)).isoformat(),
+                    }
+                }
+            }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["1"])
+
+    def test_si_un_mercado_solicitado_no_tiene_cuota_se_reconsulta(self):
+        meta = {
+            "mercados_solicitados": ["Menos de 3.5 goles", "Más de 2.5 goles"]
+        }
+        anterior = {
+            "cuotas": {
+                "Menos de 3.5 goles": {
+                    "estado": "confirmada",
+                    "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+                }
+            }
+        }
+        self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+    def test_respuesta_contiene_bet365_por_id_o_nombre(self):
+        self.assertTrue(cuotas.respuesta_contiene_bet365(
+            [{"bookmakers": [{"id": 8, "name": "Bet365"}]}], 8
+        ))
+        self.assertTrue(cuotas.respuesta_contiene_bet365(
+            [{"bookmakers": [{"id": 999, "name": "Bet365"}]}], 8
+        ))
+        self.assertFalse(cuotas.respuesta_contiene_bet365(
+            [{"bookmakers": [{"id": 32, "name": "Betano"}]}], 8
+        ))
+
+    def test_consulta_dirigida_a_bet365_si_no_aparece_en_multi_casa(self):
+        multi = [{"bookmakers": [{"id": 32, "name": "Betano"}]}]
+        directa = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
+        with patch.object(cuotas, "consultar", side_effect=[(multi, "4000"), (directa, "3999")]) as mock:
+            respuesta, restantes, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 8, "key")
+        self.assertEqual(mock.call_count, 2)
+        self.assertEqual(mock.call_args_list[1].args[0], "/odds")
+        self.assertEqual(mock.call_args_list[1].args[1], {"fixture": 123, "bookmaker": 8})
+        self.assertTrue(diagnostico["consulta_dirigida_bet365"])
+        self.assertTrue(diagnostico["bet365_en_respuesta_dirigida"])
+        self.assertEqual(restantes, "3999")
+        self.assertTrue(cuotas.respuesta_contiene_bet365(respuesta, 8))
+
+    def test_no_repite_consulta_dirigida_si_bet365_ya_esta_en_multi(self):
+        multi = [{"bookmakers": [{"id": 8, "name": "Bet365"}]}]
+        with patch.object(cuotas, "consultar", return_value=(multi, "4000")) as mock:
+            _, _, diagnostico = cuotas.consultar_odds_con_fallback_bet365(123, 8, "key")
+        self.assertEqual(mock.call_count, 1)
+        self.assertFalse(diagnostico["consulta_dirigida_bet365"])
+
+    def test_prioriza_liga_con_historial_real_bet365_sin_mezclar_paises(self):
+        fixtures = {
+            "101": {"fixture_id": 101, "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                    "liga": "Premier League", "pais_liga": "Inglaterra",
+                    "mercados_solicitados": ["Menos de 3.5 goles"]},
+            "202": {"fixture_id": 202, "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                    "liga": "Premier League", "pais_liga": "Otro país",
+                    "mercados_solicitados": ["Menos de 3.5 goles"]},
+        }
+        anteriores = {
+            "900": {"liga": "Premier League", "pais_liga": "Inglaterra",
+                    "cuotas": {"Menos de 3.5 goles": {"estado": "caducada",
+                    "bookmaker_id": 8, "cuota": 1.8}}},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["101"])
+
+    def test_limite_del_selector_nunca_supera_diez(self):
+        fixtures = {
+            str(i): {"fixture_id": i, "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                     "mercados_solicitados": ["Menos de 3.5 goles"]}
+            for i in range(1, 15)
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=50)
+        self.assertEqual(len(lote), 10)
+
+    def test_cobertura_distingue_una_deteccion_de_recuperacion_confirmada(self):
+        primera = cuotas.actualizar_estado_cobertura({}, [
+            {"bet365_en_respuesta": True, "mercados_bet365_mapeados": []}
+        ])
+        self.assertEqual(primera["estado"], "bet365_detectado_pendiente_segunda_confirmacion")
+        segunda = cuotas.actualizar_estado_cobertura({"cobertura_bet365": primera}, [
+            {"bet365_en_respuesta": True, "mercados_bet365_mapeados": ["Más de 2.5 goles"]}
+        ])
+        self.assertEqual(segunda["estado"], "recuperada_confirmada")
+        self.assertEqual(segunda["cuotas_nuevas_bet365_en_ejecucion"], 1)
+
+    def test_ejecucion_sin_bet365_reinicia_racha_positiva(self):
+        estado = cuotas.actualizar_estado_cobertura({"cobertura_bet365": {
+            "ejecuciones_con_bet365_consecutivas": 1,
+            "ejecuciones_sin_bet365_consecutivas": 0,
+        }}, [{"bet365_en_respuesta": False, "mercados_bet365_mapeados": []}])
+        self.assertEqual(estado["estado"], "sin_cobertura_bet365_en_muestra")
+        self.assertEqual(estado["ejecuciones_con_bet365_consecutivas"], 0)
+        self.assertEqual(estado["ejecuciones_sin_bet365_consecutivas"], 1)
+
+    def test_snapshot_reciente_no_se_consulta_de_nuevo(self):
+        meta = {"mercados_solicitados": ["Menos de 3.5 goles"]}
+        anterior = {
+            "cuotas": {
+                "Menos de 3.5 goles": {
+                    "estado": "confirmada",
+                    "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+                }
+            }
+        }
+        self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+
+    def test_estado_distingue_bet365_de_referencias(self):
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 12),
+            "solo_referencias_actualizadas_sin_bet365",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(3, 12),
+            "cuotas_bet365_y_referencias_actualizadas",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(2, 0),
+            "cuotas_bet365_actualizadas",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 0),
+            "sin_cuotas_bet365_nuevas_memoria_conservada",
+        )
+        self.assertEqual(
+            cuotas.estado_actualizacion_cuotas(0, 0, True),
+            "limite_api_429_cuotas_conservadas",
+        )
+
+    def test_fixtures_sin_bet365_rotan_por_ultima_consulta(self):
+        fixtures = {
+            str(i): {
+                "fixture_id": i,
+                "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                "mercados_solicitados": ["Menos de 3.5 goles"],
+            }
+            for i in range(1, 4)
+        }
+        anteriores = {
+            "1": {"ultima_consulta_en": (self.ahora - timedelta(minutes=2)).isoformat()},
+            "2": {"ultima_consulta_en": (self.ahora - timedelta(minutes=8)).isoformat()},
+            "3": {"ultima_consulta_en": (self.ahora - timedelta(minutes=1)).isoformat()},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["2"])
+
+    def test_cuota_confirmada_caduca_despues_de_diez_minutos(self):
+        ahora = self.ahora
+        payload = {"partidos": {"1": {"cuotas": {
+            "Menos de 3.5 goles": {
+                "estado": "confirmada",
+                "cuota": 1.85,
+                "confirmada_en": (ahora - timedelta(minutes=11)).isoformat(),
+            }
+        }}}}
+        resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)
+        dato = resultado["partidos"]["1"]["cuotas"]["Menos de 3.5 goles"]
+        self.assertEqual(dato["estado"], "caducada")
+        self.assertEqual(dato["cuota"], 1.85)
+
+
+    def test_guardar_cuotas_no_incluye_referencias_externas(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            destino = Path(carpeta) / "cuotas_bet365.json"
+            datos = {
+                "partidos": {"10": {
+                    "cuotas": {"Menos de 3.5 goles": {"cuota": 1.91, "estado": "confirmada",
+                        "confirmada_en": datetime.now(timezone.utc).isoformat()}},
+                    "referencias_mercado": {"Menos de 3.5 goles": [
+                        {"casa": "Casa A", "cuota": 1.8}
+                    ]},
+                    "casas_referencia_consultadas": ["Casa A"],
+                }}
+            }
+            with patch.object(cuotas, "SALIDA", destino):
+                cuotas.guardar(datos)
+            guardado = json.loads(destino.read_text(encoding="utf-8"))
+            partido = guardado["partidos"]["10"]
+            self.assertEqual(partido["cuotas"]["Menos de 3.5 goles"]["cuota"], 1.91)
+            self.assertNotIn("referencias_mercado", partido)
+            self.assertNotIn("casas_referencia_consultadas", partido)
+            self.assertNotIn("\\n  ", destino.read_text(encoding="utf-8"))
+
+    def test_guardar_referencias_descarta_snapshots_vencidos(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            destino = Path(carpeta) / "referencias_cuotas.json"
+            ahora = datetime.now(timezone.utc)
+            datos = {"partidos": {"10": {"Victoria local": [
+                {"casa": "Casa reciente", "cuota": 1.8, "actualizada_en": ahora.isoformat()},
+                {"casa": "Casa antigua", "cuota": 1.9,
+                 "actualizada_en": (ahora - timedelta(minutes=25)).isoformat()},
+            ]}}}
+            with patch.object(cuotas, "SALIDA_REFERENCIAS", destino):
+                cuotas.guardar_referencias(datos)
+            guardado = json.loads(destino.read_text(encoding="utf-8"))
+            refs = guardado["partidos"]["10"]["Victoria local"]
+            self.assertEqual([x["casa"] for x in refs], ["Casa reciente"])
+
+    def test_cuota_no_reconfirmada_conserva_precio_historico(self):
+        anterior = {
+            "Menos de 3.5 goles": {
+                "estado": "confirmada", "cuota": 1.91,
+                "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+            }
+        }
+        sello = self.ahora.isoformat()
+        resultado = cuotas.marcar_cuotas_no_reconfirmadas(
+            anterior, ["Menos de 3.5 goles"], set(), sello, "No apareció"
+        )
+        dato = resultado["Menos de 3.5 goles"]
+        self.assertEqual(dato["estado"], "sin_reconfirmar")
+        self.assertEqual(dato["cuota"], 1.91)
+        self.assertEqual(dato["confirmada_en"], anterior["Menos de 3.5 goles"]["confirmada_en"])
+
+    def test_cuota_confirmada_en_respuesta_no_se_marca_antigua(self):
+        anterior = {"Menos de 3.5 goles": {"estado": "confirmada", "cuota": 1.8}}
+        resultado = cuotas.marcar_cuotas_no_reconfirmadas(
+            anterior, ["Menos de 3.5 goles"], {"Menos de 3.5 goles"},
+            self.ahora.isoformat(), "confirmada"
+        )
+        self.assertEqual(resultado["Menos de 3.5 goles"]["estado"], "confirmada")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone, timedelta
 from detectar_errores_cuota import analizar
-from actualizar_cuotas_betano import limpiar_partidos_anteriores
+from actualizar_cuotas_bet365 import limpiar_partidos_anteriores
 
 
 class DetectorErroresCuotaTests(unittest.TestCase):
@@ -52,7 +52,7 @@ class DetectorErroresCuotaTests(unittest.TestCase):
         r = analizar(self.pred, self.odds(2.2), self.ahora)
         a = r["alertas"][0]
         self.assertEqual(a["estado"], "posible_anomalia_modelo")
-        self.assertFalse(a["error_betano_confirmado"])
+        self.assertFalse(a["error_bet365_confirmado"])
 
     def test_umbral_modelo_20_por_ciento(self):
         r = analizar(self.pred, self.odds(1.72), self.ahora)
@@ -89,7 +89,7 @@ class DetectorErroresCuotaTests(unittest.TestCase):
         self.assertEqual(a["estado"], "anomalia_corroborrada_por_mercado")
         self.assertEqual(a["numero_casas_referencia"], 2)
         self.assertAlmostEqual(a["cuota_referencia_mediana"], 1.525)
-        self.assertFalse(a["error_betano_confirmado"])
+        self.assertFalse(a["error_bet365_confirmado"])
 
     def test_usa_referencias_del_archivo_auxiliar_separado(self):
         referencias = {"partidos": {"123": {"Victoria local": self.refs()}}}

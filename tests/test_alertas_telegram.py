@@ -3,7 +3,7 @@ from unittest.mock import patch
 from datetime import datetime, timezone, timedelta
 
 import alertas_telegram
-import actualizar_cuotas_betano
+import actualizar_cuotas_bet365
 
 
 class AlertasTelegramTests(unittest.TestCase):
@@ -19,7 +19,7 @@ class AlertasTelegramTests(unittest.TestCase):
             "probabilidad": 80,
             "confianza_modelo": "Media",
             "probabilidad_validada": True,
-            "cuota_betano": None,
+            "cuota_bet365": None,
         }
         self.cuotas = {
             "partidos": {
@@ -43,12 +43,12 @@ class AlertasTelegramTests(unittest.TestCase):
 
     def seleccionar(self, oportunidades=None, generado=None, cuotas=None):
         datos_cuotas = self.cuotas if cuotas is None else cuotas
-        datos_cuotas.setdefault("casa_confirmada_por_api", "Betano")
-        datos_cuotas.setdefault("bookmaker_id", 32)
+        datos_cuotas.setdefault("casa_confirmada_por_api", "Bet365")
+        datos_cuotas.setdefault("bookmaker_id", 8)
         for fixture_id, partido in datos_cuotas.get("partidos", {}).items():
             for dato in partido.get("cuotas", {}).values():
                 dato.setdefault("fixture_id", fixture_id)
-                dato.setdefault("bookmaker_id", 32)
+                dato.setdefault("bookmaker_id", 8)
         return alertas_telegram.seleccionar_oportunidades(
             self.datos(oportunidades, generado), self.ahora, datos_cuotas
         )
@@ -81,37 +81,27 @@ class AlertasTelegramTests(unittest.TestCase):
                 "confirmada_en": (ahora - timedelta(hours=2)).isoformat()
             }
         }}}}
-        actualizado = actualizar_cuotas_betano.marcar_cuotas_caducadas(resultado, ahora)
+        actualizado = actualizar_cuotas_bet365.marcar_cuotas_caducadas(resultado, ahora)
         dato = actualizado["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]
         self.assertEqual(dato["estado"], "caducada")
         self.assertEqual(dato["cuota"], 1.85)
         self.assertIn("caducada_en", dato)
 
-    def test_usa_1xbet_solo_como_respaldo_y_no_lo_etiqueta_betano(self):
-        datos_sin_betano = {
-            "casa_confirmada_por_api": "Betano",
-            "bookmaker_id": 32,
+    def test_no_usa_1xbet_como_cuota_oficial(self):
+        datos_sin_bet365 = {
+            "casa_confirmada_por_api": "Bet365",
+            "bookmaker_id": 8,
             "partidos": {},
         }
-        referencia = {
-            "cuota": 1.85,
-            "casa": "1xBet",
-            "fuente": "API-Football / referencia 1xBet",
-            "bookmaker_id": 11,
-            "capturada_en": self.ahora.isoformat(),
-        }
-        with patch.object(alertas_telegram, "_cuota_1xbet_referencia", return_value=referencia):
-            seleccionadas = self.seleccionar(cuotas=datos_sin_betano)
-        self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota"], 1.85)
-        self.assertEqual(seleccionadas[0]["cuota_casa"], "1xBet")
-        self.assertEqual(seleccionadas[0]["cuota_fuente"], "API-Football / referencia 1xBet")
-        self.assertNotIn("cuota_betano", seleccionadas[0])
+        with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
+            seleccionadas = self.seleccionar(cuotas=datos_sin_bet365)
+        self.assertEqual(seleccionadas, [])
+        fallback.assert_not_called()
 
-    def test_betano_tiene_prioridad_sobre_referencia_1xbet(self):
+    def test_bet365_tiene_prioridad_sobre_referencia_1xbet(self):
         with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
             seleccionadas = self.seleccionar()
-        self.assertEqual(seleccionadas[0]["cuota_casa"], "Betano")
+        self.assertEqual(seleccionadas[0]["cuota_casa"], "Bet365")
         fallback.assert_not_called()
 
     def test_no_mezcla_casas_de_apuestas_en_un_mismo_combo(self):
@@ -119,22 +109,22 @@ class AlertasTelegramTests(unittest.TestCase):
             dict(self.base, fixture_id=i, cuota=1.80, cuota_casa="1xBet")
             for i in (1, 2, 3)
         ] + [
-            dict(self.base, fixture_id=i, cuota=1.80, cuota_casa="Betano")
+            dict(self.base, fixture_id=i, cuota=1.80, cuota_casa="Bet365")
             for i in (4, 5, 6)
         ]
         combos = alertas_telegram.construir_combos(items)
         self.assertEqual(len(combos), 2)
-        self.assertEqual({c["casa"] for c in combos}, {"1xBet", "Betano"})
+        self.assertEqual({c["casa"] for c in combos}, {"1xBet", "Bet365"})
         for combo in combos:
             self.assertEqual(len({x["cuota_casa"] for x in combo["selecciones"]}), 1)
 
     def test_acepta_cuota_confirmada_superior_al_minimo(self):
         seleccionadas = self.seleccionar()
         self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.75)
+        self.assertEqual(seleccionadas[0]["cuota_bet365"], 1.75)
         sello_esperado = self.cuotas["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]["confirmada_en"]
-        self.assertEqual(seleccionadas[0]["cuota_betano_capturada_en"], sello_esperado)
-        self.assertEqual(seleccionadas[0]["cuota_betano_confirmada_en"], sello_esperado)
+        self.assertEqual(seleccionadas[0]["cuota_bet365_capturada_en"], sello_esperado)
+        self.assertEqual(seleccionadas[0]["cuota_bet365_confirmada_en"], sello_esperado)
 
     def test_acepta_cuota_exacta_de_170(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
@@ -143,7 +133,7 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         seleccionadas = self.seleccionar(cuotas=cuotas)
         self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.70)
+        self.assertEqual(seleccionadas[0]["cuota_bet365"], 1.70)
 
     def test_rechaza_cuota_baja_confirmada_de_114(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
@@ -304,35 +294,35 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(alertas_telegram.contar_combos_hoy(historial, self.ahora), 2)
 
     def test_mensaje_muestra_cuota_confirmada(self):
-        item = dict(self.base, cuota_betano=1.75, valor_esperado_pct=40.0)
+        item = dict(self.base, cuota_bet365=1.75, valor_esperado_pct=40.0)
         mensaje = alertas_telegram.construir_mensaje(item)
         self.assertIn("1.75", mensaje)
         self.assertIn("80.0%", mensaje)
 
     def test_rechaza_cuota_de_otro_fixture(self):
-        cuotas = {"casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 8,
                   "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
                       "cuota": 1.75, "estado": "confirmada",
                       "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
-                      "fixture_id": 999, "bookmaker_id": 32}}}}}
+                      "fixture_id": 999, "bookmaker_id": 8}}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
     def test_rechaza_cuota_de_otra_casa(self):
-        cuotas = {"casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+        cuotas = {"casa_confirmada_por_api": "Bet365", "bookmaker_id": 8,
                   "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
                       "cuota": 1.75, "estado": "confirmada",
                       "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
                       "fixture_id": 123, "bookmaker_id": 99}}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_rechaza_archivo_sin_betano_verificado(self):
+    def test_rechaza_archivo_sin_bet365_verificado(self):
         cuotas = dict(self.cuotas)
-        cuotas["casa_confirmada_por_api"] = "Bet365"
+        cuotas["casa_confirmada_por_api"] = "Betano"
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
-    def test_acepta_id_bookmaker_descubierto_dinamicamente_para_betano(self):
+    def test_acepta_id_bookmaker_descubierto_dinamicamente_para_bet365(self):
         cuotas = {
-            "casa_confirmada_por_api": "Betano",
+            "casa_confirmada_por_api": "Bet365",
             "bookmaker_id": 987,
             "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
                 "cuota": 1.90,
@@ -344,25 +334,25 @@ class AlertasTelegramTests(unittest.TestCase):
         }
         seleccionadas = self.seleccionar(cuotas=cuotas)
         self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.90)
+        self.assertEqual(seleccionadas[0]["cuota_bet365"], 1.90)
 
     def test_mapea_tiros_totales_y_disparos_a_puerta(self):
-        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Total Shots", "Over 18.5"),
+        self.assertEqual(actualizar_cuotas_bet365.mapear_mercado("Total Shots", "Over 18.5"),
                          "Más de 18.5 tiros totales")
-        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Total ShotOnGoal", "Under 11.5"),
+        self.assertEqual(actualizar_cuotas_bet365.mapear_mercado("Total ShotOnGoal", "Under 11.5"),
                          "Menos de 11.5 disparos a puerta")
 
     def test_mapea_corners_al_lado_correcto(self):
-        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Home Corners Over/Under", "Over 2.5"),
+        self.assertEqual(actualizar_cuotas_bet365.mapear_mercado("Home Corners Over/Under", "Over 2.5"),
                          "Más de 2.5 córners del local")
-        self.assertEqual(actualizar_cuotas_betano.mapear_mercado("Away Corners Over/Under", "Under 6.5"),
+        self.assertEqual(actualizar_cuotas_bet365.mapear_mercado("Away Corners Over/Under", "Under 6.5"),
                          "Menos de 6.5 córners del visitante")
 
     def test_no_confunde_tiros_de_jugador_con_tiros_del_equipo(self):
-        self.assertIsNone(actualizar_cuotas_betano.mapear_mercado("Home Player Shots", "Over 2.5"))
+        self.assertIsNone(actualizar_cuotas_bet365.mapear_mercado("Home Player Shots", "Over 2.5"))
 
     def test_no_confunde_tarjetas_genericas_con_amarillas(self):
-        self.assertIsNone(actualizar_cuotas_betano.mapear_mercado("Cards Over/Under", "Over 3.5"))
+        self.assertIsNone(actualizar_cuotas_bet365.mapear_mercado("Cards Over/Under", "Over 3.5"))
 
 
     def test_acepta_alias_de_escritura_para_corners_mismo_lado_y_linea(self):
@@ -375,7 +365,7 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}
         seleccionadas = self.seleccionar([item], cuotas=cuotas)
         self.assertEqual(len(seleccionadas), 1)
-        self.assertEqual(seleccionadas[0]["cuota_betano"], 1.85)
+        self.assertEqual(seleccionadas[0]["cuota_bet365"], 1.85)
 
     def test_no_equivale_lineas_distintas_de_corners(self):
         item = dict(self.base, mercado="Más de 5.5 córners del local")
@@ -461,7 +451,7 @@ class AlertasTelegramTests(unittest.TestCase):
     def test_combo_agrupa_tres_partidos_y_multiplica_cuotas(self):
         items = [
             dict(self.base, fixture_id=i, local=f"Local {i}", visitante=f"Visitante {i}",
-                 cuota_betano=1.50 + (i * 0.10), valor_esperado_pct=20)
+                 cuota_bet365=1.50 + (i * 0.10), valor_esperado_pct=20)
             for i in (1, 2, 3)
         ]
         combos = alertas_telegram.construir_combos(items)
@@ -470,17 +460,17 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertAlmostEqual(combos[0]["cuota_total"], 1.6 * 1.7 * 1.8, places=2)
 
     def test_no_crea_combo_incompleto_con_menos_de_tres(self):
-        items = [dict(self.base, fixture_id=i, cuota_betano=1.80) for i in (1, 2)]
+        items = [dict(self.base, fixture_id=i, cuota_bet365=1.80) for i in (1, 2)]
         self.assertEqual(alertas_telegram.construir_combos(items), [])
 
     def test_prioriza_combos_completos_del_mismo_dia_antes_de_mezclar(self):
         hoy = "2026-12-07T18:00:00+00:00"
         manana = "2026-12-08T18:00:00+00:00"
         items = [
-            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_bet365=1.80)
             for i in (1, 2, 3)
         ] + [
-            dict(self.base, fixture_id=i, fecha=manana, cuota_betano=1.80)
+            dict(self.base, fixture_id=i, fecha=manana, cuota_bet365=1.80)
             for i in (4, 5, 6)
         ]
         combos = alertas_telegram.construir_combos(items)
@@ -494,10 +484,10 @@ class AlertasTelegramTests(unittest.TestCase):
         hoy = "2026-12-07T18:00:00+00:00"
         manana = "2026-12-08T18:00:00+00:00"
         items = [
-            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_bet365=1.80)
             for i in (1, 2)
         ] + [
-            dict(self.base, fixture_id=3, fecha=manana, cuota_betano=1.80)
+            dict(self.base, fixture_id=3, fecha=manana, cuota_bet365=1.80)
         ]
         combos = alertas_telegram.construir_combos(items)
         self.assertEqual(len(combos), 1)
@@ -510,10 +500,10 @@ class AlertasTelegramTests(unittest.TestCase):
         hoy = "2026-12-07T18:00:00+00:00"
         manana = "2026-12-08T18:00:00+00:00"
         items = [
-            dict(self.base, fixture_id=i, fecha=hoy, cuota_betano=1.80)
+            dict(self.base, fixture_id=i, fecha=hoy, cuota_bet365=1.80)
             for i in (1, 2, 3, 4)
         ] + [
-            dict(self.base, fixture_id=i, fecha=manana, cuota_betano=1.80)
+            dict(self.base, fixture_id=i, fecha=manana, cuota_bet365=1.80)
             for i in (5, 6)
         ]
         combos = alertas_telegram.construir_combos(items)
@@ -525,16 +515,16 @@ class AlertasTelegramTests(unittest.TestCase):
 
     def test_no_crea_combo_con_dos_selecciones_del_mismo_partido(self):
         items = [
-            dict(self.base, fixture_id=777, mercado="Mercado A", cuota_betano=1.80),
-            dict(self.base, fixture_id=777, mercado="Mercado B", cuota_betano=1.90),
-            dict(self.base, fixture_id=778, mercado="Mercado C", cuota_betano=1.70),
+            dict(self.base, fixture_id=777, mercado="Mercado A", cuota_bet365=1.80),
+            dict(self.base, fixture_id=777, mercado="Mercado B", cuota_bet365=1.90),
+            dict(self.base, fixture_id=778, mercado="Mercado C", cuota_bet365=1.70),
         ]
         self.assertEqual(alertas_telegram.construir_combos(items), [])
 
     def test_mensaje_combo_muestra_cuota_total_y_tres_selecciones(self):
         items = [
             dict(self.base, fixture_id=i, local=f"Local {i}", visitante=f"Visitante {i}",
-                 cuota_betano=1.80, probabilidad=75)
+                 cuota_bet365=1.80, probabilidad=75)
             for i in (11, 12, 13)
         ]
         combo = alertas_telegram.construir_combos(items)[0]
