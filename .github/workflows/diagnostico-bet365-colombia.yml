@@ -1,0 +1,234 @@
+name: Diagnóstico Bet365 en competiciones de Colombia
+
+'on':
+  workflow_dispatch:
+    inputs:
+      max_partidos:
+        description: "Máximo de partidos colombianos que se comprobarán (1-10)"
+        required: false
+        default: "6"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostico-bet365-colombia
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Consultar Bet365 para partidos de competiciones colombianas
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          MAX_PARTIDOS: ${{ inputs.max_partidos || '6' }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.parse
+          import urllib.request
+          import urllib.error
+          from datetime import datetime, timezone, timedelta
+
+          BASE = "https://v3.football.api-sports.io"
+          KEY = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not KEY:
+              raise SystemExit("ERROR: falta el secreto API_FOOTBALL_KEY en GitHub.")
+
+          try:
+              limite = max(1, min(10, int(os.environ.get("MAX_PARTIDOS", "6"))))
+          except ValueError:
+              limite = 6
+
+          restantes = None
+          def consultar(endpoint, params):
+              global restantes
+              url = BASE + endpoint + "?" + urllib.parse.urlencode(params)
+              req = urllib.request.Request(url, headers={"x-apisports-key": KEY})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      restantes = response.headers.get("x-ratelimit-requests-remaining", restantes)
+                      payload = json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  body = exc.read().decode("utf-8", errors="replace")
+                  try:
+                      detalle = json.loads(body).get("errors")
+                  except Exception:
+                      detalle = body[:250]
+                  raise RuntimeError(f"HTTP {exc.code}: {detalle}")
+              if not isinstance(payload, dict):
+                  raise RuntimeError("Respuesta inesperada de API-Football.")
+              if payload.get("errors"):
+                  raise RuntimeError("API-Football: " + json.dumps(payload["errors"], ensure_ascii=False))
+              return payload.get("response", [])
+
+          ahora = datetime.now(timezone.utc)
+          fin = ahora + timedelta(days=14)
+          informe = {
+              "generado_en": ahora.isoformat(),
+              "objetivo": "Comprobar si API-Football entrega cuotas Bet365 para partidos de competiciones de Colombia.",
+              "pais_competicion": "Colombia",
+              "max_partidos": limite,
+              "bookmaker": None,
+              "ligas_revisadas": [],
+              "partidos": [],
+              "solicitudes_restantes": None,
+              "conclusion": None,
+              "limitacion": "La prueba identifica partidos de ligas colombianas y cuotas del bookmaker Bet365 en API-Football. No demuestra que el precio sea exclusivo de la versión comercial Bet365 Colombia ni que esté disponible para todas las cuentas."
+          }
+
+          print("1) Buscando Bet365 en el catálogo oficial...")
+          catalogo = consultar("/odds/bookmakers", {"search": "Bet365"})
+          exactos = [b for b in catalogo if isinstance(b, dict)
+                     and str(b.get("name", "")).strip().casefold() == "bet365"
+                     and b.get("id") is not None]
+          if not exactos:
+              informe["conclusion"] = "Bet365 no aparece en el catálogo de esta cuenta API-Football."
+              raise SystemExit(json.dumps(informe, ensure_ascii=False, indent=2))
+          bookmaker = exactos[0]
+          bookmaker_id = bookmaker["id"]
+          informe["bookmaker"] = {"id": bookmaker_id, "nombre": bookmaker.get("name")}
+          print(f"Bet365 confirmado en catálogo: ID {bookmaker_id}.")
+
+          print("2) Buscando ligas de Colombia para la temporada 2026...")
+          ligas = consultar("/leagues", {"country": "Colombia", "season": 2026})
+          candidatas = []
+          for item in ligas:
+              if not isinstance(item, dict):
+                  continue
+              liga = item.get("league") or {}
+              pais = item.get("country") or {}
+              temporadas = item.get("seasons") or []
+              temporada = next((s for s in temporadas if s.get("year") == 2026), {})
+              cobertura = temporada.get("coverage") or {}
+              if not liga.get("id"):
+                  continue
+              nombre = str(liga.get("name") or "")
+              prioridad = 0 if any(x in nombre.casefold() for x in
+                                   ("primera a", "primera b", "liga betplay", "copa colombia")) else 1
+              candidatas.append((prioridad, {
+                  "id": liga["id"], "nombre": nombre,
+                  "pais": pais.get("name", "Colombia"),
+                  "odds_declaradas": (cobertura.get("odds") if "odds" in cobertura else None)
+              }))
+          candidatas.sort(key=lambda x: (x[0], x[1]["nombre"]))
+          candidatas = [x[1] for x in candidatas[:4]]
+          if not candidatas:
+              informe["conclusion"] = "API-Football no devolvió ligas colombianas para la temporada 2026."
+              informe["solicitudes_restantes"] = restantes
+              with open("diagnostico_bet365_colombia.json", "w", encoding="utf-8") as f:
+                  json.dump(informe, f, ensure_ascii=False, indent=2)
+              print(json.dumps(informe, ensure_ascii=False, indent=2))
+              sys.exit(0)
+
+          partidos = {}
+          for liga in candidatas:
+              informe["ligas_revisadas"].append(liga)
+              print(f"3) Buscando partidos: {liga['nombre']} (liga {liga['id']})...")
+              fixtures = consultar("/fixtures", {
+                  "league": liga["id"], "season": 2026, "next": 10
+              })
+              for event in fixtures:
+                  if not isinstance(event, dict):
+                      continue
+                  fixture = event.get("fixture") or {}
+                  equipos = event.get("teams") or {}
+                  fecha_txt = fixture.get("date")
+                  try:
+                      fecha = datetime.fromisoformat(str(fecha_txt).replace("Z", "+00:00"))
+                      if fecha.tzinfo is None:
+                          fecha = fecha.replace(tzinfo=timezone.utc)
+                      fecha = fecha.astimezone(timezone.utc)
+                  except Exception:
+                      continue
+                  if not (ahora < fecha <= fin) or not fixture.get("id"):
+                      continue
+                  fid = str(fixture["id"])
+                  partidos[fid] = {
+                      "fixture_id": fixture["id"],
+                      "fecha": fecha.isoformat(),
+                      "local": (equipos.get("home") or {}).get("name"),
+                      "visitante": (equipos.get("away") or {}).get("name"),
+                      "liga": liga["nombre"],
+                      "liga_id": liga["id"],
+                      "odds_declaradas_en_cobertura": liga["odds_declaradas"]
+                  }
+
+          seleccion = sorted(partidos.values(), key=lambda x: x["fecha"])[:limite]
+          if not seleccion:
+              informe["conclusion"] = "Se encontraron ligas colombianas, pero no partidos próximos dentro de la ventana de 14 días."
+          else:
+              print(f"4) Consultando cuotas Bet365 para {len(seleccion)} partidos...")
+              for partido in seleccion:
+                  item = dict(partido)
+                  try:
+                      odds = consultar("/odds", {
+                          "fixture": partido["fixture_id"],
+                          "bookmaker": bookmaker_id
+                      })
+                      mercados = []
+                      casas = []
+                      for evento in odds:
+                          for casa in evento.get("bookmakers", []) or []:
+                              if (str(casa.get("id")) == str(bookmaker_id)
+                                  or str(casa.get("name", "")).strip().casefold() == "bet365"):
+                                  casas.append({"id": casa.get("id"), "nombre": casa.get("name")})
+                                  for bet in casa.get("bets", []) or []:
+                                      valores = []
+                                      for v in bet.get("values", []) or []:
+                                          valores.append({
+                                              "seleccion": v.get("value"),
+                                              "cuota": v.get("odd")
+                                          })
+                                      mercados.append({"mercado": bet.get("name"), "valores": valores})
+                      item["bet365_en_respuesta"] = bool(casas and mercados)
+                      item["casas"] = casas
+                      item["mercados"] = mercados
+                      item["estado"] = "cuotas_bet365_encontradas" if item["bet365_en_respuesta"] else "sin_cuotas_bet365_en_respuesta"
+                  except Exception as exc:
+                      item["bet365_en_respuesta"] = False
+                      item["estado"] = "error_consulta"
+                      item["error"] = str(exc)[:300]
+                  informe["partidos"].append(item)
+                  print(f"{item['local']} vs {item['visitante']}: {item['estado']}")
+
+              con_cuotas = sum(1 for x in informe["partidos"] if x.get("bet365_en_respuesta"))
+              if con_cuotas == len(seleccion):
+                  informe["conclusion"] = "Bet365 devolvió cuotas para todos los partidos colombianos comprobados."
+              elif con_cuotas:
+                  informe["conclusion"] = f"Bet365 devolvió cuotas para {con_cuotas} de {len(seleccion)} partidos colombianos comprobados."
+              else:
+                  informe["conclusion"] = "Bet365 figura en el catálogo, pero no devolvió cuotas para los partidos colombianos comprobados."
+
+          informe["solicitudes_restantes"] = restantes
+          with open("diagnostico_bet365_colombia.json", "w", encoding="utf-8") as f:
+              json.dump(informe, f, ensure_ascii=False, indent=2)
+          print("RESULTADO FINAL:")
+          print(json.dumps({
+              "conclusion": informe["conclusion"],
+              "bookmaker": informe["bookmaker"],
+              "ligas_revisadas": informe["ligas_revisadas"],
+              "partidos_comprobados": len(informe["partidos"]),
+              "partidos_con_cuotas": sum(1 for x in informe["partidos"] if x.get("bet365_en_respuesta")),
+              "solicitudes_restantes": restantes
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar informe sin modificar datos de producción
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-bet365-colombia
+          path: diagnostico_bet365_colombia.json
+          if-no-files-found: warn
+          retention-days: 7
