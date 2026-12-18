@@ -4190,7 +4190,7 @@ function mostrarAlertasErroresCuota(datos){
       <article class="radar-cuota-item">
         <strong>${escapar(a.local||"Local")} vs ${escapar(a.visitante||"Visitante")}</strong>
         <div>${escapar(a.mercado||"Mercado no identificado")}</div>
-        <div>Betano: <b>${Number(a.cuota_betano).toFixed(2)}</b> · Cuota justa VORTEX: ${Number(a.cuota_justa_modelo).toFixed(2)}</div>
+        <div>Bet365: <b>${Number(a.cuota_bet365).toFixed(2)}</b> · Cuota justa VORTEX: ${Number(a.cuota_justa_modelo).toFixed(2)}</div>
         ${referencia}
         <small>${detalleCasas ? "Otras casas: "+detalleCasas : "Sin dos casas de referencia recientes para corroborar."}</small>
         <div>Diferencia frente al modelo: +${Number(a.diferencia_vs_justa_pct).toFixed(1)}% · EV estimado: ${Number(a.valor_esperado_estimado_pct).toFixed(1)}%</div>
@@ -4237,9 +4237,9 @@ function mostrarRadarBet365(){
   );
   const ultimaConfirmacionMs=sellosConfirmacion.reduce((maximo,sello)=>Math.max(maximo,sello),0);
   const ultimaConfirmacion=ultimaConfirmacionMs?fechaHora(new Date(ultimaConfirmacionMs).toISOString()):"Sin confirmación histórica";
-  const diagnosticoBet365=datosCuotasBet365.diagnostico_disponibilidad_betano||{};
+  const diagnosticoBet365=datosCuotasBet365.diagnostico_disponibilidad_bet365||{};
   const muestraBet365=Number(diagnosticoBet365.partidos_muestreados||0);
-  const partidosConBet365=Number(diagnosticoBet365.partidos_con_betano||0);
+  const partidosConBet365=Number(diagnosticoBet365.partidos_con_bet365||0);
   const cuotasNuevas=Number(datosCuotasBet365.total_cuotas_confirmadas_en_ejecucion||0);
   estado.innerHTML='<strong>Fuente: API-Football · '+escapar(casaConfirmada)+' (ID '+escapar(idCasa)+')</strong><br>'+
     'Estado: '+escapar(datosCuotasBet365.estado||"Sin estado")+'<br>'+
