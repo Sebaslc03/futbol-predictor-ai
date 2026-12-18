@@ -121,7 +121,7 @@ def candidatos_temporada(partidos, estado, momento):
     # Primero recupera tareas pendientes guardadas: nunca se abandonan al salir
     # un equipo de la ventana de 14 días de próximos partidos.
     for key, previo in registros.items():
-        if not isinstance(previo, dict) or previo.get("estado") == "completo":
+        if not isinstance(previo, dict) or (previo.get("estado") == "completo" and int(previo.get("jugadores_capturados") or len(previo.get("jugadores") or [])) > 0):
             continue
         try:
             team_id = int(previo["team_id"])
@@ -170,7 +170,7 @@ def candidatos_temporada(partidos, estado, momento):
                 continue
             key = clave_competicion(team_id, liga_id, temporada)
             previo = registros.get(key, {})
-            if previo.get("estado") == "completo" or key in candidatos:
+            if (previo.get("estado") == "completo" and int(previo.get("jugadores_capturados") or len(previo.get("jugadores") or [])) > 0) or key in candidatos:
                 continue
             ultimo = previo.get("ultima_consulta")
             if ultimo:
@@ -269,7 +269,10 @@ def ejecutar():
         total = int(paging.get("total") or pagina)
         registro["paginas_totales"] = total
         registro["siguiente_pagina"] = pagina + 1 if pagina < total else None
-        registro["estado"] = "completo" if pagina >= total else "pendiente"
+        if pagina >= total:
+            registro["estado"] = "completo" if registro["jugadores"] else "sin_datos_reintentable"
+        else:
+            registro["estado"] = "pendiente"
         registro["ultima_consulta"] = sello
         registro["jugadores_capturados"] = len(registro["jugadores"])
         solicitudes += 1
