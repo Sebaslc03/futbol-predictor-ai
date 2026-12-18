@@ -530,6 +530,13 @@ def registrar():
                                 existente["cuota_bet365"] = round(cuota_telegram, 3)
                                 existente["cuota_bet365_estado"] = "confirmada"
                                 existente["cuota_bet365_capturada_en"] = sello_telegram
+                        elif casa_telegram.casefold() == "betano":
+                            existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
+                            if (existente.get("cuota_betano_estado") != "confirmada"
+                                    or not (numero(existente.get("cuota_betano")) or 0) > 1):
+                                existente["cuota_betano"] = round(cuota_telegram, 3)
+                                existente["cuota_betano_estado"] = "confirmada"
+                                existente["cuota_betano_capturada_en"] = sello_telegram
                     existente["telegram_probabilidad"] = numero(p.get("probabilidad"))
             return
         fecha_partido = p.get("fecha")
@@ -583,6 +590,11 @@ def registrar():
                 registro["cuota_bet365_estado"] = registro["cuota_estado"]
                 if snapshot_valido:
                     registro["cuota_bet365_capturada_en"] = sello_cuota
+            elif casa_cuota.casefold() == "betano":
+                registro["cuota_betano"] = round(cuota, 3)
+                registro["cuota_betano_estado"] = registro["cuota_estado"]
+                if snapshot_valido:
+                    registro["cuota_betano_capturada_en"] = sello_cuota
             if origen == "Telegram":
                 registro["telegram_probabilidad"] = round(prob, 1)
                 if snapshot_valido:
@@ -592,6 +604,8 @@ def registrar():
                     registro["telegram_cuota_confirmada_en"] = sello_cuota
                     if casa_cuota.casefold() == "bet365":
                         registro["telegram_cuota_bet365"] = round(cuota, 3)
+                    elif casa_cuota.casefold() == "betano":
+                        registro["telegram_cuota_betano"] = round(cuota, 3)
         if p.get("valor_esperado_pct") is not None:
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
         auditoria["registros"].append(registro)
