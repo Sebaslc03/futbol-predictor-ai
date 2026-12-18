@@ -6,7 +6,7 @@ Este módulo compara, por mercado, probabilidades base frente a probabilidades e
 
 El histórico walk-forward actual contiene 2.134 partidos, pero no comparte fixture IDs con las 25 capturas actuales de contexto de jugadores. Por tanto, hoy no existe una muestra histórica pareada que permita afirmar que las ausencias o alineaciones mejoran las predicciones. No se debe fabricar esa relación.
 
-## Captura futura necesaria
+## Captura automática incorporada\n\nEl motor registra ahora, al generar cada predicción de un fixture futuro, una captura inmutable en `datos/backtest_contexto_jugadores.json`. Se guarda el contexto local disponible, las probabilidades base y el corte temporal máximo del histórico usado antes del kickoff. Cada fixture se captura una sola vez; las ejecuciones posteriores no sustituyen la primera captura. Las probabilidades experimentales y los resultados permanecen vacíos: no se inventan ni se rellenan hasta que exista un modelo experimental independiente y el partido haya finalizado. Esta captura usa exclusivamente archivos locales y no consume API-Football.\n\n## Captura futura necesaria
 
 La fuente opcional `datos/backtest_contexto_jugadores.json` debe contener:
 
