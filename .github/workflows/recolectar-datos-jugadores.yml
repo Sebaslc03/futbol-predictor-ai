@@ -1,10 +1,15 @@
 name: Recolectar datos completos de jugadores
 
 'on':
+  pull_request:
+    paths:
+      - '.github/workflows/recolectar-datos-jugadores.yml'
+      - 'recolector_estadisticas_jugadores.py'
+      - 'tests/test_recolector_estadisticas_jugadores.py'
   workflow_dispatch:
     inputs:
       confirmar_consultas:
-        description: "FALSE = 0 consultas API. TRUE = autoriza el modo completo (hasta 10) o el modo aislado (1)."
+        description: "FALSE = 0 consultas API. TRUE autoriza solo el alcance elegido; estadísticas de la final colombiana: máximo 10."
         required: true
         type: boolean
         default: false
@@ -15,6 +20,7 @@ name: Recolectar datos completos de jugadores
         options:
           - plan_seguro
           - solo_bajas_fixture
+          - solo_estadisticas_final_colombia
           - completo
         default: plan_seguro
       fixture_bajas:
@@ -53,6 +59,8 @@ jobs:
             echo "::notice::MODO SEGURO: no se consumirá API-Football."
           elif [ "${{ inputs.modo_captura }}" = "solo_bajas_fixture" ]; then
             echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture $FIXTURE_BAJAS."
+          elif [ "${{ inputs.modo_captura }}" = "solo_estadisticas_final_colombia" ]; then
+            echo "::warning::MODO AISLADO: máximo 10 solicitudes de estadísticas solo para Once Caldas y América."
           else
             echo "::warning::MODO COMPLETO AUTORIZADO: hasta 10 solicitudes API-Football."
           fi
@@ -69,6 +77,42 @@ jobs:
           echo "::notice::MODO SEGURO CONFIRMADO. Este despacho no realizará consultas ni usará el secreto API_FOOTBALL_KEY."
           python -u recolector_estadisticas_jugadores.py
           python -u recolector_datos_jugadores.py
+
+      - name: MODO AISLADO - estadísticas de Once Caldas y América (máximo 10 consultas)
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_estadisticas_final_colombia'
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u recolector_estadisticas_jugadores.py --solo-final-colombia --ejecutar
+
+      - name: Guardar únicamente estadísticas de los dos equipos colombianos
+        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_estadisticas_final_colombia'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add datos/estadisticas_jugadores_temporada.json
+          if [ -f datos/estadisticas_jugadores_temporada.json.bak ]; then git add datos/estadisticas_jugadores_temporada.json.bak; fi
+          if git diff --cached --quiet; then
+            echo "No hay cambios de estadísticas para guardar."
+            exit 0
+          fi
+          git commit -m "Actualizar estadísticas de jugadores de la final colombiana"
+          for intento in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "::error::Conflicto al integrar estadísticas. No se sobrescribió main."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Estadísticas de Once Caldas y América guardadas correctamente en main."
+              exit 0
+            fi
+            echo "::warning::main avanzó durante el intento $intento; se volverá a integrar."
+          done
+          echo "::error::No se pudo guardar después de 3 intentos."
+          exit 1
 
       - name: MODO AISLADO - consultar bajas de un único fixture colombiano (máximo 1 solicitud)
         if: inputs.confirmar_consultas == true && inputs.modo_captura == 'solo_bajas_fixture'
