@@ -29,7 +29,8 @@ ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
-MAX_ALERTAS_DIARIAS = int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "12"))
+MAX_COMBOS_DIARIOS = int(os.getenv("VORTEX_MAX_COMBOS_DIARIOS", "2"))
+APUESTA_POR_COMBO_COP = int(os.getenv("VORTEX_APUESTA_POR_COMBO_COP", "10000"))
 SELECCIONES_POR_COMBO = 3
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "10"))
@@ -462,6 +463,8 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             "selecciones": list(grupo),
             "cuota_total": round(cuota_total, 2),
             "casa": str(grupo[0].get("cuota_casa") or "Betano"),
+            "apuesta_cop": APUESTA_POR_COMBO_COP,
+            "retorno_bruto_cop": round(APUESTA_POR_COMBO_COP * cuota_total),
         })
 
     for clave_grupo in dias:
@@ -481,6 +484,7 @@ def construir_mensaje_combo(combo, numero):
     partes = [
         f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
         f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Betano'))}): {combo['cuota_total']:.2f}</b>",
+        f"💰 Apuesta por combo: ${int(combo.get('apuesta_cop', APUESTA_POR_COMBO_COP)):,} COP | Retorno bruto teórico: ${int(combo.get('retorno_bruto_cop', APUESTA_POR_COMBO_COP * combo['cuota_total'])):,} COP",
         "",
     ]
     for indice, item in enumerate(combo["selecciones"], 1):
@@ -608,6 +612,8 @@ def registrar_prediccion_enviada(item, combo=None):
             "combo_cuota_total": combo.get("cuota_total") if combo else None,
             "combo_casa": combo.get("casa") if combo else None,
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
+            "combo_apuesta_cop": combo.get("apuesta_cop", APUESTA_POR_COMBO_COP) if combo else None,
+            "combo_retorno_bruto_cop": combo.get("retorno_bruto_cop") if combo else None,
             "cuota": item.get("cuota", item.get("cuota_betano")),
             "cuota_casa": item.get("cuota_casa", "Betano"),
             "cuota_fuente": item.get("cuota_fuente", "API-Football / Betano"),
@@ -628,6 +634,8 @@ def registrar_prediccion_enviada(item, combo=None):
         "combo_cuota_total": combo.get("cuota_total") if combo else None,
         "combo_casa": combo.get("casa") if combo else None,
         "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
+        "combo_apuesta_cop": combo.get("apuesta_cop", APUESTA_POR_COMBO_COP) if combo else None,
+        "combo_retorno_bruto_cop": combo.get("retorno_bruto_cop") if combo else None,
         "fixture_id": item.get("fixture_id"),
         "fecha": item.get("fecha"),
         "liga": item.get("liga"),
@@ -740,25 +748,17 @@ def main():
         if str(item.get("fixture_id")) not in fixtures_ya_alertados
     ]
     nuevas = aplicar_filtro_elite(nuevas)
-    # El cupo de la nueva configuración empieza limpio sin borrar auditoría.
-    hoy_config = datetime.now(ZoneInfo("America/Bogota")).date()
-    enviadas_hoy = sum(
-        1 for registro in historial_envios
-        if isinstance(registro, dict)
-        and registro.get("version_filtro") == VERSION_FILTRO_ALERTAS
-        and fecha_iso(registro.get("enviada_en")) is not None
-        and fecha_iso(registro.get("enviada_en")).astimezone(ZoneInfo("America/Bogota")).date() == hoy_config
-    )
+    # Límite conservador por combos completos; la auditoría histórica se conserva.
+    combos_enviados_hoy = contar_combos_hoy(historial_envios)
     bloqueo_activo = bloqueo_legacy_dia == fecha_hoy_local
-    cupos_disponibles = 0 if bloqueo_activo else max(0, MAX_ALERTAS_DIARIAS - enviadas_hoy)
-    cupos_completos = (cupos_disponibles // SELECCIONES_POR_COMBO) * SELECCIONES_POR_COMBO
-    seleccionadas = nuevas[:cupos_completos]
-    combos = construir_combos(seleccionadas)
+    cupos_combos = 0 if bloqueo_activo else max(0, MAX_COMBOS_DIARIOS - combos_enviados_hoy)
+    seleccionadas = nuevas[:cupos_combos * SELECCIONES_POR_COMBO]
+    combos = construir_combos(seleccionadas)[:cupos_combos]
 
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
-        f"nuevas_pendientes={len(nuevas)}, selecciones_enviadas_hoy={enviadas_hoy}, "
-        f"cupo_diario_selecciones={MAX_ALERTAS_DIARIAS}, "
+        f"nuevas_pendientes={len(nuevas)}, combos_enviados_hoy={combos_enviados_hoy}, "
+        f"cupo_diario_combos={MAX_COMBOS_DIARIOS}, apuesta_por_combo_cop={APUESTA_POR_COMBO_COP}, "
         f"selecciones_por_combo={SELECCIONES_POR_COMBO}, combos_listos={len(combos)}, "
         f"selecciones_sin_combo={len(nuevas) - len(seleccionadas)}, "
         f"bloqueo_legacy_hoy={bloqueo_activo}."
