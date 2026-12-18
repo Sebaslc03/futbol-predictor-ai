@@ -22,6 +22,7 @@ import sys
 from pathlib import Path
 
 import contexto_jugadores
+import captura_snapshots_jugadores
 from datetime import datetime, timezone
 
 CARPETA = Path("datos")
@@ -75,6 +76,18 @@ def convertir_fecha(valor):
         return fecha.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError):
         return None
+
+
+def fecha_maxima_entrenamiento(partidos, fecha_partido):
+    """Último encuentro histórico anterior al fixture usado como corte temporal."""
+    fechas = []
+    for partido in partidos:
+        if not isinstance(partido, dict):
+            continue
+        fecha_hist = convertir_fecha((partido.get("fixture") or {}).get("date"))
+        if fecha_hist is not None and fecha_hist < fecha_partido:
+            fechas.append(fecha_hist)
+    return max(fechas) if fechas else None
 
 
 def numero(valor):
@@ -1350,9 +1363,11 @@ def construir_motor():
         if oportunidades:
             partidos_con_oportunidades += 1
 
+        corte_entrenamiento = fecha_maxima_entrenamiento(partidos, fecha)
         predicciones.append({
             "fixture_id": fixture.get("id"),
             "fecha": fixture.get("date"),
+            "modelo_entrenado_hasta": corte_entrenamiento.isoformat() if corte_entrenamiento else None,
             "liga": liga.get("name"),
             "pais": liga.get("country"),
             "local": local.get("name"),
@@ -1403,6 +1418,10 @@ def construir_motor():
         1 for p in predicciones if p["goles_esperados"] is not None
     )
     partidos_con_datos_insuficientes = len(predicciones) - partidos_con_modelo
+
+    captura = captura_snapshots_jugadores.registrar_snapshots(predicciones)
+    print("Snapshots prepartido nuevos:", captura["snapshots_nuevos"])
+    print("Snapshots omitidos:", captura["omitidos"])
 
     resultado = {
         "modelo": "VORTEX AI - Cobertura progresiva multi-competición V17",
