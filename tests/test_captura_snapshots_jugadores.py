@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import captura_snapshots_jugadores as modulo
+import motor_predicciones
 
 
 class PruebasCapturaSnapshots(unittest.TestCase):
@@ -25,6 +26,17 @@ class PruebasCapturaSnapshots(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_corte_entrenamiento_usa_fecha_de_historial_normalizado(self):
+        partidos = [
+            {"fecha": datetime(2026, 12, 16, tzinfo=timezone.utc)},
+            {"fecha": datetime(2026, 12, 17, tzinfo=timezone.utc)},
+            {"fecha": datetime(2026, 12, 20, tzinfo=timezone.utc)},
+        ]
+        corte = motor_predicciones.fecha_maxima_entrenamiento(
+            partidos, datetime(2026, 12, 19, tzinfo=timezone.utc)
+        )
+        self.assertEqual(corte, datetime(2026, 12, 17, tzinfo=timezone.utc))
 
     def test_guarda_snapshot_prepartido_sin_inventar_experimental_ni_resultado(self):
         r = modulo.registrar_snapshots([self.fila], self.ahora, self.ruta)
