@@ -385,6 +385,9 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "fecha": item.get("fecha"),
             "local": item.get("local"),
             "visitante": item.get("visitante"),
+            "liga": item.get("liga") or item.get("league") or item.get("competicion") or item.get("competition"),
+            "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country"),
+            "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
         })
         if mercado not in meta["mercados_solicitados"]:
@@ -434,18 +437,80 @@ def antiguedad_snapshot_minima(meta, anterior):
     return min(capturas)
 
 
+def clave_liga(meta):
+    """Identidad estable de liga: ID si existe; si no, país + nombre."""
+    meta = meta if isinstance(meta, dict) else {}
+    liga_id = str(meta.get("liga_id") or "").strip()
+    if liga_id:
+        return "id:" + liga_id
+    nombre = str(meta.get("liga") or "").strip().casefold()
+    pais = str(meta.get("pais_liga") or "").strip().casefold()
+    return (pais + "|" + nombre) if nombre else ""
+
+
+def puntuacion_historica_liga(meta, anteriores):
+    """Cuenta partidos de esa competición con al menos una cuota Betano confirmada."""
+    clave = clave_liga(meta)
+    if not clave:
+        return 0
+    exitos = 0
+    for previo in (anteriores or {}).values():
+        if not isinstance(previo, dict) or clave_liga(previo) != clave:
+            continue
+        cuotas = previo.get("cuotas", {})
+        if any(
+            isinstance(dato, dict) and dato.get("bookmaker_id") is not None
+            and dato.get("estado") in {"confirmada", "caducada", "sin_reconfirmar"}
+            for dato in (cuotas.values() if isinstance(cuotas, dict) else [])
+        ):
+            exitos += 1
+    return exitos
+
+
 def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_minutos=15):
-    """Selecciona un lote acotado y rota por snapshots más antiguos."""
+    """Prioriza ligas con historial real Betano y rota por snapshots más antiguos."""
     pendientes = []
     for fixture_id, meta in fixtures.items():
         anterior = anteriores.get(str(fixture_id), {})
         if fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos):
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
-            pendientes.append((snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2]))
-    maximo = max(1, int(limite))
-    return {fila[2]: fila[3] for fila in pendientes[:maximo]}
+            prioridad_liga = puntuacion_historica_liga(meta, anteriores)
+            pendientes.append((-prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3]))
+    maximo = max(1, min(10, int(limite)))
+    return {fila[3]: fila[4] for fila in pendientes[:maximo]}
+
+
+def actualizar_estado_cobertura(anterior, diagnosticos):
+    """Distingue Betano visible de cuotas nuevas y exige dos ejecuciones para recuperación."""
+    previo = anterior.get("cobertura_betano", {}) if isinstance(anterior, dict) else {}
+    previo = previo if isinstance(previo, dict) else {}
+    muestreados = len(diagnosticos or [])
+    con_betano = sum(1 for item in (diagnosticos or []) if item.get("betano_en_respuesta"))
+    if not muestreados:
+        return dict(previo)
+    consecutivas = int(previo.get("ejecuciones_con_betano_consecutivas", 0) or 0)
+    sin_cobertura = int(previo.get("ejecuciones_sin_betano_consecutivas", 0) or 0)
+    consecutivas = consecutivas + 1 if con_betano else 0
+    sin_cobertura = sin_cobertura + 1 if not con_betano else 0
+    if consecutivas >= 2:
+        estado = "recuperada_confirmada"
+    elif con_betano:
+        estado = "betano_detectado_pendiente_segunda_confirmacion"
+    else:
+        estado = "sin_cobertura_betano_en_muestra"
+    return {
+        "actualizado_en": datetime.now(timezone.utc).isoformat(),
+        "partidos_muestreados": muestreados,
+        "partidos_con_betano": con_betano,
+        "ejecuciones_con_betano_consecutivas": consecutivas,
+        "ejecuciones_sin_betano_consecutivas": sin_cobertura,
+        "estado": estado,
+        "cuotas_nuevas_betano_en_ejecucion": sum(
+            len(item.get("mercados_betano_mapeados", [])) for item in (diagnosticos or [])
+        ),
+    }
 
 
 
@@ -747,6 +812,9 @@ def main():
         1 for item in diagnostico.get("partidos", []) if item.get("betano_en_respuesta")
     )
     resultado["diagnostico_disponibilidad_betano"] = diagnostico
+    resultado["cobertura_betano"] = actualizar_estado_cobertura(
+        anterior, diagnostico.get("partidos", [])
+    )
 
     guardar_referencias({"partidos": referencias_partidos})
     resultado["total_partidos_consultados"] = consultados
