@@ -1,0 +1,53 @@
+name: Auditoría integral API-Football
+
+'on':
+  workflow_dispatch:
+    inputs:
+      max_ligas:
+        description: 'Cantidad de ligas prioritarias (1 a 23)'
+        required: true
+        default: '23'
+        type: string
+      temporada:
+        description: 'Temporada a consultar'
+        required: true
+        default: '2026'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vortex-auditoria-api-football
+  cancel-in-progress: false
+
+jobs:
+  auditar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar auditor
+        run: python -m py_compile auditar_api_football.py
+
+      - name: Consultar cobertura real de API-Football
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_AUDIT_MAX_LEAGUES: ${{ inputs.max_ligas }}
+          VORTEX_AUDIT_SEASON: ${{ inputs.temporada }}
+        run: python -u auditar_api_football.py
+
+      - name: Guardar informe de auditoría
+        if: always() && hashFiles('auditoria_api_football.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-integral-api-football
+          path: auditoria_api_football.json
+          retention-days: 14
