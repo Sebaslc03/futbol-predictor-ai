@@ -89,7 +89,7 @@ def main():
             "name_expected": wanted.get("nombre"),
             "name_api": league.get("name"),
             "country": (row or {}).get("country", {}).get("name") if isinstance((row or {}).get("country"), dict) else (row or {}).get("country"),
-            "season": (row or {}).get("seasons", [{}])[-1].get("year") if (row or {}).get("seasons") else SEASON,
+            "season": season_data.get("year", SEASON),
             "in_season_catalog": bool(row),
             "coverage": {
                 "fixtures_events": fixtures_coverage.get("events"),
@@ -126,7 +126,7 @@ def main():
                     "away": ((sample.get("teams") or {}).get("away") or {}).get("name"),
                     "goals": sample.get("goals"),
                 }
-                if fid:
+                if fid and fixture_status(sample) in {"FT", "AET", "PEN", "AWD", "WO"}:
                     stats, remaining, used = call("fixtures/statistics", {"fixture": fid})
                     parsed = []
                     for team in stats if isinstance(stats, list) else []:
