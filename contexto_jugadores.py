@@ -136,7 +136,7 @@ def _bajas_por_equipo(registro, team_id):
         if not isinstance(item, dict):
             continue
         equipo = item.get("team") or {}
-        if equipo.get("id") is not None and str(equipo.get("id")) != str(team_id):
+        if equipo.get("id") is None or str(equipo.get("id")) != str(team_id):
             continue
         jugador = item.get("player") or {}
         if not jugador:
