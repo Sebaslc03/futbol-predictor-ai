@@ -4412,7 +4412,7 @@ function mostrarCentroOportunidades(){
       if(Number.isNaN(fechaPartido.getTime()))return false;
       const fecha=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido);
       return fecha===fechaHoyCO;
-    }).map(([clave])=>clave).slice(0,12);
+    }).map(([clave])=>clave).slice(0,6);
     seleccionesDiarias={fecha:fechaHoyCO,claves:heredadas};
   }
   mapa.forEach((o,clave)=>{
