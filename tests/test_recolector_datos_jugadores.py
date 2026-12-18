@@ -40,6 +40,21 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         estado = {"fixtures": {"2": {"rendimiento_individual_estado": "disponible"}}}
         self.assertEqual(r.planificar([partido], estado, ahora), [])
 
+    def test_equilibra_rendimiento_y_alineaciones(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 5)]
+        partidos.append(fixture(99, ahora - timedelta(hours=2), "FT"))
+        tareas = r.planificar(partidos, {"fixtures": {}}, ahora)
+        tipos = [tipo for tipo, _ in tareas]
+        self.assertEqual(tipos.count("rendimiento_individual"), 2)
+        self.assertEqual(tipos.count("alineacion"), 2)
+
+    def test_reintenta_captura_de_alineacion_durante_el_primer_tiempo(self):
+        ahora = datetime(2026, 12, 18, 12, 30, tzinfo=TZ)
+        partido = fixture(7, ahora - timedelta(minutes=30), "1H")
+        tareas = r.planificar([partido], {"fixtures": {}}, ahora)
+        self.assertEqual([(tipo, p["fixture"]["id"]) for tipo, p in tareas], [("alineacion", 7)])
+
     def test_bajas_agrupadas_hasta_veinte_fixtures(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [fixture(i, ahora + timedelta(days=1)) for i in range(1, 26)]
