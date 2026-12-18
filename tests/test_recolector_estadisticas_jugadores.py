@@ -25,7 +25,10 @@ class PruebasTemporadaJugadores(unittest.TestCase):
     def test_omite_temporada_completa(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         p = partido(1, ahora + timedelta(days=1))
-        estado = {"competiciones": {"10:39:2026": {"estado": "completo"}}}
+        estado = {"competiciones": {"10:39:2026": {
+            "team_id": 10, "league_id": 39, "season": 2026,
+            "estado": "completo", "jugadores": [{"id": 1}], "jugadores_capturados": 1,
+        }}}
         tareas = r.planificar_paginas([p], estado, ahora)
         self.assertEqual(len(tareas), 1)
         self.assertEqual(tareas[0][1]["team_id"], 20)
