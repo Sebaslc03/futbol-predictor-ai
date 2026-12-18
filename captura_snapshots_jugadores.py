@@ -36,15 +36,12 @@ def _probabilidades(mercados):
     return salida
 
 
-def registrar_snapshots(predicciones, fecha_entrenamiento, ahora=None, ruta=ARCHIVO):
+def registrar_snapshots(predicciones, ahora=None, ruta=ARCHIVO):
     """Añade solo fixtures futuros aún no capturados; devuelve contadores."""
     ahora = ahora or datetime.now(timezone.utc)
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=timezone.utc)
     ahora = ahora.astimezone(timezone.utc)
-    entrenado = _fecha(fecha_entrenamiento)
-    if entrenado is None or entrenado >= ahora:
-        entrenado = None
 
     ruta = Path(ruta)
     try:
@@ -73,7 +70,8 @@ def registrar_snapshots(predicciones, fecha_entrenamiento, ahora=None, ruta=ARCH
         if not base:
             omitidos += 1
             continue
-        if entrenado is None or entrenado >= kickoff:
+        entrenado = _fecha(prediccion.get("modelo_entrenado_hasta"))
+        if entrenado is None or entrenado >= kickoff or entrenado >= ahora:
             omitidos += 1
             continue
         contexto = prediccion.get("contexto_jugadores")
