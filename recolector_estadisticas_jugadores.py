@@ -223,6 +223,19 @@ def ejecutar():
         registro["jugadores_capturados"] = len(registro["jugadores"])
         solicitudes += 1
 
+        # Punto de control por página: si una llamada posterior falla o el
+        # proceso se interrumpe, las páginas ya recibidas quedan persistidas.
+        estado["actualizado_en"] = ahora().isoformat()
+        estado["ultima_ejecucion"] = {
+            "solicitudes": solicitudes,
+            "restantes_api": restantes,
+            "limite_paginas": MAX_PAGINAS_POR_EJECUCION,
+            "temporadas_en_cola": sum(
+                1 for x in registros.values() if x.get("estado") != "completo"
+            ),
+        }
+        guardar_json_seguro(SALIDA, estado)
+
     estado["actualizado_en"] = sello
     estado["ultima_ejecucion"] = {
         "solicitudes": solicitudes,
