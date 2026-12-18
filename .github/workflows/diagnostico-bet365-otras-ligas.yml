@@ -1,0 +1,189 @@
+name: Diagnóstico Bet365 en otras ligas
+
+'on':
+  workflow_dispatch:
+    inputs:
+      max_ligas:
+        description: "Máximo de competiciones internacionales a comprobar (1-10)"
+        required: false
+        default: "10"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostico-bet365-otras-ligas
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Consultar cobertura y cuotas reales Bet365
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          MAX_LIGAS: ${{ inputs.max_ligas || '10' }}
+        run: |
+          python - <<'PY'
+          import json, os, re, urllib.parse, urllib.request, urllib.error
+          from datetime import datetime, timezone, timedelta
+
+          BASE = "https://v3.football.api-sports.io"
+          KEY = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not KEY:
+              raise SystemExit("ERROR: falta el secreto API_FOOTBALL_KEY.")
+          try:
+              limite = max(1, min(10, int(os.environ.get("MAX_LIGAS", "10"))))
+          except ValueError:
+              limite = 10
+
+          restantes = None
+          def api(path, params):
+              global restantes
+              url = BASE + path + "?" + urllib.parse.urlencode(params)
+              req = urllib.request.Request(url, headers={"x-apisports-key": KEY})
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      restantes = resp.headers.get("x-ratelimit-requests-remaining", restantes)
+                      data = json.loads(resp.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  raise RuntimeError(f"HTTP {exc.code}: {exc.read().decode('utf-8', errors='replace')[:250]}")
+              if data.get("errors"):
+                  raise RuntimeError(json.dumps(data["errors"], ensure_ascii=False))
+              return data.get("response", [])
+
+          now = datetime.now(timezone.utc)
+          end = now + timedelta(days=14)
+          targets = [
+              ("Premier League", ["premier league"], "England"),
+              ("LaLiga", ["la liga", "laliga"], "Spain"),
+              ("Serie A", ["serie a"], "Italy"),
+              ("Bundesliga", ["bundesliga"], "Germany"),
+              ("Ligue 1", ["ligue 1"], "France"),
+              ("Eredivisie", ["eredivisie"], "Netherlands"),
+              ("Primeira Liga", ["primeira liga"], "Portugal"),
+              ("Super Lig", ["super lig", "süper lig"], "Turkey"),
+              ("Premiership", ["premiership"], "Scotland"),
+              ("UEFA Champions League", ["uefa champions league", "champions league"], "World")
+          ]
+          report = {
+              "generado_en": now.isoformat(),
+              "bookmaker": None,
+              "temporada_consultada": 2026,
+              "ventana_dias": 14,
+              "ligas": [],
+              "solicitudes_restantes": None,
+              "conclusion": None,
+              "nota": "La respuesta de Bet365 en API-Football no demuestra por sí sola que el precio sea exclusivo de Bet365 Colombia."
+          }
+
+          books = api("/odds/bookmakers", {"search": "Bet365"})
+          matches = [b for b in books if str(b.get("name", "")).strip().casefold() == "bet365" and b.get("id") is not None]
+          if not matches:
+              report["conclusion"] = "Bet365 no aparece en el catálogo."
+          else:
+              book = matches[0]
+              bid = book["id"]
+              report["bookmaker"] = {"id": bid, "nombre": book.get("name")}
+              leagues = api("/leagues", {"season": 2026})
+              candidates = []
+              for label, aliases, country in targets:
+                  found = []
+                  for entry in leagues:
+                      league = entry.get("league") or {}
+                      nation = entry.get("country") or {}
+                      seasons = entry.get("seasons") or []
+                      season = next((s for s in seasons if s.get("year") == 2026), {})
+                      cov = season.get("coverage") or {}
+                      name = (league.get("name") or "").casefold()
+                      country_name = (nation.get("name") or "").casefold()
+                      if league.get("id") and any(a in name for a in aliases):
+                          if country != "World" and country_name != country.casefold():
+                              continue
+                          found.append({
+                              "id": league["id"], "nombre": league.get("name"),
+                              "pais": nation.get("name"), "odds_declaradas": cov.get("odds")
+                          })
+                  if found:
+                      found.sort(key=lambda x: (x["odds_declaradas"] is not True, x["id"]))
+                      candidates.append((label, found[0]))
+                  else:
+                      candidates.append((label, None))
+
+              for label, league in candidates[:limite]:
+                  item = {"competicion_objetivo": label, "liga": league, "partidos_con_cuotas": [], "estado": None}
+                  if not league:
+                      item["estado"] = "liga_no_encontrada_en_temporada_2026"
+                      report["ligas"].append(item)
+                      continue
+                  if league["odds_declaradas"] is False:
+                      item["estado"] = "cobertura_odds_no_declarada"
+                      report["ligas"].append(item)
+                      continue
+                  try:
+                      odds = api("/odds", {"league": league["id"], "season": 2026, "bookmaker": bid})
+                      for event in odds:
+                          fixture = event.get("fixture") or {}
+                          date_txt = fixture.get("date")
+                          try:
+                              date = datetime.fromisoformat(str(date_txt).replace("Z", "+00:00"))
+                              if date.tzinfo is None:
+                                  date = date.replace(tzinfo=timezone.utc)
+                              date = date.astimezone(timezone.utc)
+                          except Exception:
+                              continue
+                          if not (now <= date <= end):
+                              continue
+                          teams = event.get("teams") or {}
+                          houses = []
+                          for house in event.get("bookmakers", []) or []:
+                              if str(house.get("id")) == str(bid) or str(house.get("name", "")).casefold() == "bet365":
+                                  markets = []
+                                  for bet in house.get("bets", []) or []:
+                                      markets.append({
+                                          "mercado": bet.get("name"),
+                                          "valores": [{"seleccion": v.get("value"), "cuota": v.get("odd")} for v in bet.get("values", []) or []]
+                                      })
+                                  houses.append({"id": house.get("id"), "nombre": house.get("name"), "mercados": markets})
+                          if houses:
+                              item["partidos_con_cuotas"].append({
+                                  "fixture_id": fixture.get("id"), "fecha": date.isoformat(),
+                                  "local": (teams.get("home") or {}).get("name"),
+                                  "visitante": (teams.get("away") or {}).get("name"),
+                                  "bet365": houses
+                              })
+                      item["estado"] = "cuotas_encontradas" if item["partidos_con_cuotas"] else "sin_cuotas_en_ventana"
+                  except Exception as exc:
+                      item["estado"] = "error_consulta"
+                      item["error"] = str(exc)[:300]
+                  report["ligas"].append(item)
+
+              found_count = sum(len(x["partidos_con_cuotas"]) for x in report["ligas"])
+              checked = sum(1 for x in report["ligas"] if x.get("liga"))
+              report["conclusion"] = f"Bet365 devolvió cuotas para {found_count} partidos próximos en {len(report['ligas'])} competiciones; {checked} ligas fueron identificadas."
+          report["solicitudes_restantes"] = restantes
+          with open("diagnostico_bet365_otras_ligas.json", "w", encoding="utf-8") as f:
+              json.dump(report, f, ensure_ascii=False, indent=2)
+          print(json.dumps({
+              "conclusion": report["conclusion"],
+              "bookmaker": report["bookmaker"],
+              "resumen": [{"competicion": x["competicion_objetivo"], "estado": x["estado"], "partidos_con_cuotas": len(x["partidos_con_cuotas"])} for x in report["ligas"]],
+              "solicitudes_restantes": restantes
+          }, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Guardar informe
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-bet365-otras-ligas
+          path: diagnostico_bet365_otras_ligas.json
+          if-no-files-found: warn
+          retention-days: 7
