@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+import recolector_datos_jugadores as r
+
+TZ = ZoneInfo("America/Bogota")
+
+def fixture(fid, fecha, estado="NS"):
+    return {
+        "fixture": {"id": fid, "date": fecha.isoformat(), "status": {"short": estado}},
+        "teams": {"home": {"name": "Local"}, "away": {"name": "Visitante"}},
+    }
+
+class PruebasPlanificadorJugadores(unittest.TestCase):
+    def test_selecciona_alineacion_solo_cerca_del_inicio(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1, ahora + timedelta(minutes=60))
+        tareas = r.planificar([partido], {"fixtures": {}}, ahora)
+        self.assertEqual([(t, p["fixture"]["id"]) for t, p in tareas], [("alineacion", 1)])
+
+    def test_no_repite_alineacion_antes_de_quince_minutos(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1, ahora + timedelta(minutes=60))
+        estado = {"fixtures": {"1": {"alineacion_consultada_en": (ahora - timedelta(minutes=5)).isoformat()}}}
+        self.assertEqual(r.planificar([partido], estado, ahora), [])
+
+    def test_reintenta_alineacion_despues_de_quince_minutos(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1, ahora + timedelta(minutes=60))
+        estado = {"fixtures": {"1": {"alineacion_consultada_en": (ahora - timedelta(minutes=16)).isoformat()}}}
+        self.assertEqual(len(r.planificar([partido], estado, ahora)), 1)
+
+    def test_finalizado_programa_estadisticas_individuales_una_vez(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(2, ahora - timedelta(hours=2), "FT")
+        tareas = r.planificar([partido], {"fixtures": {}}, ahora)
+        self.assertEqual(tareas[0][0], "rendimiento_individual")
+        estado = {"fixtures": {"2": {"rendimiento_individual_estado": "disponible"}}}
+        self.assertEqual(r.planificar([partido], estado, ahora), [])
+
+    def test_bajas_agrupadas_hasta_veinte_fixtures(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(days=1)) for i in range(1, 26)]
+        self.assertEqual(len(r.fixtures_para_bajas(partidos, ahora)), 20)
+
+    def test_no_consulta_bajas_de_partidos_fuera_de_ventana(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(1, ahora + timedelta(days=10))]
+        self.assertEqual(r.fixtures_para_bajas(partidos, ahora), [])
+
+if __name__ == "__main__":
+    unittest.main()

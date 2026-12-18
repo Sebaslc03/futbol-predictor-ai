@@ -218,5 +218,48 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
         self.assertEqual({x["liga_id"] for x in ordenados[:2]}, {100, 200})
 
 
+
+class PruebasEstadisticasAmpliadas(unittest.TestCase):
+    def test_extrae_estadisticas_avanzadas_y_decimales(self):
+        respuesta = [
+            {"team": {"id": 10}, "statistics": [
+                {"type": "Expected Goals", "value": "1.37"},
+                {"type": "Ball Possession", "value": "62%"},
+                {"type": "Passes accurate", "value": "421"},
+                {"type": "Passes %", "value": "88%"},
+                {"type": "Blocked Shots", "value": "4"},
+                {"type": "Shots insidebox", "value": "9"},
+                {"type": "Shots outsidebox", "value": "5"},
+                {"type": "Goalkeeper Saves", "value": "3"},
+                {"type": "Offsides", "value": "2"},
+            ]},
+            {"team": {"id": 20}, "statistics": [
+                {"type": "Expected Goals", "value": "0.82"},
+                {"type": "Ball Possession", "value": "38%"},
+            ]},
+        ]
+        datos = recolector.extraer_estadisticas(respuesta, 10, 20)
+        self.assertEqual(datos["local"]["xg"], 1.37)
+        self.assertEqual(datos["local"]["posesion"], 62.0)
+        self.assertEqual(datos["local"]["porcentaje_pases"], 88.0)
+        self.assertEqual(datos["local"]["tiros_bloqueados"], 4.0)
+        self.assertEqual(datos["local"]["paradas_portero"], 3.0)
+        self.assertEqual(datos["visitante"]["xg"], 0.82)
+
+    def test_fusiona_campos_nuevos_sin_perder_los_anteriores(self):
+        anteriores = {
+            "local": {"corners": 5, "xg": None},
+            "visitante": {"corners": 3, "xg": None},
+        }
+        nuevas = {
+            "local": {"corners": None, "xg": 1.26, "posesion": 57.5},
+            "visitante": {"corners": None, "xg": 0.74, "posesion": 42.5},
+        }
+        fusionadas = recolector.fusionar_estadisticas(anteriores, nuevas)
+        self.assertEqual(fusionadas["local"]["corners"], 5.0)
+        self.assertEqual(fusionadas["local"]["xg"], 1.26)
+        self.assertEqual(fusionadas["visitante"]["posesion"], 42.5)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -33,7 +33,12 @@ ARCHIVO_ESTADO = CARPETA / "estado_recolector.json"
 
 ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
 CAMPOS_ESTADISTICAS = [
-    "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas"
+    # Mercados ya utilizados por el motor
+    "corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas",
+    # Estadísticas adicionales de API-Football.
+    "xg", "posesion", "pases_totales", "pases_precisos", "porcentaje_pases",
+    "tiros_bloqueados", "tiros_dentro_area", "tiros_fuera_area",
+    "tiros_fuera", "paradas_portero", "fuera_juego", "goles_prevenidos"
 ]
 # Las tarjetas rojas pueden venir como null por falta de cobertura del proveedor;
 # no bloqueamos el resto de modelos ni reconsultamos indefinidamente por ese campo.
@@ -97,7 +102,8 @@ def numero(valor):
     if isinstance(valor, str):
         valor = valor.replace("%", "").strip()
     try:
-        return int(float(valor))
+        convertido = float(valor)
+        return convertido if convertido == convertido and abs(convertido) != float("inf") else None
     except (ValueError, TypeError):
         return None
 
@@ -293,6 +299,18 @@ def extraer_estadisticas(respuesta, local_id, visitante_id):
         "Shots on Goal": "tiros_arco",
         "Total Shots": "tiros_totales",
         "Fouls": "faltas",
+        "Expected Goals": "xg",
+        "Ball Possession": "posesion",
+        "Total passes": "pases_totales",
+        "Passes accurate": "pases_precisos",
+        "Passes %": "porcentaje_pases",
+        "Blocked Shots": "tiros_bloqueados",
+        "Shots insidebox": "tiros_dentro_area",
+        "Shots outsidebox": "tiros_fuera_area",
+        "Shots off Goal": "tiros_fuera",
+        "Goalkeeper Saves": "paradas_portero",
+        "Offsides": "fuera_juego",
+        "goals_prevented": "goles_prevenidos",
     }
     encontrados = set()
     for bloque in respuesta or []:

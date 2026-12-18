@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+import recolector_estadisticas_jugadores as r
+
+TZ = ZoneInfo("America/Bogota")
+
+def partido(fid, fecha, team_home=10, team_away=20, league=39, season=2026):
+    return {
+        "fixture": {"id": fid, "date": fecha.isoformat()},
+        "league": {"id": league, "name": "Liga", "season": season},
+        "teams": {"home": {"id": team_home, "name": "Local"}, "away": {"id": team_away, "name": "Visitante"}},
+    }
+
+class PruebasTemporadaJugadores(unittest.TestCase):
+    def test_planifica_los_dos_equipos_de_partido_proximo(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        tareas = r.planificar_paginas([p], {"competiciones": {}}, ahora)
+        self.assertEqual(len(tareas), 2)
+        self.assertEqual(tareas[0][2], 1)
+
+    def test_omite_temporada_completa(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        estado = {"competiciones": {"10:39:2026": {"estado": "completo"}}}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        self.assertEqual(len(tareas), 1)
+        self.assertEqual(tareas[0][1]["team_id"], 20)
+
+    def test_respeta_espera_de_24_horas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        estado = {"competiciones": {"10:39:2026": {"ultima_consulta": (ahora - timedelta(hours=2)).isoformat()}}}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        self.assertFalse(any(x[1]["team_id"] == 10 for x in tareas))
+
+    def test_reanuda_pagina_pendiente(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        estado = {"competiciones": {"10:39:2026": {"siguiente_pagina": 3, "ultima_consulta": (ahora - timedelta(hours=25)).isoformat()}}}
+        tareas = r.planificar_paginas([p], estado, ahora)
+        self.assertEqual(tareas[0][2], 3)
+
+    def test_conserva_tarea_pendiente_sin_fixture_en_ventana(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        estado = {"competiciones": {
+            "10:39:2026": {
+                "team_id": 10, "league_id": 39, "season": 2026,
+                "team_name": "Local", "league_name": "Liga",
+                "estado": "pendiente", "siguiente_pagina": 4,
+                "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
+            }
+        }}
+        tareas = r.planificar_paginas([], estado, ahora)
+        self.assertEqual(len(tareas), 1)
+        self.assertEqual(tareas[0][0], "10:39:2026")
+        self.assertEqual(tareas[0][2], 4)
+
+    def test_limite_cero_no_programa_tareas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1))
+        tareas = r.planificar_paginas([p], {"competiciones": {}}, ahora, limite=0)
+        self.assertEqual(tareas, [])
+
+    def test_limita_paginas_por_ejecucion(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [partido(i, ahora + timedelta(days=1), team_home=i*2, team_away=i*2+1) for i in range(1, 8)]
+        tareas = r.planificar_paginas(partidos, {"competiciones": {}}, ahora, limite=3)
+        self.assertEqual(len(tareas), 3)
+
+if __name__ == "__main__":
+    unittest.main()

@@ -131,6 +131,18 @@ ALIASES_ESTADISTICAS = {
     "tiros_arco": {"shots on goal", "shots on target", "tiros a puerta", "tiros al arco"},
     "tiros_totales": {"total shots", "shots total", "tiros totales"},
     "faltas": {"fouls", "fouls committed", "faltas"},
+    "xg": {"expected goals", "xg"},
+    "posesion": {"ball possession", "possession", "posesion"},
+    "pases_totales": {"total passes", "passes", "pases totales"},
+    "pases_precisos": {"passes accurate", "accurate passes", "pases precisos"},
+    "porcentaje_pases": {"passes %", "pass accuracy", "porcentaje de pases"},
+    "tiros_bloqueados": {"blocked shots", "tiros bloqueados"},
+    "tiros_dentro_area": {"shots insidebox", "shots inside box", "tiros dentro del area"},
+    "tiros_fuera_area": {"shots outsidebox", "shots outside box", "tiros fuera del area"},
+    "tiros_fuera": {"shots off goal", "shots off target", "tiros desviados"},
+    "paradas_portero": {"goalkeeper saves", "saves", "paradas"},
+    "fuera_juego": {"offsides", "offside", "fueras de juego"},
+    "goles_prevenidos": {"goals prevented", "goals_prevented"},
 }
 
 
