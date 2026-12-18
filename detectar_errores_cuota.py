@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Detecta discrepancias entre Betano, el consenso de otras casas y VORTEX."""
+"""Detecta discrepancias entre Bet365, el consenso de otras casas y VORTEX."""
 import json
 import statistics
 from datetime import datetime, timezone
 from pathlib import Path
 
 PREDICCIONES = Path("datos/predicciones.json")
-CUOTAS = Path("datos/cuotas_betano.json")
+CUOTAS = Path("datos/cuotas_bet365.json")
 REFERENCIAS = Path("datos/referencias_cuotas.json")
 SALIDA = Path("datos/alertas_errores_cuota.json")
 UMBRAL_DESVIACION = 0.20
@@ -44,7 +44,7 @@ def referencias_validas(lista, ahora):
         casa = str(item.get("casa") or "").strip()
         cuota = numero(item.get("cuota"))
         sello = fecha_valida(item.get("actualizada_en"))
-        if not casa or casa.casefold() == "betano" or cuota is None or cuota <= 1 or not sello:
+        if not casa or casa.casefold() == "bet365" or cuota is None or cuota <= 1 or not sello:
             continue
         edad = (ahora - sello).total_seconds() / 60
         if edad < -2 or edad > ANTIGUEDAD_REFERENCIA_MAXIMA_MIN:
@@ -118,7 +118,7 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
             estado = "anomalia_corroborrada_por_mercado"
             nivel = "alta"
             motivo = (
-                f"Betano ofrece {desviacion_consenso * 100:.1f}% más que la mediana "
+                f"Bet365 ofrece {desviacion_consenso * 100:.1f}% más que la mediana "
                 f"de {len(refs)} casas de referencia recientes."
             )
         else:
@@ -135,7 +135,7 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
             "liga": op.get("liga"), "local": op.get("local"),
             "visitante": op.get("visitante"), "mercado": mercado,
             "probabilidad_vortex": round(prob_pct, 2),
-            "cuota_betano": round(cuota, 3),
+            "cuota_bet365": round(cuota, 3),
             "cuota_justa_modelo": round(justa, 3),
             "diferencia_vs_justa_pct": round(desviacion_modelo * 100, 1),
             "valor_esperado_estimado_pct": round(ev, 1),
@@ -147,11 +147,11 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
             "edad_cuota_minutos": round(max(0, edad), 1),
             "estado": estado, "nivel": nivel,
             "precio_reciente_para_verificacion": reciente,
-            # Ni el consenso de mercado permite certificar la política interna de Betano.
-            "error_betano_confirmado": False,
+            # Ni el consenso de mercado permite certificar la política interna de Bet365.
+            "error_bet365_confirmado": False,
             "motivo": motivo,
-            "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Betano y confirma el precio en la pantalla de apuesta.",
-            "advertencia": "Una anomalía respaldada por otras casas no garantiza que Betano acepte la apuesta; puede cambiar el precio, limitarla o anularla.",
+            "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Bet365 y confirma el precio en la pantalla de apuesta.",
+            "advertencia": "Una anomalía respaldada por otras casas no garantiza que Bet365 acepte la apuesta; puede cambiar el precio, limitarla o anularla.",
         })
 
     alertas.sort(key=lambda x: (
@@ -160,7 +160,7 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
         x["diferencia_vs_referencia_pct"] or x["diferencia_vs_justa_pct"],
     ), reverse=True)
     return {
-        "fuente": "API-Football: cuotas Betano y casas de referencia; modelo VORTEX",
+        "fuente": "API-Football: cuotas Bet365 y casas de referencia; modelo VORTEX",
         "generado_en": ahora.isoformat(), "estado": "analisis_completado",
         "cuotas_revisadas": revisadas, "total_posibles_anomalias": len(alertas),
         "total_anomalias_corroborradas": sum(a["estado"] == "anomalia_corroborrada_por_mercado" for a in alertas),
@@ -173,10 +173,10 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
             "casas_minimas_para_corroborrar": MIN_CASAS_REFERENCIA,
         },
         "capacidad_confirmacion": {
-            "errores_betano_confirmados": False,
-            "razon": "Las cuotas comparadas son referencias de mercado; solo Betano puede confirmar aceptación y validez final del precio.",
+            "errores_bet365_confirmados": False,
+            "razon": "Las cuotas comparadas son referencias de mercado; solo Bet365 puede confirmar aceptación y validez final del precio.",
         },
-        "nota": "Corroborada significa que al menos dos casas distintas ofrecen una cuota inferior de referencia reciente. No demuestra un error técnico de Betano ni garantiza que la apuesta sea aceptada.",
+        "nota": "Corroborada significa que al menos dos casas distintas ofrecen una cuota inferior de referencia reciente. No demuestra un error técnico de Bet365 ni garantiza que la apuesta sea aceptada.",
         "alertas": alertas,
     }
 
@@ -184,7 +184,7 @@ def analizar(predicciones, cuotas, ahora=None, referencias=None):
 def main():
     if not PREDICCIONES.exists() or not CUOTAS.exists():
         resultado = {"estado": "datos_insuficientes", "total_posibles_anomalias": 0, "alertas": [],
-                     "nota": "Se requieren datos/predicciones.json y datos/cuotas_betano.json."}
+                     "nota": "Se requieren datos/predicciones.json y datos/cuotas_bet365.json."}
     else:
         try:
             pred = json.loads(PREDICCIONES.read_text(encoding="utf-8"))
@@ -204,10 +204,10 @@ def main():
     temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
     temporal.replace(SALIDA)
     print("VORTEX AI - RADAR DE ANOMALÍAS MULTI-CASA")
-    print("Cuotas Betano revisadas:", resultado.get("cuotas_revisadas", 0))
+    print("Cuotas Bet365 revisadas:", resultado.get("cuotas_revisadas", 0))
     print("Posibles anomalías:", resultado.get("total_posibles_anomalias", 0))
     print("Anomalías corroboradas por mercado:", resultado.get("total_anomalias_corroborradas", 0))
-    print("Errores Betano confirmados: 0 (requiere aceptación confirmada por Betano)")
+    print("Errores Bet365 confirmados: 0 (requiere aceptación confirmada por Bet365)")
 
 
 if __name__ == "__main__":
