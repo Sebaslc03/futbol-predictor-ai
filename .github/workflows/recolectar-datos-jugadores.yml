@@ -4,7 +4,7 @@ name: Recolectar datos completos de jugadores
   workflow_dispatch:
     inputs:
       confirmar_consultas:
-        description: "FALSE = 0 consultas API. TRUE = autoriza el modo completo (hasta 10) o el modo aislado (1)."
+        description: "FALSE = 0 consultas API. TRUE autoriza solo el alcance elegido; estadísticas de la final colombiana: máximo 10."
         required: true
         type: boolean
         default: false
@@ -54,6 +54,8 @@ jobs:
             echo "::notice::MODO SEGURO: no se consumirá API-Football."
           elif [ "${{ inputs.modo_captura }}" = "solo_bajas_fixture" ]; then
             echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture $FIXTURE_BAJAS."
+          elif [ "${{ inputs.modo_captura }}" = "solo_estadisticas_final_colombia" ]; then
+            echo "::warning::MODO AISLADO: máximo 10 solicitudes de estadísticas solo para Once Caldas y América."
           else
             echo "::warning::MODO COMPLETO AUTORIZADO: hasta 10 solicitudes API-Football."
           fi
