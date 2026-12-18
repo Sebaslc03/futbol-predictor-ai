@@ -139,6 +139,52 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertEqual(mock.call_count, 1)
         self.assertFalse(diagnostico["consulta_dirigida_betano"])
 
+    def test_prioriza_liga_con_historial_real_betano_sin_mezclar_paises(self):
+        fixtures = {
+            "101": {"fixture_id": 101, "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                    "liga": "Premier League", "pais_liga": "Inglaterra",
+                    "mercados_solicitados": ["Menos de 3.5 goles"]},
+            "202": {"fixture_id": 202, "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                    "liga": "Premier League", "pais_liga": "Otro país",
+                    "mercados_solicitados": ["Menos de 3.5 goles"]},
+        }
+        anteriores = {
+            "900": {"liga": "Premier League", "pais_liga": "Inglaterra",
+                    "cuotas": {"Menos de 3.5 goles": {"estado": "caducada",
+                    "bookmaker_id": 32, "cuota": 1.8}}},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["101"])
+
+    def test_limite_del_selector_nunca_supera_diez(self):
+        fixtures = {
+            str(i): {"fixture_id": i, "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                     "mercados_solicitados": ["Menos de 3.5 goles"]}
+            for i in range(1, 15)
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=50)
+        self.assertEqual(len(lote), 10)
+
+    def test_cobertura_distingue_una_deteccion_de_recuperacion_confirmada(self):
+        primera = cuotas.actualizar_estado_cobertura({}, [
+            {"betano_en_respuesta": True, "mercados_betano_mapeados": []}
+        ])
+        self.assertEqual(primera["estado"], "betano_detectado_pendiente_segunda_confirmacion")
+        segunda = cuotas.actualizar_estado_cobertura({"cobertura_betano": primera}, [
+            {"betano_en_respuesta": True, "mercados_betano_mapeados": ["Más de 2.5 goles"]}
+        ])
+        self.assertEqual(segunda["estado"], "recuperada_confirmada")
+        self.assertEqual(segunda["cuotas_nuevas_betano_en_ejecucion"], 1)
+
+    def test_ejecucion_sin_betano_reinicia_racha_positiva(self):
+        estado = cuotas.actualizar_estado_cobertura({"cobertura_betano": {
+            "ejecuciones_con_betano_consecutivas": 1,
+            "ejecuciones_sin_betano_consecutivas": 0,
+        }}, [{"betano_en_respuesta": False, "mercados_betano_mapeados": []}])
+        self.assertEqual(estado["estado"], "sin_cobertura_betano_en_muestra")
+        self.assertEqual(estado["ejecuciones_con_betano_consecutivas"], 0)
+        self.assertEqual(estado["ejecuciones_sin_betano_consecutivas"], 1)
+
     def test_snapshot_reciente_no_se_consulta_de_nuevo(self):
         meta = {"mercados_solicitados": ["Menos de 3.5 goles"]}
         anterior = {
