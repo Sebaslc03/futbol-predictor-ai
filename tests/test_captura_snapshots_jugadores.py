@@ -62,6 +62,51 @@ class PruebasCapturaSnapshots(unittest.TestCase):
         self.assertEqual(r["snapshots_nuevos"], 0)
         self.assertFalse(self.ruta.exists() and json.loads(self.ruta.read_text()).get("registros"))
 
+    def test_anade_contexto_nuevo_sin_sobrescribir_snapshot_base(self):
+        modulo.registrar_snapshots([self.fila], self.ahora, self.ruta)
+        contexto = {
+            "disponible": True, "estadisticas_individuales_disponibles": True,
+            "bajas_verificadas": False, "alineacion_verificada": False,
+            "local": {"estadisticas_temporada": {"jugadores_con_estadisticas": 20}},
+            "visitante": {},
+        }
+        enriquecida = dict(self.fila, contexto_jugadores=contexto)
+        despues = self.ahora.replace(hour=13)
+        r = modulo.registrar_snapshots([enriquecida], despues, self.ruta)
+        datos = json.loads(self.ruta.read_text(encoding="utf-8"))
+        fila = datos["registros"][0]
+        self.assertEqual(r["snapshots_nuevos"], 0)
+        self.assertEqual(r["observaciones_nuevas"], 1)
+        self.assertEqual(fila["snapshot_contexto"], self.fila["contexto_jugadores"])
+        self.assertEqual(fila["observaciones_contexto"][0]["contexto"], contexto)
+        self.assertEqual(fila["probabilidades_base"]["Más de 2.5 goles"], 64.2)
+
+    def test_no_anade_contexto_despues_del_inicio(self):
+        modulo.registrar_snapshots([self.fila], self.ahora, self.ruta)
+        contexto = {
+            "disponible": True, "bajas_verificadas": True,
+            "local": {"bajas": {"estado": "disponible", "cantidad": 1}},
+        }
+        enriquecida = dict(self.fila, contexto_jugadores=contexto)
+        despues_del_inicio = datetime(2026, 12, 19, 19, tzinfo=timezone.utc)
+        r = modulo.registrar_snapshots([enriquecida], despues_del_inicio, self.ruta)
+        fila = json.loads(self.ruta.read_text(encoding="utf-8"))["registros"][0]
+        self.assertEqual(r["observaciones_nuevas"], 0)
+        self.assertEqual(fila.get("observaciones_contexto", []), [])
+
+    def test_no_duplica_observacion_igual(self):
+        modulo.registrar_snapshots([self.fila], self.ahora, self.ruta)
+        contexto = {
+            "disponible": True, "bajas_verificadas": True,
+            "local": {"bajas": {"estado": "disponible", "cantidad": 1}},
+        }
+        enriquecida = dict(self.fila, contexto_jugadores=contexto)
+        modulo.registrar_snapshots([enriquecida], self.ahora.replace(hour=13), self.ruta)
+        r = modulo.registrar_snapshots([enriquecida], self.ahora.replace(hour=14), self.ruta)
+        fila = json.loads(self.ruta.read_text(encoding="utf-8"))["registros"][0]
+        self.assertEqual(r["observaciones_nuevas"], 0)
+        self.assertEqual(len(fila["observaciones_contexto"]), 1)
+
     def test_preserva_registros_previos(self):
         self.ruta.write_text(json.dumps({"registros": [{"fixture_id": "anterior"}]}))
         modulo.registrar_snapshots([self.fila], self.ahora, self.ruta)
