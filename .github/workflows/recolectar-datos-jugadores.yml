@@ -3,9 +3,9 @@ run-name: Recolector jugadores | ${{ github.event_name }} | ${{ github.run_id }}
 
 'on':
   schedule:
-    # Horarios UTC explícitos: 00:17, 04:17, 08:17, 12:17, 16:17 y 20:17.
-    # Se evita el minuto 23 anterior para re-registrar el schedule en main.
-    - cron: '17 0,4,8,12,16,20 * * *'
+    # Horarios UTC explícitos: 00:37, 04:37, 08:37, 12:37, 16:37 y 20:37.
+    # Se cambia el minuto para volver a registrar el disparador programado en main.
+    - cron: '37 0,4,8,12,16,20 * * *'
   pull_request:
     paths:
       - '.github/workflows/recolectar-datos-jugadores.yml'
