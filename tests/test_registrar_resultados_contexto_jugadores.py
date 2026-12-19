@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime, timezone
 
 from registrar_resultados_contexto_jugadores import enriquecer
+from seguimiento_predicciones import evaluar
 
 
 class PruebasRegistroResultadosContexto(unittest.TestCase):
@@ -64,6 +65,12 @@ class PruebasRegistroResultadosContexto(unittest.TestCase):
         )
         self.assertEqual(datos["registros"][0]["resultados"], {})
         self.assertEqual(resumen["snapshots_omitidos"], 1)
+
+    def test_linea_entera_exacta_se_considera_nula_y_no_fallo(self):
+        resultado = {"goles_local": 1, "goles_visitante": 1,
+                     "estadisticas": {"corners": 8}}
+        self.assertIsNone(evaluar("Más de 8 córners", resultado))
+        self.assertIsNone(evaluar("Menos de 8 córners", resultado))
 
     def test_no_registra_mercado_si_no_hay_estadistica_suficiente(self):
         datos = {"registros": [self.fila]}
