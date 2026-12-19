@@ -59,7 +59,9 @@ jobs:
         env:
           FIXTURE_BAJAS: ${{ inputs.fixture_bajas }}
         run: |
-          if [ "${{ inputs.confirmar_consultas }}" != "true" ] || [ "${{ inputs.modo_captura }}" = "plan_seguro" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "::notice::MODO PROGRAMADO: recolección incremental con límites de 5 páginas de temporada y 4 tareas por fixture."
+          elif [ "${{ inputs.confirmar_consultas }}" != "true" ] || [ "${{ inputs.modo_captura }}" = "plan_seguro" ]; then
             echo "::notice::MODO SEGURO: no se consumirá API-Football."
           elif [ "${{ inputs.modo_captura }}" = "solo_bajas_fixture" ]; then
             echo "::warning::MODO AISLADO: máximo 1 solicitud injuries para el fixture $FIXTURE_BAJAS."
@@ -78,7 +80,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_recolector_*.py' -v
 
       - name: Mostrar planes sin consultar la API
-        if: inputs.confirmar_consultas != true || inputs.modo_captura == 'plan_seguro'
+        if: github.event_name == 'workflow_dispatch' && (inputs.confirmar_consultas != true || inputs.modo_captura == 'plan_seguro')
         run: |
           echo "::notice::MODO SEGURO CONFIRMADO. Este despacho no realizará consultas ni usará el secreto API_FOOTBALL_KEY."
           python -u recolector_estadisticas_jugadores.py
