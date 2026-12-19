@@ -16,6 +16,26 @@ from auditar_backtest_contexto_jugadores import contextos_prepartido
 ROOT = Path(__file__).resolve().parent
 ARCHIVO = ROOT / "datos" / "backtest_contexto_jugadores.json"
 
+TOLERANCIA_FECHA_RESULTADO_HORAS = 6
+
+
+def fechas_compatibles(fecha_snapshot, fecha_resultado):
+    """Exige fechas parseables y cercanas para vincular un marcador a un snapshot."""
+    if not fecha_snapshot or not fecha_resultado:
+        return False
+    try:
+        a = datetime.fromisoformat(str(fecha_snapshot).replace("Z", "+00:00"))
+        b = datetime.fromisoformat(str(fecha_resultado).replace("Z", "+00:00"))
+        if a.tzinfo is None:
+            a = a.replace(tzinfo=timezone.utc)
+        if b.tzinfo is None:
+            b = b.replace(tzinfo=timezone.utc)
+        diferencia = abs((a.astimezone(timezone.utc) - b.astimezone(timezone.utc)).total_seconds())
+        return diferencia <= TOLERANCIA_FECHA_RESULTADO_HORAS * 3600
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 
 def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
     """Vincula por fixture_id solo si existe contexto verificable prepartido."""
@@ -29,7 +49,7 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
     if not isinstance(resultados, dict):
         raise ValueError("La fuente de resultados no contiene un mapa válido.")
 
-    agregados = sin_resultado = omitidos = sin_contexto = 0
+    agregados = sin_resultado = omitidos = sin_contexto = fecha_incompatible = 0
     for fila in datos["registros"]:
         if not isinstance(fila, dict):
             omitidos += 1
@@ -46,9 +66,31 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
         if not contextos_prepartido(fila):
             sin_contexto += 1
 
+        if fila.get("estado") == "cuarentena_fecha_incompatible":
+            fecha_incompatible += 1
+            continue
+
         resultado = resultados.get(fixture)
         if not isinstance(resultado, dict):
             sin_resultado += 1
+            continue
+
+        if not fechas_compatibles(fila.get("fecha"), resultado.get("fecha")):
+            guardados_previos = fila.get("resultados")
+            detalles_previos = fila.get("resultados_detalle")
+            if guardados_previos or detalles_previos:
+                fila["resultados_en_cuarentena"] = {
+                    "motivo": "fecha_snapshot_y_fecha_resultado_no_coinciden_o_faltan",
+                    "fecha_snapshot": fila.get("fecha"),
+                    "fecha_resultado": resultado.get("fecha"),
+                    "resultados": guardados_previos if isinstance(guardados_previos, dict) else {},
+                    "resultados_detalle": detalles_previos if isinstance(detalles_previos, dict) else {},
+                    "cuarentenado_en": ahora.isoformat(),
+                }
+            fila["resultados"] = {}
+            fila["resultados_detalle"] = {}
+            fila["estado"] = "cuarentena_fecha_incompatible"
+            fecha_incompatible += 1
             continue
 
         base = fila.get("probabilidades_base")
@@ -95,6 +137,7 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
     return {
         "resultados_mercado_agregados": agregados,
         "fixtures_sin_resultado": sin_resultado,
+        "fixtures_fecha_incompatible": fecha_incompatible,
         "snapshots_sin_contexto_prepartido_valido": sin_contexto,
         "snapshots_omitidos": omitidos,
         "snapshots_totales": len(datos["registros"]),
