@@ -528,40 +528,52 @@ def registrar():
                         p.get("enviada_en") or p.get("generada_en") or ahora()
                     )
                     cuota_telegram = numero(p.get("cuota", p.get("cuota_bet365", p.get("cuota_betano"))))
-                    casa_telegram = str(p.get("cuota_casa") or ("Bet365" if p.get("cuota_bet365") is not None else "Betano"))
-                    sello_telegram = (
-                        p.get("cuota_capturada_en")
-                        or p.get("cuota_bet365_capturada_en")
-                        or p.get("cuota_bet365_confirmada_en")
-                        or p.get("cuota_betano_capturada_en")
-                        or p.get("cuota_betano_confirmada_en")
+                    casa_telegram = str(
+                        p.get("cuota_casa")
+                        or ("Bet365" if p.get("cuota_bet365") is not None
+                            else ("Betano" if p.get("cuota_betano") is not None else ""))
                     )
+                    if casa_telegram.casefold() == "bet365":
+                        sello_telegram = (
+                            p.get("cuota_capturada_en")
+                            or p.get("cuota_bet365_capturada_en")
+                            or p.get("cuota_bet365_confirmada_en")
+                        )
+                    elif casa_telegram.casefold() == "betano":
+                        sello_telegram = (
+                            p.get("cuota_betano_capturada_en")
+                            or p.get("cuota_betano_confirmada_en")
+                        )
+                    else:
+                        sello_telegram = p.get("cuota_capturada_en")
                     envio_telegram = p.get("enviada_en")
                     snapshot_valido = (
                         cuota_telegram is not None and cuota_telegram > 1
                         and snapshot_cuota_verificable(sello_telegram, envio_telegram)
                     )
-                    if snapshot_valido:
+                    if snapshot_valido and casa_telegram.casefold() == "bet365":
                         existente["telegram_cuota"] = round(cuota_telegram, 3)
-                        existente["telegram_cuota_casa"] = casa_telegram
-                        existente["telegram_cuota_fuente"] = p.get("cuota_fuente")
+                        existente["telegram_cuota_casa"] = "Bet365"
+                        existente["telegram_cuota_fuente"] = p.get("cuota_fuente") or "API-Football / Bet365"
                         existente["telegram_cuota_confirmada_en"] = sello_telegram
                         existente["telegram_valor_esperado_pct"] = p.get("valor_esperado_pct")
-                        if casa_telegram.casefold() == "bet365":
-                            existente["telegram_cuota_bet365"] = round(cuota_telegram, 3)
-                            existente["telegram_cuota_bet365_estado"] = "confirmada"
-                            if (existente.get("cuota_bet365_estado") != "confirmada"
-                                    or not (numero(existente.get("cuota_bet365")) or 0) > 1):
-                                existente["cuota_bet365"] = round(cuota_telegram, 3)
-                                existente["cuota_bet365_estado"] = "confirmada"
-                                existente["cuota_bet365_capturada_en"] = sello_telegram
-                        elif casa_telegram.casefold() == "betano":
-                            existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
-                            if (existente.get("cuota_betano_estado") != "confirmada"
-                                    or not (numero(existente.get("cuota_betano")) or 0) > 1):
-                                existente["cuota_betano"] = round(cuota_telegram, 3)
-                                existente["cuota_betano_estado"] = "confirmada"
-                                existente["cuota_betano_capturada_en"] = sello_telegram
+                        existente["telegram_cuota_bet365"] = round(cuota_telegram, 3)
+                        existente["telegram_cuota_bet365_estado"] = "confirmada"
+                        if (existente.get("cuota_bet365_estado") != "confirmada"
+                                or not (numero(existente.get("cuota_bet365")) or 0) > 1):
+                            existente["cuota_bet365"] = round(cuota_telegram, 3)
+                            existente["cuota_bet365_estado"] = "confirmada"
+                            existente["cuota_bet365_capturada_en"] = sello_telegram
+                    elif snapshot_valido and casa_telegram.casefold() == "betano":
+                        # Betano se conserva únicamente como evidencia histórica.
+                        # Nunca se eleva a cuota oficial ni se marca como confirmada.
+                        existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
+                        existente["telegram_cuota_betano_estado"] = "historica_no_operativa"
+                        existente["telegram_cuota_betano_capturada_en"] = sello_telegram
+                        if (numero(existente.get("cuota_betano")) or 0) <= 1:
+                            existente["cuota_betano"] = round(cuota_telegram, 3)
+                            existente["cuota_betano_estado"] = "historica_no_operativa"
+                            existente["cuota_betano_capturada_en"] = sello_telegram
                     existente["telegram_probabilidad"] = numero(p.get("probabilidad"))
             return
         fecha_partido = p.get("fecha")
