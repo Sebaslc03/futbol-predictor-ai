@@ -852,7 +852,7 @@ def main():
         resultado.pop("errores_consulta", None)
     guardar(resultado)
     print("==============================================")
-    print("VORTEX AI - RADAR BETANO MULTI-CASA")
+    print("VORTEX AI - RADAR DE CUOTAS MULTI-CASA")
     print("Bookmaker verificado:", bookmaker_name, "| ID:", bookmaker_id)
     print("Partidos consultados:", len(fixtures))
     print("Cuotas Bet365 nuevas:", confirmados)
