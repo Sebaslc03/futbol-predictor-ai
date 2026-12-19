@@ -62,7 +62,7 @@ jobs:
 
           parser = Extractor()
           parser.feed(Path("index.html").read_text(encoding="utf-8"))
-          codigo = "\\n".join(parser.partes)
+          codigo = "\n".join(parser.partes)
           if not codigo.strip():
               raise SystemExit("No se encontró JavaScript inline para validar.")
           Path("/tmp/vortex-inline.js").write_text(codigo, encoding="utf-8")
