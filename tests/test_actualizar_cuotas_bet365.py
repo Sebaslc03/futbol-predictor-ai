@@ -331,5 +331,32 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         self.assertEqual(resultado["Menos de 3.5 goles"]["estado"], "confirmada")
 
 
+    def test_prioriza_colombia_desde_campo_pais_del_motor_y_conserva_filtros(self):
+        colombia = self.oportunidad(1656656, horas=2, prob=82.6)
+        colombia.update({"pais": "Colombia", "liga": "Copa Colombia"})
+        europa = self.oportunidad(101, horas=1, prob=75)
+        europa.update({"pais": "Francia", "liga": "Ligue 1"})
+        no_validada = self.oportunidad(102, validada=False)
+        no_validada.update({"pais": "Colombia"})
+        baja_probabilidad = self.oportunidad(103, prob=64.9)
+        baja_probabilidad.update({"pais": "Colombia"})
+        mercado_no_cotizable = self.oportunidad(104, mercado="Más de 2.5 tarjetas")
+        mercado_no_cotizable.update({"pais": "Colombia"})
+        fuera_horizonte = self.oportunidad(105, horas=169)
+        fuera_horizonte.update({"pais": "Colombia"})
+
+        fixtures = cuotas.construir_fixtures_candidatos(
+            [europa, colombia, no_validada, baja_probabilidad,
+             mercado_no_cotizable, fuera_horizonte],
+            self.ahora,
+        )
+        self.assertEqual(fixtures["1656656"]["pais_liga"], "Colombia")
+        self.assertEqual(set(fixtures), {"101", "1656656"})
+        lote = cuotas.seleccionar_lote_cuotas(
+            fixtures, {}, self.ahora, limite=1
+        )
+        self.assertEqual(list(lote), ["1656656"])
+
+
 if __name__ == "__main__":
     unittest.main()
