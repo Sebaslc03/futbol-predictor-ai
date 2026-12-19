@@ -156,6 +156,23 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
         self.assertEqual(list(lote), ["101"])
 
+    def test_prioriza_colombia_sin_eliminar_filtros_ni_historial(self):
+        fixtures = {
+            "101": {"fixture_id": 101, "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                    "liga": "Premier League", "pais_liga": "Inglaterra",
+                    "mercados_solicitados": ["Menos de 3.5 goles"]},
+            "1656656": {"fixture_id": 1656656, "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                        "liga": "Copa Colombia", "pais_liga": "Colombia",
+                        "mercados_solicitados": ["Menos de 3.5 goles"]},
+        }
+        anteriores = {
+            "900": {"liga": "Premier League", "pais_liga": "Inglaterra",
+                    "cuotas": {"Menos de 3.5 goles": {"estado": "caducada",
+                    "bookmaker_id": 8, "cuota": 1.8}}},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["1656656"])
+
     def test_limite_del_selector_nunca_supera_diez(self):
         fixtures = {
             str(i): {"fixture_id": i, "fecha": (self.ahora + timedelta(hours=i)).isoformat(),

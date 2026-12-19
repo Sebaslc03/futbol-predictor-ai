@@ -476,10 +476,12 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
             prioridad_liga = puntuacion_historica_liga(meta, anteriores)
-            pendientes.append((-prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3]))
+            pais = str(meta.get("pais_liga") or "").strip().casefold()
+            prioridad_colombia = 0 if pais in {"colombia", "colombia (co)" } else 1
+            pendientes.append((prioridad_colombia, -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4]))
     maximo = max(1, min(10, int(limite)))
-    return {fila[3]: fila[4] for fila in pendientes[:maximo]}
+    return {fila[4]: fila[5] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
