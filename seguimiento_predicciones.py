@@ -47,6 +47,23 @@ def leer(ruta, defecto):
 def ahora():
     return datetime.now(timezone.utc).isoformat()
 
+
+def fechas_resultado_compatibles(fecha_a, fecha_b):
+    """Comprueba que dos fuentes se refieren al mismo kickoff (tolerancia de 6 h)."""
+    if not fecha_a or not fecha_b:
+        return True
+    try:
+        a = datetime.fromisoformat(str(fecha_a).replace("Z", "+00:00"))
+        b = datetime.fromisoformat(str(fecha_b).replace("Z", "+00:00"))
+        if a.tzinfo is None:
+            a = a.replace(tzinfo=timezone.utc)
+        if b.tzinfo is None:
+            b = b.replace(tzinfo=timezone.utc)
+        diferencia = abs((a.astimezone(timezone.utc) - b.astimezone(timezone.utc)).total_seconds())
+        return diferencia <= 6 * 3600
+    except (TypeError, ValueError, OverflowError):
+        return False
+
 def numero(v):
     if v is None or isinstance(v, bool):
         return None
@@ -187,6 +204,9 @@ def construir_resultados():
         if fid is None or gl is None or gv is None:
             continue
         anterior = mapa.get(str(fid), {})
+        if anterior and not fechas_resultado_compatibles(anterior.get("fecha"), p.get("fecha")):
+            # El mismo ID con fechas incompatibles no debe fusionar marcadores.
+            continue
         stats_historicas = estadisticas_api(p)
         stats_combinadas = combinar_estadisticas(
             anterior.get("estadisticas"), stats_historicas
