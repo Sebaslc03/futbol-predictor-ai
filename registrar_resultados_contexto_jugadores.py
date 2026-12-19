@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Añade resultados reales solo a snapshots con contexto útil prepartido.
+"""Añade resultados reales a probabilidades base; el impacto de contexto se filtra aparte.
 
 Lee únicamente los resultados locales consolidados por seguimiento_predicciones.
 No consulta APIs, no genera probabilidades experimentales y no modifica el motor.
@@ -40,11 +40,11 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
             omitidos += 1
             continue
 
-        # La misma validación estricta que usa la auditoría: kickoff, captura,
-        # entrenamiento y contenido real de jugadores/estadísticas.
+        # El resultado real permite evaluar las probabilidades base aunque
+        # falte contexto de jugadores. La auditoría de impacto mantiene su
+        # filtro estricto y solo compara fixtures con contexto prepartido válido.
         if not contextos_prepartido(fila):
             sin_contexto += 1
-            continue
 
         resultado = resultados.get(fixture)
         if not isinstance(resultado, dict):
