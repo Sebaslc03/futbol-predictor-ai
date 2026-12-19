@@ -1,4 +1,5 @@
 name: Recolectar datos completos de jugadores
+run-name: Recolector jugadores | ${{ github.event_name }} | ${{ github.run_id }}
 
 'on':
   schedule:
@@ -79,6 +80,27 @@ jobs:
           test -f datos/partidos.json
           python -m py_compile recolector_estadisticas_jugadores.py recolector_datos_jugadores.py
           python -m unittest discover -s tests -p 'test_recolector_*.py' -v
+
+      - name: Diagnosticar ejecución programada y cola (sin consumir API)
+        if: github.event_name == 'schedule'
+        shell: bash
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          set -euo pipefail
+          echo "Evento: ${GITHUB_EVENT_NAME}"
+          echo "Workflow run: ${GITHUB_RUN_ID}"
+          echo "Commit: ${GITHUB_SHA}"
+          echo "Horario UTC: ${{ github.event.schedule }}"
+          if [ -z "${API_FOOTBALL_KEY}" ]; then
+            echo "::error::El secreto API_FOOTBALL_KEY no está disponible para este workflow."
+            exit 1
+          fi
+          echo "API_FOOTBALL_KEY: presente (valor oculto)."
+          echo "=== Cola de estadísticas de temporada; modo de solo lectura ==="
+          python -u recolector_estadisticas_jugadores.py
+          echo "=== Cola de alineaciones, bajas y rendimiento; modo de solo lectura ==="
+          python -u recolector_datos_jugadores.py
 
       - name: Mostrar planes sin consultar la API
         if: github.event_name == 'workflow_dispatch' && (inputs.confirmar_consultas != true || inputs.modo_captura == 'plan_seguro')
