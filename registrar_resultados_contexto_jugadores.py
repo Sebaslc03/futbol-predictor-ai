@@ -93,7 +93,8 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
                 "resultado_parcial" if len(guardados) < len(base)
                 else "resultado_y_probabilidad_base_evaluables"
             )
-    datos["actualizado_resultados_en"] = ahora.isoformat()
+    if agregados:
+        datos["actualizado_resultados_en"] = ahora.isoformat()
     return {
         "resultados_mercado_agregados": agregados,
         "fixtures_sin_resultado": sin_resultado,
