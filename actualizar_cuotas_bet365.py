@@ -386,7 +386,7 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "local": item.get("local"),
             "visitante": item.get("visitante"),
             "liga": item.get("liga") or item.get("league") or item.get("competicion") or item.get("competition"),
-            "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country"),
+            "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country") or item.get("pais"),
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
         })
