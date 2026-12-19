@@ -32,8 +32,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Descargar proyecto
+      - name: Descargar la versión más reciente de main
         uses: actions/checkout@v4
+        with:
+          # workflow_run puede llegar a la cola con un SHA antiguo.
+          # Leer main al iniciar evita reprocesar un combo ya notificado.
+          ref: main
 
       - name: Preparar Python
         uses: actions/setup-python@v5
