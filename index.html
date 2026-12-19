@@ -5052,15 +5052,20 @@ function mostrarCentroOportunidades(){
   const combosGanados=tarjetasCombos.filter(g=>g.estado==="Acertada").length;
   const combosPerdidos=tarjetasCombos.filter(g=>g.estado==="Fallida").length;
   const combosPendientes=tarjetasCombos.length-combosGanados-combosPerdidos;
+  const combosHoy=tarjetasCombos.filter(g=>{
+    if(!Number.isFinite(g.enviada)||g.enviada<=0)return false;
+    return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(g.enviada))===fechaHoyCO;
+  }).length;
   destino.innerHTML=resumenCupoDiario+
     '<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos enviados</span></div>'+
+    '<div class="kpi-pro"><strong>'+combosHoy+'</strong><span>Enviados hoy</span></div>'+
     '<div class="kpi-pro"><strong>'+combosGanados+'</strong><span>Ganados</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPendientes+'</strong><span>Pendientes</span></div>'+
     '</div><div class="lista-oportunidades">'+
     tarjetasCombos.map((g,i)=>{
-      const fecha=fechaHora(g.items[0]?.fecha||g.items[0]?.enviada_en);
+      const fecha=fechaHora(g.enviada);
       const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
         const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida";
         const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
