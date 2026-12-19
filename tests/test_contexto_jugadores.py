@@ -85,7 +85,7 @@ class PruebasContextoJugadores(unittest.TestCase):
         self.assertEqual(jugador["goles"], 4)
         self.assertEqual(jugador["asistencias"], 2)
         self.assertEqual(jugador["tiros_a_puerta"], 8)
-        self.assertIsNone(jugador["rojas"])
+        self.assertEqual(jugador["rojas"], 0)
         resultado = contexto.contexto_para_partido(123, 10, 20, 39, 2026, indice, {})
         self.assertTrue(resultado["estadisticas_individuales_disponibles"])
         self.assertFalse(resultado["bajas_verificadas"])
