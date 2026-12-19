@@ -242,7 +242,11 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registro['origen'], 'Telegram')
             self.assertEqual(registro['estado'], 'Pendiente')
             self.assertEqual(registro['cuota_betano'], 1.91)
-            self.assertEqual(registro['cuota_betano_estado'], 'confirmada')
+            self.assertEqual(registro['cuota_betano_estado'], 'historica_no_operativa')
+            self.assertEqual(registro['cuota_estado'], 'historica_no_operativa')
+            self.assertEqual(registro['telegram_cuota_betano'], 1.91)
+            self.assertEqual(registro['telegram_cuota_betano_estado'], 'historica_no_operativa')
+            self.assertNotIn('telegram_cuota_confirmada_en', registro)
             self.assertEqual(registro['valor_esperado_pct'], 12.5)
 
 
@@ -291,7 +295,8 @@ class PruebasAuditoria(unittest.TestCase):
                 seg.registrar()
             registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
             self.assertEqual(registro['cuota_betano'], 1.91)
-            self.assertEqual(registro['cuota_betano_estado'], 'no_confirmada')
+            self.assertEqual(registro['cuota_betano_estado'], 'historica_sin_confirmacion')
+            self.assertEqual(registro['cuota_estado'], 'historica_sin_confirmacion')
             self.assertNotIn('telegram_cuota_betano', registro)
             self.assertNotIn('telegram_cuota_confirmada_en', registro)
 
@@ -445,7 +450,11 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(len(registros), 1)
             self.assertTrue(registros[0]["telegram_enviado"])
             self.assertEqual(registros[0]["cuota_betano"], 1.85)
-            self.assertEqual(registros[0]["cuota_betano_estado"], "confirmada")
+            self.assertEqual(registros[0]["cuota_betano_estado"], "historica_no_operativa")
+            self.assertEqual(registros[0]["cuota_estado"], "historica_no_operativa")
+            self.assertEqual(registros[0]["cuota_casa"], "Betano")
+            self.assertEqual(registros[0]["telegram_cuota_betano_estado"], "historica_no_operativa")
+            self.assertNotIn("telegram_cuota_confirmada_en", registros[0])
 
     def test_construir_resultados_no_fusiona_marcadores_con_fecha_incompatible(self):
         with tempfile.TemporaryDirectory() as carpeta:
