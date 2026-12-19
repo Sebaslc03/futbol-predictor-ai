@@ -83,6 +83,11 @@ def planificar(partidos, estado, momento):
         short = str((fixture.get("status") or {}).get("short") or "").upper()
         previo = registros.get(str(fid), {})
         if short in {"NS", "TBD", "1H", "HT", "2H", "ET", "BT"} and fecha - timedelta(minutes=VENTANA_ALINEACION_MIN) <= momento <= fecha + timedelta(minutes=90):
+            # Una alineación ya disponible es definitiva para este fixture:
+            # no volver a consumir API en cada ciclo de 15 minutos.
+            alineacion = previo.get("alineacion") or {}
+            if alineacion.get("estado") == "disponible":
+                continue
             sello = previo.get("alineacion_consultada_en")
             if not sello or momento - datetime.fromisoformat(sello) >= timedelta(minutes=REINTENTO_ALINEACION_MIN):
                 proximos.append((fecha, partido))
