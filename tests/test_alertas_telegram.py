@@ -534,12 +534,12 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertIn("5.83", mensaje)
         self.assertIn("Local 11 vs Visitante 11", mensaje)
 
-    def test_limite_diario_es_doce_selecciones_en_cuatro_combos_de_tres(self):
-        self.assertEqual(alertas_telegram.MAX_SELECCIONES_DIARIAS, 12)
-        self.assertEqual(alertas_telegram.MAX_COMBOS_DIARIOS, 4)
+    def test_limite_diario_es_seis_selecciones_en_dos_combos_de_tres(self):
+        self.assertEqual(alertas_telegram.MAX_SELECCIONES_DIARIAS, 6)
+        self.assertEqual(alertas_telegram.MAX_COMBOS_DIARIOS, 2)
         self.assertEqual(
             alertas_telegram.MAX_COMBOS_DIARIOS * alertas_telegram.SELECCIONES_POR_COMBO,
-            12,
+            6,
         )
         self.assertEqual(alertas_telegram.APUESTA_POR_COMBO_COP, 10000)
 
