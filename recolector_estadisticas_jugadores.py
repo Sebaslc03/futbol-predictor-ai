@@ -170,6 +170,7 @@ def candidatos_temporada(partidos, estado, momento):
             "country": previo.get("country"),
             "proximo_fixture": previo.get("proximo_fixture"),
             "fecha_proximo": previo.get("fecha_proximo") or "9999-12-31",
+            "ultima_consulta": ultimo or "",
         }
 
     # Añade equipos nuevos que juegan dentro de los próximos 14 días.
@@ -215,10 +216,19 @@ def candidatos_temporada(partidos, estado, momento):
                 "country": liga.get("country"),
                 "proximo_fixture": fixture.get("id"),
                 "fecha_proximo": fecha.isoformat(),
+                "ultima_consulta": previo.get("ultima_consulta") or "",
             }
+    # Dentro de cada nivel de prioridad, atiende primero la competición
+    # que lleva más tiempo sin consultarse. Así las colas grandes rotan y no
+    # dependen únicamente de la fecha del próximo partido.
     return sorted(
         candidatos.values(),
-        key=lambda x: (*prioridad_candidato(x), x["fecha_proximo"], x.get("league_name") or ""),
+        key=lambda x: (
+            *prioridad_candidato(x),
+            x.get("ultima_consulta") or "",
+            x["fecha_proximo"],
+            x.get("league_name") or "",
+        ),
     )
 
 
