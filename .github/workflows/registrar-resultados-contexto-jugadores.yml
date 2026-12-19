@@ -36,7 +36,7 @@ jobs:
       - name: Validar y registrar resultados locales
         run: |
           python -m py_compile seguimiento_predicciones.py registrar_resultados_contexto_jugadores.py
-          python -m unittest tests.test_registrar_resultados_contexto_jugadores -v
+          python -m unittest discover -s tests -p 'test_registrar_resultados_contexto_jugadores.py' -v
           python -u registrar_resultados_contexto_jugadores.py
       - name: Publicar únicamente el histórico de snapshots
         run: |
