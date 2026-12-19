@@ -123,6 +123,20 @@ def etiqueta_estado(estado):
     }.get(str(estado or "").upper(), "🟡 PENDIENTE")
 
 
+def combo_ya_notificado(selecciones):
+    """Evita repetir un resultado ya confirmado en cualquier registro del combo."""
+    selecciones = list(selecciones)
+    if not selecciones:
+        return False
+    if any(
+        x.get("combo_resultado_notificado") or x.get("combo_resultado_notificado_en")
+        for x in selecciones
+    ):
+        return True
+    # Compatibilidad con estados ya marcados por versiones anteriores.
+    return all(x.get("notificada") and x.get("notificada_en") for x in selecciones)
+
+
 def estado_global_combo(selecciones):
     estados = [str(x.get("estado") or "PENDIENTE").upper() for x in selecciones]
     if any(x == "PERDIDA" for x in estados):
@@ -300,7 +314,8 @@ def main():
     combos_enviados = 0
     combos_pendientes = 0
     for combo_id, selecciones in grupos_ordenados:
-        if any(x.get("combo_resultado_notificado") for x in selecciones):
+        if combo_ya_notificado(selecciones):
+            print(f"Combo omitido por protección anti-duplicados: {combo_id}")
             continue
         esperado = max([int(x.get("combo_selecciones") or 3) for x in selecciones] or [3])
         if len(selecciones) != esperado or not all(
