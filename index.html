@@ -1854,6 +1854,14 @@ footer{color:#7087a5;font-size:10px}
 @media(max-width:600px){.registro-resumen{grid-template-columns:repeat(2,minmax(0,1fr))}.registro-form-grid{grid-template-columns:1fr}.registro-item{grid-template-columns:minmax(0,1fr) auto}}
 .registro-combo-label{display:block;color:#b7c9df;font-size:11px;font-weight:800;margin-bottom:8px}.registro-combo-label select{display:block;width:100%;margin-top:6px;background:#0d1c30;color:#f4f8ff;border:1px solid #2a4566;border-radius:8px;padding:11px}.registro-combo-detalle{border:1px solid #284769;background:#0b1b30;border-radius:9px;padding:10px;color:#9fb5d0}.reference-side-column .registro-combo-label select{font-size:11px}.registro-combo-selecciones{font-size:11px;color:#a9bbd2;line-height:1.55;margin-top:7px}
 
+
+/* Identidad VORTEX: logotipo completo integrado sin recortes */
+.sidebar-brand{align-items:center!important;gap:9px!important;padding:10px 8px 18px!important;text-align:center}
+.sidebar-brand img{display:block!important;width:100%!important;max-width:178px!important;height:auto!important;max-height:146px!important;object-fit:contain!important;filter:drop-shadow(0 5px 16px rgba(0,95,190,.22))!important;border-radius:0!important}
+.sidebar-brand strong,.sidebar-brand>small:not(.brand-kicker){display:none!important}
+.sidebar-brand .brand-kicker{display:block!important;text-align:center!important;font-size:8px!important;letter-spacing:.12em!important;color:#72bfff!important}
+.hero-brand-mark{display:none!important}
+@media(max-width:760px){.sidebar-brand{display:flex!important;flex-direction:row!important;justify-content:center!important;align-items:center!important;padding:6px 8px 10px!important}.sidebar-brand img{width:158px!important;max-width:158px!important;max-height:130px!important}.sidebar-brand .brand-kicker{display:none!important}}
 </style>
 
 <style id="ocultar-panel-rendimiento-vortex">
@@ -2354,7 +2362,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 <main class="vortex-app">
   <aside class="sidebar">
     <a class="sidebar-brand" href="#" aria-label="VORTEX ANALYTICS AI inicio">
-      <img src="./assets/vortex-ai-logo.svg" alt="Emblema VORTEX AI: balón integrado en una V con órbita azul">
+      <img src="./assets/vortex-brand-lockup.svg" alt="VORTEX AI Sports Intelligence, emblema original completo">
       <small class="brand-kicker">PLATAFORMA DE INTELIGENCIA DEPORTIVA</small>
       <strong>VORTEX <span>ANALYTICS AI</span></strong>
       <small>La inteligencia detrás de cada predicción</small>
@@ -2382,7 +2390,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 
   <div class="app-content" id="inicio">
     <section class="reference-hero">
-      <div class="hero-brand-mark"><img src="./assets/vortex-ai-logo.svg" alt=""></div>
+      <div class="hero-brand-mark" aria-hidden="true"></div>
       <div class="hero-copy">
         <div class="hero-overline">PLATAFORMA DE INTELIGENCIA DEPORTIVA</div>
         <h1>VORTEX <span>ANALYTICS AI</span></h1>
