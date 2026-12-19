@@ -1,6 +1,6 @@
 {
   "version": 4,
-  "generado_en": "2026-12-19T17:48:10.939333+00:00",
+  "generado_en": "2026-12-19T17:55:00.479902+00:00",
   "fuente": "datos/auditoria_predicciones.json",
   "casa": "Bet365",
   "criterio": "Solo resultados cerrados con cuota confirmada y timestamp verificable. Para Telegram se usa el snapshot guardado al envío y se exige proximidad máxima de 20 minutos entre captura y envío. Para el motor, entre captura y generación. No se reutilizan cuotas actuales en partidos pasados.",
@@ -8,15 +8,26 @@
   "total_cerrados_con_cuota_y_hora_verificables": 0,
   "telegram_con_snapshot_verificable": 0,
   "telegram_pendientes_con_snapshot_verificable": {
-    "muestra": 0,
+    "muestra": 1,
     "por_rango_cuota": {
       "1.01–1.49": 0,
-      "1.50–1.79": 0,
+      "1.50–1.79": 1,
       "1.80–2.09": 0,
       "2.10–2.49": 0,
       "2.50+": 0
     },
-    "registros": [],
+    "registros": [
+      {
+        "fixture_id": 1557517,
+        "partido": "Arsenal - Manchester United",
+        "mercado": "Menos de 3.5 goles",
+        "probabilidad_pct": 65.9,
+        "cuota": 1.73,
+        "captura_en": "2026-12-19T17:49:25.084515+00:00",
+        "enviada_en": "2026-12-19T17:49:47.009286+00:00",
+        "estado": "Pendiente"
+      }
+    ],
     "nota": "Alertas Telegram enviadas con cuota y hora de captura verificables, pero aún pendientes de resultado. No forman parte del ROI hasta cerrarse."
   },
   "telegram_con_cuota_confirmada_pero_sin_hora_captura": {
