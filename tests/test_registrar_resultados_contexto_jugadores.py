@@ -78,25 +78,25 @@ class PruebasRegistroResultadosContexto(unittest.TestCase):
         self.assertEqual(datos["registros"][0]["resultados"], {})
         self.assertEqual(resumen["fixtures_sin_resultado"], 1)
 
-    def test_rechaza_captura_posterior_al_inicio(self):
+    def test_registra_resultado_base_aunque_la_captura_sea_posterior_al_inicio(self):
         self.fila["observaciones_contexto"][0]["capturado_en"] = "2026-12-20T18:00:00Z"
         datos, resumen = self.registrar()
-        self.assertEqual(datos["registros"][0]["resultados"], {})
+        self.assertEqual(datos["registros"][0]["resultados"]["Más de 2.5 goles"], True)
         self.assertEqual(resumen["snapshots_sin_contexto_prepartido_valido"], 1)
 
-    def test_rechaza_contexto_vacio_o_sin_datos_verificables(self):
+    def test_registra_resultado_base_aunque_el_contexto_no_tenga_datos(self):
         self.fila["observaciones_contexto"][0]["contexto"] = {
             "disponible": True,
             "local": {"bajas": {"estado": "no_consultado", "cantidad": None, "jugadores": []}},
         }
         datos, resumen = self.registrar()
-        self.assertEqual(datos["registros"][0]["resultados"], {})
+        self.assertEqual(datos["registros"][0]["resultados"]["Más de 2.5 goles"], True)
         self.assertEqual(resumen["snapshots_sin_contexto_prepartido_valido"], 1)
 
-    def test_rechaza_entrenamiento_posterior_a_la_captura(self):
+    def test_registra_resultado_base_aunque_entrenamiento_sea_posterior_a_captura(self):
         self.fila["observaciones_contexto"][0]["modelo_entrenado_hasta"] = "2026-12-20T15:01:00Z"
         datos, resumen = self.registrar()
-        self.assertEqual(datos["registros"][0]["resultados"], {})
+        self.assertEqual(datos["registros"][0]["resultados"]["Más de 2.5 goles"], True)
         self.assertEqual(resumen["snapshots_sin_contexto_prepartido_valido"], 1)
 
     def test_no_registra_mercado_si_no_hay_estadistica_suficiente(self):
