@@ -45,7 +45,7 @@ class PruebasRegistroResultadosContexto(unittest.TestCase):
     def test_no_sobrescribe_resultados_existentes(self):
         self.fila["resultados"] = {"Más de 2.5 goles": False}
         datos = {"registros": [self.fila]}
-        enriquecer(datos, {"123": {"goles_local": 3, "goles_visitante": 1}},
+        enriquecer(datos, {"123": {"goles_local": 2, "goles_visitante": 1}},
                    self.evaluar)
         self.assertFalse(datos["registros"][0]["resultados"]["Más de 2.5 goles"])
         self.assertTrue(datos["registros"][0]["resultados"]["Menos de 3.5 goles"])
