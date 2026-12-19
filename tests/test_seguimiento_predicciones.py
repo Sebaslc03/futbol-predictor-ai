@@ -451,6 +451,8 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertTrue(registros[0]["telegram_enviado"])
             self.assertEqual(registros[0]["cuota_betano"], 1.85)
             self.assertEqual(registros[0]["cuota_betano_estado"], "historica_no_operativa")
+            self.assertEqual(registros[0]["cuota_estado"], "historica_no_operativa")
+            self.assertEqual(registros[0]["cuota_casa"], "Betano")
             self.assertEqual(registros[0]["telegram_cuota_betano_estado"], "historica_no_operativa")
             self.assertNotIn("telegram_cuota_confirmada_en", registros[0])
 
