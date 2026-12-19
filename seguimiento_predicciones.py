@@ -570,7 +570,10 @@ def registrar():
                         existente["telegram_cuota_betano"] = round(cuota_telegram, 3)
                         existente["telegram_cuota_betano_estado"] = "historica_no_operativa"
                         existente["telegram_cuota_betano_capturada_en"] = sello_telegram
-                        if (numero(existente.get("cuota_betano")) or 0) <= 1:
+                        if (existente.get("cuota_bet365") is None):
+                            existente["cuota"] = round(cuota_telegram, 3)
+                            existente["cuota_casa"] = "Betano"
+                            existente["cuota_estado"] = "historica_no_operativa"
                             existente["cuota_betano"] = round(cuota_telegram, 3)
                             existente["cuota_betano_estado"] = "historica_no_operativa"
                             existente["cuota_betano_capturada_en"] = sello_telegram
