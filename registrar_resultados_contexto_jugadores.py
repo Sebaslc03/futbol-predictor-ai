@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Añade resultados reales a snapshots prepartido de jugadores.
+"""Añade resultados reales solo a snapshots con contexto útil prepartido.
 
 Lee únicamente los resultados locales consolidados por seguimiento_predicciones.
 No consulta APIs, no genera probabilidades experimentales y no modifica el motor.
@@ -11,23 +11,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from seguimiento_predicciones import construir_resultados, evaluar
+from auditar_backtest_contexto_jugadores import contextos_prepartido
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVO = ROOT / "datos" / "backtest_contexto_jugadores.json"
 
 
-def fecha(valor):
-    try:
-        dato = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
-        if dato.tzinfo is None:
-            dato = dato.replace(tzinfo=timezone.utc)
-        return dato.astimezone(timezone.utc)
-    except (TypeError, ValueError, OverflowError):
-        return None
-
-
 def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
-    """Vincula por fixture_id y evalúa solo mercados con resultado determinable."""
+    """Vincula por fixture_id solo si existe contexto verificable prepartido."""
     ahora = ahora or datetime.now(timezone.utc)
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=timezone.utc)
@@ -38,20 +29,23 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
     if not isinstance(resultados, dict):
         raise ValueError("La fuente de resultados no contiene un mapa válido.")
 
-    agregados = sin_resultado = omitidos = 0
+    agregados = sin_resultado = omitidos = sin_contexto = 0
     for fila in datos["registros"]:
         if not isinstance(fila, dict):
             omitidos += 1
             continue
+
         fixture = str(fila.get("fixture_id") or "").strip()
-        kickoff = fecha(fila.get("fecha"))
-        captura = fecha(fila.get("contexto_capturado_en"))
-        generado = fecha(fila.get("modelo_generado_en"))
-        entrenado = fecha(fila.get("modelo_entrenado_hasta"))
-        if (not fixture or not kickoff or not captura or not generado or not entrenado
-                or captura >= kickoff or generado >= kickoff or entrenado >= kickoff):
+        if not fixture:
             omitidos += 1
             continue
+
+        # La misma validación estricta que usa la auditoría: kickoff, captura,
+        # entrenamiento y contenido real de jugadores/estadísticas.
+        if not contextos_prepartido(fila):
+            sin_contexto += 1
+            continue
+
         resultado = resultados.get(fixture)
         if not isinstance(resultado, dict):
             sin_resultado += 1
@@ -61,6 +55,7 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
         if not isinstance(base, dict) or not base:
             omitidos += 1
             continue
+
         guardados = fila.get("resultados")
         if not isinstance(guardados, dict):
             guardados = {}
@@ -88,16 +83,19 @@ def enriquecer(datos, resultados, evaluar_mercado, ahora=None):
                 "fuente": "resultados_locales_consolidados",
             }
             agregados += 1
+
         if guardados:
             fila["estado"] = (
                 "resultado_parcial" if len(guardados) < len(base)
                 else "resultado_y_probabilidad_base_evaluables"
             )
+
     if agregados:
         datos["actualizado_resultados_en"] = ahora.isoformat()
     return {
         "resultados_mercado_agregados": agregados,
         "fixtures_sin_resultado": sin_resultado,
+        "snapshots_sin_contexto_prepartido_valido": sin_contexto,
         "snapshots_omitidos": omitidos,
         "snapshots_totales": len(datos["registros"]),
     }
