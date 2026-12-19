@@ -4991,7 +4991,13 @@ function mostrarCentroOportunidades(){
           _seguimientoTelegram:true
         });
       }else{
+        // El registro oficial de Telegram manda sobre los datos archivados localmente.
+        // Evita que una fecha de partido antigua se reutilice como fecha de envío.
         existente.combo_id=id;
+        existente.enviada_en=p.enviada_en||existente.enviada_en;
+        existente.combo_cuota_total=p.combo_cuota_total??existente.combo_cuota_total;
+        existente.combo_casa=p.combo_casa||existente.combo_casa;
+        existente.cuota_casa=p.cuota_casa||existente.cuota_casa;
         existente._seguimientoTelegram=true;
       }
     });
@@ -5058,7 +5064,7 @@ function mostrarCentroOportunidades(){
   }).length;
   destino.innerHTML=resumenCupoDiario+
     '<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos enviados</span></div>'+
+    '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos en historial</span></div>'+
     '<div class="kpi-pro"><strong>'+combosHoy+'</strong><span>Enviados hoy</span></div>'+
     '<div class="kpi-pro"><strong>'+combosGanados+'</strong><span>Ganados</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
