@@ -1,6 +1,9 @@
 name: Recolectar datos completos de jugadores
 
 'on':
+  schedule:
+    # Recolección incremental de jugadores cada 4 horas; cada ciclo tiene límites estrictos.
+    - cron: '23 */4 * * *'
   pull_request:
     paths:
       - '.github/workflows/recolectar-datos-jugadores.yml'
@@ -192,21 +195,21 @@ jobs:
           exit 1
 
       - name: MODO REAL - recolectar estadísticas individuales (máximo 5 páginas)
-        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
+        if: (inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_PAGINAS_JUGADORES_TEMPORADA: "5"
         run: python -u recolector_estadisticas_jugadores.py --ejecutar
 
       - name: MODO REAL - recolectar alineaciones, bajas y rendimiento (máximo 4 tareas)
-        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
+        if: (inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
           VORTEX_JUGADORES_MAX_FIXTURES: "4"
         run: python -u recolector_datos_jugadores.py --ejecutar
 
       - name: Validar archivos de salida
-        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
+        if: (inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule'
         run: |
           python - <<'PY'
           import json
@@ -222,7 +225,7 @@ jobs:
           PY
 
       - name: Guardar únicamente los nuevos datos de jugadores
-        if: inputs.confirmar_consultas == true && inputs.modo_captura == 'completo'
+        if: (inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule'
         shell: bash
         run: |
           set -euo pipefail
