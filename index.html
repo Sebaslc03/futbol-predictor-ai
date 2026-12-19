@@ -2363,6 +2363,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 @media(max-width:760px){.sidebar-brand{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;padding:4px 6px 9px!important}.sidebar-brand img{width:190px!important;max-width:min(190px,70vw)!important;height:auto!important;max-height:78px!important}}
 </style>
 
+  <link rel="stylesheet" href="./dashboard-contexto-jugadores.css">
 </head>
 
 <body>
@@ -2380,6 +2381,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
       <a href="#centroOportunidades"><span class="side-icon">▦</span>Combos</a>
       <a href="#panelMotor"><span class="side-icon">✧</span>Análisis IA</a>
       <a href="#panelRecolectorVisible"><span class="side-icon">▥</span>Estadísticas</a>
+      <a href="#panelContextoJugadores"><span class="side-icon">♙</span>Contexto jugadores</a>
       <a href="#panelAuditoria"><span class="side-icon">✓</span>Auditoría</a>
       <a href="#estadoSistema"><span class="side-icon">⚙</span>Estado del sistema</a>
     </nav>
@@ -2417,6 +2419,102 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
       <article class="estadistica stat-card stat-target"><span class="stat-icon">◎</span><div><strong class="numero" id="totalPredicciones">—</strong><span class="secundario">Análisis generados</span></div><small class="stat-trend">MOTOR VORTEX ANALYTICS AI</small></article>
       <article class="estadistica stat-card stat-check"><span class="stat-icon">✓</span><div><strong class="numero" id="totalHistorico">—</strong><span class="secundario">Resultados históricos</span></div><small class="stat-trend">REGISTRO HISTÓRICO</small></article>
     </section>
+    <section id="panelContextoJugadores" class="cj-panel" aria-labelledby="cjTitulo">
+      <div class="cj-head">
+        <div>
+          <span class="cj-eyebrow">CONTROL DE CALIDAD · SOLO LECTURA</span>
+          <h2 id="cjTitulo">Cobertura de contexto de jugadores</h2>
+          <p>Estadísticas individuales, alineaciones, suplentes, bajas y seguimiento de resultados. Este panel informa la cobertura real; no modifica el motor ni las probabilidades.</p>
+        </div>
+        <div class="cj-actions">
+          <span id="cjEstadoDatos" class="cj-status" role="status" aria-live="polite">Preparando panel...</span>
+          <button id="cjActualizar" class="cj-button" type="button">↻ Actualizar datos</button>
+        </div>
+      </div>
+
+      <div class="cj-grid">
+        <article class="cj-card"><small>Jugadores capturados</small><strong id="cjJugadores" class="cj-value">—</strong><span class="cj-sub">Registros de jugadores en estadísticas de temporada</span></article>
+        <article class="cj-card"><small>Equipos / competición</small><strong id="cjTemporadaTotal" class="cj-value">—</strong><span class="cj-sub">Registros de temporada en cola</span></article>
+        <article class="cj-card"><small>Fixtures registrados en el recolector</small><strong id="cjFixturesTotal" class="cj-value">—</strong><span class="cj-sub">Fixtures con algún registro del recolector</span></article>
+        <article class="cj-card"><small>Snapshots históricos</small><strong id="cjSnapshots" class="cj-value">—</strong><span class="cj-sub">Partidos conservados para auditoría</span></article>
+      </div>
+
+      <div class="cj-section">
+        <h3>Estadísticas individuales por temporada</h3>
+        <div class="cj-breakdown">
+          <div><b id="cjTemporadaCompleta">—</b><small>Completas</small></div>
+          <div><b id="cjTemporadaPendiente">—</b><small>Pendientes</small></div>
+          <div><b id="cjTemporadaSinDatos">—</b><small>Sin datos / reintentables</small></div>
+        </div>
+      </div>
+
+      <div class="cj-section">
+        <h3>Calidad de captura por partido</h3>
+        <div class="cj-two">
+          <article class="cj-card">
+            <small>Alineaciones y suplentes</small>
+            <div class="cj-track"><span id="cjBarAlineacion"></span></div>
+            <div class="cj-breakdown">
+              <div><b id="cjAlineacionDisponible">—</b><small>Disponibles</small></div>
+              <div><b id="cjAlineacionSinDatos">—</b><small>Consultadas sin datos</small></div>
+              <div><b id="cjAlineacionNoConsultado">—</b><small>No consultadas</small></div>
+            </div>
+          </article>
+          <article class="cj-card">
+            <small>Bajas / lesiones / suspensiones</small>
+            <div class="cj-track"><span id="cjBarBajas"></span></div>
+            <div class="cj-breakdown">
+              <div><b id="cjBajasDisponible">—</b><small>Disponibles</small></div>
+              <div><b id="cjBajasSinDatos">—</b><small>Consultadas sin datos</small></div>
+              <div><b id="cjBajasNoConsultado">—</b><small>No consultadas</small></div>
+            </div>
+          </article>
+          <article class="cj-card">
+            <small>Rendimiento individual final</small>
+            <div class="cj-track"><span id="cjBarRendimiento"></span></div>
+            <div class="cj-breakdown">
+              <div><b id="cjRendimientoDisponible">—</b><small>Disponibles</small></div>
+              <div><b id="cjRendimientoSinDatos">—</b><small>Sin datos / reintento</small></div>
+              <div><b id="cjRendimientoNoConsultado">—</b><small>No consultados</small></div>
+            </div>
+          </article>
+          <article class="cj-card">
+            <small>Contexto prepartido válido</small>
+            <div class="cj-value"><span id="cjConContexto">—</span></div>
+            <div class="cj-track"><span id="cjBarContexto"></span></div>
+            <span class="cj-sub">Snapshots que superan la validación de fechas y contenido</span>
+          </article>
+        </div>
+      </div>
+
+      <div class="cj-section">
+        <h3>Auditoría de resultados y contexto</h3>
+        <div class="cj-grid">
+          <article class="cj-card"><small>Partidos cerrados con contexto</small><strong id="cjCerradosContexto" class="cj-value">—</strong><span class="cj-sub">Partidos, no mercados independientes</span></article>
+          <article class="cj-card"><small>Pares mercado / resultado</small><strong id="cjPares" class="cj-value">—</strong><span class="cj-sub">Con probabilidad base evaluable</span></article>
+          <article class="cj-card"><small>Partidos cerrados en histórico</small><strong id="cjCerrados" class="cj-value">—</strong><span class="cj-sub">Con resultado real registrado</span></article>
+          <article class="cj-card"><small>Probabilidades experimentales</small><strong id="cjExperimentales" class="cj-value">—</strong><span class="cj-sub">Valores registrados hasta ahora</span></article>
+        </div>
+        <table class="cj-table">
+          <thead><tr><th>Control adicional</th><th>Partidos</th></tr></thead>
+          <tbody>
+            <tr><td>Con contexto prepartido pendiente de resultado</td><td id="cjPendientes">—</td></tr>
+            <tr><td>Con contexto tardío o inválido</td><td id="cjInvalidos">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cj-section">
+        <h3>Última actualización de cada archivo</h3>
+        <div class="cj-dates">
+          <div class="cj-date"><small>Estadísticas de temporada</small><span id="cjFechaTemporada">—</span></div>
+          <div class="cj-date"><small>Alineaciones, bajas y rendimiento</small><span id="cjFechaFixtures">—</span></div>
+          <div class="cj-date"><small>Resultados del backtest</small><span id="cjFechaBacktest">—</span></div>
+        </div>
+      </div>
+      <div class="cj-note">Importante: «No consultado» no significa «sin lesiones» ni «sin alineación». Los pares de mercado sirven para evaluar mercados, pero no deben contarse como partidos independientes. Las probabilidades actuales permanecen intactas mientras no exista una validación estadística suficiente.</div>
+    </section>
+
 
     <section class="dashboard-modules" aria-label="Módulos principales de VORTEX">
       <div class="dashboard-modules-heading">
@@ -6410,5 +6508,6 @@ window.addEventListener("pageshow",actualizarAlVolver);
  });
 })();
 </script>
+<script src="./dashboard-contexto-jugadores.js" defer></script>
 </body>
 </html>
