@@ -47,6 +47,43 @@ def _sumar(registros, ruta):
     return round(total, 1) if encontrados else None
 
 
+def _detalle_jugadores(registro):
+    """Conserva métricas individuales verificadas; no sustituye datos ausentes por cero."""
+    jugadores = registro.get("jugadores")
+    if not isinstance(jugadores, list):
+        return []
+    salida = []
+    rutas = {
+        "minutos": ("games", "minutes"),
+        "apariciones": ("games", "appearences"),
+        "valoracion": ("games", "rating"),
+        "goles": ("goals", "total"),
+        "asistencias": ("goals", "assists"),
+        "tiros_totales": ("shots", "total"),
+        "tiros_a_puerta": ("shots", "on"),
+        "amarillas": ("cards", "yellow"),
+        "rojas": ("cards", "red"),
+    }
+    for jugador in jugadores:
+        if not isinstance(jugador, dict):
+            continue
+        estadisticas = jugador.get("statistics")
+        if not isinstance(estadisticas, list) or not estadisticas or not isinstance(estadisticas[0], dict):
+            continue
+        fila = estadisticas[0]
+        persona = jugador.get("player") or {}
+        if not isinstance(persona, dict):
+            persona = {}
+        detalle = {"id": persona.get("id"), "nombre": persona.get("name")}
+        for campo, ruta in rutas.items():
+            valor = fila
+            for clave in ruta:
+                valor = valor.get(clave) if isinstance(valor, dict) else None
+            detalle[campo] = _numero(valor)
+        salida.append(detalle)
+    return salida
+
+
 def _estadisticas_equipo(registro):
     jugadores = registro.get("jugadores")
     if not isinstance(jugadores, list) or not jugadores:
@@ -88,6 +125,7 @@ def _estadisticas_equipo(registro):
         "tarjetas_amarillas": suma(("cards", "yellow")),
         "tarjetas_rojas": suma(("cards", "red")),
         "valoracion_media": round(sum(rating_validos) / len(rating_validos), 2) if rating_validos else None,
+        "detalle_jugadores": _detalle_jugadores(registro),
     }
 
 
@@ -206,6 +244,26 @@ def contexto_para_partido(fixture_id, local_id, visitante_id, liga_id, temporada
         for lado in salida.values()
     )
     salida["disponible"] = hay_datos
+    salida["estadisticas_individuales_disponibles"] = any(
+        bool((lado.get("estadisticas_temporada") or {}).get("detalle_jugadores"))
+        for lado in salida.values() if isinstance(lado, dict)
+    )
+    salida["bajas_verificadas"] = any(
+        lado["bajas"]["estado"] == "disponible"
+        for lado in (salida["local"], salida["visitante"])
+    )
+    salida["alineacion_verificada"] = any(
+        lado["alineacion"]["estado"] == "disponible"
+        for lado in (salida["local"], salida["visitante"])
+    )
+    if salida["alineacion_verificada"] or salida["bajas_verificadas"]:
+        salida["nivel_datos"] = "contexto_prepartido_verificado"
+    elif salida["estadisticas_individuales_disponibles"]:
+        salida["nivel_datos"] = "estadisticas_individuales_temporada"
+    elif hay_datos:
+        salida["nivel_datos"] = "estadisticas_agregadas_temporada"
+    else:
+        salida["nivel_datos"] = "sin_contexto_disponible"
     salida["ajuste_probabilidades"] = {
         "aplicado": False,
         "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades.",
