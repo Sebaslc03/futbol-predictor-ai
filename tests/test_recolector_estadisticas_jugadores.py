@@ -118,6 +118,24 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         tareas = r.planificar_paginas([p], estado, ahora)
         self.assertTrue(any(t[1]["team_id"] == 10 for t in tareas))
 
+    def test_prioriza_competicion_mas_antigua_dentro_de_misma_prioridad(self):
+        ahora = datetime(2026, 12, 19, 12, 0, tzinfo=TZ)
+        p = partido(1, ahora + timedelta(days=1), team_home=10, team_away=20)
+        estado = {"competiciones": {
+            "10:39:2026": {
+                "team_id": 10, "league_id": 39, "season": 2026,
+                "estado": "sin_datos_reintentable", "jugadores": [],
+                "ultima_consulta": (ahora - timedelta(hours=48)).isoformat(),
+            },
+            "20:39:2026": {
+                "team_id": 20, "league_id": 39, "season": 2026,
+                "estado": "sin_datos_reintentable", "jugadores": [],
+                "ultima_consulta": (ahora - timedelta(hours=25)).isoformat(),
+            },
+        }}
+        tareas = r.planificar_paginas([p], estado, ahora, limite=1)
+        self.assertEqual(tareas[0][1]["team_id"], 10)
+
     def test_limite_cero_no_programa_tareas(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         p = partido(1, ahora + timedelta(days=1))
