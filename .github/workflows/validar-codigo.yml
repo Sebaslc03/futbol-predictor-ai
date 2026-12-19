@@ -7,6 +7,8 @@ name: Validar código VORTEX AI
     paths:
       - '**.py'
       - 'index.html'
+      - '*.js'
+      - '*.css'
       - 'tests/**'
       - '.github/workflows/validar-codigo.yml'
       - '.github/workflows/**'
@@ -69,6 +71,8 @@ jobs:
           print("JavaScript extraído para validación.")
           PY
           node --check /tmp/vortex-inline.js
+          node --check dashboard-contexto-jugadores.js
+          node --test tests/dashboard_contexto_jugadores.test.js
 
       - name: Ejecutar pruebas del motor
         run: python -m unittest discover -s tests -v
