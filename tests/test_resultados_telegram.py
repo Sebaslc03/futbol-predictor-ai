@@ -29,6 +29,18 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
             },
         ]
 
+    def test_combo_ya_notificado_se_omite_por_marca_de_resultado(self):
+        selecciones = [dict(x, combo_resultado_notificado=True) for x in self.selecciones]
+        self.assertTrue(resultados_telegram.combo_ya_notificado(selecciones))
+
+    def test_combo_ya_notificado_se_omite_por_marcas_heredadas(self):
+        selecciones = [dict(x, notificada=True, notificada_en="2026-12-19T12:00:00Z")
+                       for x in self.selecciones]
+        self.assertTrue(resultados_telegram.combo_ya_notificado(selecciones))
+
+    def test_combo_no_notificado_no_se_omite(self):
+        self.assertFalse(resultados_telegram.combo_ya_notificado(self.selecciones))
+
     def test_un_combo_con_una_perdida_se_cierra_como_perdido(self):
         self.assertEqual(resultados_telegram.estado_global_combo(self.selecciones), "PERDIDO")
 
