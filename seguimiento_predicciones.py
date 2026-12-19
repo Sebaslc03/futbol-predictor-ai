@@ -172,7 +172,7 @@ def construir_resultados():
         fid = f.get("id")
         if fid is not None and gl is not None and gv is not None:
             mapa[str(fid)] = {
-                "fixture_id": fid, "goles_local": gl, "goles_visitante": gv,
+                "fixture_id": fid, "fecha": f.get("date"), "goles_local": gl, "goles_visitante": gv,
                 "estado": estado, "finalizado_en": ahora(),
                 "estadisticas": estadisticas_api(p),
             }
@@ -195,6 +195,7 @@ def construir_resultados():
             **anterior, "fixture_id": fid, "goles_local": gl,
             "goles_visitante": gv, "estadisticas": stats_combinadas,
             "estado": anterior.get("estado", p.get("estado", "FT")),
+            "fecha": anterior.get("fecha") or p.get("fecha"),
         }
     return mapa
 
