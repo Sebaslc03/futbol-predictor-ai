@@ -77,6 +77,21 @@ class PruebasContextoJugadores(unittest.TestCase):
         self.assertIsNone(resultado["local"]["alineacion"]["titulares"])
         self.assertFalse(resultado["disponible"])
 
+    def test_conserva_metricas_individuales_y_nivel_de_disponibilidad(self):
+        indice = contexto.construir_indice_temporada(self.temporada)
+        jugador = indice[("10", "39", "2026")]["detalle_jugadores"][0]
+        self.assertEqual(jugador["id"], 1)
+        self.assertEqual(jugador["minutos"], 900)
+        self.assertEqual(jugador["goles"], 4)
+        self.assertEqual(jugador["asistencias"], 2)
+        self.assertEqual(jugador["tiros_a_puerta"], 8)
+        self.assertIsNone(jugador["rojas"])
+        resultado = contexto.contexto_para_partido(123, 10, 20, 39, 2026, indice, {})
+        self.assertTrue(resultado["estadisticas_individuales_disponibles"])
+        self.assertFalse(resultado["bajas_verificadas"])
+        self.assertFalse(resultado["alineacion_verificada"])
+        self.assertEqual(resultado["nivel_datos"], "estadisticas_individuales_temporada")
+
     def test_contexto_no_modifica_probabilidades_sin_calibracion(self):
         resultado = contexto.contexto_para_partido(999, 10, 20, 39, 2026, {}, {})
         self.assertFalse(resultado["ajuste_probabilidades"]["aplicado"])
