@@ -35,6 +35,19 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         estado = {"fixtures": {"1": {"alineacion_consultada_en": (ahora - timedelta(minutes=16)).isoformat()}}}
         self.assertEqual(len(r.planificar([partido], estado, ahora)), 1)
 
+    def test_no_repite_alineacion_que_ya_esta_disponible(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partido = fixture(1, ahora + timedelta(minutes=60))
+        estado = {
+            "fixtures": {
+                "1": {
+                    "alineacion": {"estado": "disponible", "datos": [{"team": {"id": 10}}]},
+                    "alineacion_consultada_en": (ahora - timedelta(hours=1)).isoformat(),
+                }
+            }
+        }
+        self.assertEqual(r.planificar([partido], estado, ahora), [])
+
     def test_finalizado_programa_estadisticas_individuales_una_vez(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partido = fixture(2, ahora - timedelta(hours=2), "FT")
