@@ -1,0 +1,31 @@
+name: Auditoría manual de contexto de jugadores
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auditoria-contexto-jugadores
+  cancel-in-progress: false
+
+jobs:
+  auditar:
+    name: Auditar histórico sin modificarlo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Ejecutar auditoría de solo lectura
+        run: |
+          python auditar_backtest_contexto_jugadores.py
