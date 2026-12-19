@@ -1,0 +1,52 @@
+name: Registrar resultados de snapshots de jugadores
+
+'on':
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_run:
+    workflows:
+      - Resultados de pronósticos VORTEX AI por Telegram
+      - Actualizar partidos en directo
+      - Actualizar partidos, historial y predicciones
+    types:
+      - completed
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-data-pipeline
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  registrar:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validar y registrar resultados locales
+        run: |
+          python -m py_compile seguimiento_predicciones.py registrar_resultados_contexto_jugadores.py
+          python -m unittest tests.test_registrar_resultados_contexto_jugadores -v
+          python -u registrar_resultados_contexto_jugadores.py
+      - name: Publicar únicamente el histórico de snapshots
+        run: |
+          ARCHIVO="datos/backtest_contexto_jugadores.json"
+          if [ -z "$(git status --porcelain -- "$ARCHIVO")" ]; then
+            echo "No hay nuevos resultados para incorporar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$ARCHIVO"
+          git commit -m "Registrar resultados reales en snapshots de jugadores"
+          git push origin HEAD:main
