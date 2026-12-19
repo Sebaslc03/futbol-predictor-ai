@@ -233,6 +233,19 @@ jobs:
           VORTEX_JUGADORES_MAX_FIXTURES: "4"
         run: python -u recolector_datos_jugadores.py --ejecutar
 
+      - name: Respaldar datos recolectados antes de integrar en main
+        if: always() && ((inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule')
+        uses: actions/upload-artifact@v4
+        with:
+          name: vortex-datos-jugadores-run-${{ github.run_id }}
+          path: |
+            datos/estadisticas_jugadores_temporada.json
+            datos/estadisticas_jugadores_temporada.json.bak
+            datos/datos_jugadores.json
+            datos/datos_jugadores.json.bak
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Validar archivos de salida
         if: (inputs.confirmar_consultas == true && inputs.modo_captura == 'completo') || github.event_name == 'schedule'
         run: |
