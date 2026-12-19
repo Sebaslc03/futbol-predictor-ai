@@ -43,7 +43,6 @@ MAX_COMBOS_DIARIOS = max(
         int(os.getenv("VORTEX_MAX_COMBOS_DIARIOS", "2")),
     ),
 )
-APUESTA_POR_COMBO_COP = 10000  # Importe fijo por combo, en COP.
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
 MAX_EDAD_CUOTA_MINUTOS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS", "10"))
 MAX_EDAD_HORAS = float(os.getenv("VORTEX_ALERTA_MAX_EDAD_HORAS", "36"))
@@ -472,8 +471,6 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             "selecciones": list(grupo),
             "cuota_total": round(cuota_total, 2),
             "casa": str(grupo[0].get("cuota_casa") or "Bet365"),
-            "apuesta_cop": APUESTA_POR_COMBO_COP,
-            "retorno_bruto_cop": round(APUESTA_POR_COMBO_COP * cuota_total),
         })
 
     for clave_grupo in dias:
@@ -493,7 +490,6 @@ def construir_mensaje_combo(combo, numero):
     partes = [
         f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
         f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Bet365'))}): {combo['cuota_total']:.2f}</b>",
-        f"💰 Apuesta por combo: ${int(combo.get('apuesta_cop', APUESTA_POR_COMBO_COP)):,} COP | Retorno bruto teórico: ${int(combo.get('retorno_bruto_cop', APUESTA_POR_COMBO_COP * combo['cuota_total'])):,} COP",
         "",
     ]
     for indice, item in enumerate(combo["selecciones"], 1):
@@ -621,8 +617,6 @@ def registrar_prediccion_enviada(item, combo=None):
             "combo_cuota_total": combo.get("cuota_total") if combo else None,
             "combo_casa": combo.get("casa") if combo else None,
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
-            "combo_apuesta_cop": combo.get("apuesta_cop", APUESTA_POR_COMBO_COP) if combo else None,
-            "combo_retorno_bruto_cop": combo.get("retorno_bruto_cop") if combo else None,
             "cuota": item.get("cuota", item.get("cuota_bet365")),
             "cuota_casa": item.get("cuota_casa", "Bet365"),
             "cuota_fuente": item.get("cuota_fuente", "API-Football / Bet365"),
@@ -643,8 +637,6 @@ def registrar_prediccion_enviada(item, combo=None):
         "combo_cuota_total": combo.get("cuota_total") if combo else None,
         "combo_casa": combo.get("casa") if combo else None,
         "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
-        "combo_apuesta_cop": combo.get("apuesta_cop", APUESTA_POR_COMBO_COP) if combo else None,
-        "combo_retorno_bruto_cop": combo.get("retorno_bruto_cop") if combo else None,
         "fixture_id": item.get("fixture_id"),
         "fecha": item.get("fecha"),
         "liga": item.get("liga"),
@@ -767,7 +759,7 @@ def main():
     print(
         f"Resumen Telegram: candidatas_validas={len(candidatas)}, "
         f"nuevas_pendientes={len(nuevas)}, combos_enviados_hoy={combos_enviados_hoy}, "
-        f"cupo_diario_combos={MAX_COMBOS_DIARIOS}, apuesta_por_combo_cop={APUESTA_POR_COMBO_COP}, "
+        f"cupo_diario_combos={MAX_COMBOS_DIARIOS}, "
         f"selecciones_por_combo={SELECCIONES_POR_COMBO}, combos_listos={len(combos)}, "
         f"selecciones_sin_combo={len(nuevas) - len(seleccionadas)}, "
         f"bloqueo_legacy_hoy={bloqueo_activo}."
