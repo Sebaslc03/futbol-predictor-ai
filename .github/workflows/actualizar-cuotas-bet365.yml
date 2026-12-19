@@ -47,7 +47,7 @@ jobs:
       - name: Consultar cuotas reales Bet365
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '5'
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '7'
           VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '5'
         run: python -u actualizar_cuotas_bet365.py
 
