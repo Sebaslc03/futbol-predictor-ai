@@ -447,5 +447,25 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registros[0]["cuota_betano"], 1.85)
             self.assertEqual(registros[0]["cuota_betano_estado"], "confirmada")
 
+    def test_construir_resultados_no_fusiona_marcadores_con_fecha_incompatible(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            partidos = base / "partidos.json"
+            historial = base / "historico.json"
+            partidos.write_text(json.dumps({"partidos": [{
+                "fixture": {"id": 1576031, "date": "2026-12-22T19:45:00+00:00",
+                            "status": {"short": "FT"}},
+                "goals": {"home": 2, "away": 0},
+            }]}), encoding="utf-8")
+            historial.write_text(json.dumps({"partidos": [{
+                "fixture_id": 1576031, "fecha": "2026-12-05T12:15:00-05:00",
+                "goles_local": 1, "goles_visitante": 2,
+            }]}), encoding="utf-8")
+            with patch.multiple(seg, ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                resultado = seg.construir_resultados()["1576031"]
+            self.assertEqual(resultado["goles_local"], 2)
+            self.assertEqual(resultado["goles_visitante"], 0)
+            self.assertEqual(resultado["fecha"], "2026-12-22T19:45:00+00:00")
+
 if __name__ == "__main__":
     unittest.main()
