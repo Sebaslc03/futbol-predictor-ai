@@ -34,7 +34,8 @@ jobs:
       - name: Descargar código y datos de la rama oficial
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # Siempre partir de la última versión publicada; workflow_run puede llegar con un SHA anterior.
+          ref: main
 
       - name: Preparar Python
         uses: actions/setup-python@v5
@@ -73,7 +74,8 @@ jobs:
             fi
 
             echo "Push rechazado por actualización concurrente. Integrando versión remota (intento ${intento})."
-            git pull --rebase -X ours origin main || {
+            # No descartar silenciosamente la versión remota de los datos.
+            git pull --rebase origin main || {
               echo "ERROR: No se pudo integrar la versión remota sin sobrescribir cuotas."
               git rebase --abort || true
               exit 1
