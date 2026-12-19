@@ -255,6 +255,10 @@ def evaluar(mercado, resultado):
             valor = stats.get(campo)
     if valor is None:
         return None
+    # En líneas enteras, la igualdad es push/anulación, no una derrota.
+    # Se deja sin evaluar para no contaminar métricas binarias de acierto/fallo.
+    if valor == linea:
+        return None
     return valor > linea if lado == "más de" else valor < linea
 
 def normalizar_mercado(valor):
