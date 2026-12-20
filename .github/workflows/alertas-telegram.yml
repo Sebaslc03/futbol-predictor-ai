@@ -5,23 +5,12 @@ name: Alertas VORTEX AI por Telegram
   schedule:
     # Respaldo periódico si una ejecución del motor no dispara las alertas.
     - cron: '5,20,35,50 * * * *'
-  workflow_run:
-    # Ejecuta el envío después de que el motor publique las oportunidades nuevas.
-    workflows:
-      - "Ejecutar motor VORTEX AI"
-    types:
-      - completed
-    branches:
-      - main
-
-permissions:
   contents: write
 
 concurrency:
   # Comparte exclusión mutua para evitar commits simultáneos sobre main.
-  group: vortex-data-pipeline
+  group: vortex-alertas-telegram
   cancel-in-progress: false
-  queue: max
 
 jobs:
   enviar-alertas:
