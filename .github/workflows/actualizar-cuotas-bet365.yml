@@ -9,7 +9,11 @@ name: Actualizar cuotas reales Bet365
       - 'actualizar_cuotas_bet365.py'
       - 'tests/test_actualizar_cuotas_bet365.py'
   schedule:
-    - cron: '2-59/5 * * * *'
+    - cron: '*/5 * * * *'
+  workflow_run:
+    workflows:
+      - Actualizar partidos en directo
+    types: [completed]
 permissions:
   contents: write
 
@@ -20,7 +24,7 @@ concurrency:
 
 jobs:
   actualizar-cuotas:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
