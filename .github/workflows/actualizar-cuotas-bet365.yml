@@ -9,7 +9,8 @@ name: Actualizar cuotas reales Bet365
       - 'actualizar_cuotas_bet365.py'
       - 'tests/test_actualizar_cuotas_bet365.py'
   schedule:
-    - cron: '*/5 * * * *'
+    # Respaldo horario; el ciclo principal llega al completar la actualización en directo.
+    - cron: '17 * * * *'
   workflow_run:
     workflows:
       - Actualizar partidos en directo
