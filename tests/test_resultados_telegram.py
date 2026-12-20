@@ -65,6 +65,24 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
         self.assertIn("⚽ 3-0", mensaje)
         self.assertNotIn("3.0 - 0.0", mensaje)
 
+    def test_mensaje_usa_cuota_y_casa_bet365_en_combos_nuevos(self):
+        selecciones = [
+            {
+                "id": str(i), "combo_id": "combo-bet365", "combo_numero": 2,
+                "combo_selecciones": 3, "combo_cuota_total": 4.16,
+                "local": f"Equipo {i}", "visitante": f"Rival {i}",
+                "liga": "Liga", "mercado": "Más de 2.5 goles",
+                "cuota_bet365": cuota, "estado": "GANADA",
+                "marcador_final": {"local": 2, "visitante": 1},
+            }
+            for i, cuota in enumerate((1.73, 1.57, 1.53), 1)
+        ]
+        mensaje = resultados_telegram.mensaje_resultado_combo(selecciones)
+        self.assertIn("Cuota Bet365: 1.73", mensaje)
+        self.assertIn("Cuota Bet365: 1.57", mensaje)
+        self.assertIn("Cuota Bet365: 1.53", mensaje)
+        self.assertNotIn("Cuota Betano", mensaje)
+
     def test_mensaje_contiene_las_tres_patas_y_no_es_individual(self):
         mensaje = resultados_telegram.mensaje_resultado_combo(self.selecciones)
         self.assertIn("RESULTADO DEL COMBO", mensaje)
