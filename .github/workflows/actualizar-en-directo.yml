@@ -615,15 +615,8 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         run: python -u motor_en_directo.py
 
-      - name: Validar sintaxis de CEREBRO independiente
-        if: steps.dedupe.outputs.skip != 'true'
-        run: python -m py_compile cerebro_independiente.py
-
-      - name: Ejecutar CEREBRO independiente (1xBet, sin acceso a predicciones oficiales)
-        if: steps.dedupe.outputs.skip != 'true'
-        env:
-          VORTEX_MAIN_COMMIT: ${{ github.sha }}
-        run: python -u cerebro_independiente.py
+      # El módulo experimental 1xBet queda desactivado. Se conserva
+      # cerebro_independiente.py y su histórico, pero no se ejecuta ni publica.
 
       - name: Validar JSON publicados
         if: steps.dedupe.outputs.skip != 'true'
@@ -637,7 +630,6 @@ jobs:
               Path("datos/en_directo_estado.json"),
               Path("datos/partidos.json"),
               Path("datos/predicciones_en_directo.json"),
-              Path("datos/cerebro_sombra.json"),
           ]
           cargados = {}
           for archivo in requeridos:
@@ -647,16 +639,6 @@ jobs:
                   cargados[archivo.name] = json.load(f)
               print("JSON OK:", archivo)
 
-          cerebro = cargados["cerebro_sombra.json"]
-          if cerebro.get("interviene_en_predicciones_oficiales") is not False:
-              raise SystemExit("ERROR: CEREBRO no declara aislamiento del motor oficial.")
-          if cerebro.get("envia_telegram") is not False:
-              raise SystemExit("ERROR: CEREBRO no debe enviar Telegram.")
-          if cerebro.get("usa_predicciones_vortex_como_entrada") is not False:
-              raise SystemExit("ERROR: CEREBRO no puede depender de predicciones VORTEX.")
-          if cerebro.get("fuentes", {}).get("casa_cuotas") != "1xBet":
-              raise SystemExit("ERROR: La fuente de cuotas de CEREBRO no es 1xBet.")
-          print("AISLAMIENTO CEREBRO OK: 1xBet independiente, sin Telegram ni escritura oficial.")
           PY
 
       - name: Guardar partidos y estadísticas
@@ -799,7 +781,6 @@ jobs:
             # La auditoría se cierra únicamente en resultados-telegram.yml.
             # VORTEX actualiza su motor; CEREBRO calcula y escribe solo su JSON aislado.
             python -u motor_en_directo.py
-            VORTEX_MAIN_COMMIT="$GITHUB_SHA" python -u cerebro_independiente.py
 
             python - <<'PY'
           import json
@@ -817,7 +798,7 @@ jobs:
           # Varios procesos (motor, cuotas y Telegram) escriben en main.
           # Reintentar con espera progresiva evita perder el snapshot por una carrera breve.
           for intento in 1 2 3 4 5 6 7 8; do
-            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json datos/cerebro_sombra.json
+            git add datos/en_directo.json datos/en_directo_estado.json datos/partidos.json datos/predicciones_en_directo.json
             if git diff --cached --quiet; then
               echo "No hay cambios nuevos para guardar."
               exit 0
