@@ -66,6 +66,8 @@ def guardar_estado(enviadas, historial_envios=None, bloqueo_legacy_dia=None):
         "enviadas": sorted(enviadas)[-5000:],
         "historial_envios": (historial_envios or [])[-5000:],
         "bloqueo_legacy_dia": bloqueo_legacy_dia,
+        "enviadas_archivadas": leer_json(ARCHIVO_ESTADO, {}).get("enviadas_archivadas", []),
+        "historial_envios_archivado": leer_json(ARCHIVO_ESTADO, {}).get("historial_envios_archivado", []),
         "actualizado_en": datetime.now(timezone.utc).isoformat(),
     }
     temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
@@ -693,8 +695,11 @@ def main():
 
     datos = leer_json(ARCHIVO_PRED, {})
     estado = leer_json(ARCHIVO_ESTADO, {"enviadas": [], "historial_envios": []})
-    enviadas = set(estado.get("enviadas", []))
+    enviadas = set(estado.get("enviadas", [])) | set(estado.get("enviadas_archivadas", []))
     historial_envios = estado.get("historial_envios", [])
+    historial_archivado = estado.get("historial_envios_archivado", [])
+    if not isinstance(historial_archivado, list):
+        historial_archivado = []
     if not isinstance(historial_envios, list):
         historial_envios = []
     # Los envíos hechos hoy con la configuración anterior se consideran
@@ -727,7 +732,7 @@ def main():
     # No volver a alertar otro mercado del mismo partido en días posteriores.
     fixtures_ya_alertados = {
         str(registro.get("fixture_id"))
-        for registro in historial_envios
+        for registro in historial_envios + historial_archivado
         if isinstance(registro, dict)
         and registro.get("fixture_id") is not None
         and registro.get("version_filtro") == VERSION_FILTRO_ALERTAS
