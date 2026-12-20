@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football: cuotas Bet365 y casas de referencia; modelo VORTEX",
-  "generado_en": "2026-12-20T03:14:47.569832+00:00",
+  "generado_en": "2026-12-20T03:15:22.526689+00:00",
   "estado": "analisis_completado",
-  "cuotas_revisadas": 14,
+  "cuotas_revisadas": 11,
   "total_posibles_anomalias": 1,
   "total_anomalias_corroborradas": 0,
-  "total_precios_recientes": 0,
+  "total_precios_recientes": 1,
   "omitidas": {
-    "sin_cuota_confirmada": 6815,
+    "sin_cuota_confirmada": 6818,
     "cuota_antigua": 0,
     "datos_invalidos": 0
   },
@@ -35,15 +35,36 @@
       "cuota_justa_modelo": 1.166,
       "diferencia_vs_justa_pct": 20.1,
       "valor_esperado_estimado_pct": 20.1,
-      "cuota_referencia_mediana": null,
-      "diferencia_vs_referencia_pct": null,
-      "casas_referencia": [],
-      "numero_casas_referencia": 0,
-      "confirmada_en": "2026-12-20T03:02:24.002535+00:00",
-      "edad_cuota_minutos": 12.4,
+      "cuota_referencia_mediana": 1.405,
+      "diferencia_vs_referencia_pct": -0.4,
+      "casas_referencia": [
+        {
+          "casa": "Marathonbet",
+          "cuota": 1.37,
+          "edad_min": 0.024503666666666667
+        },
+        {
+          "casa": "BetVictor",
+          "cuota": 1.39,
+          "edad_min": 0.024503666666666667
+        },
+        {
+          "casa": "Pinnacle",
+          "cuota": 1.42,
+          "edad_min": 0.024503666666666667
+        },
+        {
+          "casa": "1xBet",
+          "cuota": 1.42,
+          "edad_min": 0.024503666666666667
+        }
+      ],
+      "numero_casas_referencia": 4,
+      "confirmada_en": "2026-12-20T03:15:21.056469+00:00",
+      "edad_cuota_minutos": 0.0,
       "estado": "posible_anomalia_modelo",
       "nivel": "revisar",
-      "precio_reciente_para_verificacion": false,
+      "precio_reciente_para_verificacion": true,
       "error_bet365_confirmado": false,
       "motivo": "La cuota supera en al menos 20% la cuota justa estimada por VORTEX, pero el mercado de otras casas no confirma la diferencia.",
       "siguiente_paso": "Comprueba que el mismo mercado y selección sigan disponibles en Bet365 y confirma el precio en la pantalla de apuesta.",
