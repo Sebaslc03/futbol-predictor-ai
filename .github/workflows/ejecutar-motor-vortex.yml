@@ -51,6 +51,9 @@ jobs:
       - name: Cerrar pronósticos anteriores con resultados verificados
         run: python -u seguimiento_predicciones.py cerrar
 
+      - name: Regenerar backtest estadístico walk-forward con el historial más reciente
+        run: python -u backtest_estadisticas.py
+
       - name: Calibrar probabilidades con auditoría histórica disponible
         run: python -u calibrar_probabilidades.py
 
@@ -81,7 +84,7 @@ jobs:
 
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
+          python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
@@ -89,7 +92,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
+          git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
@@ -115,6 +118,7 @@ jobs:
             git reset --hard "origin/${GITHUB_REF_NAME}" || exit 1
 
             python -u seguimiento_predicciones.py cerrar
+            python -u backtest_estadisticas.py
             python -u calibrar_probabilidades.py
             python -u motor_predicciones.py
             python -u detectar_errores_cuota.py
