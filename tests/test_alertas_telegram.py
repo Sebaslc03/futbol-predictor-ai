@@ -1,4 +1,7 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 from datetime import datetime, timezone, timedelta
 
@@ -7,6 +10,20 @@ import actualizar_cuotas_bet365
 
 
 class AlertasTelegramTests(unittest.TestCase):
+    def test_hashes_archivados_no_reaparecen_como_envios_activos(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "alertas.json"
+            ruta.write_text(json.dumps({
+                "enviadas_archivadas": ["hash-antiguo"],
+                "historial_envios_archivado": [{"fixture_id": 1}],
+            }), encoding="utf-8")
+            with patch.object(alertas_telegram, "ARCHIVO_ESTADO", ruta):
+                alertas_telegram.guardar_estado({"hash-antiguo"}, [], None)
+            estado = json.loads(ruta.read_text(encoding="utf-8"))
+            self.assertEqual(estado["enviadas"], [])
+            self.assertEqual(estado["enviadas_archivadas"], ["hash-antiguo"])
+
+
     def setUp(self):
         self.ahora = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
         self.base = {
