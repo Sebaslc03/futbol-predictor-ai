@@ -173,8 +173,8 @@ def mensaje_resultado_combo(selecciones):
         visitante = html.escape(str(registro.get("visitante") or "Visitante"))
         liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
         mercado = html.escape(str(registro.get("mercado") or "Mercado"))
-        cuota_leg = registro.get("cuota", registro.get("cuota_betano"))
-        casa_leg = html.escape(str(registro.get("cuota_casa") or "Betano"))
+        cuota_leg = registro.get("cuota", registro.get("cuota_bet365", registro.get("cuota_betano")))
+        casa_leg = html.escape(str(registro.get("cuota_casa") or ("Bet365" if registro.get("cuota_bet365") is not None else "Betano")))
         cuota_leg_txt = f"{float(cuota_leg):.2f}" if cuota_leg is not None else "N/D"
         marcador = registro.get("marcador_final")
         if isinstance(marcador, dict) and marcador.get("local") is not None:
