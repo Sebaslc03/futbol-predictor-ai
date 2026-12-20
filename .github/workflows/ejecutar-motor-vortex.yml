@@ -127,10 +127,10 @@ jobs:
             python -u analisis_rendimiento.py
             python -u analisis_valor_cuotas.py
 
-            python -m py_compile motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
+            python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
             python -m unittest discover -s tests -v
 
-            git add datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+            git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
             if git diff --cached --quiet; then
               echo "La última versión remota ya contiene los resultados vigentes."
               exit 0
