@@ -15,6 +15,10 @@ on:
       - 'actualizar_cuotas_bet365.py'
   schedule:
     - cron: '*/15 * * * *'
+  workflow_run:
+    workflows:
+      - Actualizar cuotas reales Bet365
+    types: [completed]
 permissions:
   contents: write
 
@@ -24,7 +28,7 @@ concurrency:
 
 jobs:
   ejecutar-motor:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
