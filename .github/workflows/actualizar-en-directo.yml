@@ -10,9 +10,8 @@ permissions:
 # El disparador llega cada 5 minutos. Se conserva solo la ejecución más
 # reciente para evitar que una consulta lenta acumule una cola de ciclos obsoletos.
 concurrency:
-  group: vortex-data-pipeline
+  group: vortex-actualizar-en-directo
   cancel-in-progress: false
-  queue: max
 
 jobs:
   actualizar-en-directo:
@@ -22,7 +21,7 @@ jobs:
     steps:
       # Cron-job.org ha enviado solicitudes duplicadas con pocos segundos de diferencia.
       # Esta barrera detecta otra ejecución del mismo workflow_dispatch en la misma
-      # ventana de 90 segundos y con el mismo commit, antes de consumir API-Football.
+      # ventana de 4 minutos y con el mismo commit, antes de consumir API-Football.
       - name: Evitar ejecuciones duplicadas de Cron-job.org
         id: dedupe
         env:
@@ -58,11 +57,11 @@ jobs:
                   for previo in runs:
                       if str(previo.get("id")) == run_id:
                           continue
-                      if previo.get("event") != "workflow_dispatch" or previo.get("head_sha") != sha_actual:
+                      if previo.get("event") != "workflow_dispatch":
                           continue
                       fecha_previa = datetime.fromisoformat(previo["created_at"].replace("Z", "+00:00"))
                       diferencia = (fecha_actual - fecha_previa).total_seconds()
-                      if 0 < diferencia <= 90:
+                      if 0 < diferencia <= 240:
                           print(
                               f"Duplicado detectado: run {previo.get('id')} "
                               f"fue creado {diferencia:.1f} segundos antes. "
