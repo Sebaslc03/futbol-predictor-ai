@@ -3,10 +3,12 @@ name: Resultados de pronósticos VORTEX AI por Telegram
 'on':
   workflow_dispatch:
   schedule:
-    # Revisa los partidos terminados durante todo el día.
-    # Se ejecuta en minutos 10, 25, 40 y 55 para evitar coincidir
-    # con el motor (00,15,30,45) y las alertas (05,20,35,50).
+    # Respaldo periódico si no llega el evento de actualización de partidos.
     - cron: '10,25,40,55 * * * *'
+  workflow_run:
+    workflows:
+      - Actualizar partidos en directo
+    types: [completed]
 permissions:
   contents: write
 
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   evaluar-y-notificar:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
