@@ -8,6 +8,53 @@ from datetime import datetime, timedelta, timezone
 import actualizar_cuotas_bet365 as cuotas
 
 
+class PruebasDiagnosticoLineasBet365(unittest.TestCase):
+    def test_extrae_lineas_solo_de_bet365_y_mercados_de_partido(self):
+        respuesta = [{
+            "bookmakers": [
+                {"id": 8, "name": "Bet365", "bets": [
+                    {"name": "Total Shots", "values": [
+                        {"value": "Over 18.5", "odd": "1.80"},
+                        {"value": "Under 18.5", "odd": "2.00"},
+                    ]},
+                    {"name": "Total ShotOnGoal", "values": [
+                        {"value": "Under 11.5", "odd": "1.75"},
+                    ]},
+                    {"name": "Away Player Shots", "values": [
+                        {"value": "Over 2.5", "odd": "1.90"},
+                    ]},
+                    {"name": "Cards Over/Under", "values": [
+                        {"value": "Over 4.5", "odd": "1.85"},
+                    ]},
+                ]},
+                {"id": 4, "name": "Pinnacle", "bets": [
+                    {"name": "Total Shots", "values": [
+                        {"value": "Over 18.5", "odd": "1.70"},
+                    ]},
+                ]},
+            ]
+        }]
+        lineas = cuotas.extraer_lineas_diagnostico_bet365(respuesta, 8)
+        self.assertEqual(lineas["Total Shots"], ["Over 18.5", "Under 18.5"])
+        self.assertEqual(lineas["Total ShotOnGoal"], ["Under 11.5"])
+        self.assertEqual(lineas["Cards Over/Under"], ["Over 4.5"])
+        self.assertNotIn("Away Player Shots", lineas)
+        self.assertEqual(len(lineas), 3)
+
+    def test_diagnostico_no_confirma_cuotas_ni_mercados(self):
+        respuesta = [{
+            "bookmakers": [{
+                "id": 8, "name": "Bet365",
+                "bets": [{"name": "Corners Over Under", "values": [
+                    {"value": "Over 9.5", "odd": "1.90"},
+                ]}],
+            }]
+        }]
+        lineas = cuotas.extraer_lineas_diagnostico_bet365(respuesta, 8)
+        self.assertEqual(lineas, {"Corners Over Under": ["Over 9.5"]})
+        self.assertIsNone(cuotas.mapear_mercado("Cards Over/Under", "Over 4.5"))
+
+
 class PruebasLoteCuotasBet365(unittest.TestCase):
     def setUp(self):
         self.ahora = datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc)
