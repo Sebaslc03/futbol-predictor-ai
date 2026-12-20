@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   ejecutar-motor:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
