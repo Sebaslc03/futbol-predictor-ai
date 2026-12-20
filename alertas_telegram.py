@@ -30,17 +30,17 @@ UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
 CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
 SELECCIONES_POR_COMBO = 3
-# Límite operativo fijo: dos combos completos de tres selecciones.
+# Límite operativo: hasta cuatro combos completos de tres selecciones.
 # Las variables de entorno pueden reducir el cupo, pero nunca ampliarlo.
 MAX_SELECCIONES_DIARIAS = max(
-    0, min(6, int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "6")))
+    0, min(12, int(os.getenv("VORTEX_ALERTA_MAX_DIARIAS", "12")))
 )
 MAX_COMBOS_DIARIOS = max(
     0,
     min(
-        2,
+        4,
         MAX_SELECCIONES_DIARIAS // SELECCIONES_POR_COMBO,
-        int(os.getenv("VORTEX_MAX_COMBOS_DIARIOS", "2")),
+        int(os.getenv("VORTEX_MAX_COMBOS_DIARIOS", "4")),
     ),
 )
 VALOR_ESPERADO_MINIMO = float(os.getenv("VORTEX_ALERTA_VALOR_ESPERADO_MINIMO", "0.03"))
