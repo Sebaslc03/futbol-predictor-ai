@@ -27,7 +27,7 @@ ARCHIVO_SEGUIMIENTO_TELEGRAM = DATA / "predicciones_telegram_enviadas.json"
 ARCHIVO_CUOTAS = DATA / "cuotas_bet365.json"
 FINALES = {"FT", "AET", "PEN", "AWD", "WO"}
 # Inicio oficial del seguimiento solicitado por el usuario (fecha de Colombia).
-SEGUIMIENTO_DESDE = date(2026, 12, 9)
+SEGUIMIENTO_DESDE = date(2026, 12, 20)
 ZONA_COLOMBIA = ZoneInfo("America/Bogota")
 ARCHIVO_AUDITORIA_PRODUCTIVO = Path(__file__).resolve().parent / "datos" / "auditoria_predicciones.json"
 
@@ -515,6 +515,24 @@ def registrar():
     predicciones = leer(ARCHIVO_PRED, {})
     if not isinstance(predicciones, dict):
         raise RuntimeError("predicciones.json no contiene un objeto JSON válido.")
+    # No reincorporar el archivo de predicciones que existía antes del reinicio.
+    # El motor debe generar un snapshot nuevo posterior al sello de reinicio.
+    reinicio = auditoria.get("reinicio_historial", {})
+    sello_reinicio = reinicio.get("fecha_reinicio") if isinstance(reinicio, dict) else None
+    sello_predicciones = predicciones.get("generado_en")
+    if sello_reinicio and sello_predicciones:
+        try:
+            dt_reinicio = datetime.fromisoformat(str(sello_reinicio).replace("Z", "+00:00"))
+            dt_predicciones = datetime.fromisoformat(str(sello_predicciones).replace("Z", "+00:00"))
+            if dt_reinicio.tzinfo is None:
+                dt_reinicio = dt_reinicio.replace(tzinfo=timezone.utc)
+            if dt_predicciones.tzinfo is None:
+                dt_predicciones = dt_predicciones.replace(tzinfo=timezone.utc)
+            if dt_predicciones.astimezone(timezone.utc) < dt_reinicio.astimezone(timezone.utc):
+                print("REINICIO ACTIVO: se omite el snapshot anterior; esperando una nueva ejecución del motor.")
+                return
+        except (TypeError, ValueError, OverflowError):
+            raise RuntimeError("No se pudo validar la fecha del snapshot frente al reinicio; se protege la auditoría.")
     oportunidades = predicciones.get("oportunidades", [])
     if not isinstance(oportunidades, list):
         raise RuntimeError("predicciones.json no contiene una lista de oportunidades.")
