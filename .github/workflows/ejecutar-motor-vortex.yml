@@ -15,19 +15,11 @@ on:
       - 'actualizar_cuotas_bet365.py'
   schedule:
     - cron: '*/15 * * * *'
-  workflow_run:
-    workflows:
-      - "Actualizar partidos en directo"
-    types: [completed]
-    branches: [main]
-
-permissions:
   contents: write
 
 concurrency:
-  group: vortex-data-pipeline
+  group: vortex-ejecutar-motor-vortex
   cancel-in-progress: false
-  queue: max
 
 jobs:
   ejecutar-motor:
