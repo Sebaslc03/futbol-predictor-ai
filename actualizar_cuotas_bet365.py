@@ -66,6 +66,38 @@ def numero_cuota(value):
         return None
 
 
+def extraer_lineas_diagnostico_bet365(response, bookmaker_id):
+    """Resume líneas ofrecidas por Bet365 en mercados estadísticos relevantes.
+
+    Solo diagnóstico: no guarda cuotas, no valida mercados y no usa otras casas.
+    Excluye mercados de jugadores y periodos parciales para evitar confusiones.
+    """
+    nombres = {
+        "total shots", "total shotongoal",
+        "corners over under", "home corners over/under",
+        "away corners over/under", "cards over/under",
+        "home team total cards", "away team total cards",
+    }
+    salida = {}
+    for event in response or []:
+        for bookmaker in event.get("bookmakers", []):
+            bid = bookmaker.get("id")
+            bname = str(bookmaker.get("name") or "").strip()
+            if str(bid) != str(bookmaker_id) and bname.casefold() != NOMBRE_CASA.casefold():
+                continue
+            for bet in bookmaker.get("bets", []):
+                nombre = str(bet.get("name") or "").strip()
+                normalizado = nombre.casefold()
+                if normalizado not in nombres:
+                    continue
+                valores = salida.setdefault(nombre, [])
+                for selection in bet.get("values", []):
+                    valor = str(selection.get("value") or "").strip()
+                    if valor and valor not in valores and len(valores) < 12:
+                        valores.append(valor)
+    return salida
+
+
 def mapear_mercado(nombre, valor):
     """Traduce solo mercados inequívocos al nombre canónico de VORTEX.
 
@@ -720,6 +752,9 @@ def main():
         # en la respuesta de API-Football o si aparece con mercados no mapeados.
         casas_respuesta = {}
         mercados_bet365_fuente = set()
+        lineas_estadisticas_bet365 = extraer_lineas_diagnostico_bet365(
+            response, bookmaker_id
+        )
         for event in response:
             for bookmaker in event.get("bookmakers", []):
                 bid = bookmaker.get("id")
@@ -806,6 +841,9 @@ def main():
               "| Bet365 en consulta dirigida:", diagnostico_consulta["bet365_en_respuesta_dirigida"],
               "| mercados Bet365:", len(mercados_bet365_fuente),
               "| mercados mapeados:", len(nuevas_bet365))
+        if lineas_estadisticas_bet365:
+            print("Líneas estadísticas Bet365 (solo diagnóstico):",
+                  json.dumps(lineas_estadisticas_bet365, ensure_ascii=False))
 
     diagnostico = resultado.get("diagnostico_disponibilidad_bet365", {})
     diagnostico["capturado_en"] = sello
