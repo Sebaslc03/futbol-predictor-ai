@@ -3,8 +3,12 @@ name: Alertas VORTEX AI por Telegram
 'on':
   workflow_dispatch:
   schedule:
-    # Respaldo periódico si una ejecución del motor no dispara las alertas.
+    # Respaldo periódico si falla la cadena automática de cuotas.
     - cron: '5,20,35,50 * * * *'
+  workflow_run:
+    workflows:
+      - Actualizar cuotas reales Bet365
+    types: [completed]
 permissions:
   contents: write
 
@@ -15,7 +19,7 @@ concurrency:
 
 jobs:
   enviar-alertas:
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
