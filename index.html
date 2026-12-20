@@ -4803,9 +4803,9 @@ function mostrarCentroOportunidades(){
     if(claveEnvio!=="|")enviosHoyUnicos.set(claveEnvio,p);
   });
   const seleccionesEnviadasHoy=enviosHoyUnicos.size;
-  const progresoDiario=Math.min(100,seleccionesEnviadasHoy/6*100);
-  const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 6">'+
-    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/6</strong><span>'+seleccionesEnviadasHoy+' de 6 selecciones enviadas a Telegram</span></div>'+
+  const progresoDiario=Math.min(100,seleccionesEnviadasHoy/12*100);
+  const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 12">'+
+    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/12</strong><span>'+seleccionesEnviadasHoy+' de 12 selecciones enviadas a Telegram</span></div>'+
     '<div class="resumen-cupo-diario-barra"><i style="width:'+progresoDiario+'%"></i></div>'+
     '</div>';
   let seleccionesDiarias={};
@@ -4818,7 +4818,7 @@ function mostrarCentroOportunidades(){
       if(Number.isNaN(fechaPartido.getTime()))return false;
       const fecha=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido);
       return fecha===fechaHoyCO;
-    }).map(([clave])=>clave).slice(0,6);
+    }).map(([clave])=>clave).slice(0,12);
     seleccionesDiarias={fecha:fechaHoyCO,claves:heredadas};
   }
   mapa.forEach((o,clave)=>{
