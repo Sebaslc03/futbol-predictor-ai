@@ -425,17 +425,46 @@ def estado_terminal_sin_resultado(estado):
     return None
 
 
+def resultado_corresponde_a_pronostico(registro, resultado, ahora_dt=None):
+    """Evita evaluar un pronóstico con un resultado de otro kickoff o antes del partido."""
+    if not isinstance(registro, dict) or not isinstance(resultado, dict):
+        return False
+    fecha_pronostico = registro.get("fecha")
+    fecha_resultado = resultado.get("fecha")
+    if fecha_pronostico and fecha_resultado:
+        if not fechas_resultado_compatibles(fecha_pronostico, fecha_resultado):
+            return False
+    if fecha_pronostico:
+        try:
+            kickoff = datetime.fromisoformat(str(fecha_pronostico).replace("Z", "+00:00"))
+            if kickoff.tzinfo is None:
+                kickoff = kickoff.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        instante = ahora_dt or datetime.now(timezone.utc)
+        if instante.tzinfo is None:
+            instante = instante.replace(tzinfo=timezone.utc)
+        if instante.astimezone(timezone.utc) < kickoff.astimezone(timezone.utc):
+            return False
+    return True
+
+
 def cerrar():
     auditoria = cargar_auditoria()
     resultados = construir_resultados()
     estados_partidos = construir_estados_partidos()
     cerrados = 0
     clasificados = 0
+    omitidas_temporales = 0
     for r in auditoria["registros"]:
         if r.get("estado") not in ("Pendiente", "Pendiente de estadística"):
             continue
         fid = str(r.get("fixture_id"))
         resultado = resultados.get(fid)
+        if resultado and not resultado_corresponde_a_pronostico(r, resultado):
+            # No cerrar si el ID apunta a otro kickoff o el partido aún no comenzó.
+            omitidas_temporales += 1
+            continue
         if not resultado:
             estado_actual = estados_partidos.get(fid, {}).get("estado")
             estado_terminal = estado_terminal_sin_resultado(estado_actual)
@@ -468,6 +497,7 @@ def cerrar():
     print(
         f"Auditoría: {cerrados} predicciones evaluadas; "
         f"{clasificados} aplazadas/canceladas clasificadas; "
+        f"{omitidas_temporales} resultados omitidos por control temporal; "
         f"{len(auditoria['registros'])} registros totales."
     )
 
