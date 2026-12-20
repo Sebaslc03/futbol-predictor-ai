@@ -62,12 +62,17 @@ def leer_json(ruta, defecto):
 def guardar_estado(enviadas, historial_envios=None, bloqueo_legacy_dia=None):
     """Guarda hashes, historial diario y bloqueo temporal de estados antiguos sin fecha."""
     ARCHIVO_ESTADO.parent.mkdir(parents=True, exist_ok=True)
+    estado_previo = leer_json(ARCHIVO_ESTADO, {})
+    archivadas = set(estado_previo.get("enviadas_archivadas", []))
+    # Los hashes archivados siguen bloqueando duplicados, pero no reaparecen
+    # en el contador de envíos activos del nuevo seguimiento.
+    activas = set(enviadas) - archivadas
     estado = {
-        "enviadas": sorted(enviadas)[-5000:],
+        "enviadas": sorted(activas)[-5000:],
         "historial_envios": (historial_envios or [])[-5000:],
         "bloqueo_legacy_dia": bloqueo_legacy_dia,
-        "enviadas_archivadas": leer_json(ARCHIVO_ESTADO, {}).get("enviadas_archivadas", []),
-        "historial_envios_archivado": leer_json(ARCHIVO_ESTADO, {}).get("historial_envios_archivado", []),
+        "enviadas_archivadas": estado_previo.get("enviadas_archivadas", []),
+        "historial_envios_archivado": estado_previo.get("historial_envios_archivado", []),
         "actualizado_en": datetime.now(timezone.utc).isoformat(),
     }
     temporal = ARCHIVO_ESTADO.with_suffix(".tmp")
