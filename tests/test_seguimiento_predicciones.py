@@ -476,5 +476,46 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(resultado["goles_visitante"], 0)
             self.assertEqual(resultado["fecha"], "2026-12-22T19:45:00+00:00")
 
+    def test_no_cierra_prediccion_si_fecha_resultado_no_coincide(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, partidos, historial = base/'auditoria.json', base/'partidos.json', base/'historico.json'
+            audit.write_text(json.dumps({'registros': [{
+                'fixture_id': 780, 'fecha': '2026-12-20T12:00:00-05:00',
+                'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'estado': 'Pendiente'
+            }]}), encoding='utf-8')
+            partidos.write_text(json.dumps({'partidos': []}), encoding='utf-8')
+            historial.write_text(json.dumps({'partidos': [{
+                'fixture_id': 780, 'fecha': '2026-12-05T12:00:00-05:00',
+                'goles_local': 2, 'goles_visitante': 1
+            }]}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                seg.cerrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['estado'], 'Pendiente')
+            self.assertNotIn('acierto', registro)
+
+    def test_no_cierra_prediccion_antes_del_kickoff_aunque_haya_resultado(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit, partidos, historial = base/'auditoria.json', base/'partidos.json', base/'historico.json'
+            fecha_futura = '2099-12-20T12:00:00+00:00'
+            audit.write_text(json.dumps({'registros': [{
+                'fixture_id': 781, 'fecha': fecha_futura,
+                'mercado': 'Más de 1.5 goles', 'probabilidad': 80, 'estado': 'Pendiente'
+            }]}), encoding='utf-8')
+            partidos.write_text(json.dumps({'partidos': []}), encoding='utf-8')
+            historial.write_text(json.dumps({'partidos': [{
+                'fixture_id': 781, 'fecha': fecha_futura,
+                'goles_local': 2, 'goles_visitante': 1
+            }]}), encoding='utf-8')
+            with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
+                                ARCHIVO_PARTIDOS=partidos, ARCHIVO_HIST=historial):
+                seg.cerrar()
+            registro = json.loads(audit.read_text(encoding='utf-8'))['registros'][0]
+            self.assertEqual(registro['estado'], 'Pendiente')
+            self.assertNotIn('evaluado_en', registro)
+
 if __name__ == "__main__":
     unittest.main()
