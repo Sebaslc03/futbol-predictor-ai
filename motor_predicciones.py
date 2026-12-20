@@ -1489,7 +1489,7 @@ def construir_motor():
             "confianza_minima": "Media",
             "maximo_por_partido": None,
             "maximo_global": None,
-            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; la popularidad de la liga solo aporta un bono de ordenación de hasta 5 puntos; el límite diario de 6 selecciones (2 combos de 3) se aplica tras validar cuotas Bet365 en Telegram",
+            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; la popularidad de la liga solo aporta un bono de ordenación de hasta 5 puntos; el límite diario de 12 selecciones (4 combos de 3) se aplica tras validar cuotas Bet365 en Telegram",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "prioridad_ligas_populares": "Bono de hasta 5 puntos para las cinco grandes ligas; 3 para puestos 6-10; 1.5 para puestos 11-20. No altera filtros ni valida cuotas.",
             "orden_ligas_prioritarias": orden_configurado,
