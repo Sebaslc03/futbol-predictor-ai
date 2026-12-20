@@ -591,7 +591,7 @@ jobs:
                   base_json["actualizado_en"] = ahora
                   temp_principal = carpeta / "partidos.tmp"
                   temp_principal.write_text(
-                      json.dumps(base_json, ensure_ascii=False, indent=2),
+                      json.dumps(base_json, ensure_ascii=False, separators=(",", ":")),
                       encoding="utf-8"
                   )
                   temp_principal.replace(archivo_partidos)
@@ -760,7 +760,7 @@ jobs:
           if marcas:
               remoto["actualizado_en"] = max(marcas, key=fecha)
           temporal = datos / "partidos.merge.tmp"
-          temporal.write_text(json.dumps(remoto, ensure_ascii=False, indent=2), encoding="utf-8")
+          temporal.write_text(json.dumps(remoto, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
           temporal.replace(datos / "partidos.json")
           print("Historial y partidos en directo fusionados:", len(remoto["partidos"]))
 
