@@ -83,6 +83,11 @@ def guardar_estado(enviadas, historial_envios=None, bloqueo_legacy_dia=None):
     temporal.replace(ARCHIVO_ESTADO)
 
 
+def debe_bloquear_cupo_legacy(enviadas_activas, historial_envios, bloqueo_legacy_dia):
+    """Bloquea solo si existen envíos activos antiguos sin fecha verificable."""
+    return bool(enviadas_activas) and not historial_envios and not bloqueo_legacy_dia
+
+
 def fecha_iso(valor):
     if not valor:
         return None
@@ -700,7 +705,10 @@ def main():
 
     datos = leer_json(ARCHIVO_PRED, {})
     estado = leer_json(ARCHIVO_ESTADO, {"enviadas": [], "historial_envios": []})
-    enviadas = set(estado.get("enviadas", [])) | set(estado.get("enviadas_archivadas", []))
+    enviadas_activas = set(estado.get("enviadas", []))
+    enviadas_archivadas = set(estado.get("enviadas_archivadas", []))
+    # Los hashes archivados siguen evitando duplicados, pero no consumen el cupo actual.
+    enviadas = enviadas_activas | enviadas_archivadas
     historial_envios = estado.get("historial_envios", [])
     historial_archivado = estado.get("historial_envios_archivado", [])
     if not isinstance(historial_archivado, list):
@@ -723,7 +731,7 @@ def main():
     bloqueo_legacy_dia = estado.get("bloqueo_legacy_dia")
     # El registro antiguo solo guardaba hashes, sin fecha de envío.
     # Para no superar el límite el día del cambio, se bloquea ese día por seguridad.
-    if enviadas and not historial_envios and not bloqueo_legacy_dia:
+    if debe_bloquear_cupo_legacy(enviadas_activas, historial_envios, bloqueo_legacy_dia):
         bloqueo_legacy_dia = fecha_hoy_local
         guardar_estado(enviadas, historial_envios, bloqueo_legacy_dia)
         print("Registro antiguo sin fechas: se reserva el cupo de hoy para evitar superar 12 envíos.")

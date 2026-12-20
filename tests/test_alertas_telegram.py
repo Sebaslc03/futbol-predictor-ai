@@ -24,6 +24,24 @@ class AlertasTelegramTests(unittest.TestCase):
             self.assertEqual(estado["enviadas_archivadas"], ["hash-antiguo"])
 
 
+    def test_archivadas_solas_no_bloquean_el_cupo_legacy(self):
+        enviadas_activas = set()
+        enviadas_archivadas = {"hash-antiguo-1", "hash-antiguo-2"}
+        self.assertTrue(enviadas_archivadas)
+        self.assertFalse(alertas_telegram.debe_bloquear_cupo_legacy(
+            enviadas_activas, [], None
+        ))
+
+    def test_envios_activos_sin_historial_si_bloquean_por_seguridad(self):
+        self.assertTrue(alertas_telegram.debe_bloquear_cupo_legacy(
+            {"hash-activo"}, [], None
+        ))
+
+    def test_historial_con_fecha_evitable_no_activa_bloqueo_legacy(self):
+        self.assertFalse(alertas_telegram.debe_bloquear_cupo_legacy(
+            {"hash-activo"}, [{"enviada_en": "2026-12-20T10:00:00+00:00"}], None
+        ))
+
     def setUp(self):
         self.ahora = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
         self.base = {
