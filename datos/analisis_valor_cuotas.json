@@ -1,33 +1,22 @@
 {
   "version": 4,
-  "generado_en": "2026-12-20T18:23:31.562901+00:00",
+  "generado_en": "2026-12-20T18:27:15.696537+00:00",
   "fuente": "datos/auditoria_predicciones.json",
   "casa": "Bet365",
   "criterio": "Solo resultados cerrados con cuota confirmada y timestamp verificable. Para Telegram se usa el snapshot guardado al envío y se exige proximidad máxima de 20 minutos entre captura y envío. Para el motor, entre captura y generación. No se reutilizan cuotas actuales en partidos pasados.",
-  "total_cerrados_con_resultado": 12648,
-  "total_cerrados_con_cuota_y_hora_verificables": 0,
-  "telegram_con_snapshot_verificable": 0,
+  "total_cerrados_con_resultado": 12760,
+  "total_cerrados_con_cuota_y_hora_verificables": 1,
+  "telegram_con_snapshot_verificable": 1,
   "telegram_pendientes_con_snapshot_verificable": {
-    "muestra": 1,
+    "muestra": 0,
     "por_rango_cuota": {
       "1.01–1.49": 0,
-      "1.50–1.79": 1,
+      "1.50–1.79": 0,
       "1.80–2.09": 0,
       "2.10–2.49": 0,
       "2.50+": 0
     },
-    "registros": [
-      {
-        "fixture_id": 1557517,
-        "partido": "Arsenal - Manchester United",
-        "mercado": "Menos de 3.5 goles",
-        "probabilidad_pct": 65.9,
-        "cuota": 1.73,
-        "captura_en": "2026-12-19T17:49:25.084515+00:00",
-        "enviada_en": "2026-12-19T17:49:47.009286+00:00",
-        "estado": "Pendiente"
-      }
-    ],
+    "registros": [],
     "nota": "Alertas Telegram enviadas con cuota y hora de captura verificables, pero aún pendientes de resultado. No forman parte del ROI hasta cerrarse."
   },
   "telegram_con_cuota_confirmada_pero_sin_hora_captura": {
@@ -109,17 +98,17 @@
     "por_mercado": {},
     "nota": "Cuotas registradas como confirmadas, pero sin timestamp de captura. Se muestran solo como diagnóstico provisional; no forman parte del ROI verificado ni justifican cambios de filtros."
   },
-  "snapshots_excluidos_por_falta_de_hora_o_desfase": 12648,
+  "snapshots_excluidos_por_falta_de_hora_o_desfase": 12759,
   "global": {
-    "muestra": 0,
+    "muestra": 1,
     "aciertos": 0,
-    "fallos": 0,
-    "acierto_observado_pct": null,
-    "probabilidad_media_pct": null,
-    "cuota_media": null,
-    "acierto_necesario_pct": null,
-    "valor_esperado_medio_pct": null,
-    "roi_unidad_pct": null,
+    "fallos": 1,
+    "acierto_observado_pct": 0.0,
+    "probabilidad_media_pct": 65.9,
+    "cuota_media": 1.73,
+    "acierto_necesario_pct": 57.8,
+    "valor_esperado_medio_pct": 14.01,
+    "roi_unidad_pct": -100.0,
     "muestra_suficiente": false
   },
   "por_rango_cuota": {
@@ -136,15 +125,15 @@
       "muestra_suficiente": false
     },
     "1.50–1.79": {
-      "muestra": 0,
+      "muestra": 1,
       "aciertos": 0,
-      "fallos": 0,
-      "acierto_observado_pct": null,
-      "probabilidad_media_pct": null,
-      "cuota_media": null,
-      "acierto_necesario_pct": null,
-      "valor_esperado_medio_pct": null,
-      "roi_unidad_pct": null,
+      "fallos": 1,
+      "acierto_observado_pct": 0.0,
+      "probabilidad_media_pct": 65.9,
+      "cuota_media": 1.73,
+      "acierto_necesario_pct": 57.8,
+      "valor_esperado_medio_pct": 14.01,
+      "roi_unidad_pct": -100.0,
       "muestra_suficiente": false
     },
     "1.80–2.09": {
@@ -198,15 +187,15 @@
       "muestra_suficiente": false
     },
     "60–69.9%": {
-      "muestra": 0,
+      "muestra": 1,
       "aciertos": 0,
-      "fallos": 0,
-      "acierto_observado_pct": null,
-      "probabilidad_media_pct": null,
-      "cuota_media": null,
-      "acierto_necesario_pct": null,
-      "valor_esperado_medio_pct": null,
-      "roi_unidad_pct": null,
+      "fallos": 1,
+      "acierto_observado_pct": 0.0,
+      "probabilidad_media_pct": 65.9,
+      "cuota_media": 1.73,
+      "acierto_necesario_pct": 57.8,
+      "valor_esperado_medio_pct": 14.01,
+      "roi_unidad_pct": -100.0,
       "muestra_suficiente": false
     },
     "70–74.9%": {
@@ -258,19 +247,96 @@
       "muestra_suficiente": false
     }
   },
-  "por_mercado": {},
+  "por_mercado": {
+    "Menos de 3.5 goles": {
+      "global": {
+        "muestra": 1,
+        "aciertos": 0,
+        "fallos": 1,
+        "acierto_observado_pct": 0.0,
+        "probabilidad_media_pct": 65.9,
+        "cuota_media": 1.73,
+        "acierto_necesario_pct": 57.8,
+        "valor_esperado_medio_pct": 14.01,
+        "roi_unidad_pct": -100.0,
+        "muestra_suficiente": false
+      },
+      "por_rango_cuota": {
+        "1.01–1.49": {
+          "muestra": 0,
+          "aciertos": 0,
+          "fallos": 0,
+          "acierto_observado_pct": null,
+          "probabilidad_media_pct": null,
+          "cuota_media": null,
+          "acierto_necesario_pct": null,
+          "valor_esperado_medio_pct": null,
+          "roi_unidad_pct": null,
+          "muestra_suficiente": false
+        },
+        "1.50–1.79": {
+          "muestra": 1,
+          "aciertos": 0,
+          "fallos": 1,
+          "acierto_observado_pct": 0.0,
+          "probabilidad_media_pct": 65.9,
+          "cuota_media": 1.73,
+          "acierto_necesario_pct": 57.8,
+          "valor_esperado_medio_pct": 14.01,
+          "roi_unidad_pct": -100.0,
+          "muestra_suficiente": false
+        },
+        "1.80–2.09": {
+          "muestra": 0,
+          "aciertos": 0,
+          "fallos": 0,
+          "acierto_observado_pct": null,
+          "probabilidad_media_pct": null,
+          "cuota_media": null,
+          "acierto_necesario_pct": null,
+          "valor_esperado_medio_pct": null,
+          "roi_unidad_pct": null,
+          "muestra_suficiente": false
+        },
+        "2.10–2.49": {
+          "muestra": 0,
+          "aciertos": 0,
+          "fallos": 0,
+          "acierto_observado_pct": null,
+          "probabilidad_media_pct": null,
+          "cuota_media": null,
+          "acierto_necesario_pct": null,
+          "valor_esperado_medio_pct": null,
+          "roi_unidad_pct": null,
+          "muestra_suficiente": false
+        },
+        "2.50+": {
+          "muestra": 0,
+          "aciertos": 0,
+          "fallos": 0,
+          "acierto_observado_pct": null,
+          "probabilidad_media_pct": null,
+          "cuota_media": null,
+          "acierto_necesario_pct": null,
+          "valor_esperado_medio_pct": null,
+          "roi_unidad_pct": null,
+          "muestra_suficiente": false
+        }
+      }
+    }
+  },
   "telegram_verificado": {
-    "muestra": 0,
+    "muestra": 1,
     "global": {
-      "muestra": 0,
+      "muestra": 1,
       "aciertos": 0,
-      "fallos": 0,
-      "acierto_observado_pct": null,
-      "probabilidad_media_pct": null,
-      "cuota_media": null,
-      "acierto_necesario_pct": null,
-      "valor_esperado_medio_pct": null,
-      "roi_unidad_pct": null,
+      "fallos": 1,
+      "acierto_observado_pct": 0.0,
+      "probabilidad_media_pct": 65.9,
+      "cuota_media": 1.73,
+      "acierto_necesario_pct": 57.8,
+      "valor_esperado_medio_pct": 14.01,
+      "roi_unidad_pct": -100.0,
       "muestra_suficiente": false
     },
     "por_rango_cuota": {
@@ -287,15 +353,15 @@
         "muestra_suficiente": false
       },
       "1.50–1.79": {
-        "muestra": 0,
+        "muestra": 1,
         "aciertos": 0,
-        "fallos": 0,
-        "acierto_observado_pct": null,
-        "probabilidad_media_pct": null,
-        "cuota_media": null,
-        "acierto_necesario_pct": null,
-        "valor_esperado_medio_pct": null,
-        "roi_unidad_pct": null,
+        "fallos": 1,
+        "acierto_observado_pct": 0.0,
+        "probabilidad_media_pct": 65.9,
+        "cuota_media": 1.73,
+        "acierto_necesario_pct": 57.8,
+        "valor_esperado_medio_pct": 14.01,
+        "roi_unidad_pct": -100.0,
         "muestra_suficiente": false
       },
       "1.80–2.09": {
@@ -349,15 +415,15 @@
         "muestra_suficiente": false
       },
       "60–69.9%": {
-        "muestra": 0,
+        "muestra": 1,
         "aciertos": 0,
-        "fallos": 0,
-        "acierto_observado_pct": null,
-        "probabilidad_media_pct": null,
-        "cuota_media": null,
-        "acierto_necesario_pct": null,
-        "valor_esperado_medio_pct": null,
-        "roi_unidad_pct": null,
+        "fallos": 1,
+        "acierto_observado_pct": 0.0,
+        "probabilidad_media_pct": 65.9,
+        "cuota_media": 1.73,
+        "acierto_necesario_pct": 57.8,
+        "valor_esperado_medio_pct": 14.01,
+        "roi_unidad_pct": -100.0,
         "muestra_suficiente": false
       },
       "70–74.9%": {
@@ -409,7 +475,84 @@
         "muestra_suficiente": false
       }
     },
-    "por_mercado": {}
+    "por_mercado": {
+      "Menos de 3.5 goles": {
+        "global": {
+          "muestra": 1,
+          "aciertos": 0,
+          "fallos": 1,
+          "acierto_observado_pct": 0.0,
+          "probabilidad_media_pct": 65.9,
+          "cuota_media": 1.73,
+          "acierto_necesario_pct": 57.8,
+          "valor_esperado_medio_pct": 14.01,
+          "roi_unidad_pct": -100.0,
+          "muestra_suficiente": false
+        },
+        "por_rango_cuota": {
+          "1.01–1.49": {
+            "muestra": 0,
+            "aciertos": 0,
+            "fallos": 0,
+            "acierto_observado_pct": null,
+            "probabilidad_media_pct": null,
+            "cuota_media": null,
+            "acierto_necesario_pct": null,
+            "valor_esperado_medio_pct": null,
+            "roi_unidad_pct": null,
+            "muestra_suficiente": false
+          },
+          "1.50–1.79": {
+            "muestra": 1,
+            "aciertos": 0,
+            "fallos": 1,
+            "acierto_observado_pct": 0.0,
+            "probabilidad_media_pct": 65.9,
+            "cuota_media": 1.73,
+            "acierto_necesario_pct": 57.8,
+            "valor_esperado_medio_pct": 14.01,
+            "roi_unidad_pct": -100.0,
+            "muestra_suficiente": false
+          },
+          "1.80–2.09": {
+            "muestra": 0,
+            "aciertos": 0,
+            "fallos": 0,
+            "acierto_observado_pct": null,
+            "probabilidad_media_pct": null,
+            "cuota_media": null,
+            "acierto_necesario_pct": null,
+            "valor_esperado_medio_pct": null,
+            "roi_unidad_pct": null,
+            "muestra_suficiente": false
+          },
+          "2.10–2.49": {
+            "muestra": 0,
+            "aciertos": 0,
+            "fallos": 0,
+            "acierto_observado_pct": null,
+            "probabilidad_media_pct": null,
+            "cuota_media": null,
+            "acierto_necesario_pct": null,
+            "valor_esperado_medio_pct": null,
+            "roi_unidad_pct": null,
+            "muestra_suficiente": false
+          },
+          "2.50+": {
+            "muestra": 0,
+            "aciertos": 0,
+            "fallos": 0,
+            "acierto_observado_pct": null,
+            "probabilidad_media_pct": null,
+            "cuota_media": null,
+            "acierto_necesario_pct": null,
+            "valor_esperado_medio_pct": null,
+            "roi_unidad_pct": null,
+            "muestra_suficiente": false
+          }
+        }
+      }
+    }
   },
   "motor_verificado": {
     "muestra": 0,
@@ -640,15 +783,15 @@
         "muestra_suficiente": false
       },
       "1.50–1.79": {
-        "muestra": 0,
+        "muestra": 1,
         "aciertos": 0,
-        "fallos": 0,
-        "acierto_observado_pct": null,
-        "probabilidad_media_pct": null,
-        "cuota_media": null,
-        "acierto_necesario_pct": null,
-        "valor_esperado_medio_pct": null,
-        "roi_unidad_pct": null,
+        "fallos": 1,
+        "acierto_observado_pct": 0.0,
+        "probabilidad_media_pct": 65.9,
+        "cuota_media": 1.73,
+        "acierto_necesario_pct": 57.8,
+        "valor_esperado_medio_pct": 14.01,
+        "roi_unidad_pct": -100.0,
         "muestra_suficiente": false
       },
       "1.80–2.09": {
