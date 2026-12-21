@@ -104,17 +104,47 @@ jobs:
               if now < dt <= now + timedelta(days=14):
                   upcoming.append((dt, fixture.get("id"), match))
 
-          upcoming.sort(key=lambda x: x[0])
+          # Priorizar partidos masculinos de primeras divisiones con mayor
+          # probabilidad de cobertura; no usar solo los primeros partidos del JSON.
+          prioridades = [
+              ("Spain", "La Liga"),
+              ("England", "Premier League"),
+              ("Italy", "Serie A"),
+              ("Germany", "Bundesliga"),
+              ("France", "Ligue 1"),
+              ("Portugal", "Primeira Liga"),
+              ("Netherlands", "Eredivisie"),
+              ("Belgium", "Jupiler Pro League"),
+              ("Turkey", "Süper Lig"),
+              ("Brazil", "Serie A"),
+              ("Argentina", "Liga Profesional Argentina"),
+              ("Mexico", "Liga MX"),
+              ("Colombia", "Primera A"),
+              ("Scotland", "Premiership"),
+          ]
+          ranking = {league: i for i, league in enumerate(prioridades)}
+          upcoming.sort(key=lambda x: (
+              ranking.get((x[2].get("league", {}).get("country"),
+                           x[2].get("league", {}).get("name")), 999),
+              x[0]
+          ))
           if not upcoming:
               print("RESULTADO: BETANO EXISTE, PERO NO HAY PARTIDOS FUTUROS EN LA VENTANA DE 14 DÍAS.")
               sys.exit(0)
 
+          seleccionados = upcoming[:8]
+          print("Partidos futuros disponibles:", len(upcoming))
+          print("Partidos priorizados para la prueba:", len(seleccionados))
           found_odds = 0
-          for _, fixture_id, match in upcoming[:3]:
+          fixtures_with_odds = 0
+          for _, fixture_id, match in seleccionados:
               print("-" * 58)
               print("PRUEBA PARTIDO:", match.get("teams", {}).get("home", {}).get("name"),
                     "vs", match.get("teams", {}).get("away", {}).get("name"),
+                    "|", match.get("league", {}).get("country"),
+                    "-", match.get("league", {}).get("name"),
                     "| fixture:", fixture_id)
+              cuotas_partido = 0
               for bookmaker in matches:
                   try:
                       odds, remaining = consultar("/odds", {
@@ -130,6 +160,7 @@ jobs:
                           if str(book.get("id")) != str(bookmaker.get("id")):
                               continue
                           found_odds += 1
+                          cuotas_partido += 1
                           print("CUOTAS ENCONTRADAS:", book.get("name"))
                           for bet in book.get("bets", [])[:8]:
                               values = [
@@ -138,7 +169,13 @@ jobs:
                               ]
                               print("  ", bet.get("name"), ":", " | ".join(values))
                   print("Solicitudes restantes:", remaining)
+              if cuotas_partido:
+                  fixtures_with_odds += 1
+              else:
+                  print("SIN CUOTAS PARA ESTE PARTIDO.")
 
+          print("Partidos con respuesta de cuotas:", fixtures_with_odds)
+          print("Respuestas de casas con cuotas:", found_odds)
           if found_odds:
               print("=" * 58)
               print("RESULTADO: BETANO DISPONIBLE Y CUOTAS RECIBIDAS.")
