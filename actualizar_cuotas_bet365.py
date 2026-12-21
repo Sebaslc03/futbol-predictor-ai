@@ -387,13 +387,21 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
 
 
 
+MAX_OPORTUNIDADES_PRIORITARIAS = 12
+
+
 def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
-    """Reduce consultas a pronósticos validados, cotizables y próximos a comenzar."""
+    """Prioriza exactamente las 12 oportunidades visibles de mayor probabilidad.
+
+    Primero filtra oportunidades válidas, cotizables y futuras; después ordena
+    por probabilidad y limita a 12 mercados. Finalmente agrupa por fixture para
+    consultar todos los mercados seleccionados de cada partido en una llamada.
+    """
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(oportunidades, list):
         return {}
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
-    fixtures = {}
+    elegibles = []
     for item in oportunidades:
         if not isinstance(item, dict) or item.get("probabilidad_validada") is not True:
             continue
@@ -411,9 +419,16 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             or fixture_id is None or not mercado_cotizable(mercado)
         ):
             continue
-        clave = str(fixture_id)
+        elegibles.append((probabilidad, fecha_partido, str(fixture_id), item, mercado))
+
+    # La web muestra las mejores oportunidades primero. El radar replica ese
+    # orden y no dispersa solicitudes entre cientos de pronósticos secundarios.
+    elegibles.sort(key=lambda fila: (-fila[0], fila[1], fila[2], fila[4]))
+    prioritarias = elegibles[:MAX_OPORTUNIDADES_PRIORITARIAS]
+    fixtures = {}
+    for probabilidad, fecha_partido, clave, item, mercado in prioritarias:
         meta = fixtures.setdefault(clave, {
-            "fixture_id": fixture_id,
+            "fixture_id": item.get("fixture_id"),
             "fecha": item.get("fecha"),
             "local": item.get("local"),
             "visitante": item.get("visitante"),
@@ -422,16 +437,16 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
             "prioridad_probabilidad": 0.0,
+            "oportunidades_prioritarias": [],
         })
-        # La lista visible del motor se ordena por probabilidad: conservar la
-        # mayor probabilidad del fixture para que el radar consulte primero
-        # las oportunidades más destacadas que aún necesitan cuota.
-        meta["prioridad_probabilidad"] = max(
-            float(meta.get("prioridad_probabilidad", 0.0) or 0.0),
-            probabilidad,
-        )
+        meta["prioridad_probabilidad"] = max(meta["prioridad_probabilidad"], probabilidad)
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
+        meta["oportunidades_prioritarias"].append({
+            "mercado": mercado,
+            "probabilidad": probabilidad,
+            "fecha": item.get("fecha"),
+        })
     return fixtures
 
 
@@ -524,7 +539,7 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             # de la liga y antigüedad para mantener la rotación del resto.
             pendientes.append((-prioridad_probabilidad, prioridad_colombia, -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
     pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5]))
-    maximo = max(1, min(10, int(limite)))
+    maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
     return {fila[5]: fila[6] for fila in pendientes[:maximo]}
 
 
@@ -652,6 +667,8 @@ def main():
         "nota": "Bet365 y otras casas se consultan en la misma respuesta. Las referencias sirven para comparar precios; no confirman un error ni garantizan disponibilidad.",
     })
     resultado["total_partidos_candidatos"] = len(fixtures)
+    resultado["total_oportunidades_prioritarias"] = sum(len(p.get("oportunidades_prioritarias", [])) for p in fixtures.values())
+    resultado["limite_oportunidades_prioritarias"] = MAX_OPORTUNIDADES_PRIORITARIAS
     resultado["total_partidos_pendientes"] = len(fixtures)
     resultado["limite_por_ejecucion"] = 0
     if not fixtures:
@@ -662,9 +679,9 @@ def main():
         return
 
     try:
-        max_lote = max(1, min(10, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "5"))))
+        max_lote = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(os.getenv("VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION", "12"))))
     except (TypeError, ValueError):
-        max_lote = 5
+        max_lote = MAX_OPORTUNIDADES_PRIORITARIAS
     # El lote respeta siempre el límite configurado; la falta de cobertura no lo eleva.
     try:
         max_edad_reconsulta = max(5.0, min(60.0, float(os.getenv("VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS", "15"))))
@@ -687,10 +704,16 @@ def main():
         return
     fixtures = lote
     print(
-        "Candidatos validados:", len(candidatos),
-        "| lote de esta ejecución:", len(fixtures),
-        "| pendientes para rotación:", len(candidatos) - len(fixtures),
+        "Fixtures prioritarios:", len(candidatos),
+        "| oportunidades visibles prioritarias:", resultado["total_oportunidades_prioritarias"],
+        "| partidos consultados en este lote:", len(fixtures),
     )
+    for fid, meta in fixtures.items():
+        mercados_txt = ", ".join(
+            f"{m} ({next((o[\"probabilidad\"] for o in meta[\"oportunidades_prioritarias\"] if o[\"mercado\"] == m), 0):.1f}%)"
+            for m in meta.get("mercados_solicitados", [])
+        )
+        print(f"Mercados prioritarios exactos {meta.get(\"local\")} vs {meta.get(\"visitante\")} [{fid}]: {mercados_txt}")
 
     # No confiar indefinidamente en el ID guardado: la API puede cambiar
     # el catálogo o el identificador del bookmaker. Redescubrir Bet365 en
