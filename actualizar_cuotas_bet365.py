@@ -709,11 +709,11 @@ def main():
         "| partidos consultados en este lote:", len(fixtures),
     )
     for fid, meta in fixtures.items():
-        mercados_txt = ", ".join(
-            f"{m} ({next((o[\"probabilidad\"] for o in meta[\"oportunidades_prioritarias\"] if o[\"mercado\"] == m), 0):.1f}%)"
-            for m in meta.get("mercados_solicitados", [])
-        )
-        print(f"Mercados prioritarios exactos {meta.get(\"local\")} vs {meta.get(\"visitante\")} [{fid}]: {mercados_txt}")
+        mercados_txt = []
+        for mercado in meta.get("mercados_solicitados", []):
+            prob = next((o["probabilidad"] for o in meta["oportunidades_prioritarias"] if o["mercado"] == mercado), 0)
+            mercados_txt.append(f"{mercado} ({prob:.1f}%)")
+        print(f"Mercados prioritarios exactos {meta.get('local')} vs {meta.get('visitante')} [{fid}]: {', '.join(mercados_txt)}")
 
     # No confiar indefinidamente en el ID guardado: la API puede cambiar
     # el catálogo o el identificador del bookmaker. Redescubrir Bet365 en
@@ -762,6 +762,9 @@ def main():
                 "estado": "cuotas_guardadas_sin_reconfirmar" if previo.get("cuotas") else "error_consulta",
                 "ultima_consulta_en": datetime.now(timezone.utc).isoformat(),
                 "cuotas": cuotas_previas,
+                "mercados_verificados_en": datetime.now(timezone.utc).isoformat(),
+                "estado_mercados": {m: "consulta_fallida_sin_confirmacion" for m in meta.get("mercados_solicitados", [])},
+                "mercados_sin_cuota_real": list(meta.get("mercados_solicitados", [])),
                 "referencias_mercado": dict(previo.get("referencias_mercado", {})),
                 "error_ultima_consulta": str(exc),
             }
@@ -845,10 +848,20 @@ def main():
         estado_partido = "cuotas_confirmadas" if nuevas_bet365 else (
             "cuotas_guardadas_sin_reconfirmar" if fusionadas else "sin_cuotas_para_mercados_mapeados"
         )
+        mercados_sin_cuota_real = sorted(mercados_solicitados - set(nuevas_bet365))
+        estado_mercados = {
+            mercado: ("cuota_real_confirmada" if mercado in nuevas_bet365 else "sin_cuota_real_en_ultima_consulta")
+            for mercado in sorted(mercados_solicitados)
+        }
         resultado["partidos"][fid] = {
             **previo, **meta, "estado": estado_partido, "ultima_consulta_en": capturado_en,
             "cuotas": fusionadas,
+            "mercados_verificados_en": capturado_en,
+            "estado_mercados": estado_mercados,
+            "mercados_sin_cuota_real": mercados_sin_cuota_real,
         }
+        if mercados_sin_cuota_real:
+            print("SIN CUOTA REAL BET365:", ", ".join(mercados_sin_cuota_real))
         referencias_partidos[fid] = referencias
         diagnostico_partido = {
             "fixture_id": str(fid),
