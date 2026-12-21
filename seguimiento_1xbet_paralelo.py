@@ -143,6 +143,17 @@ def main():
                 row["ultima_cuota"]=best["cuota"]; row["ultima_captura"]=now.isoformat()
                 row["capturas"].append({"cuota":best["cuota"],"capturada_en":now.isoformat()})
                 row["capturas"]=row["capturas"][-30:]
+                # Conserva el primer precio realmente utilizable (>=1.50), aunque
+                # la primera cotización del mercado haya estado por debajo del mínimo.
+                if not row.get("primera_cuota_elegible"):
+                    prev=next((c for c in row["capturas"] if
+                               isinstance(c.get("cuota"),(int,float)) and c["cuota"]>=MIN_ODDS),None)
+                    if prev:
+                        row["primera_cuota_elegible"]=prev["cuota"]
+                        row["primera_captura_elegible"]=prev["capturada_en"]
+                if best["cuota"]>=MIN_ODDS and not row.get("primera_cuota_elegible"):
+                    row["primera_cuota_elegible"]=best["cuota"]
+                    row["primera_captura_elegible"]=now.isoformat()
                 row["mercado_fuente"]=best["mercado_fuente"]
                 row["seleccion_fuente"]=best["seleccion_fuente"]
                 row["elegible_cuota_minima"]=best["cuota"]>=MIN_ODDS
@@ -168,8 +179,11 @@ def main():
         rows=[x for x in bykey.values() if x.get("mercado")==market]
         closed=[x for x in rows if x.get("resultado") in {"Acertada","Fallida"}]
         wins=sum(x["resultado"]=="Acertada" for x in closed)
-        priced=[x for x in closed if isinstance(x.get("primera_cuota"),(int,float)) and x["primera_cuota"]>=MIN_ODDS]
-        profit=sum((x["primera_cuota"]-1) if x["resultado"]=="Acertada" else -1 for x in priced)
+        # ROI basado en la primera cuota que alcanzó el mínimo de 1.50,
+        # no en una cuota inicial inferior que nunca habría sido apostable.
+        priced=[x for x in closed if isinstance(x.get("primera_cuota_elegible"),(int,float))
+                and x["primera_cuota_elegible"]>=MIN_ODDS]
+        profit=sum((x["primera_cuota_elegible"]-1) if x["resultado"]=="Acertada" else -1 for x in priced)
         summaries[market]={"registros_con_cuota":len(rows),"cerrados":len(closed),"acertados":wins,
             "fallidos":len(closed)-wins,"acierto_pct":round(wins/len(closed)*100,1) if closed else None,
             "cerrados_con_cuota_minima":len(priced),
