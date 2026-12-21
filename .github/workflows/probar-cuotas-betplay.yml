@@ -1,0 +1,161 @@
+name: Probar conexión de cuotas BetPlay
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar-betplay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar proyecto
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Comprobar si API-Football ofrece BetPlay
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: |
+          python -u - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          from datetime import datetime, timezone, timedelta
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("API_FOOTBALL_KEY", "").strip()
+          if not key:
+              sys.exit("ERROR: No existe el secreto API_FOOTBALL_KEY.")
+
+          BASE = "https://v3.football.api-sports.io"
+          HEADERS = {"x-apisports-key": key}
+
+          def consultar(endpoint, params=None):
+              url = BASE + endpoint
+              if params:
+                  url += "?" + urlencode(params)
+              req = Request(url, headers=HEADERS)
+              try:
+                  with urlopen(req, timeout=35) as response:
+                      data = json.loads(response.read().decode("utf-8"))
+                      restantes = response.headers.get("x-ratelimit-requests-remaining", "No disponible")
+              except HTTPError as e:
+                  raise RuntimeError(f"HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:700]}")
+              except URLError as e:
+                  raise RuntimeError(f"Error de conexión: {e}")
+              if data.get("errors"):
+                  raise RuntimeError("API-Football: " + json.dumps(data["errors"], ensure_ascii=False))
+              return data.get("response", []), restantes
+
+          print("=" * 58)
+          print("VORTEX AI - DIAGNÓSTICO DE CUOTAS BETPLAY")
+          print("=" * 58)
+
+          try:
+              bookmakers, remaining = consultar("/odds/bookmakers", {"search": "BetPlay"})
+          except Exception as e:
+              sys.exit("ERROR consultando casas de apuestas: " + str(e))
+
+          matches = [b for b in bookmakers if "betplay" in str(b.get("name", "")).lower()]
+          print("Solicitudes restantes:", remaining)
+          print("Coincidencias BetPlay:", len(matches))
+          if not matches:
+              print("RESULTADO: BETPLAY NO APARECE EN EL CATÁLOGO DE API-FOOTBALL PARA ESTA CUENTA.")
+              sys.exit(0)
+
+          for b in matches:
+              print("CASA:", b.get("name"), "| ID:", b.get("id"))
+
+          path = Path("datos/partidos.json")
+          if not path.exists():
+              sys.exit("ERROR: No existe datos/partidos.json")
+
+          data = json.loads(path.read_text(encoding="utf-8"))
+          now = datetime.now(timezone.utc)
+          upcoming = []
+          for match in data.get("partidos", []):
+              fixture = match.get("fixture", {})
+              if str(fixture.get("status", {}).get("short", "")).upper() not in {"NS", "TBD"}:
+                  continue
+              kickoff = fixture.get("date")
+              if not kickoff:
+                  continue
+              try:
+                  dt = datetime.fromisoformat(kickoff.replace("Z", "+00:00"))
+              except Exception:
+                  continue
+              if now < dt <= now + timedelta(days=14):
+                  upcoming.append((dt, fixture.get("id"), match))
+
+          priorities = [
+              ("Spain", "La Liga"), ("England", "Premier League"),
+              ("Italy", "Serie A"), ("Germany", "Bundesliga"),
+              ("France", "Ligue 1"), ("Portugal", "Primeira Liga"),
+              ("Netherlands", "Eredivisie"), ("Belgium", "Jupiler Pro League"),
+              ("Turkey", "Süper Lig"), ("Brazil", "Serie A"),
+              ("Argentina", "Liga Profesional Argentina"), ("Mexico", "Liga MX"),
+              ("Colombia", "Primera A"), ("Scotland", "Premiership")
+          ]
+          ranking = {league: i for i, league in enumerate(priorities)}
+          upcoming.sort(key=lambda x: (
+              ranking.get((x[2].get("league", {}).get("country"),
+                           x[2].get("league", {}).get("name")), 999), x[0]
+          ))
+          if not upcoming:
+              sys.exit("RESULTADO: no hay partidos futuros en datos/partidos.json dentro de 14 días.")
+
+          selected = upcoming[:8]
+          print("Partidos futuros disponibles:", len(upcoming))
+          print("Partidos seleccionados:", len(selected))
+          fixtures_with_odds = 0
+          total_markets = 0
+
+          for _, fixture_id, match in selected:
+              print("-" * 58)
+              print("PARTIDO:", match.get("teams", {}).get("home", {}).get("name"),
+                    "vs", match.get("teams", {}).get("away", {}).get("name"),
+                    "|", match.get("league", {}).get("country"),
+                    "-", match.get("league", {}).get("name"), "| fixture:", fixture_id)
+              fixture_found = False
+              for bookmaker in matches:
+                  try:
+                      odds, remaining = consultar("/odds", {
+                          "fixture": fixture_id, "bookmaker": bookmaker.get("id")
+                      })
+                  except Exception as e:
+                      print("ERROR DE CONSULTA:", str(e))
+                      continue
+                  for event in odds:
+                      for book in event.get("bookmakers", []):
+                          if str(book.get("id")) != str(bookmaker.get("id")):
+                              continue
+                          fixture_found = True
+                          for bet in book.get("bets", []):
+                              values = [str(v.get("value")) + " @ " + str(v.get("odd"))
+                                        for v in bet.get("values", [])]
+                              if values:
+                                  total_markets += 1
+                                  print("  ", bet.get("name"), ":", " | ".join(values[:8]))
+                  print("Solicitudes restantes:", remaining)
+              if fixture_found:
+                  fixtures_with_odds += 1
+              else:
+                  print("SIN CUOTAS BETPLAY PARA ESTE PARTIDO.")
+
+          print("=" * 58)
+          print("PARTIDOS CON CUOTAS:", fixtures_with_odds, "/", len(selected))
+          print("MERCADOS RECIBIDOS:", total_markets)
+          if total_markets:
+              print("RESULTADO: API-FOOTBALL DEVOLVIÓ CUOTAS REALES DE BETPLAY.")
+              print("Diagnóstico solamente: no se modificó producción ni se enviaron alertas.")
+          else:
+              print("RESULTADO: BETPLAY FIGURA EN CATÁLOGO, PERO NO DEVOLVIÓ CUOTAS EN LOS PARTIDOS PROBADOS.")
+          PY
