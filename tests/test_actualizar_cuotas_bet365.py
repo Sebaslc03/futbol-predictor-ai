@@ -83,6 +83,23 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         self.assertEqual(list(fixtures), ["1", "6"])
         self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
 
+    def test_radar_limita_a_las_12_oportunidades_de_mayor_probabilidad(self):
+        oportunidades = [
+            self.oportunidad(i, prob=70 + i, mercado="Menos de 3.5 goles")
+            for i in range(1, 16)
+        ]
+        # Desordenar para comprobar que el radar ordena por probabilidad y no
+        # depende del orden de llegada del JSON.
+        oportunidades = list(reversed(oportunidades))
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        self.assertEqual(len(fixtures), 12)
+        probabilidades = sorted(
+            (o["probabilidad"] for meta in fixtures.values()
+             for o in meta["oportunidades_prioritarias"]),
+            reverse=True,
+        )
+        self.assertEqual(probabilidades, list(range(85, 73, -1)))
+
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
         oportunidades = [
             self.oportunidad(10, mercado="Menos de 3.5 goles"),
@@ -220,14 +237,14 @@ class PruebasLoteCuotasBet365(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
         self.assertEqual(list(lote), ["1656656"])
 
-    def test_limite_del_selector_nunca_supera_diez(self):
+    def test_limite_del_selector_nunca_supera_doce(self):
         fixtures = {
             str(i): {"fixture_id": i, "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
                      "mercados_solicitados": ["Menos de 3.5 goles"]}
             for i in range(1, 15)
         }
         lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=50)
-        self.assertEqual(len(lote), 10)
+        self.assertEqual(len(lote), 12)
 
     def test_cobertura_distingue_una_deteccion_de_recuperacion_confirmada(self):
         primera = cuotas.actualizar_estado_cobertura({}, [
