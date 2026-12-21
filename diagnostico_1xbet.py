@@ -10,7 +10,7 @@ from urllib.error import HTTPError, URLError
 
 BASE = "https://v3.football.api-sports.io"
 KEY = os.environ.get("API_FOOTBALL_KEY", "").strip()
-MAX_PARTIDOS = 40
+MAX_PARTIDOS = 100
 BOOKMAKER_ID = "11"
 OUT = Path("datos/diagnostico_1xbet_ampliado.json")
 if not KEY:
