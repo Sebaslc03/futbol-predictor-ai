@@ -5002,7 +5002,7 @@ function mostrarCentroOportunidades(){
       }
     });
   const tarjetasCombos=[...gruposCombos.entries()]
-    .filter(([id,items])=>items.length>=2)
+    .filter(([id,items])=>items.length>=2&&!combosOcultos[id])
     .map(([id,items])=>{
       const estados=items.map(x=>String(x.estado||"Pendiente"));
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
