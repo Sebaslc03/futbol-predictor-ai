@@ -1,0 +1,43 @@
+name: Diagnostico de mercados 1xBet
+
+'on':
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'diagnostico_1xbet.py'
+      - '.github/workflows/diagnostico-1xbet.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-diagnostico-1xbet
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Consultar mercados 1xBet en 12 partidos
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u diagnostico_1xbet.py
+      - name: Guardar diagnostico
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/diagnostico_1xbet.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Diagnostico de mercados 1xBet"
+          git push origin HEAD:main
