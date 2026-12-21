@@ -421,7 +421,15 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country") or item.get("pais"),
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
+            "prioridad_probabilidad": 0.0,
         })
+        # La lista visible del motor se ordena por probabilidad: conservar la
+        # mayor probabilidad del fixture para que el radar consulte primero
+        # las oportunidades más destacadas que aún necesitan cuota.
+        meta["prioridad_probabilidad"] = max(
+            float(meta.get("prioridad_probabilidad", 0.0) or 0.0),
+            probabilidad,
+        )
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
     return fixtures
@@ -510,10 +518,14 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             prioridad_liga = puntuacion_historica_liga(meta, anteriores)
             pais = str(meta.get("pais_liga") or "").strip().casefold()
             prioridad_colombia = 0 if pais in {"colombia", "colombia (co)" } else 1
-            pendientes.append((prioridad_colombia, -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4]))
+            prioridad_probabilidad = float(meta.get("prioridad_probabilidad", 0.0) or 0.0)
+            # Primero las oportunidades de mayor probabilidad (las que aparecen
+            # destacadas en el panel); después cobertura Colombia, historial
+            # de la liga y antigüedad para mantener la rotación del resto.
+            pendientes.append((-prioridad_probabilidad, prioridad_colombia, -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5]))
     maximo = max(1, min(10, int(limite)))
-    return {fila[4]: fila[5] for fila in pendientes[:maximo]}
+    return {fila[5]: fila[6] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
