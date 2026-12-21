@@ -1,0 +1,38 @@
+name: Prueba aislada de cuotas actuales 1xBet
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-prueba-actual-1xbet
+  cancel-in-progress: false
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar codigo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Consultar cuotas actuales sin tocar archivos operativos
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u prueba_cuotas_actuales_1xbet.py
+      - name: Guardar informe aislado
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/prueba_cuotas_actuales_1xbet.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Registrar prueba aislada de cuotas actuales 1xBet"
+          git push origin HEAD:main
