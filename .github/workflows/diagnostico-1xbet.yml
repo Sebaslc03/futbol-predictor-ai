@@ -6,7 +6,6 @@ name: Diagnostico ampliado de mercados 1xBet
     branches: [main]
     paths:
       - 'diagnostico_1xbet.py'
-      - '.github/workflows/diagnostico-1xbet.yml'
 
 permissions:
   contents: write
@@ -28,7 +27,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Consultar hasta 40 partidos y clasificar mercados
+      - name: Consultar hasta 100 partidos y clasificar mercados
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
         run: python -u diagnostico_1xbet.py
