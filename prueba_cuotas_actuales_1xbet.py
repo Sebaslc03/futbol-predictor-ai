@@ -15,7 +15,7 @@ BASE = "https://v3.football.api-sports.io"
 SOURCE = Path("datos/predicciones.json")
 OUTPUT = Path("datos/prueba_cuotas_actuales_1xbet.json")
 BOOKMAKER_ID = "11"
-MAX_FIXTURES = 40
+MAX_FIXTURES = 100
 MIN_PROB = 65.0
 MIN_ODDS = 1.50
 
