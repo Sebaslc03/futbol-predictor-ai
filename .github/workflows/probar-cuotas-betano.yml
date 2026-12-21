@@ -9,7 +9,7 @@ permissions:
 jobs:
   probar-betano:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
@@ -132,9 +132,9 @@ jobs:
               print("RESULTADO: BETANO EXISTE, PERO NO HAY PARTIDOS FUTUROS EN LA VENTANA DE 14 DÍAS.")
               sys.exit(0)
 
-          seleccionados = upcoming[:8]
+          seleccionados = upcoming[:100]
           print("Partidos futuros disponibles:", len(upcoming))
-          print("Partidos priorizados para la prueba:", len(seleccionados))
+          print("Partidos priorizados para la prueba (máximo 100):", len(seleccionados))
           found_odds = 0
           fixtures_with_odds = 0
           for _, fixture_id, match in seleccionados:
