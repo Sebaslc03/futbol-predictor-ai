@@ -5114,7 +5114,7 @@ function mostrarCentroOportunidades(){
         '<div class="meta">Enviado: '+escapar(fecha)+'</div>'+
         '<div class="meta">3 selecciones · Cuota combinada '+escapar(g.casa)+': <strong>'+(g.cuota?g.cuota.toFixed(2):"No disponible en el registro")+'</strong></div>'+
         '<div class="combo-selecciones-lista">'+selecciones+'</div>'+
-        '<small class="rendimiento-nota">Combo oficial sincronizado desde Telegram · visible en todos los dispositivos</small>'+
+        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(g.id)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
     seleccionesSueltas.map((o,i)=>{
