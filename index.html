@@ -4713,7 +4713,7 @@ function mostrarCentroOportunidades(){
     }
   }catch(_){}
   const auditoriaPorClave=new Map();
-  (Array.isArray(listaAuditoria)?listaAuditoria:[]).filter(r=>Number(r.probabilidad)>=65).forEach(r=>{
+  (Array.isArray(listaAuditoria)?listaAuditoria:[]).forEach(r=>{
     const clave=claveOportunidad(r),anterior=auditoriaPorClave.get(clave);
     if(!anterior){auditoriaPorClave.set(clave,{...r,_ultima:r});return;}
     const fechaNueva=new Date(r.evaluado_en||r.actualizado_en||r.generada_en||0).getTime();
@@ -4739,7 +4739,7 @@ function mostrarCentroOportunidades(){
     const enVivo=tipoEstado(codigo)==="vivos";
     if(fecha>ahora||enVivo){
       const clave=claveOportunidad(o),auditoria=auditoriaPorClave.get(clave);
-      mapa.set(clave,{...o,...(auditoria||{}),_enVivo:enVivo,_codigoEstado:codigo});
+      mapa.set(clave,{...o,...(auditoria||{}),_auditoriaMotor:Boolean(auditoria),_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
   // Recuperar SIEMPRE las predicciones que ya fueron enviadas a Telegram.
@@ -4782,8 +4782,8 @@ function mostrarCentroOportunidades(){
       // Si existe un registro Telegram, conservar siempre su identidad de combo.
       // Antes, una auditoría pendiente podía reemplazarlo y borrar combo_id.
       mapa.set(clave,telegram
-        ?{...r,...telegram,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_enVivo:enVivo,_codigoEstado:codigo}
-        :{...r,_enVivo:enVivo,_codigoEstado:codigo});
+        ?{...r,...telegram,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo}
+        :{...r,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
 
@@ -4833,7 +4833,7 @@ function mostrarCentroOportunidades(){
     const precio=Number(datoCuota?.cuota),prob=Number(o.probabilidad);
     const ev=Number.isFinite(prob)&&Number.isFinite(precio)?(prob/100*precio-1)*100:-Infinity;
     const liquidada=["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado);
-    const elegible=Boolean(o._seguimientoTelegram)||liquidada||
+    const elegible=Boolean(o._seguimientoTelegram)||Boolean(o._auditoriaMotor)||liquidada||
       (prob>=65&&cuotaBet365Vigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
     if(!elegible)return;
     // Solo una oportunidad nueva consume un cupo; actualizar cuotas/resultados no consume otro.
@@ -4876,13 +4876,13 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
-      // La fuente oficial de tarjetas es Telegram.
-      if(!o._seguimientoTelegram)return false;
-      // Los combos apostados permanecen visibles sin límite de fecha hasta QUITAR.
-      // Las selecciones individuales mantienen la ventana de ayer y hoy para evitar
-      // recuperar tarjetas antiguas que no forman parte de un combo.
-      if(o.combo_id)return true;
-      const envio=new Date(o.enviada_en||"");
+      // Incluir tanto selecciones enviadas a Telegram como pronósticos archivados por el motor.
+      if(!o._seguimientoTelegram&&!o._auditoriaMotor)return false;
+      // Los combos enviados permanecen visibles hasta QUITAR. Los demás registros
+      // muestran la jornada de ayer y hoy, usando la hora real de generación del motor.
+      if(o.combo_id&&o._seguimientoTelegram)return true;
+      const selloRegistro=o._seguimientoTelegram?(o.enviada_en||o.generada_en):(o.generada_en||o.fecha);
+      const envio=new Date(selloRegistro||"");
       if(Number.isNaN(envio.getTime()))return false;
       const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(envio);
       const ayerEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-24*60*60*1000));
@@ -5125,15 +5125,39 @@ function mostrarCentroOportunidades(){
       '</article>';
     }).join("")+
     seleccionesSueltas.map((o,i)=>{
-      const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida";
+      const ganado=["Acertada","GANADA"].includes(String(o.estado||""));
+      const perdido=["Fallida","PERDIDA"].includes(String(o.estado||""));
       const clave=claveOportunidad(o);
+      const partido=partidosPorId.get(String(o.fixture_id));
+      const fixture=partido?.fixture||{};
+      const status=fixture.status||{};
+      const codigo=String(status.short||o.estado_fuente||"").toUpperCase();
+      const tipo=tipoEstado(codigo);
+      const goles=partido?.goals||{};
+      const marcador=goles.home!==null&&goles.home!==undefined&&goles.away!==null&&goles.away!==undefined
+        ?String(goles.home)+" - "+String(goles.away)
+        :(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
+      const estadoPartido=tipo==="vivos"
+        ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(status.elapsed)+'’':'')+'</span>'
+        :tipo==="finalizados"
+          ?'<span class="oportunidad-resultado">FINALIZADO</span>'
+          :'<span class="estado-pendiente">PENDIENTE</span>';
+      const estadoPick=ganado
+        ?'<span class="oportunidad-resultado">✓ GANADA</span>'
+        :perdido
+          ?'<span class="oportunidad-resultado">✕ PERDIDA</span>'
+          :'<span class="estado-pendiente">'+(o.estado==="Pendiente de estadística"?"PENDIENTE · FALTAN ESTADÍSTICAS":"PRONÓSTICO PENDIENTE")+'</span>';
+      const origen=o._seguimientoTelegram?"ENVIADO A TELEGRAM":"PRONÓSTICO CALCULADO POR VORTEX";
+      const prob=Number(o.probabilidad);
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="oportunidad-identificador">'+(tarjetasCombos.length+i+1)+'</div>'+
-        '<div class="meta">REGISTRO HISTÓRICO · SIN ID DE COMBO</div>'+
+        '<div class="meta">'+origen+'</div>'+
         '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
-        (ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>')+
+        estadoPartido+' '+estadoPick+
         '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
-        '<div class="meta">Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+        '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
+        '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
+        '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
         '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
