@@ -680,6 +680,10 @@ def registrar_prediccion_enviada(item, combo=None):
 
 
 def main():
+    if os.getenv("VORTEX_ALERTAS_PAUSADAS", "0").strip().lower() in {"1", "true", "si", "sí"}:
+        print("ALERTAS PAUSADAS: no se enviarán combos hasta validar una casa de apuestas disponible en Colombia.")
+        return 0
+
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
