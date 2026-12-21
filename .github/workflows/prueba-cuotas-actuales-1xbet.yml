@@ -40,4 +40,5 @@ jobs:
           git add datos/prueba_cuotas_actuales_1xbet.json
           git diff --cached --quiet && exit 0
           git commit -m "Registrar prueba aislada de cuotas actuales 1xBet"
+          git pull --rebase origin main
           git push origin HEAD:main
