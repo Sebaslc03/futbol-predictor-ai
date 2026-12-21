@@ -2,6 +2,11 @@ name: Seguimiento paralelo 1xBet (sin Telegram)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'seguimiento_1xbet_paralelo.py'
+      - '.github/workflows/seguimiento-1xbet-paralelo.yml'
   schedule:
     - cron: '17 */6 * * *'
 
