@@ -1,0 +1,32 @@
+name: Diagnostico de compatibilidad 1xBet
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar auditoria offline
+        run: python diagnostico_compatibilidad_1xbet.py
+      - name: Guardar informe
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/compatibilidad_1xbet.json
+          if git diff --cached --quiet; then
+            echo "El informe no presenta cambios."
+          else
+            git commit -m "Auditar compatibilidad de mercados 1xBet"
+            git push
+          fi
