@@ -1,6 +1,11 @@
 name: Diagnostico de compatibilidad 1xBet
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'diagnostico_compatibilidad_1xbet.py'
+      - 'datos/diagnostico_1xbet_ampliado.json'
+      - '.github/workflows/diagnostico-compatibilidad-1xbet.yml'
 
 permissions:
   contents: write
