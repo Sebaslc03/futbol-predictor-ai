@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "generado_en": "2026-12-21T07:17:09.657704+00:00",
+  "generado_en": "2026-12-21T07:22:17.063941+00:00",
   "fuente": "datos/auditoria_predicciones.json",
   "criterio": "Solo estados Acertada/Fallida con probabilidad numérica válida; deduplicado por fixture y mercado.",
-  "total_cerrados_validos": 0,
+  "total_cerrados_validos": 3,
   "telegram": {
     "total_cerrados_validos": 0,
     "metricas": {
@@ -21,36 +21,138 @@
     "por_liga": {}
   },
   "motor": {
-    "total_cerrados_validos": 0,
+    "total_cerrados_validos": 3,
     "metricas": {
-      "muestra": 0,
-      "aciertos": 0,
+      "muestra": 3,
+      "aciertos": 3,
       "fallos": 0,
-      "acierto_pct": null,
-      "brier": null,
-      "log_loss": null,
+      "acierto_pct": 100.0,
+      "brier": 0.09653,
+      "log_loss": 0.37099,
+      "muestra_cuotas_roi": 0,
       "roi_unidad_pct": null,
       "muestra_suficiente": false,
-      "interpretacion": "Sin resultados evaluables."
+      "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
     },
-    "por_mercado": {},
-    "por_liga": {},
+    "por_mercado": {
+      "Doble oportunidad 12": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09425,
+        "log_loss": 0.36673,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      },
+      "Menos de 3.5 goles": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.11972,
+        "log_loss": 0.42465,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      },
+      "Más de 1.5 goles": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.07563,
+        "log_loss": 0.32158,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      }
+    },
+    "por_liga": {
+      "Premier League": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09653,
+        "log_loss": 0.37099,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      }
+    },
     "nota": "Incluye todas las oportunidades evaluadas por el motor, también las que posteriormente se enviaron a Telegram."
   },
   "global": {
     "metricas": {
-      "muestra": 0,
-      "aciertos": 0,
+      "muestra": 3,
+      "aciertos": 3,
       "fallos": 0,
-      "acierto_pct": null,
-      "brier": null,
-      "log_loss": null,
+      "acierto_pct": 100.0,
+      "brier": 0.09653,
+      "log_loss": 0.37099,
+      "muestra_cuotas_roi": 0,
       "roi_unidad_pct": null,
       "muestra_suficiente": false,
-      "interpretacion": "Sin resultados evaluables."
+      "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
     },
-    "por_mercado": {},
-    "por_liga": {}
+    "por_mercado": {
+      "Doble oportunidad 12": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09425,
+        "log_loss": 0.36673,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      },
+      "Menos de 3.5 goles": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.11972,
+        "log_loss": 0.42465,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      },
+      "Más de 1.5 goles": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.07563,
+        "log_loss": 0.32158,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      }
+    },
+    "por_liga": {
+      "Premier League": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09653,
+        "log_loss": 0.37099,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      }
+    }
   },
   "politica": {
     "minimo_para_senalar_segmento": 30,
