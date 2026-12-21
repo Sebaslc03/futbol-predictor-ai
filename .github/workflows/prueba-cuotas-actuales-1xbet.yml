@@ -2,6 +2,11 @@ name: Prueba aislada de cuotas actuales 1xBet
 
 'on':
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'prueba_cuotas_actuales_1xbet.py'
+      - '.github/workflows/prueba-cuotas-actuales-1xbet.yml'
 
 permissions:
   contents: write
