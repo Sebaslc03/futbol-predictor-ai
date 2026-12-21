@@ -4627,14 +4627,26 @@ function mostrarRadarBet365(){
   if(!estado||!destino)return;
   const ahora=Date.now();
   const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
-    .filter(o=>Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora);
+    .filter(o=>o.probabilidad_validada===true&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
+    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
+    .slice(0,12);
   const enlazadas=oportunidades.map(o=>{
     const dato=obtenerCuotaBet365(o.fixture_id,o.mercado);
+    const partidoCuotas=datosCuotasBet365?.partidos?.[String(o.fixture_id)];
+    const estadoMercado=partidoCuotas?.estado_mercados?.[o.mercado];
     const p=Number(o.probabilidad)/100;
     const cuota=Number(dato?.cuota);
     const vigente=cuotaBet365Vigente(dato);
-    return {...o,dato,cuota,vigente,ev:(vigente&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
-  }).filter(o=>o.dato);
+    const estadoTexto=dato
+      ?textoEstadoCuota(dato)
+      :estadoMercado==="sin_cuota_real_en_ultima_consulta"
+        ?"SIN CUOTA REAL EN LA ÚLTIMA CONSULTA"
+        :estadoMercado==="consulta_fallida_sin_confirmacion"
+          ?"CONSULTA FALLIDA · CUOTA NO CONFIRMADA"
+          :"PENDIENTE DE VERIFICAR CUOTA REAL";
+    return {...o,dato,cuota,vigente,estadoTexto,consultadoEn:partidoCuotas?.mercados_verificados_en||null,
+      ev:(vigente&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
+  });
   const actualizado=datosCuotasBet365.actualizado_en?fechaHora(datosCuotasBet365.actualizado_en):"Sin actualización registrada";
   const casaConfirmada=datosCuotasBet365.casa_confirmada_por_api||"Bet365 pendiente de verificación";
   const idCasa=datosCuotasBet365.bookmaker_id??"No asignado";
@@ -4656,13 +4668,7 @@ function mostrarRadarBet365(){
     'Partidos consultados en el último lote: '+Number(datosCuotasBet365.total_partidos_consultados||0)+
     ' · Partidos con snapshots históricos: '+Number(datosCuotasBet365.total_partidos_con_cuotas||0);
   if(!enlazadas.length){
-    const sinBet365EnMuestra=muestraBet365>0&&partidosConBet365===0;
-    const detalleEstado=datosCuotasBet365.detalle_error
-      ? " Motivo: "+escapar(datosCuotasBet365.detalle_error)
-      : sinBet365EnMuestra
-        ? " La API-Football no devolvió cuotas Bet365 en los "+muestraBet365+" partidos muestreados. Las cuotas de otras casas no se presentan como Bet365."
-        : " Todavía no existe una cuota Bet365 confirmada que coincida con los mercados futuros del modelo.";
-    destino.innerHTML='<p class="sin-datos">No hay cuotas Bet365 guardadas para mostrar.'+detalleEstado+'</p>';
+    destino.innerHTML='<p class="sin-datos">No hay oportunidades futuras validadas para revisar.</p>';
     return;
   }
   destino.innerHTML='<div class="radar-cuotas-lista">'+enlazadas.map(o=>
@@ -4670,8 +4676,9 @@ function mostrarRadarBet365(){
     '<strong>'+escapar(o.local)+' vs '+escapar(o.visitante)+'</strong>'+
     '<span>'+escapar(o.mercado)+'</span>'+
     '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
-    '<div>'+escapar(textoEstadoCuota(o.dato))+'</div>'+
-    (o.vigente?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':'<small>El precio se conserva como historial; no se calcula valor esperado hasta reconfirmarlo.</small>')+
+    '<div><b>'+escapar(o.estadoTexto)+'</b></div>'+
+    (o.consultadoEn?'<small>Última verificación: '+escapar(fechaHora(o.consultadoEn))+'</small>':'<small>Sin consulta específica registrada para este mercado.</small>')+
+    (o.vigente?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':'<small>Sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>')+
     '</article>'
   ).join("")+'</div>';
 }
