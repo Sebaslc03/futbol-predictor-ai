@@ -1,0 +1,41 @@
+name: Seguimiento paralelo 1xBet (sin Telegram)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-seguimiento-1xbet-paralelo
+  cancel-in-progress: false
+
+jobs:
+  seguimiento:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Consultar cuotas 1xBet y actualizar seguimiento sombra
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+        run: python -u seguimiento_1xbet_paralelo.py
+      - name: Guardar solo el archivo independiente de seguimiento
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/seguimiento_1xbet_paralelo.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Actualizar seguimiento paralelo 1xBet"
+          git pull --rebase origin main
+          git push origin HEAD:main
