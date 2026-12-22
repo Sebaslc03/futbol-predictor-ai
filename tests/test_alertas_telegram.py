@@ -294,12 +294,12 @@ class AlertasTelegramTests(unittest.TestCase):
             }}
         self.assertEqual(len(self.seleccionar(items, cuotas=cuotas)), 12)
 
-    def test_rechaza_cuota_superior_a_220(self):
+    def test_acepta_cuota_superior_a_220(self):
         cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
             "cuota": 2.21, "estado": "confirmada",
             "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
         }}}}}
-        self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+        self.assertEqual(len(self.seleccionar(cuotas=cuotas)), 1)
 
     def test_acepta_probabilidad_minima_de_65(self):
         item = dict(self.base, probabilidad=65)
