@@ -22,6 +22,13 @@ class SeguimientoCuotasTelegramTests(unittest.TestCase):
         segundo=construir_seguimiento(self.estado,self.cuotas,primero,ahora=self.ahora)
         self.assertEqual(len(segundo['selecciones']['pick-1']['historial']),1)
 
+    def test_no_duplica_si_solo_cambia_hora_de_confirmacion(self):
+        primero=construir_seguimiento(self.estado,self.cuotas,ahora=self.ahora)
+        refrescada={'partidos':{'123':{'cuotas':{'Más de 2.5 goles':{'cuota':2.2,'estado':'confirmada','bookmaker_id':11,'confirmada_en':'2026-12-22T18:20:00+00:00'}}}}}
+        segundo=construir_seguimiento(self.estado,refrescada,primero,ahora='2026-12-22T18:21:00+00:00')
+        self.assertEqual(len(segundo['selecciones']['pick-1']['historial']),1)
+        self.assertEqual(segundo['selecciones']['pick-1']['cuota_actual_confirmada_en'],'2026-12-22T18:20:00+00:00')
+
     def test_registra_cambio_de_precio(self):
         primero=construir_seguimiento(self.estado,self.cuotas,ahora=self.ahora)
         nuevas={'partidos':{'123':{'cuotas':{'Más de 2.5 goles':{'cuota':1.9,'estado':'confirmada','bookmaker_id':11,'confirmada_en':'2026-12-22T18:15:00+00:00'}}}}}
