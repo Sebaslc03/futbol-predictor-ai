@@ -87,6 +87,16 @@ def main():
     source = json.loads(Path("datos/predicciones.json").read_text(encoding="utf-8"))
     now = datetime.now(timezone.utc)
     candidates = choose_fixtures(source.get("oportunidades", []), now)
+    try:
+        catalogo_faltas, remaining_catalogo = api("/odds/bets", {"search": "foul"})
+        catalogo_faltas = [
+            {"id": item.get("id"), "nombre": item.get("name")}
+            for item in catalogo_faltas if isinstance(item, dict)
+        ]
+        error_catalogo_faltas = None
+    except Exception as exc:
+        catalogo_faltas, remaining_catalogo = [], None
+        error_catalogo_faltas = str(exc)[:400]
     report = {
         "fuente": "API-Football",
         "bookmaker_id": int(BOOKMAKER_ID),
@@ -95,6 +105,13 @@ def main():
         "muestra_solicitada": MAX_PARTIDOS,
         "muestra_real": len(candidates),
         "metodo_muestra": "Hasta 2 partidos por competición priorizando probabilidad; después se completa por probabilidad.",
+        "catalogo_prepartido_faltas": {
+            "endpoint": "/odds/bets?search=foul",
+            "encontrado": bool(catalogo_faltas),
+            "mercados": catalogo_faltas,
+            "error": error_catalogo_faltas
+        },
+        "solicitudes_restantes_tras_catalogo": remaining_catalogo,
         "partidos": [],
         "estado": "iniciado"
     }
@@ -155,6 +172,7 @@ def main():
     report["estado"] = "completado" if report["partidos"] else "sin_partidos_candidatos"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("CATALOGO PREPARTIDO FALTAS:", "ENCONTRADO" if catalogo_faltas else "NO ENCONTRADO", catalogo_faltas)
     print("RESUMEN 1XBET:", report["partidos_con_1xbet"], "/", len(report["partidos"]),
           "partidos;", len(names), "mercados distintos")
     for cat, info in report["mercados_objetivo"].items():
