@@ -866,9 +866,9 @@ def construir_candidatos(mercados):
                 "cuota_justa": cuota_justa(prob),
                 "clasificacion": clasificar_probabilidad(porcentaje),
                 "requiere_cuota": True,
-                "cuota_bet365": None,
+                "cuota_1xbet": None,
                 "valor_confirmado": False,
-                "estado": "Pendiente de comparar con cuota real de Bet365",
+                "estado": "Pendiente de comparar con cuota real de 1xBet",
             })
     candidatos.sort(key=lambda x: x["probabilidad"], reverse=True)
     return candidatos
@@ -1016,14 +1016,14 @@ def construir_oportunidades(partido, candidatos, prioridad, confianza):
         "orden_prioridad_liga": prioridad.get("orden_prioridad_liga"),
         "bono_prioridad_liga": puntuacion_prioridad_liga(prioridad.get("orden_prioridad_liga")),
         "modelo_origen": c.get("modelo_origen", "Goles y resultados"),
-        "cuota_bet365": None,
+        "cuota_1xbet": None,
         "valor_confirmado": False,
-        "estado": "Pendiente de comparar con cuota real de Bet365",
+        "estado": "Pendiente de comparar con cuota real de 1xBet",
     } for c in elegibles]
 
 # ==========================================================
 def contar_oportunidades_publicadas(cobertura, oportunidades):
-    """Cuenta mercados elegibles que esperan una cuota real confirmada de Bet365."""
+    """Cuenta mercados elegibles que esperan una cuota real confirmada de 1xBet."""
     claves = {
         "Goles y resultados": "goles_resultados",
         "Córners": "corners",
@@ -1351,9 +1351,9 @@ def construir_motor():
                     "confianza_modelo": confianza_modelo,
                     "modelo_origen": analisis.get("nombre", clave_modelo),
                     "requiere_cuota": True,
-                    "cuota_bet365": None,
+                    "cuota_1xbet": None,
                     "valor_confirmado": False,
-                    "estado": "Pendiente de comparar con cuota real de Bet365",
+                    "estado": "Pendiente de comparar con cuota real de 1xBet",
                 })
 
         resumen_goles = cobertura_modelos["goles_resultados"]
@@ -1489,7 +1489,7 @@ def construir_motor():
             "confianza_minima": "Media",
             "maximo_por_partido": None,
             "maximo_global": None,
-            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; la popularidad de la liga solo aporta un bono de ordenación de hasta 5 puntos; el límite diario de 12 selecciones (4 combos de 3) se aplica tras validar cuotas Bet365 en Telegram",
+            "seleccion": "Mercados con confianza Media/Alta y probabilidad mínima del 65%; la popularidad de la liga solo aporta un bono de ordenación de hasta 5 puntos; el límite diario de 12 selecciones (4 combos de 3) se aplica tras validar cuotas 1xBet en Telegram",
             "ligas_destacadas_maximas": LIMITE_LIGAS_DESTACADAS,
             "prioridad_ligas_populares": "Bono de hasta 5 puntos para las cinco grandes ligas; 3 para puestos 6-10; 1.5 para puestos 11-20. No altera filtros ni valida cuotas.",
             "orden_ligas_prioritarias": orden_configurado,
@@ -1513,7 +1513,7 @@ def construir_motor():
         "selector_calidad": {
             "modo": "todos_los_mercados",
             "probabilidad_minima_pct": UMBRAL_OPORTUNIDAD,
-            "cuota_bet365_minima_operativa": 1.50,
+            "cuota_1xbet_minima_operativa": 1.50,
             "objetivo_oportunidades_diarias": 12,
             "limite_diario_telegram": 12,
             "limite_combos_diarios_telegram": 4,
@@ -1533,7 +1533,7 @@ def construir_motor():
             "competición; si faltan 8 datos completos, usa referencia global "
             "histórica marcada con confianza Baja. No inventa medias. " 
             "Las cuotas justas son estimaciones matemáticas, no cuotas reales "
-            "de Bet365. Las probabilidades son experimentales y no garantizan resultados."
+            "de 1xBet. Las probabilidades son experimentales y no garantizan resultados."
         ),
         "predicciones": predicciones,
     }
