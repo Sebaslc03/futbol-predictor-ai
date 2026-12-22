@@ -4686,7 +4686,7 @@ function mostrarRadarBet365(){
     '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
     '<div><b>'+escapar(o.estadoTexto)+'</b></div>'+
     (o.consultadoEn?'<small>Última verificación: '+escapar(fechaHora(o.consultadoEn))+'</small>':'<small>Sin consulta específica registrada para este mercado.</small>')+
-    (o.vigente&&o.cumpleMinimo?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':(o.vigente&&!o.cumpleMinimo?'<small>Cuota confirmada, pero inferior a 1.50: no elegible y sin envío.</small>':'<small>Sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>'))+
+    (o.vigente&&o.cumpleMinimo&&Number.isFinite(o.ev)?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':(o.vigente&&!o.cumpleMinimo?'<small>Cuota confirmada, pero inferior a 1.50: no elegible y sin envío.</small>':'<small>Sin EV numérico válido o sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>'))+
     '</article>'
   ).join("")+'</div>';
 }
