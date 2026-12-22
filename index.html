@@ -5109,7 +5109,7 @@ function mostrarCentroOportunidades(){
   });
   // Mostrar Telegram + resultados cerrados + selección validada limitada.
   // El archivo local completo y la auditoría no se borran ni se modifican.
-  vigentes.splice(0,vigentes.length,...tarjetasTelegramOficiales,...resultadosCerrados,...oportunidadesPrincipales);
+  vigentes.splice(0,vigentes.length,...tarjetasTelegramOficiales);
   // REHIDRATAR LA IDENTIDAD DEL COMBO DESDE EL REGISTRO ORIGINAL DE TELEGRAM.
   // El archivo local de tarjetas puede conservar versiones antiguas sin combo_id;
   // por eso el ID y la cuota del combo siempre se recuperan del registro oficial.
@@ -5237,6 +5237,41 @@ function mostrarCentroOportunidades(){
     })
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,9);
+  const bloqueOportunidadesConfirmadas=oportunidadesPrincipales.length
+    ?'<section class="panel" style="margin-top:16px;border-color:#285b76">'+
+      '<h3 style="margin:0 0 6px;color:#65d9ff">🎯 OPORTUNIDADES CONFIRMADAS · 1xBet</h3>'+
+      '<p class="rendimiento-nota">Solo análisis validados con cuota real vigente ≥1.50 y valor esperado ≥3%. No significa que hayan sido enviados a Telegram.</p>'+
+      '<div class="lista-oportunidades">'+oportunidadesPrincipales.map((o,i)=>{
+        const partido=partidosPorId.get(String(o.fixture_id)),fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase(),tipo=tipoEstado(codigo),goles=partido?.goals||{};
+        const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado),precio=Number(cuota?.cuota),prob=Number(o.probabilidad),ev=calcularEV(o);
+        const marcador=goles.home!=null&&goles.away!=null?String(goles.home)+" - "+String(goles.away):"Por confirmar";
+        const estado=tipo==="vivos"?'🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"") :tipo==="finalizados"?"FINALIZADO":"PENDIENTE · "+escapar(fechaHora(o.fecha));
+        return '<article class="oportunidad-pro">'+
+          '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
+          '<div class="meta">CONFIRMADA · NO IMPLICA ENVÍO A TELEGRAM</div>'+
+          '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+          '<div class="meta">'+estado+' · Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
+          '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+          '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
+          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+          '<div class="meta">Cuota 1xBet vigente: <strong>@'+(Number.isFinite(precio)?precio.toFixed(2):"—")+'</strong> · EV: <strong>'+(Number.isFinite(ev)?ev.toFixed(1)+"%":"—")+'</strong></div>'+
+        '</article>';
+      }).join("")+'</div></section>'
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · 1xBet</h3><p class="rendimiento-nota">No hay oportunidades que cumplan todos los filtros actuales.</p></section>';
+  const bloqueResultadosCerrados=resultadosCerrados.length
+    ?'<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">📚 HISTORIAL · '+resultadosCerrados.length+' resultados cerrados</summary>'+
+      '<p class="rendimiento-nota">Resultados conservados; no cuentan como oportunidades activas ni como envíos a Telegram.</p>'+
+      '<div class="lista-oportunidades">'+resultadosCerrados.slice(0,30).map((o,i)=>{
+        const partido=partidosPorId.get(String(o.fixture_id)),goles=partido?.goals||{},marcador=goles.home!=null&&goles.away!=null?String(goles.home)+" - "+String(goles.away):o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Marcador no disponible";
+        const ganado=o.estado==="Acertada";
+        return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':'oportunidad-perdida')+'">'+
+          '<div class="meta">RESULTADO CERRADO · '+(ganado?'GANADA':'PERDIDA')+'</div>'+
+          '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+          '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> · '+escapar(o.liga||"Competición")+'</div>'+
+        '</article>';
+      }).join("")+'</div></details>'
+    :'<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">📚 HISTORIAL · 0 resultados cerrados</summary><p class="rendimiento-nota">Todavía no hay resultados cerrados en esta sección.</p></details>';
   const bloqueMotorPendiente=candidatosMotorPendientes.length
     ?'<section class="panel" style="margin-top:16px;border-color:#8a6b2c;background:linear-gradient(145deg,#241d12,#111827)">'+
       '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ OPORTUNIDADES SIN CUOTA VÁLIDA 1xBet (≥1.50)</h3>'+
@@ -5276,7 +5311,9 @@ function mostrarCentroOportunidades(){
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">Todavía no hay combos registrados como enviados a Telegram.</div>'+
-      bloqueMotorPendiente;
+      bloqueMotorPendiente+
+      bloqueOportunidadesConfirmadas+
+      bloqueResultadosCerrados;
     return;
   }
   const combosGanados=tarjetasCombos.filter(g=>g.estado==="Acertada").length;
@@ -5388,7 +5425,9 @@ function mostrarCentroOportunidades(){
       '</article>';
     }).join("")+
     '</div><p class="rendimiento-nota">Los combos se liquidan según sus selecciones. Los partidos muestran marcador y estado real; los mercados sin regla de liquidación inequívoca permanecen pendientes de evaluación.</p>'+
-    bloqueMotorPendiente;
+    bloqueMotorPendiente+
+    bloqueOportunidadesConfirmadas+
+    bloqueResultadosCerrados;
   destino.onclick=event=>{
     const botonCombo=event.target.closest("button[data-ocultar-combo]");
     if(botonCombo){
