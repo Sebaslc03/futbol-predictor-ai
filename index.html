@@ -5336,10 +5336,12 @@ function mostrarCentroOportunidades(){
         ?String(goles.home)+" - "+String(goles.away)
         :(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
       const estadoPartido=tipo==="vivos"
-        ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(status.elapsed)+'’':'')+'</span>'
+        ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):'')+'</span>'
         :tipo==="finalizados"
           ?'<span class="oportunidad-resultado">FINALIZADO</span>'
           :'<span class="estado-pendiente">PENDIENTE</span>';
+      const selloEnvio=o.enviada_en||o.generada_en||o.created_at||null;
+      const etiquetaEnvio=o._seguimientoTelegram?"Enviado a Telegram":"Generado por VORTEX";
       const estadoPick=ganado
         ?'<span class="oportunidad-resultado">✓ GANADA</span>'
         :perdido
@@ -5356,6 +5358,7 @@ function mostrarCentroOportunidades(){
         '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
         '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+        '<div class="meta">'+etiquetaEnvio+': '+escapar(selloEnvio?fechaHora(selloEnvio):"Hora no registrada")+'</div>'+
         '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
