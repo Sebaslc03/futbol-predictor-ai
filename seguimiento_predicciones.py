@@ -565,6 +565,7 @@ def registrar():
         # Las cuotas de 1xBet se capturan en un proceso independiente.
         # Vincular aquí el snapshot real al pronóstico del motor, sin usar
         # precios de otras casas ni alterar la probabilidad original.
+        snapshot_1xbet = {}
         if origen == "Motor VORTEX" and p.get("cuota_1xbet") is None:
             snapshot_1xbet = obtener_cuota_1xbet(fid, mercado)
             if snapshot_1xbet:
