@@ -4855,24 +4855,8 @@ function mostrarCentroOportunidades(){
     mercadosValidadosVortex.has(normalizarTexto(o?.mercado||""));
   let ocultas={};
   try{ocultas=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
-  // Restaurar una sola vez por jornada las tarjetas oficiales de Telegram cuyos
-  // partidos se juegan hoy. Después de esta recuperación, QUITAR vuelve a ser
-  // respetado normalmente y no se reutilizan números de tarjeta.
-  const fechaHoyRestauracion=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-  const claveRestauracionHoy="vortex_tarjetas_hoy_restauradas_v1";
-  try{
-    if(localStorage.getItem(claveRestauracionHoy)!==fechaHoyRestauracion){
-      (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(esVersionFiltroVigente).forEach(p=>{
-        if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
-        const fechaPartido=new Date(p.fecha||"");
-        if(Number.isNaN(fechaPartido.getTime()))return;
-        const diaPartido=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fechaPartido);
-        if(diaPartido===fechaHoyRestauracion)delete ocultas[claveOportunidad(p)];
-      });
-      localStorage.setItem("vortex_seguimiento_ocultas_v1",JSON.stringify(ocultas));
-      localStorage.setItem(claveRestauracionHoy,fechaHoyRestauracion);
-    }
-  }catch(_){}
+  // Una tarjeta quitada por el usuario permanece oculta; no se restaura
+  // automáticamente al cambiar de día ni al refrescar los datos.
   const auditoriaPorClave=new Map();
   (Array.isArray(listaAuditoria)?listaAuditoria:[]).forEach(r=>{
     const clave=claveOportunidad(r),anterior=auditoriaPorClave.get(clave);
@@ -5038,6 +5022,8 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
+      // Respetar siempre la acción QUITAR guardada en este navegador.
+      if(ocultas[clave])return false;
       // Los pronósticos abiertos no validados nunca se presentan como oportunidades.
       // Si ya fueron enviados a Telegram o están liquidados, se conserva su seguimiento histórico.
       const cerrado=["Acertada","Fallida","Sin datos para evaluar"].includes(String(o.estado||""));
@@ -5163,6 +5149,7 @@ function mostrarCentroOportunidades(){
     }
   }catch(_){}
   vigentes.forEach(o=>{
+    if(ocultas[claveOportunidad(o)])return;
     if(o.combo_id){
       const id=String(o.combo_id);
       if(!gruposCombos.has(id))gruposCombos.set(id,[]);
