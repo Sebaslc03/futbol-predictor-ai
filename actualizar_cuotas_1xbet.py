@@ -540,10 +540,10 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             pais = str(meta.get("pais_liga") or "").strip().casefold()
             prioridad_colombia = 0 if pais in {"colombia", "colombia (co)" } else 1
             prioridad_probabilidad = float(meta.get("prioridad_probabilidad", 0.0) or 0.0)
-            # Primero ligas con cobertura 1xBet ya demostrada; después Colombia,
-            # probabilidad validada y antigüedad. Así los 12 cupos no se consumen
-            # casi exclusivamente en ligas sin presencia de 1xBet.
-            pendientes.append((-prioridad_liga, prioridad_colombia, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
+            # Primero Colombia, como prioridad territorial ya validada;
+            # después ligas con cobertura 1xBet demostrada, probabilidad y antigüedad.
+            # La cobertura no desplaza los filtros ni la prioridad colombiana.
+            pendientes.append((prioridad_colombia, -prioridad_liga, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
     pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5]))
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
     return {fila[5]: fila[6] for fila in pendientes[:maximo]}
