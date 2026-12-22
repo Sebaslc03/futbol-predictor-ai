@@ -427,12 +427,10 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             continue
         elegibles.append((probabilidad, fecha_partido, str(fixture_id), item, mercado))
 
-    # La web muestra las mejores oportunidades primero. El radar replica ese
-    # orden y no dispersa solicitudes entre cientos de pronósticos secundarios.
-    elegibles.sort(key=lambda fila: (-fila[0], fila[1], fila[2], fila[4]))
-    prioritarias = elegibles[:MAX_CANDIDATOS_PRIORITARIOS]
+    # Agrupa primero por partido: varios mercados del mismo fixture no deben
+    # consumir varias plazas del pool de 72 candidatos.
     fixtures = {}
-    for probabilidad, fecha_partido, clave, item, mercado in prioritarias:
+    for probabilidad, fecha_partido, clave, item, mercado in elegibles:
         meta = fixtures.setdefault(clave, {
             "fixture_id": item.get("fixture_id"),
             "fecha": item.get("fecha"),
@@ -453,8 +451,23 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "probabilidad": probabilidad,
             "fecha": item.get("fecha"),
         })
-    return fixtures
 
+    # Aplicar la prioridad territorial ANTES de recortar el pool. Así,
+    # Colombia no desaparece por tener probabilidades inferiores a 72
+    # oportunidades de otras ligas. Dentro de cada grupo se mantiene calidad.
+    def clave_prioridad(meta):
+        pais = str(meta.get("pais_liga") or "").strip().casefold()
+        colombia = 0 if pais in {"colombia", "colombia (co)"} else 1
+        fecha = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
+        return (
+            colombia,
+            -float(meta.get("prioridad_probabilidad", 0.0) or 0.0),
+            fecha,
+            str(meta.get("fixture_id") or ""),
+        )
+
+    ordenados = sorted(fixtures.items(), key=lambda par: clave_prioridad(par[1]))
+    return dict(ordenados[:MAX_CANDIDATOS_PRIORITARIOS])
 
 def fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos=15):
     """Actualiza si falta al menos una cuota solicitada o su captura ya está vieja."""
