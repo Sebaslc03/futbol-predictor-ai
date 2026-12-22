@@ -4990,7 +4990,7 @@ function mostrarCentroOportunidades(){
     const liquidada=["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado);
     const validada=esOportunidadValidadaVortex(o);
     const elegible=Boolean(o._seguimientoTelegram)||Boolean(o._auditoriaMotor)||liquidada||
-      (validada&&prob>=65&&cuota1xBetVigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
+      (validada&&prob>=65&&cuota1xBetVigente(datoCuota)&&precio>=1.50&&ev>=3.0);
     if(!elegible)return;
     // Solo una oportunidad nueva consume un cupo; actualizar cuotas/resultados no consume otro.
     if(!archivoOportunidades[clave]&&!seleccionesDiarias.claves.includes(clave)&&seleccionesDiarias.claves.length<12){
@@ -5028,7 +5028,7 @@ function mostrarCentroOportunidades(){
   Object.entries(archivoOportunidades).forEach(([clave,o])=>mapa.set(clave,o));
   // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
-  // Solo publicar oportunidades con probabilidad >= 65%, cuota 1xBet 1.50-2.20 y EV >= 3%.
+  // Solo publicar oportunidades con probabilidad >= 65%, cuota 1xBet desde 1.50, sin máximo, y EV >= 3%.
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
@@ -5054,7 +5054,7 @@ function mostrarCentroOportunidades(){
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
       const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
-      return prob>=65&&cuota1xBetVigente(cuota)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
+      return prob>=65&&cuota1xBetVigente(cuota)&&precio>=1.50&&valorEsperado>=3.0;
     })
     .map(([,o])=>o);
   const gruposPorPartido=new Map();
