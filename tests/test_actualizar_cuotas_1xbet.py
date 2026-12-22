@@ -254,6 +254,37 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         }
         self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
 
+    def test_no_reconsulta_mercado_sin_cuota_antes_del_cooldown(self):
+        meta = {"mercados_solicitados": ["Menos de 3.5 goles"]}
+        anterior = {
+            "ultima_consulta_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+            "estado_mercados": {"Menos de 3.5 goles": "sin_cuota_real_en_ultima_consulta"},
+            "cuotas": {},
+        }
+        self.assertFalse(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+    def test_reconsulta_mercado_sin_cuota_al_vencer_el_cooldown(self):
+        meta = {"mercados_solicitados": ["Menos de 3.5 goles"]}
+        anterior = {
+            "ultima_consulta_en": (self.ahora - timedelta(minutes=16)).isoformat(),
+            "estado_mercados": {"Menos de 3.5 goles": "sin_cuota_real_en_ultima_consulta"},
+            "cuotas": {},
+        }
+        self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
+    def test_cuota_confirmada_vencida_se_actualiza_aunque_otro_mercado_no_tenga_cuota(self):
+        meta = {"mercados_solicitados": ["Menos de 3.5 goles", "Más de 2.5 goles"]}
+        anterior = {
+            "ultima_consulta_en": (self.ahora - timedelta(minutes=2)).isoformat(),
+            "cuotas": {
+                "Menos de 3.5 goles": {
+                    "estado": "confirmada",
+                    "confirmada_en": (self.ahora - timedelta(minutes=20)).isoformat(),
+                }
+            },
+        }
+        self.assertTrue(cuotas.fixture_necesita_actualizacion(meta, anterior, self.ahora))
+
     def test_respuesta_contiene_1xbet_por_id_o_nombre(self):
         self.assertTrue(cuotas.respuesta_contiene_1xbet(
             [{"bookmakers": [{"id": 8, "name": "1xBet"}]}], 8
