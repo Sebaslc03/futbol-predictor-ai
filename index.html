@@ -4816,6 +4816,12 @@ function mostrarRadar1xBet(){
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
   if(!destino)return;
+  destino.replaceChildren();
+  const aviso=document.createElement("div");
+  aviso.className="mensaje";
+  aviso.textContent="Tarjetas retiradas por solicitud. El historial de auditoría y los registros de Telegram se conservan sin cambios.";
+  destino.append(aviso);
+  return;
   const ahora=Date.now();
   const oportunidadesMotor=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
   const todosPartidos=[...(Array.isArray(listaPartidos)?listaPartidos:[]),...(Array.isArray(listaEnDirecto)?listaEnDirecto:[])];
