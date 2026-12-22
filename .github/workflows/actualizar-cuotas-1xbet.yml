@@ -7,7 +7,9 @@ name: Actualizar cuotas reales 1xBet
     paths:
       - '.github/workflows/actualizar-cuotas-1xbet.yml'
       - 'actualizar_cuotas_1xbet.py'
+      - 'seguimiento_cuotas_telegram.py'
       - 'tests/test_actualizar_cuotas_1xbet.py'
+      - 'tests/test_seguimiento_cuotas_telegram.py'
   schedule:
     # Respaldo horario; el ciclo principal llega al completar la actualización en directo.
     - cron: '0,15,30,45 * * * *'
@@ -43,6 +45,9 @@ jobs:
       - name: Validar selección y rotación de cuotas
         run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_1xbet.py' -v
 
+      - name: Validar auditoría de movimientos de cuotas Telegram
+        run: python -m unittest discover -s tests -p 'test_seguimiento_cuotas_telegram.py' -v
+
       - name: Consultar cuotas reales 1xBet
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
@@ -50,12 +55,15 @@ jobs:
           VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '5'
         run: python -u actualizar_cuotas_1xbet.py
 
+      - name: Registrar seguimiento de cuotas enviadas a Telegram
+        run: python -u seguimiento_cuotas_telegram.py
+
       - name: Guardar cuotas y alertas en el repositorio
         if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/cuotas_1xbet.json datos/referencias_cuotas_1xbet.json
+          git add datos/cuotas_1xbet.json datos/referencias_cuotas_1xbet.json datos/seguimiento_cuotas_telegram.json
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las cuotas."
             exit 0
