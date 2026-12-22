@@ -2696,7 +2696,12 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
     </div>
   </form>
   <div class="registro-lista" id="listaRegistroApuestas"><p class="registro-ayuda">Todavía no has registrado apuestas. Pulsa «Registrar apuesta» para comenzar.</p></div>
-  <p class="registro-ayuda">El resultado puede actualizarse después de cada partido. Los datos se guardan en este navegador y dispositivo; no se sincronizan automáticamente con otros dispositivos ni con Telegram.</p>
+  <div class="registro-form-actions" style="margin-top:12px;flex-wrap:wrap">
+    <button type="button" class="registro-apuestas-btn" id="exportarRespaldoVortex">⬇ Exportar respaldo</button>
+    <button type="button" id="importarRespaldoVortex">⬆ Importar respaldo</button>
+    <input type="file" id="archivoRespaldoVortex" accept=".json,application/json" hidden>
+  </div>
+  <p class="registro-ayuda">Copia portátil de tus apuestas, tarjetas archivadas y preferencias. Exporta el archivo en un dispositivo e impórtalo en el otro. La sincronización automática en la nube requiere configurar un servidor seguro.</p>
 </section>
         <div id="ligas-destacadas"><aside class="side-panel league-sidebar">
     <h2>🌐 Ligas principales</h2>
@@ -5131,6 +5136,16 @@ function mostrarCentroOportunidades(){
   const gruposCombos=new Map(),seleccionesSueltas=[];
   let combosOcultos={};
   try{combosOcultos=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};}catch(_){combosOcultos={};}
+  // Mostrar una vez el combo recuperado desde el archivo histórico de GitHub.
+  const combosRecuperados=new Set((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
+    .filter(p=>p?.recuperado_historico&&p?.combo_id).map(p=>String(p.combo_id)));
+  const claveRecuperacionHistorica="vortex_combos_historicos_recuperados_v1";
+  try{
+    const procesados=JSON.parse(localStorage.getItem(claveRecuperacionHistorica)||"{}")||{};
+    let cambio=false;
+    combosRecuperados.forEach(id=>{if(!procesados[id]){delete combosOcultos[id];procesados[id]=true;cambio=true;}});
+    if(cambio){localStorage.setItem("vortex_combos_ocultos_v1",JSON.stringify(combosOcultos));localStorage.setItem(claveRecuperacionHistorica,JSON.stringify(procesados));}
+  }catch(_){}
   // Restauración única de combos oficiales: las apuestas ya enviadas vuelven a mostrarse
   // aunque una eliminación anterior solo las hubiera ocultado en el navegador.
   // Migración v2: la restauración anterior solo se ejecutaba una vez.
@@ -6646,7 +6661,54 @@ window.addEventListener("pageshow",actualizarAlVolver);
     itemsPrevios.push(apuesta);if(!guardar(itemsPrevios))return;
     e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
   });
-  $r("listaRegistroApuestas").addEventListener("change",e=>{
+  const CLAVES_RESPALDO=[
+     "vortex_registro_apuestas_personal_v1","vortex_seguimiento_ocultas_v1",
+     "vortex_combos_ocultos_v1","vortex_oportunidades_archivadas_v1",
+     "vortex_selecciones_diarias_v1","vortex_contador_tarjetas_v1",
+     "vortex_tarjetas_hoy_restauradas_v1","vortex_combos_apuestas_restaurados_v2",
+     "vortex_partidos_directos_abierto_v1"
+   ];
+   $r("exportarRespaldoVortex").addEventListener("click",()=>{
+     const datos={};
+     CLAVES_RESPALDO.forEach(k=>{const v=localStorage.getItem(k);if(v!==null){try{datos[k]=JSON.parse(v)}catch(_){datos[k]=v}}});
+     const respaldo={app:"VORTEX AI",version:1,exportado_en:new Date().toISOString(),datos};
+     const blob=new Blob([JSON.stringify(respaldo,null,2)],{type:"application/json"});
+     const url=URL.createObjectURL(blob),a=document.createElement("a");
+     a.href=url;a.download="vortex-respaldo-"+new Date().toISOString().slice(0,10)+".json";
+     document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+   });
+   $r("importarRespaldoVortex").addEventListener("click",()=>$r("archivoRespaldoVortex").click());
+   $r("archivoRespaldoVortex").addEventListener("change",e=>{
+     const archivo=e.target.files?.[0];if(!archivo)return;
+     if(archivo.size>10*1024*1024){alert("El respaldo supera el límite de 10 MB.");e.target.value="";return}
+     const lector=new FileReader();
+     lector.onload=()=>{
+       try{
+         const respaldo=JSON.parse(String(lector.result||""));
+         if(respaldo?.app!=="VORTEX AI"||respaldo?.version!==1||!respaldo.datos||typeof respaldo.datos!=="object"||Array.isArray(respaldo.datos))throw new Error("Formato no reconocido.");
+         CLAVES_RESPALDO.forEach(k=>{
+           if(!Object.prototype.hasOwnProperty.call(respaldo.datos,k))return;
+           let entrante=respaldo.datos[k],actual=null;
+           try{actual=JSON.parse(localStorage.getItem(k)||"null")}catch(_){}
+           if(k==="vortex_registro_apuestas_personal_v1"&&Array.isArray(entrante)){
+             const unicos=new Map();
+             [...(Array.isArray(actual)?actual:[]),...entrante].forEach(x=>unicos.set(String(x.id||x.combo_id||JSON.stringify(x)),x));
+             entrante=[...unicos.values()];
+           }else if(["vortex_seguimiento_ocultas_v1","vortex_combos_ocultos_v1","vortex_oportunidades_archivadas_v1"].includes(k)){
+             entrante={...(entrante&&typeof entrante==="object"&&!Array.isArray(entrante)?entrante:{}),...(actual&&typeof actual==="object"&&!Array.isArray(actual)?actual:{})};
+           }else if(k==="vortex_contador_tarjetas_v1"){
+             entrante=String(Math.max(Number(entrante)||0,Number(actual)||0));
+           }else if(k==="vortex_selecciones_diarias_v1"&&String(actual?.fecha||"")>String(entrante?.fecha||""))entrante=actual;
+           localStorage.setItem(k,typeof entrante==="string"&&k==="vortex_contador_tarjetas_v1"?entrante:JSON.stringify(entrante));
+         });
+         alert("Respaldo importado correctamente. Recarga VORTEX para aplicar todos los cambios.");
+       }catch(error){alert("No se pudo importar el respaldo: "+error.message)}
+       e.target.value="";
+     };
+     lector.onerror=()=>{alert("No se pudo leer el archivo seleccionado.");e.target.value=""};
+     lector.readAsText(archivo);
+   });
+   $r("listaRegistroApuestas").addEventListener("change",e=>{
     const sel=e.target.closest("[data-registro-estado]");if(!sel)return;
     const items=leer(),item=items.find(a=>a.id===sel.dataset.registroEstado);if(!item)return;
     item.estado=sel.value;if(guardar(items))render();
