@@ -20,7 +20,7 @@ import seguimiento_predicciones as seguimiento
 DATA = Path("datos")
 F_PARTIDOS = DATA / "partidos.json"
 F_HISTORICO = DATA / "historico_resultados.json"
-F_REFERENCIAS_CUOTAS = DATA / "referencias_cuotas.json"
+F_CUOTAS_1XBET = DATA / "cuotas_1xbet.json"
 F_SALIDA = DATA / "cerebro_sombra.json"
 VERSION = "independiente_v2"
 MIN_MUESTRA_EQUIPO = 6
@@ -28,6 +28,7 @@ MIN_MUESTRA_LIGA = 12
 CUOTA_MIN = 1.50
 PROB_MIN = 65.0
 CUOTA_MAX_EDAD_MIN = 10
+MIN_EV = 0.03
 MAX_DIA = 12
 MAX_FIXTURE = 2
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
@@ -272,42 +273,51 @@ def parse_market(market):
     return side, line, metric, team_side
 
 
-def normalizar_cuotas_1xbet(referencias, now):
-    """Convierte referencias multi-casa a un feed exclusivo de 1xBet (bookmaker 11)."""
-    resultado = {"fuente": "referencias_cuotas.json", "casa": "1xBet", "bookmaker_id": 11,
-                 "actualizado_en": (referencias or {}).get("actualizado_en"), "partidos": {}}
-    partidos = (referencias or {}).get("partidos", {})
+def normalizar_cuotas_1xbet(snapshot, now):
+    """Lee exclusivamente el snapshot oficial de cuotas 1xBet (bookmaker 11)."""
+    resultado = {
+        "fuente": "cuotas_1xbet.json", "casa": "1xBet", "bookmaker_id": 11,
+        "actualizado_en": (snapshot or {}).get("ultima_ejecucion_en") or (snapshot or {}).get("actualizado_en"),
+        "partidos": {},
+    }
+    partidos = (snapshot or {}).get("partidos", {})
     if not isinstance(partidos, dict):
         return resultado
-    for fixture_id, mercados in partidos.items():
-        if not isinstance(mercados, dict):
+    for fixture_id, fixture in partidos.items():
+        if not isinstance(fixture, dict):
             continue
         cuotas = {}
-        for market, opciones in mercados.items():
-            if not isinstance(opciones, list):
+        for market, dato in (fixture.get("cuotas") or {}).items():
+            if not isinstance(dato, dict) or str(dato.get("bookmaker_id")) != "11":
                 continue
-            candidatas = [q for q in opciones if isinstance(q, dict)
-                and str(q.get("bookmaker_id")) == "11"
-                and str(q.get("casa") or "").strip().casefold() == "1xbet"]
-            if not candidatas:
-                continue
-            candidatas.sort(key=lambda q: dt(q.get("actualizada_en")) or datetime.min.replace(tzinfo=timezone.utc), reverse=True)
-            dato = candidatas[0]
-            stamp, price = dt(dato.get("actualizada_en")), number(dato.get("cuota"))
-            if price is None or stamp is None:
-                estado = "invalida"
+            stamp = dt(dato.get("confirmada_en") or dato.get("actualizada_en"))
+            price = number(dato.get("cuota"))
+            source_status = str(dato.get("estado") or "").strip().casefold()
+            if source_status in {"caducada", "expired"} or dato.get("caducada_en"):
+                status = "caducada"
+            elif price is None or stamp is None:
+                status = "invalida"
             else:
                 age = (now - stamp).total_seconds() / 60
-                estado = "confirmada" if -2 <= age <= CUOTA_MAX_EDAD_MIN else "caducada"
-            cuotas[str(market)] = {"cuota": price, "estado": estado,
+                status = "confirmada" if source_status == "confirmada" and -2 <= age <= CUOTA_MAX_EDAD_MIN else "caducada"
+            cuotas[str(market)] = {
+                "cuota": price, "estado": status,
                 "confirmada_en": stamp.isoformat() if stamp else None,
                 "actualizada_en": stamp.isoformat() if stamp else None,
                 "casa": "1xBet", "bookmaker_id": 11,
-                "mercado_fuente": dato.get("mercado_fuente"), "seleccion": dato.get("seleccion")}
+                "mercado_fuente": dato.get("mercado_fuente"),
+                "seleccion": dato.get("seleccion"),
+            }
         if cuotas:
             resultado["partidos"][str(fixture_id)] = {"cuotas": cuotas}
     return resultado
 
+
+def valor_esperado(probabilidad_pct, cuota):
+    """EV unitario expresado como decimal; 0.03 equivale a +3%."""
+    if probabilidad_pct is None or cuota is None:
+        return None
+    return (float(probabilidad_pct) / 100.0) * float(cuota) - 1.0
 
 def diagnosticar_cuota(quotes, fixture_id, market, now):
     """Clasifica la cuota sin reutilizar precios históricos como actuales."""
@@ -394,9 +404,9 @@ def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
     fixtures = fixture_rows()
-    referencias_cuotas = load(F_REFERENCIAS_CUOTAS, {})
+    snapshot_cuotas = load(F_CUOTAS_1XBET, {})
     # El motor consume únicamente cuotas vigentes de 1xBet (ID 11).
-    quotes = normalizar_cuotas_1xbet(referencias_cuotas, now)
+    quotes = normalizar_cuotas_1xbet(snapshot_cuotas, now)
     quotes_operativas = filtrar_cuotas_operativas(quotes, now)
     state = load(F_SALIDA, {}) or {}
     all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
@@ -408,7 +418,7 @@ def run():
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
         "mercado_no_soportado": 0, "cuotas_confirmadas_vigentes_1xbet": 0,
         "cuotas_pendientes_1xbet": 0, "cuotas_caducadas_1xbet": 0,
-        "cuotas_invalidas_1xbet": 0, "cuotas_inferiores_1_50_1xbet": 0,
+        "cuotas_invalidas_1xbet": 0, "cuotas_inferiores_1_50_1xbet": 0, "valor_esperado_inferior_3_pct": 0,
         "estadisticas_insuficientes": 0, "probabilidad_inferior_65": 0,
         "duplicados": 0, "limite_por_partido": 0,
         "limite_diario": 0, "candidatos_elegibles": 0,
@@ -458,6 +468,10 @@ def run():
             if probability_pct < PROB_MIN:
                 counters["probabilidad_inferior_65"] += 1
                 continue
+            ev = valor_esperado(probability_pct, price)
+            if ev is None or ev < MIN_EV:
+                counters["valor_esperado_inferior_3_pct"] += 1
+                continue
             pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
             if pid in current:
                 counters["duplicados"] += 1
@@ -470,7 +484,7 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
-                "cuota_casa": price, "casa_cuotas": "1xBet", "cuota_confirmada_en": quote_data.get("confirmada_en"),
+                "cuota_casa": price, "valor_esperado_pct": round(ev * 100, 2), "casa_cuotas": "1xBet", "cuota_confirmada_en": quote_data.get("confirmada_en"),
                 "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
                 "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
                 "modelo_fuente": "historico_resultados + partidos + referencias_1xbet",
@@ -548,7 +562,7 @@ def run():
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
-                    "archivo_referencias_cuotas_actualizado_en": referencias_cuotas.get("actualizado_en"),
+                    "archivo_cuotas_1xbet_actualizado_en": snapshot_cuotas.get("ultima_ejecucion_en") or snapshot_cuotas.get("actualizado_en"),
                     "casa_cuotas": "1xBet", "bookmaker_id": 11,
                     "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
