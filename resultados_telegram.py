@@ -15,6 +15,7 @@ from seguimiento_predicciones import (
     construir_estados_partidos,
     evaluar,
     estado_terminal_sin_resultado,
+    resultado_corresponde_a_pronostico,
 )
 
 ROOT = Path(__file__).resolve().parent
@@ -65,7 +66,7 @@ def mensaje_resultado(registro, resultado, estado):
     mercado = html.escape(str(registro.get("mercado") or "Mercado"))
     prob = float(registro.get("probabilidad") or 0)
     cuota = registro.get("cuota", registro.get("cuota_1xbet", registro.get("cuota_betano")) )
-    casa_cuota = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "Betano")))
+    casa_cuota = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "1xBet")))
     cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
     if resultado:
         marcador = (
@@ -209,6 +210,12 @@ def evaluar_seleccion(registro, resultados, estados_partidos):
     fid = str(registro.get("fixture_id"))
     resultado = resultados.get(fid)
     if resultado:
+        if not resultado_corresponde_a_pronostico(registro, resultado):
+            registro["detalle_estado"] = (
+                "Resultado omitido: la fecha del encuentro no coincide con la predicción "
+                "o el partido todavía no había comenzado."
+            )
+            return False
         acierto = evaluar(registro.get("mercado"), resultado)
         if acierto is None:
             registro["estado"] = "PENDIENTE_ESTADISTICA"
