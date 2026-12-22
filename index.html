@@ -4821,6 +4821,17 @@ function mostrarCentroOportunidades(){
   const todosPartidos=[...(Array.isArray(listaPartidos)?listaPartidos:[]),...(Array.isArray(listaEnDirecto)?listaEnDirecto:[])];
   const partidosPorId=new Map(todosPartidos.map(p=>[String(p.fixture?.id??p.fixture_id??""),p]));
   const claveOportunidad=o=>String(o.fixture_id??"")+"|"+normalizarTexto(o.mercado||"");
+  // Un mercado solo entra en la lista principal si el motor y el registro
+  // vigente de calibración confirman expresamente su validación predictiva.
+  const mercadosValidadosVortex=new Set(
+    (Array.isArray(datosCalibracion.mercados_validados_predictivamente)
+      ?datosCalibracion.mercados_validados_predictivamente:[])
+      .map(normalizarTexto)
+  );
+  const esOportunidadValidadaVortex=o=>
+    o?.validacion_predictiva_activa===true &&
+    o?.probabilidad_validada===true &&
+    mercadosValidadosVortex.has(normalizarTexto(o?.mercado||""));
   let ocultas={};
   try{ocultas=JSON.parse(localStorage.getItem("vortex_seguimiento_ocultas_v1")||"{}")||{};}catch(_){ocultas={};}
   // Restaurar una sola vez por jornada las tarjetas oficiales de Telegram cuyos
@@ -4962,8 +4973,9 @@ function mostrarCentroOportunidades(){
     const precio=Number(datoCuota?.cuota),prob=Number(o.probabilidad);
     const ev=Number.isFinite(prob)&&Number.isFinite(precio)?(prob/100*precio-1)*100:-Infinity;
     const liquidada=["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado);
+    const validada=esOportunidadValidadaVortex(o);
     const elegible=Boolean(o._seguimientoTelegram)||Boolean(o._auditoriaMotor)||liquidada||
-      (prob>=65&&cuotaBet365Vigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
+      (validada&&prob>=65&&cuotaBet365Vigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
     if(!elegible)return;
     // Solo una oportunidad nueva consume un cupo; actualizar cuotas/resultados no consume otro.
     if(!archivoOportunidades[clave]&&!seleccionesDiarias.claves.includes(clave)&&seleccionesDiarias.claves.length<12){
@@ -5005,8 +5017,12 @@ function mostrarCentroOportunidades(){
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
+      // Los pronósticos abiertos no validados nunca se presentan como oportunidades.
+      // Si ya fueron enviados a Telegram o están liquidados, se conserva su seguimiento histórico.
+      const cerrado=["Acertada","Fallida","Sin datos para evaluar"].includes(String(o.estado||""));
+      if(!o._seguimientoTelegram&&!cerrado&&!esOportunidadValidadaVortex(o))return false;
       // Incluir tanto selecciones enviadas a Telegram como pronósticos archivados por el motor.
-      if(!o._seguimientoTelegram&&!o._auditoriaMotor)return false;
+      if(!o._seguimientoTelegram&&!o._auditoriaMotor&&!cerrado)return false;
       // Los combos enviados permanecen visibles hasta QUITAR. Los demás registros
       // muestran la jornada de ayer y hoy, usando la hora real de generación del motor.
       if(o.combo_id&&o._seguimientoTelegram)return true;
@@ -5046,9 +5062,12 @@ function mostrarCentroOportunidades(){
     if(Boolean(a._enVivo)!==Boolean(b._enVivo))return a._enVivo?1:-1;
     return Number(b.probabilidad)-Number(a.probabilidad);
   });
-  // Mantener todos los resultados liquidados y las oportunidades abiertas priorizadas por valor esperado.
-  const resultadosCerrados=vigentes.filter(o=>["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
-  const oportunidadesAbiertas=vigentes.filter(o=>!["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado));
+  // Las tarjetas oficiales de Telegram y los resultados cerrados se conservan completos.
+  // Para nuevas oportunidades abiertas: máximo 2 por partido y 12 en total.
+  const estadosCerradosVortex=["Acertada","Fallida","Sin datos para evaluar"];
+  const tarjetasTelegramOficiales=vigentes.filter(o=>o._seguimientoTelegram||o.combo_id);
+  const resultadosCerrados=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&estadosCerradosVortex.includes(o.estado));
+  const oportunidadesAbiertas=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&!estadosCerradosVortex.includes(o.estado)&&esOportunidadValidadaVortex(o));
   const calcularEV=o=>{
     const dato=obtenerCuotaBet365(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
     return cuotaBet365Vigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
@@ -5057,8 +5076,19 @@ function mostrarCentroOportunidades(){
   oportunidadesAbiertas.sort((a,b)=>
     calcularEV(b)-calcularEV(a)||Number(b.probabilidad)-Number(a.probabilidad)
   );
-  // Mostrar las tarjetas sin clasificarlas por fecha; ocultar una no borra el historial ni la auditoría.
-  vigentes.splice(0,vigentes.length,...resultadosCerrados,...oportunidadesAbiertas);
+  const oportunidadesPrincipales=[];
+  const conteoPorPartido=new Map();
+  oportunidadesAbiertas.forEach(o=>{
+    if(oportunidadesPrincipales.length>=12)return;
+    const id=String(o.fixture_id??"sin-fixture");
+    const cantidad=conteoPorPartido.get(id)||0;
+    if(cantidad>=2)return;
+    conteoPorPartido.set(id,cantidad+1);
+    oportunidadesPrincipales.push(o);
+  });
+  // Mostrar Telegram + resultados cerrados + selección validada limitada.
+  // El archivo local completo y la auditoría no se borran ni se modifican.
+  vigentes.splice(0,vigentes.length,...tarjetasTelegramOficiales,...resultadosCerrados,...oportunidadesPrincipales);
   // REHIDRATAR LA IDENTIDAD DEL COMBO DESDE EL REGISTRO ORIGINAL DE TELEGRAM.
   // El archivo local de tarjetas puede conservar versiones antiguas sin combo_id;
   // por eso el ID y la cuota del combo siempre se recuperan del registro oficial.
@@ -5164,7 +5194,7 @@ function mostrarCentroOportunidades(){
       .filter(o=>{
         const inicio=Date.parse(o.fecha||"");
         const prob=Number(o.probabilidad);
-        if(o.probabilidad_validada!==true||!Number.isFinite(prob)||prob<65)return false;
+        if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
         if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
         const cuota=obtenerCuotaBet365(o.fixture_id,o.mercado);
         return !cuotaBet365Vigente(cuota);
