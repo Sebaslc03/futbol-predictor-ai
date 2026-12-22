@@ -78,8 +78,10 @@ def extraer_lineas_diagnostico_1xbet(response, bookmaker_id):
     nombres = {
         "total shots", "total shotongoal",
         "corners over under", "home corners over/under",
-        "away corners over/under", "cards over/under",
-        "home team total cards", "away team total cards",
+        "away corners over/under",
+        "fouls over/under", "total fouls", "total fouls over/under",
+        "match fouls over/under",
+        "cards over/under", "home team total cards", "away team total cards",
     }
     salida = {}
     for event in response or []:
@@ -133,6 +135,10 @@ def mapear_mercado(nombre, valor):
             else:
                 sufijo = ""
             return f"{lado} de {linea} córners{sufijo}"
+
+        # Faltas: solo total del partido; nunca faltas de jugador, equipo o periodo.
+        if n in {"fouls over/under", "total fouls", "total fouls over/under", "match fouls over/under"}:
+            return f"{lado} de {linea} faltas"
 
         # Tiros totales y tiros a puerta: únicamente mercados de partido.
         if n in {"total shots", "total shots (over/under)", "shots total"}:
@@ -422,12 +428,14 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
         if (
             fecha_partido is None or not (ahora < fecha_partido <= limite)
             or fixture_id is None or not mercado_cotizable(mercado)
-            # La muestra de API confirma mercados de goles y córners.
-            # Se excluyen tiros, tarjetas y faltas hasta tener correspondencia
-            # inequívoca y cobertura real demostrada en 1xBet.
+            # Se consultan goles, córners y faltas totales ya validadas.
+            # Las faltas solo se confirman si 1xBet devuelve una línea exacta
+            # del total del partido; nunca se sustituyen con referencias externas.
+            # Tiros y tarjetas siguen excluidos.
             or not (
                 mercado.casefold().endswith("goles")
                 or "córners" in mercado.casefold()
+                or "faltas" in mercado.casefold()
             )
         ):
             continue
