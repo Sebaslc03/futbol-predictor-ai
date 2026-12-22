@@ -40,13 +40,12 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOTTOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Pausa preventiva: no enviar cuotas Bet365 mientras se valida Betano.
+          # Fuente oficial: solo cuotas reales confirmadas de 1xBet.
           VORTEX_ALERTAS_PAUSADAS: '0'
           VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
           # Solo se envían probabilidades validadas fuera de muestra.
           VORTEX_ALERTA_PERMITIR_EXPERIMENTALES: '0'
           VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
-          VORTEX_ALERTA_CUOTA_MAXIMA: '2.20'
           VORTEX_ALERTA_MAX_DIARIAS: '12'
           VORTEX_MAX_COMBOS_DIARIOS: '4'
           VORTEX_ALERTA_VALOR_ESPERADO_MINIMO: '0.03'
