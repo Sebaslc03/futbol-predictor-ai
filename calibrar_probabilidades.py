@@ -159,6 +159,7 @@ def analizar(datos, backtest=None):
     mercados={};activos=0;evaluados_suficientes=0
     for nombre,g in grupos.items():
         corte=int(len(g)*.8)
+        fecha_corte = None
         if 0 < corte < len(g):
             fecha_corte=fecha(g[corte].get("evaluado_en") or g[corte].get("fecha"))
             train=[r for r in g if fecha(r.get("evaluado_en") or r.get("fecha")) < fecha_corte]
@@ -187,29 +188,74 @@ def analizar(datos, backtest=None):
             [r for r in test if r.get("elegible_publicacion") is True]
             if tiene_metadata_publicacion else test
         )
+        train_publicables = (
+            [r for r in train if r.get("elegible_publicacion") is True]
+            if tiene_metadata_publicacion else train
+        )
+
+        # La validación predictiva conserva el holdout estándar del 20%.
+        # Solo si no alcanza 100 observaciones elegibles se amplía al 25%,
+        # manteniendo el orden cronológico y un bloque de entrenamiento previo.
+        # No se cambian los umbrales de habilidad, ECE ni fiabilidad.
+        train_predictivo = train
+        test_predictivo = test
+        train_predictivo_publicables = train_publicables
+        test_predictivo_publicables = test_publicables
+        fecha_corte_predictiva = fecha_corte
+        prueba_predictiva_ampliada = False
+        if len(test_publicables) < MIN_PREDICTIVE_TEST and len(g) > 1:
+            corte_ampliado = int(len(g) * 0.75)
+            if 0 < corte_ampliado < len(g):
+                fecha_corte_ampliada = fecha(
+                    g[corte_ampliado].get("evaluado_en") or g[corte_ampliado].get("fecha")
+                )
+                train_ampliado = [
+                    r for r in g
+                    if fecha(r.get("evaluado_en") or r.get("fecha")) < fecha_corte_ampliada
+                ]
+                test_ampliado = [
+                    r for r in g
+                    if fecha(r.get("evaluado_en") or r.get("fecha")) >= fecha_corte_ampliada
+                ]
+                train_ampliado_publicables = (
+                    [r for r in train_ampliado if r.get("elegible_publicacion") is True]
+                    if tiene_metadata_publicacion else train_ampliado
+                )
+                test_ampliado_publicables = (
+                    [r for r in test_ampliado if r.get("elegible_publicacion") is True]
+                    if tiene_metadata_publicacion else test_ampliado
+                )
+                if (
+                    len(train_ampliado) >= MIN_TRAIN
+                    and len(test_ampliado_publicables) >= MIN_PREDICTIVE_TEST
+                ):
+                    train_predictivo = train_ampliado
+                    test_predictivo = test_ampliado
+                    train_predictivo_publicables = train_ampliado_publicables
+                    test_predictivo_publicables = test_ampliado_publicables
+                    fecha_corte_predictiva = fecha_corte_ampliada
+                    prueba_predictiva_ampliada = True
+
         test_publicados_ajustados = [
             {**r, "probabilidad": float(
                 r.get("probabilidad_conservadora")
                 if r.get("probabilidad_conservadora") is not None else r["probabilidad"]
             )}
-            for r in test_publicables
+            for r in test_predictivo_publicables
         ]
-        train_publicables = (
-            [r for r in train if r.get("elegible_publicacion") is True]
-            if tiene_metadata_publicacion else train
-        )
         # La tasa base se estima SOLO con entrenamiento. Usar los resultados
-        # del holdout para construir la referencia introduce información futura
-        # en la comparación y puede penalizar artificialmente al modelo.
+        # del bloque de prueba para construir la referencia introduciría fuga.
         base_rate = (
-            sum(int(r["acierto"]) for r in train_publicables) / len(train_publicables)
-            if train_publicables else None
+            sum(int(r["acierto"]) for r in train_predictivo_publicables)
+            / len(train_predictivo_publicables)
+            if train_predictivo_publicables else None
         )
         brier_base = (
-            sum((base_rate - int(r["acierto"])) ** 2 for r in test_publicables) / len(test_publicables)
-            if test_publicables and base_rate is not None else None
+            sum((base_rate - int(r["acierto"])) ** 2 for r in test_predictivo_publicables)
+            / len(test_predictivo_publicables)
+            if test_predictivo_publicables and base_rate is not None else None
         )
-        brier_original_publicable = brier(test_publicables)
+        brier_original_publicable = brier(test_predictivo_publicables)
         brier_publicado = brier(test_publicados_ajustados)
         skill_brier = (
             1 - brier_publicado / brier_base
@@ -232,7 +278,7 @@ def analizar(datos, backtest=None):
         )
         ece_test = ece(test_publicados_ajustados)
         validacion_predictiva = bool(
-            len(test_publicables) >= MIN_PREDICTIVE_TEST
+            len(test_predictivo_publicables) >= MIN_PREDICTIVE_TEST
             and skill_brier is not None and skill_brier >= MIN_PREDICTIVE_SKILL
             and ece_test is not None and ece_test <= MIN_PREDICTIVE_ECE
             and alta_n >= MIN_HIGH_PROB_SAMPLE
@@ -240,8 +286,13 @@ def analizar(datos, backtest=None):
             and brecha_alta is not None and abs(brecha_alta) <= MAX_HIGH_PROB_GAP_PP
         )
         info.update({
-            "muestra_prueba_elegible_publicacion": len(test_publicables),
-            "muestra_entrenamiento_elegible_publicacion": len(train_publicables),
+            "muestra_prueba_elegible_publicacion": len(test_predictivo_publicables),
+            "muestra_entrenamiento_elegible_publicacion": len(train_predictivo_publicables),
+            "prueba_predictiva_ampliada": prueba_predictiva_ampliada,
+            "fraccion_prueba_predictiva": 0.25 if prueba_predictiva_ampliada else 0.20,
+            "fecha_corte_prueba_predictiva": (
+                fecha_corte_predictiva.isoformat() if fecha_corte_predictiva else None
+            ),
             "tasa_base_entrenamiento_pct": round(base_rate * 100, 2) if base_rate is not None else None,
             "usa_filtro_elegibilidad_publicacion": tiene_metadata_publicacion,
             "brier_original_prueba_publicable": brier_original_publicable,
