@@ -83,12 +83,13 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         self.assertEqual(fixtures["3"]["mercados_solicitados"], ["Más de 8.5 córners"])
         self.assertEqual(fixtures["4"]["mercados_solicitados"], ["Más de 2.5 córners del local"])
 
-    def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
+    def test_solo_incluye_predicciones_validadas_y_cotizables_en_setenta_y_dos_horas(self):
         oportunidades = [
             self.oportunidad(1),
             self.oportunidad(2, validada=False),
-            self.oportunidad(3, horas=170),
-            self.oportunidad(6, horas=167),
+            self.oportunidad(3, horas=73),
+            self.oportunidad(6, horas=70),
+            self.oportunidad(7, horas=169),
             self.oportunidad(4, mercado="Menos de 2.5 tarjetas rojas"),
             self.oportunidad(5, prob=64.9),
         ]
@@ -127,6 +128,42 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
             list(fixtures)[0], "1000",
             "Una liga con cobertura demostrada de 1xBet debe entrar al pool antes que ligas sin historial.",
         )
+
+    def test_pool_prioriza_cuota_justa_compatible_con_minimo_150(self):
+        oportunidades = []
+        for i in range(1, 81):
+            item = self.oportunidad(i, horas=1 + i, prob=99 - (i % 20))
+            item.update({"liga": "Liga de cuota baja", "pais": "País X", "cuota_justa": 1.10})
+            oportunidades.append(item)
+        valor = self.oportunidad(1000, horas=2, prob=65.5)
+        valor.update({"liga": "Liga de valor", "pais": "País Y", "cuota_justa": 1.53})
+        oportunidades.append(valor)
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        self.assertIn("1000", fixtures)
+        self.assertEqual(
+            list(fixtures)[0], "1000",
+            "La cuota justa cercana o superior a 1.50 debe pesar más que una probabilidad muy alta con precio justo bajo.",
+        )
+
+    def test_lote_prioriza_cuota_justa_sin_bajar_probabilidad_minima(self):
+        fixtures = {
+            "1": {
+                "fixture_id": 1,
+                "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                "mercados_solicitados": ["Menos de 3.5 goles"],
+                "prioridad_probabilidad": 95.0,
+                "prioridad_cuota_justa": 1.05,
+            },
+            "2": {
+                "fixture_id": 2,
+                "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                "mercados_solicitados": ["Más de 2.5 goles"],
+                "prioridad_probabilidad": 65.5,
+                "prioridad_cuota_justa": 1.53,
+            },
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["2"])
 
     def test_historial_de_otra_casa_no_cuenta_como_cobertura_1xbet(self):
         meta = {"liga": "Premier League", "pais_liga": "Inglaterra"}
