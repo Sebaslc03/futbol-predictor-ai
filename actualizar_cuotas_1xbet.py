@@ -79,6 +79,7 @@ def extraer_lineas_diagnostico_1xbet(response, bookmaker_id):
         "total shots", "total shotongoal",
         "corners over under", "home corners over/under",
         "away corners over/under", "cards over/under",
+        "total fouls", "fouls over/under", "total fouls over/under", "match fouls",
         "home team total cards", "away team total cards",
     }
     salida = {}
@@ -139,6 +140,11 @@ def mapear_mercado(nombre, valor):
             return f"{lado} de {linea} tiros totales"
         if n in {"total shotongoal", "total shots on target", "total shots on goal"}:
             return f"{lado} de {linea} disparos a puerta"
+
+        # Faltas: aceptar solo mercados de partido completo con nombre inequívoco.
+        # No convertir faltas de jugador/equipo ni periodos parciales.
+        if n in {"total fouls", "fouls over/under", "total fouls over/under", "match fouls"}:
+            return f"{lado} de {linea} faltas"
 
         # No mapear Cards Over/Under ni Team Total Cards a amarillas:
         # la fuente no distingue necesariamente amarillas de rojas.
@@ -363,6 +369,7 @@ def mercado_cotizable(mercado):
         r"(?:Más|Menos) de \d+(?:\.\d+)? goles",
         r"(?:Más|Menos) de \d+(?:\.\d+)? córners(?: del (?:local|visitante))?",
         r"(?:Más|Menos) de \d+(?:\.\d+)? (?:tiros totales|disparos a puerta)",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? faltas",
     )
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
@@ -422,12 +429,13 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
         if (
             fecha_partido is None or not (ahora < fecha_partido <= limite)
             or fixture_id is None or not mercado_cotizable(mercado)
-            # La muestra de API confirma mercados de goles y córners.
-            # Se excluyen tiros, tarjetas y faltas hasta tener correspondencia
-            # inequívoca y cobertura real demostrada en 1xBet.
+            # Solo se consultan mercados validados y con mapeo inequívoco:
+            # goles, córners y faltas de partido completo. Tiros y tarjetas
+            # permanecen fuera hasta demostrar cobertura y correspondencia.
             or not (
                 mercado.casefold().endswith("goles")
                 or "córners" in mercado.casefold()
+                or mercado.casefold().endswith("faltas")
             )
         ):
             continue
