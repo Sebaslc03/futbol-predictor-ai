@@ -4753,7 +4753,7 @@ function mostrarRadar1xBet(){
   const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
     .filter(o=>o.probabilidad_validada===true&&String(o.mercado||"").toLocaleLowerCase().endsWith("goles")&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
-    .slice(0,12);
+    .slice(0,9);
   const enlazadas=oportunidades.map(o=>{
     const dato=obtenerCuota1xBet(o.fixture_id,o.mercado);
     const partidoCuotas=datosCuotas1xBet?.partidos?.[String(o.fixture_id)];
@@ -5085,7 +5085,7 @@ function mostrarCentroOportunidades(){
   const oportunidadesPrincipales=[];
   const conteoPorPartido=new Map();
   oportunidadesAbiertas.forEach(o=>{
-    if(oportunidadesPrincipales.length>=12)return;
+    if(oportunidadesPrincipales.length>=9)return;
     const id=String(o.fixture_id??"sin-fixture");
     const cantidad=conteoPorPartido.get(id)||0;
     if(cantidad>=2)return;
@@ -5206,7 +5206,7 @@ function mostrarCentroOportunidades(){
         return !cuotaBet365Vigente(cuota);
       })
       .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
-      .slice(0,12);
+      .slice(0,9);
     const bloqueMotorPendiente=candidatosMotorPendientes.length
       ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
        '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de 1xBet para el mismo mercado.</p>'+
