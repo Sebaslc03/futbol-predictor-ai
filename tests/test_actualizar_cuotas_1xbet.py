@@ -572,5 +572,64 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         self.assertEqual(list(lote), ["1656656"])
 
 
+
+class PruebasSeguimientoTelegramPendiente(unittest.TestCase):
+    def setUp(self):
+        self.ahora = datetime(2026, 12, 22, 18, 0, tzinfo=timezone.utc)
+
+    def test_recupera_selecciones_1xbet_pendientes_y_omite_cerradas_o_fuera_horizonte(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            archivo = Path(carpeta) / "estado.json"
+            datos = {"predicciones": [
+                {"fixture_id": 101, "fecha": "2026-12-23T14:45:00-05:00",
+                 "local": "Ross County", "visitante": "Montrose",
+                 "mercado": "Menos de 3.5 goles", "probabilidad": 66.8,
+                 "cuota_casa": "1xBet", "cuota_bookmaker_id": 11, "estado": "PENDIENTE"},
+                {"fixture_id": 102, "fecha": "2026-12-23T14:45:00-05:00",
+                 "mercado": "Más de 2.5 goles", "cuota_casa": "1xBet",
+                 "cuota_bookmaker_id": 11, "estado": "GANADA"},
+                {"fixture_id": 103, "fecha": "2027-01-01T14:45:00-05:00",
+                 "mercado": "Más de 2.5 goles", "cuota_casa": "1xBet",
+                 "cuota_bookmaker_id": 11, "estado": "PENDIENTE"},
+                {"fixture_id": 104, "fecha": "2026-12-23T14:45:00-05:00",
+                 "mercado": "Más de 2.5 goles", "cuota_casa": "Bet365",
+                 "cuota_bookmaker_id": 8, "estado": "PENDIENTE"},
+            ]}
+            archivo.write_text(json.dumps(datos), encoding="utf-8")
+            seguimiento = cuotas.construir_fixtures_seguimiento_telegram(archivo, self.ahora)
+        self.assertEqual(list(seguimiento), ["101"])
+        self.assertEqual(seguimiento["101"]["mercados_solicitados"], ["Menos de 3.5 goles"])
+        self.assertTrue(seguimiento["101"]["prioridad_seguimiento"])
+
+    def test_seguimiento_telegram_tiene_prioridad_sobre_nuevas_oportunidades(self):
+        enviada = {
+            "101": {"fixture_id": 101, "fecha": (self.ahora + timedelta(hours=4)).isoformat(),
+                    "mercados_solicitados": ["Menos de 3.5 goles"],
+                    "prioridad_seguimiento": True},
+        }
+        nuevas = {
+            str(i): {"fixture_id": i, "fecha": (self.ahora + timedelta(hours=i)).isoformat(),
+                     "mercados_solicitados": ["Más de 2.5 goles"],
+                     "prioridad_probabilidad": 99}
+            for i in range(1, 15)
+        }
+        lote = cuotas.seleccionar_lote_cuotas(
+            {**nuevas, **enviada}, {}, self.ahora, limite=1
+        )
+        self.assertEqual(list(lote), ["101"])
+
+    def test_integracion_conserva_otros_mercados_del_mismo_partido(self):
+        existentes = {"101": {"mercados_solicitados": ["Más de 2.5 goles"],
+                              "oportunidades_prioritarias": []}}
+        seguimiento = {"101": {"mercados_solicitados": ["Menos de 3.5 goles"],
+                               "oportunidades_prioritarias": [],
+                               "prioridad_seguimiento": True,
+                               "selecciones_telegram_pendientes": 1}}
+        unido = cuotas.integrar_fixtures_seguimiento(existentes, seguimiento)
+        self.assertEqual(unido["101"]["mercados_solicitados"],
+                         ["Más de 2.5 goles", "Menos de 3.5 goles"])
+        self.assertTrue(unido["101"]["prioridad_seguimiento"])
+
+
 if __name__ == "__main__":
     unittest.main()
