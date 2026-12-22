@@ -92,22 +92,22 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         self.assertEqual(list(fixtures), ["1", "6"])
         self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
 
-    def test_radar_limita_a_las_12_oportunidades_de_mayor_probabilidad(self):
+    def test_radar_prepara_hasta_36_candidatos_de_mayor_probabilidad(self):
         oportunidades = [
-            self.oportunidad(i, prob=70 + i, mercado="Menos de 3.5 goles")
-            for i in range(1, 16)
+            self.oportunidad(i, prob=60 + i, mercado="Menos de 3.5 goles")
+            for i in range(1, 46)
         ]
         # Desordenar para comprobar que el radar ordena por probabilidad y no
         # depende del orden de llegada del JSON.
         oportunidades = list(reversed(oportunidades))
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(len(fixtures), 12)
+        self.assertEqual(len(fixtures), 36)
         probabilidades = sorted(
             (o["probabilidad"] for meta in fixtures.values()
              for o in meta["oportunidades_prioritarias"]),
             reverse=True,
         )
-        self.assertEqual(probabilidades, list(range(85, 73, -1)))
+        self.assertEqual(probabilidades, list(range(105, 69, -1)))
 
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
         oportunidades = [
