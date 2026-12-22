@@ -4686,7 +4686,7 @@ function mostrarRadarBet365(){
     '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
     '<div><b>'+escapar(o.estadoTexto)+'</b></div>'+
     (o.consultadoEn?'<small>Última verificación: '+escapar(fechaHora(o.consultadoEn))+'</small>':'<small>Sin consulta específica registrada para este mercado.</small>')+
-    (o.vigente?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':'<small>Sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>')+
+    (o.vigente&&o.cumpleMinimo?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':(o.vigente&&!o.cumpleMinimo?'<small>Cuota confirmada, pero inferior a 1.50: no elegible y sin envío.</small>':'<small>Sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>'))+
     '</article>'
   ).join("")+'</div>';
 }
@@ -4751,7 +4751,7 @@ function mostrarRadar1xBet(){
   if(!estado||!destino)return;
   const ahora=Date.now();
   const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
-    .filter(o=>o.probabilidad_validada===true&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
+    .filter(o=>o.probabilidad_validada===true&&String(o.mercado||"").toLocaleLowerCase().endsWith("goles")&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,12);
   const enlazadas=oportunidades.map(o=>{
@@ -4761,15 +4761,18 @@ function mostrarRadar1xBet(){
     const p=Number(o.probabilidad)/100;
     const cuota=Number(dato?.cuota);
     const vigente=cuota1xBetVigente(dato);
-    const estadoTexto=dato
-      ?textoEstadoCuota(dato)
-      :estadoMercado==="sin_cuota_real_en_ultima_consulta"
-        ?"SIN CUOTA REAL EN LA ÚLTIMA CONSULTA"
-        :estadoMercado==="consulta_fallida_sin_confirmacion"
-          ?"CONSULTA FALLIDA · CUOTA NO CONFIRMADA"
-          :"PENDIENTE DE VERIFICAR CUOTA REAL";
-    return {...o,dato,cuota,vigente,estadoTexto,consultadoEn:partidoCuotas?.mercados_verificados_en||null,
-      ev:(vigente&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
+    const cumpleMinimo=Number.isFinite(cuota)&&cuota>=1.50;
+    const estadoTexto=dato&&vigente&&!cumpleMinimo
+      ?"1xBet confirmada: "+cuota.toFixed(2)+" · NO ELEGIBLE (mínimo 1.50)"
+      :dato
+        ?textoEstadoCuota(dato)
+        :estadoMercado==="sin_cuota_real_en_ultima_consulta"
+          ?"SIN CUOTA REAL EN LA ÚLTIMA CONSULTA"
+          :estadoMercado==="consulta_fallida_sin_confirmacion"
+            ?"CONSULTA FALLIDA · CUOTA NO CONFIRMADA"
+            :"PENDIENTE DE VERIFICAR CUOTA REAL";
+    return {...o,dato,cuota,vigente,cumpleMinimo,estadoTexto,consultadoEn:partidoCuotas?.mercados_verificados_en||null,
+      ev:(vigente&&cumpleMinimo&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
   });
   const actualizado=datosCuotas1xBet.actualizado_en?fechaHora(datosCuotas1xBet.actualizado_en):"Sin actualización registrada";
   const casaConfirmada=datosCuotas1xBet.casa_confirmada_por_api||"1xBet pendiente de verificación";

@@ -823,7 +823,7 @@ def main():
                             continue
                         if es_1xbet:
                             nuevas_1xbet[market] = {
-                                "cuota": odd, "mercado_fuente": bet.get("name"),
+                                "cuota": odd, "elegible_cuota_minima": odd >= 1.50, "mercado_fuente": bet.get("name"),
                                 "seleccion": selection.get("value"), "estado": "confirmada",
                                 "confirmada_en": capturado_en, "actualizada_en": capturado_en,
                                 "bookmaker_id": bookmaker_id, "fixture_id": fid,
