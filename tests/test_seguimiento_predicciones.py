@@ -250,7 +250,7 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(registro['valor_esperado_pct'], 12.5)
 
 
-    def test_registro_archiva_cuota_bet365_con_casa_y_hora_verificadas(self):
+    def test_registro_archiva_cuota_1xbet_con_casa_y_hora_verificadas(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
             audit = base / "auditoria.json"
@@ -260,10 +260,10 @@ class PruebasAuditoria(unittest.TestCase):
                 "fixture_id": 2889, "fecha": "2026-12-10T15:00:00+00:00",
                 "local": "Local", "visitante": "Visitante",
                 "mercado": "Más de 1.5 goles", "probabilidad": 80,
-                "cuota": 2.05, "cuota_bet365": 2.05,
-                "cuota_casa": "Bet365", "cuota_fuente": "API-Football / Bet365",
-                "cuota_bet365_confirmada_en": sello,
-                "cuota_bet365_capturada_en": sello,
+                "cuota": 2.05, "cuota_1xbet": 2.05,
+                "cuota_casa": "1xBet", "cuota_fuente": "API-Football / 1xBet",
+                "cuota_1xbet_confirmada_en": sello,
+                "cuota_1xbet_capturada_en": sello,
                 "enviada_en": sello
             }]}), encoding="utf-8")
             with patch.multiple(seg, DATA=base, ARCHIVO_AUDITORIA=audit,
@@ -271,11 +271,11 @@ class PruebasAuditoria(unittest.TestCase):
                                 ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento):
                 seg.registrar()
             registro = json.loads(audit.read_text(encoding="utf-8"))["registros"][0]
-            self.assertEqual(registro["cuota_casa"], "Bet365")
-            self.assertEqual(registro["cuota_bet365"], 2.05)
-            self.assertEqual(registro["cuota_bet365_estado"], "confirmada")
-            self.assertEqual(registro["cuota_bet365_capturada_en"], sello)
-            self.assertEqual(registro["telegram_cuota_bet365"], 2.05)
+            self.assertEqual(registro["cuota_casa"], "1xBet")
+            self.assertEqual(registro["cuota_1xbet"], 2.05)
+            self.assertEqual(registro["cuota_1xbet_estado"], "confirmada")
+            self.assertEqual(registro["cuota_1xbet_capturada_en"], sello)
+            self.assertEqual(registro["telegram_cuota_1xbet"], 2.05)
 
     def test_registro_no_confirma_cuota_telegram_sin_timestamp_verificable(self):
         with tempfile.TemporaryDirectory() as carpeta:
