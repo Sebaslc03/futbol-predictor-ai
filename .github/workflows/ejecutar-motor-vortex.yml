@@ -16,6 +16,7 @@ on:
     - cron: '*/15 * * * *'
   workflow_run:
     workflows:
+      - Actualizar partidos en directo
       - Actualizar partidos, historial y predicciones
     types: [completed]
 permissions:
