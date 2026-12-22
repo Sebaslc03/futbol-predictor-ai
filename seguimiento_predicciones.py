@@ -562,6 +562,18 @@ def registrar():
         if fid is None or not mercado or prob is None or not 0 < prob < 100:
             return
         clave = (str(fid), normalizar_mercado(mercado))
+        # Las cuotas de 1xBet se capturan en un proceso independiente.
+        # Vincular aquí el snapshot real al pronóstico del motor, sin usar
+        # precios de otras casas ni alterar la probabilidad original.
+        if origen == "Motor VORTEX" and p.get("cuota_1xbet") is None:
+            snapshot_1xbet = obtener_cuota_1xbet(fid, mercado)
+            if snapshot_1xbet:
+                p = {**p, **snapshot_1xbet}
+                p["cuota_casa"] = "1xBet"
+                p["cuota_fuente"] = "API-Football / 1xBet"
+                p["cuota_1xbet_elegible_minimo"] = (
+                    float(snapshot_1xbet["cuota_1xbet"]) >= 1.50
+                )
         if clave in existentes:
             # Una selección del motor que luego fue enviada por Telegram sigue
             # siendo un único pronóstico; se marca como subconjunto Telegram.
@@ -678,15 +690,15 @@ def registrar():
             registro["cuota"] = round(cuota, 3)
             registro["cuota_casa"] = "1xBet"
             registro["cuota_fuente"] = p.get("cuota_fuente") or "API-Football / 1xBet"
-            registro["cuota_estado"] = (
-                "confirmada" if snapshot_valido and (origen == "Telegram" or p.get("valor_confirmado"))
-                else "no_confirmada"
-            )
+            # Confirmación de precio y elegibilidad son estados distintos:
+            # una cuota real 1.42 sigue siendo confirmada, pero no es apostable.
+            registro["cuota_estado"] = "confirmada" if snapshot_valido else "no_confirmada"
+            registro["cuota_1xbet_elegible_minimo"] = cuota >= 1.50
             if snapshot_valido:
                 registro["cuota_capturada_en"] = sello_cuota
                 registro["cuota_1xbet_capturada_en"] = sello_cuota
             registro["cuota_1xbet"] = round(cuota, 3)
-            registro["cuota_1xbet_estado"] = registro["cuota_estado"]
+            registro["cuota_1xbet_estado"] = "confirmada" if snapshot_valido else "no_confirmada"
             if origen == "Telegram":
                 registro["telegram_probabilidad"] = round(prob, 1)
                 if snapshot_valido:
