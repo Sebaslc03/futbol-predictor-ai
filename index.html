@@ -5550,27 +5550,37 @@ function mostrarAuditoria(datos, seguimientoTelegram, resultadosTelegram){
   const destino=$("auditoriaResumen");
   if(!destino)return;
 
-  const registrosBase=Array.isArray(datos?.registros)?datos.registros:[];
-  // Limitar el historial visible a partidos/mercados que constan en el registro de envíos Telegram.
-  // El archivo de auditoría completo permanece intacto en datos/auditoria_predicciones.json.
-  // Telegram es la fuente prioritaria para estado y fecha de envío. La auditoría aporta
-  // el detalle histórico, pero sus estados pueden quedar desfasados respecto al seguimiento.
-  const telegramPorClave=new Map((Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
-    .filter(p=>p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime()))
-    .map(p=>[String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||""),p]));
-  const registros=registrosBase.filter(r=>
-    telegramPorClave.has(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""))
-  ).map(r=>{
-    const p=telegramPorClave.get(String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||""));
-    const estadoTelegram=String(p._estadoEvaluacion||p.estado||"").toUpperCase();
-    const estadoSincronizado=estadoTelegram==="GANADA"?"Acertada":
-      estadoTelegram==="PERDIDA"?"Fallida":
-      ["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(estadoTelegram)?"Anulada":
-      estadoTelegram==="SIN DATOS PARA EVALUAR"?"Sin datos para evaluar":
-      "Pendiente";
-    return {...r,estado:estadoSincronizado,origen:"Telegram",enviada_en:p.enviada_en,
-      ...(p.marcador_final?{marcador_final:p.marcador_final}:{}),
-      ...(p.estadisticas_finales?{estadisticas_finales:p.estadisticas_finales}:{})};
+  // La fuente de verdad de esta pantalla es el registro de envíos de Telegram.
+  // La auditoría general contiene miles de pronósticos internos y nunca debe inflar
+  // el contador de ganadas/perdidas de selecciones enviadas.
+  const enviadosBase=Array.isArray(seguimientoTelegram?.predicciones)?seguimientoTelegram.predicciones:[];
+  const evaluacionesBase=Array.isArray(resultadosTelegram?.predicciones)?resultadosTelegram.predicciones:[];
+  const evaluacionesPorId=new Map(evaluacionesBase.filter(p=>p?.id).map(p=>[String(p.id),p]));
+  const auditoriaPorClave=new Map();
+  for(const r of (Array.isArray(datos?.registros)?datos.registros:[])){
+    const clave=String(r.fixture_id??"")+"|"+normalizarTexto(r.mercado||"");
+    if(!auditoriaPorClave.has(clave))auditoriaPorClave.set(clave,r);
+  }
+  // Una fila por ID de selección efectivamente enviada; descarta duplicados accidentales.
+  const enviadosUnicos=new Map();
+  for(const p of enviadosBase){
+    if(!p?.id||!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))continue;
+    if(!enviadosUnicos.has(String(p.id)))enviadosUnicos.set(String(p.id),p);
+  }
+  const registros=[...enviadosUnicos.values()].map(p=>{
+    const evaluacion=evaluacionesPorId.get(String(p.id));
+    const clave=String(p.fixture_id??"")+"|"+normalizarTexto(p.mercado||"");
+    const detalle=auditoriaPorClave.get(clave)||{};
+    const estadoCrudo=String(evaluacion?.estado||"PENDIENTE").toUpperCase();
+    const estado=estadoCrudo==="GANADA"?"Acertada":
+      estadoCrudo==="PERDIDA"?"Fallida":
+      ["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(estadoCrudo)?"Anulada":
+      estadoCrudo==="SIN DATOS PARA EVALUAR"?"Sin datos para evaluar":"Pendiente";
+    return {...detalle,...p,estado,origen:"Telegram",
+      enviada_en:p.enviada_en,
+      ...(evaluacion?.marcador_final?{marcador_final:evaluacion.marcador_final}:{}),
+      ...(evaluacion?.estadisticas_finales?{estadisticas_finales:evaluacion.estadisticas_finales}:{})
+    };
   });
   const fechaLocalCO=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
   const hoyCO=fechaLocalCO(new Date());
