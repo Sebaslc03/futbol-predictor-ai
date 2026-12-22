@@ -109,6 +109,25 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         )
         self.assertEqual(probabilidades, list(range(100, 64, -1)))
 
+    def test_colombia_entra_en_pool_aunque_haya_mas_de_72_oportunidades_europeas(self):
+        europa = [
+            self.oportunidad(i, horas=1 + i, prob=99 - (i % 20))
+            for i in range(1, 90)
+        ]
+        for item in europa:
+            item.update({"pais": "Inglaterra", "liga": "Premier League"})
+        colombia = self.oportunidad(1656656, horas=3, prob=70)
+        colombia.update({"pais": "Colombia", "liga": "Copa Colombia"})
+        fixtures = cuotas.construir_fixtures_candidatos(
+            europa + [colombia], self.ahora
+        )
+        self.assertLessEqual(len(fixtures), cuotas.MAX_CANDIDATOS_PRIORITARIOS)
+        self.assertIn("1656656", fixtures)
+        self.assertEqual(
+            list(fixtures)[0], "1656656",
+            "Colombia debe entrar antes del recorte del pool, sin depender de su probabilidad relativa.",
+        )
+
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
         oportunidades = [
             self.oportunidad(10, mercado="Menos de 3.5 goles"),
