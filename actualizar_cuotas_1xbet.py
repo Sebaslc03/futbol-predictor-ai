@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 
 BASE = "https://v3.football.api-sports.io"
 NOMBRE_CASA = "1xBet"
+BOOKMAKER_ID_1XBET = "11"  # ID confirmado por el catálogo actual de API-Football.
 ENTRADA = Path("datos/predicciones.json")
 SALIDA = Path("datos/cuotas_1xbet.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas_1xbet.json")
@@ -392,13 +393,14 @@ MAX_OPORTUNIDADES_PRIORITARIAS = 12  # Máximo de partidos consultados por ejecu
 MAX_CANDIDATOS_PRIORITARIOS = 72  # Reserva ampliada para rotar ligas y evitar bloqueos por cuotas recientes o ausentes.
 
 
-def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
-    """Prepara hasta 36 oportunidades válidas para una rotación más amplia.
+def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0, anteriores=None):
+    """Prepara un pool diverso priorizando ligas con cobertura real de 1xBet.
 
-    Primero filtra oportunidades válidas, cotizables y futuras; después ordena
-    por probabilidad y limita el conjunto candidato a 36 mercados. La consulta
-    real sigue limitada a 12 fixtures por ejecución y rota cuotas recientes o
-    mercados sin cobertura para no bloquear el resto de encuentros.
+    Solo entran oportunidades validadas, cotizables y futuras. Antes de limitar
+    el pool se prioriza Colombia y, después, ligas con historial confirmado de
+    1xBet; la probabilidad y la fecha desempatan. Así las ligas sin cobertura
+    no desplazan a las que ya demostraron ofrecer precios de la casa oficial.
+    La consulta real sigue limitada a 12 fixtures por ejecución.
     """
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(oportunidades, list):
@@ -456,15 +458,17 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "fecha": item.get("fecha"),
         })
 
-    # Aplicar la prioridad territorial ANTES de recortar el pool. Así,
-    # Colombia no desaparece por tener probabilidades inferiores a 72
-    # oportunidades de otras ligas. Dentro de cada grupo se mantiene calidad.
+    # Aplicar prioridades antes de recortar el pool: Colombia conserva su
+    # preferencia territorial y las ligas con cobertura histórica real de
+    # 1xBet pasan por delante de ligas donde la API no suele ofrecer precios.
     def clave_prioridad(meta):
         pais = str(meta.get("pais_liga") or "").strip().casefold()
         colombia = 0 if pais in {"colombia", "colombia (co)"} else 1
+        cobertura_1xbet = puntuacion_historica_liga(meta, anteriores)
         fecha = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
         return (
             colombia,
+            -cobertura_1xbet,
             -float(meta.get("prioridad_probabilidad", 0.0) or 0.0),
             fecha,
             str(meta.get("fixture_id") or ""),
@@ -537,8 +541,18 @@ def puntuacion_historica_liga(meta, anteriores):
             continue
         cuotas = previo.get("cuotas", {})
         if any(
-            isinstance(dato, dict) and dato.get("bookmaker_id") is not None
+            isinstance(dato, dict)
             and dato.get("estado") in {"confirmada", "caducada", "sin_reconfirmar"}
+            and (
+                (
+                    str(dato.get("bookmaker_id") or "") == BOOKMAKER_ID_1XBET
+                    and str(dato.get("casa") or NOMBRE_CASA).strip().casefold() == NOMBRE_CASA.casefold()
+                )
+                or (
+                    not dato.get("bookmaker_id")
+                    and str(dato.get("casa") or "").strip().casefold() == NOMBRE_CASA.casefold()
+                )
+            )
             for dato in (cuotas.values() if isinstance(cuotas, dict) else [])
         ):
             exitos += 1
@@ -678,6 +692,7 @@ def main():
         ahora,
         horizonte_horas=168,
         probabilidad_minima=65.0,
+        anteriores=partidos_anteriores,
     )
 
     resultado = dict(anterior)
