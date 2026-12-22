@@ -5215,7 +5215,7 @@ function mostrarCentroOportunidades(){
       const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
       if(inicio<=ahora&&tipo!=="vivos"&&tipo!=="finalizados")return false;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
-      return !cuota1xBetVigente(cuota)||Number(cuota?.cuota)<1.50||Number(cuota?.cuota)>2.20;
+      return !cuota1xBetVigente(cuota);
     })
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,9);
