@@ -5195,15 +5195,15 @@ function mostrarCentroOportunidades(){
   const totalTarjetas=tarjetasCombos.length+seleccionesSueltas.length;
   if(!totalTarjetas){
     // No confundir el motor de análisis con apuestas enviadas: mostrar por separado
-    // los pronósticos walk-forward validados que aún esperan una cuota Bet365 vigente.
+    // Los pronósticos walk-forward validados que aún esperan una cuota 1xBet vigente.
     const candidatosMotorPendientes=oportunidadesMotor
       .filter(o=>{
         const inicio=Date.parse(o.fecha||"");
         const prob=Number(o.probabilidad);
         if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
         if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
-        const cuota=obtenerCuotaBet365(o.fixture_id,o.mercado);
-        return !cuotaBet365Vigente(cuota);
+        const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
+        return !cuota1xBetVigente(cuota);
       })
       .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
       .slice(0,9);
