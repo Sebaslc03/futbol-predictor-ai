@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Consulta cuotas 1xBet y precios de referencia de otras casas en una sola petición por partido.
+"""FUENTE OFICIAL DE CUOTAS VORTEX: 1xBet.
+Consulta cuotas 1xBet y precios de referencia de otras casas en una sola petición por partido.
 
 API-Football es el proveedor de datos. Las casas de apuestas se tratan como
 precios de referencia independientes entre sí; no son proveedores de datos
