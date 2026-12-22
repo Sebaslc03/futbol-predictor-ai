@@ -94,7 +94,7 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
 
     def test_radar_prepara_hasta_36_candidatos_de_mayor_probabilidad(self):
         oportunidades = [
-            self.oportunidad(i, prob=60 + i, mercado="Menos de 3.5 goles")
+            self.oportunidad(i, prob=55 + i, mercado="Menos de 3.5 goles")
             for i in range(1, 46)
         ]
         # Desordenar para comprobar que el radar ordena por probabilidad y no
@@ -107,7 +107,7 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
              for o in meta["oportunidades_prioritarias"]),
             reverse=True,
         )
-        self.assertEqual(probabilidades, list(range(105, 69, -1)))
+        self.assertEqual(probabilidades, list(range(100, 64, -1)))
 
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
         oportunidades = [
