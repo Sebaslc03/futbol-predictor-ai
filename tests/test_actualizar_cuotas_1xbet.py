@@ -70,14 +70,18 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
-    def test_omite_tiros_y_solo_consulta_mercados_de_goles_disponibles_en_1xbet(self):
+    def test_incluye_goles_y_corners_pero_omite_tiros_sin_cobertura_demostrada(self):
         oportunidades = [
             self.oportunidad(1, mercado="Más de 18.5 tiros totales"),
             self.oportunidad(2, mercado="Más de 2.5 goles"),
+            self.oportunidad(3, mercado="Más de 8.5 córners"),
+            self.oportunidad(4, mercado="Más de 2.5 córners del local"),
         ]
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(list(fixtures), ["2"])
+        self.assertEqual(list(fixtures), ["2", "3", "4"])
         self.assertEqual(fixtures["2"]["mercados_solicitados"], ["Más de 2.5 goles"])
+        self.assertEqual(fixtures["3"]["mercados_solicitados"], ["Más de 8.5 córners"])
+        self.assertEqual(fixtures["4"]["mercados_solicitados"], ["Más de 2.5 córners del local"])
 
     def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
         oportunidades = [
