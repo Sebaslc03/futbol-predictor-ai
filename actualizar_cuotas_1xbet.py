@@ -388,15 +388,17 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
 
 
 
-MAX_OPORTUNIDADES_PRIORITARIAS = 12
+MAX_OPORTUNIDADES_PRIORITARIAS = 12  # Máximo de partidos consultados por ejecución.
+MAX_CANDIDATOS_PRIORITARIOS = 36  # Reserva ampliada para rotar ligas y evitar bloqueos por cuotas recientes o ausentes.
 
 
 def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
-    """Prioriza exactamente las 12 oportunidades visibles de mayor probabilidad.
+    """Prepara hasta 36 oportunidades válidas para una rotación más amplia.
 
     Primero filtra oportunidades válidas, cotizables y futuras; después ordena
-    por probabilidad y limita a 12 mercados. Finalmente agrupa por fixture para
-    consultar todos los mercados seleccionados de cada partido en una llamada.
+    por probabilidad y limita el conjunto candidato a 36 mercados. La consulta
+    real sigue limitada a 12 fixtures por ejecución y rota cuotas recientes o
+    mercados sin cobertura para no bloquear el resto de encuentros.
     """
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(oportunidades, list):
@@ -428,7 +430,7 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
     # La web muestra las mejores oportunidades primero. El radar replica ese
     # orden y no dispersa solicitudes entre cientos de pronósticos secundarios.
     elegibles.sort(key=lambda fila: (-fila[0], fila[1], fila[2], fila[4]))
-    prioritarias = elegibles[:MAX_OPORTUNIDADES_PRIORITARIAS]
+    prioritarias = elegibles[:MAX_CANDIDATOS_PRIORITARIOS]
     fixtures = {}
     for probabilidad, fecha_partido, clave, item, mercado in prioritarias:
         meta = fixtures.setdefault(clave, {
