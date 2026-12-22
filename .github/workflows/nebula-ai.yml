@@ -1,0 +1,99 @@
+name: NÉBULA AI automática e independiente
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cerebro_independiente.py'
+      - 'tests/test_cerebro_independiente.py'
+      - '.github/workflows/nebula-ai.yml'
+  workflow_run:
+    workflows:
+      - Actualizar cuotas reales 1xBet
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-main-data-writes
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  nebula-independiente:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar la última versión oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Comprobar fuentes y archivos necesarios
+        run: |
+          test -f datos/partidos.json
+          test -f datos/historico_resultados.json
+          test -f datos/cuotas_1xbet.json
+          test -f cerebro_independiente.py
+
+      - name: Validar sintaxis y pruebas de NÉBULA
+        run: |
+          python -m py_compile cerebro_independiente.py
+          python -m unittest discover -s tests -p 'test_cerebro_independiente.py' -v
+
+      - name: Ejecutar NÉBULA con cuotas 1xBet confirmadas
+        env:
+          VORTEX_MAIN_COMMIT: ${{ github.sha }}
+        run: python -u cerebro_independiente.py
+
+      - name: Verificar aislamiento y salida
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("datos/cerebro_sombra.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          assert data.get("usa_predicciones_vortex_como_entrada") is False
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("envia_telegram") is False
+          assert isinstance(data.get("resumen"), dict)
+          print(json.dumps(data["resumen"], ensure_ascii=False))
+          PY
+
+      - name: Guardar únicamente el resultado independiente de NÉBULA
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/cerebro_sombra.json
+          if git diff --cached --quiet; then
+            echo "NÉBULA se ejecutó; no hubo cambios nuevos en su registro."
+            exit 0
+          fi
+          git commit -m "Actualizar análisis independiente NÉBULA AI"
+
+          for intento in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "RESULTADOS DE NÉBULA GUARDADOS."
+              exit 0
+            fi
+            echo "La rama cambió durante la publicación; se recalculará sobre la última versión remota."
+            git fetch origin main
+            git reset --hard origin/main
+            python -u cerebro_independiente.py
+            git add datos/cerebro_sombra.json
+            if git diff --cached --quiet; then
+              echo "La versión remota ya contiene el resultado más reciente."
+              exit 0
+            fi
+            git commit -m "Recalcular resultados independientes NÉBULA AI"
+            sleep 2
+          done
+          echo "ERROR: NÉBULA no pudo publicar su registro tras tres intentos."
+          exit 1
