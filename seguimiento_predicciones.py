@@ -575,6 +575,22 @@ def registrar():
                     float(snapshot_1xbet["cuota_1xbet"]) >= 1.50
                 )
         if clave in existentes:
+            existente = next((
+                r for r in auditoria["registros"]
+                if (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado"))) == clave
+            ), None)
+            if snapshot_1xbet and existente is not None:
+                # Completa snapshots ausentes de registros previos sin cambiar
+                # su probabilidad, fecha de generación ni estado deportivo.
+                existente.update(snapshot_1xbet)
+                existente["cuota"] = snapshot_1xbet["cuota_1xbet"]
+                existente["cuota_casa"] = "1xBet"
+                existente["cuota_fuente"] = "API-Football / 1xBet"
+                existente["cuota_estado"] = "confirmada"
+                existente["cuota_1xbet_estado"] = "confirmada"
+                existente["cuota_1xbet_elegible_minimo"] = (
+                    float(snapshot_1xbet["cuota_1xbet"]) >= 1.50
+                )
             # Una selección del motor que luego fue enviada por Telegram sigue
             # siendo un único pronóstico; se marca como subconjunto Telegram.
             if origen == "Telegram":
