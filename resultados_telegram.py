@@ -59,6 +59,14 @@ def enviar(token, chat_id, mensaje):
     return resultado
 
 
+def etiqueta_casa_cuota(registro):
+    casa = str(
+        registro.get("cuota_casa")
+        or ("1xBet" if registro.get("cuota_1xbet") is not None else "Casa no registrada")
+    )
+    return f"{casa} · histórica" if casa in {"Bet365", "Betano"} else casa
+
+
 def mensaje_resultado(registro, resultado, estado):
     local = html.escape(str(registro.get("local") or "Local"))
     visitante = html.escape(str(registro.get("visitante") or "Visitante"))
@@ -66,7 +74,7 @@ def mensaje_resultado(registro, resultado, estado):
     mercado = html.escape(str(registro.get("mercado") or "Mercado"))
     prob = float(registro.get("probabilidad") or 0)
     cuota = registro.get("cuota", registro.get("cuota_1xbet", registro.get("cuota_betano")) )
-    casa_cuota = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "Casa no registrada")))
+    casa_cuota = html.escape(etiqueta_casa_cuota(registro))
     cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
     if resultado:
         marcador = (
@@ -175,7 +183,7 @@ def mensaje_resultado_combo(selecciones):
         liga = html.escape(str(registro.get("liga") or "Liga no especificada"))
         mercado = html.escape(str(registro.get("mercado") or "Mercado"))
         cuota_leg = registro.get("cuota", registro.get("cuota_1xbet", registro.get("cuota_betano")))
-        casa_leg = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "Betano")))
+        casa_leg = html.escape(etiqueta_casa_cuota(registro))
         cuota_leg_txt = f"{float(cuota_leg):.2f}" if cuota_leg is not None else "N/D"
         marcador = registro.get("marcador_final")
         if isinstance(marcador, dict) and marcador.get("local") is not None:
