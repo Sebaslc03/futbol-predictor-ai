@@ -417,6 +417,9 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
         if (
             fecha_partido is None or not (ahora < fecha_partido <= limite)
             or fixture_id is None or not mercado_cotizable(mercado)
+            # 1xBet no ofrece mercados de tiros de equipo en la muestra de API.
+            # Consultamos solo mercados de goles, que sí aparecen en su catálogo.
+            or not mercado.casefold().endswith("goles")
         ):
             continue
         elegibles.append((probabilidad, fecha_partido, str(fixture_id), item, mercado))

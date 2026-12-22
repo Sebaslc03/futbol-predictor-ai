@@ -70,6 +70,15 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
+    def test_omite_tiros_y_solo_consulta_mercados_de_goles_disponibles_en_1xbet(self):
+        oportunidades = [
+            self.oportunidad(1, mercado="Más de 18.5 tiros totales"),
+            self.oportunidad(2, mercado="Más de 2.5 goles"),
+        ]
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        self.assertEqual(list(fixtures), ["2"])
+        self.assertEqual(fixtures["2"]["mercados_solicitados"], ["Más de 2.5 goles"])
+
     def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
         oportunidades = [
             self.oportunidad(1),
