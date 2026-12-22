@@ -2387,7 +2387,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
     </nav>
     <details class="sidebar-tools">
       <summary>Herramientas adicionales <span>＋</span></summary>
-      <a href="#radar-bet365">Radar de cuotas Bet365</a>
+      <a href="#radar-1xbet">Radar de cuotas 1xBet</a>
       <a href="#panelRegistroApuestas">Mi control de apuestas</a>
       <a href="#panelEnDirecto">Partidos en directo</a>
       <a href="#panelCerebro">NÉBULA AI · modo prueba</a>
@@ -4751,7 +4751,7 @@ function mostrarRadar1xBet(){
   if(!estado||!destino)return;
   const ahora=Date.now();
   const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
-    .filter(o=>o.probabilidad_validada===true&&String(o.mercado||"").toLocaleLowerCase().endsWith("goles")&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
+    .filter(o=>o.validacion_predictiva_activa===true&&o.probabilidad_validada===true&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,9);
   const enlazadas=oportunidades.map(o=>{
@@ -5189,7 +5189,7 @@ function mostrarCentroOportunidades(){
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
       const enviada=items.map(x=>Date.parse(x.enviada_en||"")).filter(Number.isFinite).sort((a,b)=>a-b)[0]||0;
       const cuota=Number(items.find(x=>Number(x.combo_cuota_total)>1)?.combo_cuota_total)||null;
-      const casa=String(items[0]?.combo_casa||items[0]?.cuota_casa||"Bet365");
+      const casa=String(items[0]?.combo_casa||items[0]?.cuota_casa||"1xBet");
       return {id,items,estado,enviada,cuota,casa};
     })
     .sort((a,b)=>b.enviada-a.enviada);
@@ -5210,23 +5210,31 @@ function mostrarCentroOportunidades(){
       const inicio=Date.parse(o.fecha||"");
       const prob=Number(o.probabilidad);
       if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
-      if(!Number.isFinite(inicio)||inicio<ahora-24*60*60*1000||inicio>ahora+24*60*60*1000)return false;
+      if(!Number.isFinite(inicio)||inicio<ahora-24*60*60*1000||inicio>ahora+7*24*60*60*1000)return false;
       const partido=partidosPorId.get(String(o.fixture_id));
       const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
       if(inicio<=ahora&&tipo!=="vivos"&&tipo!=="finalizados")return false;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
-      return !cuota1xBetVigente(cuota);
+      const vigente=cuota1xBetVigente(cuota);
+      const precio=Number(cuota?.cuota);
+      return !vigente||!Number.isFinite(precio)||precio<1.50;
     })
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,9);
   const bloqueMotorPendiente=candidatosMotorPendientes.length
     ?'<section class="panel" style="margin-top:16px;border-color:#8a6b2c;background:linear-gradient(145deg,#241d12,#111827)">'+
-      '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ PARTIDOS SIN CUOTA 1xBet CONFIRMADA</h3>'+
+      '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ OPORTUNIDADES SIN CUOTA VÁLIDA 1xBet (≥1.50)</h3>'+
       '<p class="rendimiento-nota">Análisis validados que esperan una cuota real vigente. No se consideran enviados ni oportunidades aprobadas. Al confirmarse una cuota válida pasan automáticamente al cuadro principal.</p>'+
       '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>{
         const partido=partidosPorId.get(String(o.fixture_id));
         const fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase();
         const tipo=tipoEstado(codigo),goles=partido?.goals||{};
+        const datoCuotaPendiente=obtenerCuota1xBet(o.fixture_id,o.mercado);
+        const cuotaPendienteVigente=cuota1xBetVigente(datoCuotaPendiente);
+        const precioPendiente=Number(datoCuotaPendiente?.cuota);
+        const detalleCuotaPendiente=cuotaPendienteVigente
+          ? "CONFIRMADA @"+precioPendiente.toFixed(2)+(precioPendiente<1.50?" · NO ELEGIBLE (mínimo 1.50)":" · PENDIENTE DE OTROS FILTROS")
+          : datoCuotaPendiente?textoEstadoCuota(datoCuotaPendiente):"SIN CONFIRMAR / NO UTILIZABLE";
         const tieneMarcador=goles.home!=null&&goles.away!=null;
         const marcador=tieneMarcador?String(goles.home)+" - "+String(goles.away):(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
         const final=tipo==="finalizados"||["FT","AET","PEN"].includes(codigo);
@@ -5245,10 +5253,10 @@ function mostrarCentroOportunidades(){
           '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
           '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
-          '<div class="meta">Cuota 1xBet: <strong>SIN CONFIRMAR / NO UTILIZABLE</strong></div>'+
+          '<div class="meta">Cuota 1xBet: <strong>'+escapar(detalleCuotaPendiente)+'</strong></div>'+
         '</article>';
       }).join("")+'</div></section>'
-    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">⏳ PARTIDOS SIN CUOTA 1xBet CONFIRMADA</h3><p class="rendimiento-nota">No hay análisis validados pendientes de cuota para las próximas 24 horas.</p></section>';
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">⏳ PARTIDOS SIN CUOTA 1xBet CONFIRMADA</h3><p class="rendimiento-nota">No hay análisis validados pendientes de cuota válida para los próximos 7 días.</p></section>';
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">Todavía no hay combos registrados como enviados a Telegram.</div>'+
@@ -5305,6 +5313,7 @@ function mostrarCentroOportunidades(){
         return '<div class="combo-seleccion-tarjeta">'+
           '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPartido+'</div>'+
           '<div class="meta">🕒 Inicio: '+escapar(horaPartido)+'</div>'+
+          '<div class="meta">📨 Enviado a Telegram: '+escapar(fechaHora(o.enviada_en||g.enviada_en))+'</div>'+
           '<div class="meta">'+escapar(o.liga||"")+' · '+escapar(o.mercado||"Mercado")+' · Probabilidad '+prob+'</div>'+
           '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong> '+minuto+' · '+estadoPick+' · Cuota '+escapar(o.cuota_casa==="Betano"?"Betano · histórico":(o.cuota_casa||"Bet365"))+': '+(Number(o.cuota??(o.cuota_casa==="Betano"?o.cuota_betano:o.cuota_bet365))>1?Number(o.cuota??(o.cuota_casa==="Betano"?o.cuota_betano:o.cuota_bet365)).toFixed(2):"No registrada")+'</div>'+
         '</div>';
@@ -5467,12 +5476,12 @@ function resumenRentabilidadDiariaTelegram(datos, resultados){
   });
   const dia=fecha=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(fecha);
   const hoy=dia(new Date());
-  const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en);return !Number.isNaN(f.getTime())&&dia(f)===hoy&&(r.cuota_casa==="Bet365"||r.cuota_bet365!=null);});
+  const delDia=registros.filter(r=>{if(!r?.enviada_en)return false;const f=new Date(r.enviada_en),q=Number(r.cuota_1xbet??(r.cuota_casa==="1xBet"?r.cuota:null));return !Number.isNaN(f.getTime())&&dia(f)===hoy&&r.cuota_casa==="1xBet"&&Number.isFinite(q)&&q>=1.50;});
   const ganadas=delDia.filter(r=>r.estado==="GANADA"),perdidas=delDia.filter(r=>r.estado==="PERDIDA");
   const anuladas=delDia.filter(r=>["ANULADA","APLAZADA","CANCELADA","ABANDONADA"].includes(r.estado));
   const pendientes=delDia.filter(r=>["PENDIENTE","PENDIENTE_ESTADISTICA"].includes(r.estado));
   let neto=0,liquidadas=0;
-  ganadas.forEach(r=>{const q=Number(r.cuota_bet365??(r.cuota_casa==="Bet365"?r.cuota:null));if(Number.isFinite(q)&&q>1){neto+=q-1;liquidadas++;}});
+  ganadas.forEach(r=>{const q=Number(r.cuota_1xbet??(r.cuota_casa==="1xBet"?r.cuota:null));if(Number.isFinite(q)&&q>=1.50){neto+=q-1;liquidadas++;}});
   perdidas.forEach(()=>{neto-=1;liquidadas++;});
   const roi=liquidadas?neto/liquidadas*100:null;
   const fmt=n=>Number(n).toLocaleString("es-CO",{maximumFractionDigits:2});
@@ -6162,7 +6171,7 @@ async function iniciar(){
       "Última descarga de partidos: "+
       fechaHora(partidos.actualizado_en);
 
-    actualizarEstadoConexion(partidos,directo,datosMotor,cuotasBet365);
+    actualizarEstadoConexion(partidos,directo,datosMotor,cuotas1xBet);
 
 
     cargarSelectores();
@@ -6573,7 +6582,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
     const grupos=new Map();
     (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(p=>p?.combo_id&&p?.enviada_en).forEach(p=>{
       const id=String(p.combo_id);
-      if(!grupos.has(id))grupos.set(id,{id,items:[],cuota:Number(p.combo_cuota_total)||1,casa:String(p.combo_casa||p.cuota_casa||"Bet365"),enviada_en:p.enviada_en});
+      if(!grupos.has(id))grupos.set(id,{id,items:[],cuota:Number(p.combo_cuota_total)||1,casa:String(p.combo_casa||p.cuota_casa||"1xBet"),enviada_en:p.enviada_en});
       const g=grupos.get(id);g.items.push(p);
       if(Number(p.combo_cuota_total)>1)g.cuota=Number(p.combo_cuota_total);
       if(new Date(p.enviada_en)<new Date(g.enviada_en))g.enviada_en=p.enviada_en;
@@ -6631,7 +6640,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
     if(!combo){alert("Selecciona primero un combo real del historial de Telegram.");return}
     const itemsPrevios=leer();
     if(itemsPrevios.some(a=>a.combo_id===comboId)){alert("Este combo ya está registrado en tu historial.");return}
-    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota??p.cuota_bet365)||0,cuota_casa:p.cuota_casa||"Bet365",estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
+    const apuesta={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),combo_id:comboId,selecciones:combo.items.map(p=>({fixture_id:p.fixture_id,local:p.local,visitante:p.visitante,mercado:p.mercado,cuota:Number(p.cuota??p.cuota_1xbet)||0,cuota_casa:p.cuota_casa||"1xBet",estado_pronostico:p.estado})),fecha:$r("registroFecha").value,partido:$r("registroPartido").value.trim(),mercado:$r("registroMercado").value.trim(),cuota:Number($r("registroCuota").value),stake:Number($r("registroStake").value),estado:$r("registroEstado").value,creado_en:new Date().toISOString()};
     if(!Number.isFinite(apuesta.cuota)||apuesta.cuota<=1||!Number.isFinite(apuesta.stake)||apuesta.stake<=0){alert("Selecciona un combo válido e introduce el importe apostado.");return}
     itemsPrevios.push(apuesta);if(!guardar(itemsPrevios))return;
     e.target.reset();$r("registroFecha").value=new Date().toLocaleDateString("en-CA",{timeZone:"America/Bogota"});$r("registroEstado").value="Pendiente";e.target.classList.remove("abierto");render();
