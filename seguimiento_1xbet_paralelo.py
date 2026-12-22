@@ -103,11 +103,20 @@ def main():
         f["oportunidades"].append({"mercado":market,"probabilidad":prob,
             "confianza":p.get("confianza_modelo"),"probabilidad_validada":p.get("probabilidad_validada") is True,
             "generada_en":pred.get("generado_en")})
-    # Da prioridad a fixtures que incluyen 1X/X2; el resto completa la muestra.
+    # Prioriza fixtures con 1X/X2, pero rota la ventana para no consultar
+    # siempre los mismos primeros 100 cuando hay más candidatos que el límite.
     ordered=sorted(fixtures.values(),key=lambda f:(
         0 if any(x["mercado"] in {"Doble oportunidad 1X","Doble oportunidad X2"} for x in f["oportunidades"]) else 1,
         -f["prob_maxima"],f["fecha"]))
-    selected=ordered[:MAX_FIXTURES]
+    cursor=int(old.get("cursor_rotacion",0) or 0)
+    if ordered:
+        cursor=cursor % len(ordered)
+        rotados=ordered[cursor:]+ordered[:cursor]
+        selected=rotados[:MAX_FIXTURES]
+        siguiente_cursor=(cursor+len(selected)) % len(ordered)
+    else:
+        selected=[]
+        siguiente_cursor=0
     report={"consultados":0,"con_1xbet":0,"cuotas_encontradas":0,"elegibles_1_50":0,
             "errores":[],"solicitudes_restantes":None}
     for f in selected:
@@ -192,6 +201,9 @@ def main():
     old.update({"version":1,"fuente":"API-Football /odds - 1xBet ID 11",
         "actualizado_en":now.isoformat(),"predicciones_generadas_en":pred.get("generado_en"),
         "limite_fixture_por_ejecucion":MAX_FIXTURES,"fixtures_candidatos":len(fixtures),
+        "cursor_rotacion_anterior":cursor,"cursor_rotacion":siguiente_cursor,
+        "lote_rotacion":(cursor//MAX_FIXTURES)+1 if fixtures else 0,
+        "lotes_estimados":(len(fixtures)+MAX_FIXTURES-1)//MAX_FIXTURES,
         "fixtures_consultados":report["consultados"],"fixtures_con_1xbet":report["con_1xbet"],
         "cuotas_encontradas_en_ejecucion":report["cuotas_encontradas"],
         "cuotas_elegibles_1_50_en_ejecucion":report["elegibles_1_50"],
