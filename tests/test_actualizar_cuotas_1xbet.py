@@ -425,7 +425,7 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         }
         anteriores = {
             "1": {"ultima_consulta_en": (self.ahora - timedelta(minutes=2)).isoformat()},
-            "2": {"ultima_consulta_en": (self.ahora - timedelta(minutes=8)).isoformat()},
+            "2": {"ultima_consulta_en": (self.ahora - timedelta(minutes=20)).isoformat()},
             "3": {"ultima_consulta_en": (self.ahora - timedelta(minutes=1)).isoformat()},
         }
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
