@@ -691,7 +691,29 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             pendientes.append((prioridad_seguimiento, prioridad_colombia, -prioridad_liga, -prioridad_cuota_justa, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
     pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5], fila[6]))
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
-    return {fila[7]: fila[8] for fila in pendientes[:maximo]}
+
+    # Reparte el lote entre familias de mercados ya validados. Así, una
+    # concentración de probabilidades altas en goles no desplaza siempre a
+    # córners. No cambia filtros, cuotas ni prioridades dentro de cada familia.
+    grupos = {}
+    for fila in pendientes:
+        meta = fila[8]
+        mercados = [str(x).casefold() for x in meta.get("mercados_solicitados", [])]
+        categoria = "corners" if any("córners" in x or "corners" in x for x in mercados) else "goles"
+        grupos.setdefault(categoria, []).append(fila)
+
+    seleccion = []
+    usados = {categoria: 0 for categoria in grupos}
+    while len(seleccion) < maximo and any(grupos.values()):
+        disponibles = [
+            (usados[categoria], grupo[0][:8], categoria)
+            for categoria, grupo in grupos.items() if grupo
+        ]
+        _, _, elegida = min(disponibles, key=lambda x: (x[0], x[1]))
+        seleccion.append(grupos[elegida].pop(0))
+        usados[elegida] += 1
+
+    return {fila[7]: fila[8] for fila in seleccion}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
