@@ -727,7 +727,7 @@ def main():
         resultado["estado"] = "1xbet_no_verificado_cuotas_conservadas"
         resultado["detalle_error"] = str(exc)
         guardar(resultado)
-        print("RADAR BET365: no se pudo verificar 1xBet en el catálogo; cuotas anteriores conservadas:", str(exc))
+        print("RADAR 1xBet: no se pudo verificar la casa en el catálogo; cuotas anteriores conservadas:", str(exc))
         return
 
     resultado["bookmaker_id"] = bookmaker_id
