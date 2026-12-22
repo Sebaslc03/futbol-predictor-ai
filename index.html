@@ -5074,7 +5074,14 @@ function mostrarCentroOportunidades(){
   const estadosCerradosVortex=["Acertada","Fallida","Sin datos para evaluar"];
   const tarjetasTelegramOficiales=vigentes.filter(o=>o._seguimientoTelegram||o.combo_id);
   const resultadosCerrados=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&estadosCerradosVortex.includes(o.estado));
-  const oportunidadesAbiertas=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&!estadosCerradosVortex.includes(o.estado)&&esOportunidadValidadaVortex(o));
+  const oportunidadesAbiertas=vigentes.filter(o=>{
+    if(o._seguimientoTelegram||o.combo_id||estadosCerradosVortex.includes(o.estado)||!esOportunidadValidadaVortex(o))return false;
+    const inicio=Date.parse(o.fecha||"");
+    const partido=partidosPorId.get(String(o.fixture_id));
+    const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
+    const dato=obtenerCuota1xBet(o.fixture_id,o.mercado),precio=Number(dato?.cuota);
+    return Number.isFinite(inicio)&&inicio>ahora&&cuota1xBetVigente(dato)&&Number.isFinite(precio)&&precio>=1.50&&calcularEV(o)>=3&&tipo!=="vivos"&&tipo!=="finalizados";
+  });
   const calcularEV=o=>{
     const dato=obtenerCuota1xBet(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
     return cuota1xBetVigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
@@ -5220,7 +5227,8 @@ function mostrarCentroOportunidades(){
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const vigente=cuota1xBetVigente(cuota);
       const precio=Number(cuota?.cuota);
-      return !vigente||!Number.isFinite(precio)||precio<1.50;
+      const ev=vigente&&Number.isFinite(precio)&&Number.isFinite(prob)?(prob/100*precio-1)*100:-Infinity;
+      return !vigente||!Number.isFinite(precio)||precio<1.50||ev<3;
     })
     .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
     .slice(0,9);
