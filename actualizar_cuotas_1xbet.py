@@ -864,7 +864,7 @@ def main():
             "mercados_sin_cuota_real": mercados_sin_cuota_real,
         }
         if mercados_sin_cuota_real:
-            print("SIN CUOTA REAL BET365:", ", ".join(mercados_sin_cuota_real))
+            print("SIN CUOTA REAL 1xBet:", ", ".join(mercados_sin_cuota_real))
         referencias_partidos[fid] = referencias
         diagnostico_partido = {
             "fixture_id": str(fid),
@@ -941,7 +941,7 @@ def main():
         resultado.pop("errores_consulta", None)
     guardar(resultado)
     print("==============================================")
-    print("VORTEX AI - RADAR DE CUOTAS MULTI-CASA")
+    print("VORTEX AI - RADAR DE CUOTAS 1xBet")
     print("Bookmaker verificado:", bookmaker_name, "| ID:", bookmaker_id)
     print("Partidos consultados:", len(fixtures))
     print("Cuotas 1xBet nuevas:", confirmados)
