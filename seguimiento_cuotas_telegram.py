@@ -116,13 +116,24 @@ def construir_seguimiento(estado_telegram, cuotas, anterior=None, ahora=None):
                 (partido.get("estado_mercados") or {}).get(mercado, "sin_confirmacion_actual")
             ).strip().lower()
 
-        historial = list(registro.get("historial", []))
-        clave_snapshot = (estado_actual, precio_actual, sello_confirmacion if confirmada else None)
+        # Compactar snapshots consecutivos idénticos: una hora de reconfirmación
+        # nueva no representa un movimiento si el precio y el estado no cambiaron.
+        historial = []
+        for snapshot in registro.get("historial", []):
+            if not isinstance(snapshot, dict):
+                continue
+            clave = (snapshot.get("estado"), snapshot.get("cuota"))
+            clave_previa = (
+                historial[-1].get("estado"), historial[-1].get("cuota")
+            ) if historial else None
+            if clave == clave_previa:
+                historial[-1] = snapshot
+            else:
+                historial.append(snapshot)
+
         ultimo = historial[-1] if historial else None
-        clave_ultimo = (
-            ultimo.get("estado"), ultimo.get("cuota"),
-            ultimo.get("confirmada_en") if ultimo.get("estado") == "confirmada" else None
-        ) if isinstance(ultimo, dict) else None
+        clave_snapshot = (estado_actual, precio_actual)
+        clave_ultimo = (ultimo.get("estado"), ultimo.get("cuota")) if isinstance(ultimo, dict) else None
 
         if clave_snapshot != clave_ultimo:
             historial.append({
