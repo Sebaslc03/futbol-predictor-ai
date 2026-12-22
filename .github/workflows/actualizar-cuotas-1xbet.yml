@@ -10,7 +10,7 @@ name: Actualizar cuotas reales 1xBet
       - 'tests/test_actualizar_cuotas_1xbet.py'
   schedule:
     # Respaldo horario; el ciclo principal llega al completar la actualización en directo.
-    - cron: '37 * * * *'
+    - cron: '0,15,30,45 * * * *'
   workflow_run:
     workflows:
       - Actualizar partidos en directo
