@@ -2653,7 +2653,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 </section>
       </div>
       <aside class="reference-side-column">
-        <div id="radar-bet365"><section class="side-panel radar-side">
+        <div id="radar-bet365" style="display:none!important"><section class="side-panel radar-side">
       <div class="radar-encabezado"><h2>🎯 Radar de cuotas</h2><button type="button" id="botonToggleRadarBet365" class="radar-toggle" aria-expanded="false" aria-controls="radarBet365Contenido">VER INFORMACIÓN <span aria-hidden="true">⌄</span></button></div>
       <div class="radar-brand"><span>฿</span><b>BET365</b></div>
       <p class="side-hint">Comparación con cuotas reales disponibles.</p>
@@ -2665,7 +2665,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
         <div id="radar-1xbet"><section class="side-panel radar-side">
           <div class="radar-encabezado"><h2>🎯 Radar de cuotas 1xBet</h2><button type="button" id="botonToggleRadar1xBet" class="radar-toggle" aria-expanded="false" aria-controls="radar1xBetContenido">VER INFORMACIÓN <span aria-hidden="true">⌄</span></button></div>
           <div class="radar-brand"><span>1X</span><b>1XBET</b></div>
-          <p class="side-hint">Cuotas reales 1xBet verificadas por API-Football. Fuente independiente de Bet365.</p>
+          <p class="side-hint">Cuotas reales 1xBet verificadas por API-Football. Fuente oficial para validar oportunidades.</p>
           <div id="radar1xBetContenido" class="radar-contenido" hidden><div id="radar1xBetEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div><div id="radar1xBetResultados"></div></div>
         </section></div>
         <section class="registro-apuestas" id="panelRegistroApuestas">
@@ -2725,7 +2725,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 </section></div>
       <section class="reference-bottom-card system-summary">
         <h2>🧠 Resumen del sistema</h2>
-        <ul><li><i>✓</i> Modelo estadístico con datos disponibles</li><li><i>✓</i> Selección de oportunidades según probabilidades</li><li><i>✓</i> Comparación con cuotas Bet365 verificadas cuando existen</li><li><i>✓</i> Análisis antes y durante los partidos</li></ul>
+        <ul><li><i>✓</i> Modelo estadístico con datos disponibles</li><li><i>✓</i> Selección de oportunidades según probabilidades</li><li><i>✓</i> Comparación con cuotas reales 1xBet verificadas</li><li><i>✓</i> Análisis antes y durante los partidos</li></ul>
         <div class="summary-art"><span>V</span><b>Tu ventaja<br>con <em>VORTEX ANALYTICS AI</em></b></div>
       </section>
       <section class="reference-bottom-card reminder-card" id="panelInformacion">
@@ -4100,7 +4100,7 @@ function mostrarDetalle(id,desplazar=true){
         </div>
         <div class="mercado-meta">
           <div>Cuota justa estimada<strong>${m.cuota_justa!==null&&m.cuota_justa!==undefined?escapar(Number(m.cuota_justa).toFixed(2)):"—"}</strong></div>
-          <div>Cuota real Bet365<strong class="cuota-no-disponible">No conectada</strong></div>
+          <div>Cuota real 1xBet<strong class="cuota-no-disponible">Pendiente de confirmación</strong></div>
         </div>
       </div>
     `).join("");
@@ -4487,7 +4487,7 @@ function mostrarResumenMotor(){
       </div>
 
       <div class="dato">
-        Candidatas antes de validar Bet365
+        Candidatas antes de validar cuota 1xBet
         <strong>${oportunidades}</strong>
       </div>
 
@@ -4513,7 +4513,7 @@ function mostrarResumenMotor(){
     </p>
 
     <p class="sin-datos">
-      Las estimaciones no son garantías. Las cuotas reales de Bet365 se enlazan cuando coinciden el partido y el mercado; no se calcula valor esperado con precios ausentes.
+      Las estimaciones no son garantías. Las cuotas reales de 1xBet se enlazan cuando coinciden el partido y el mercado; no se calcula valor esperado con precios ausentes.
     </p>
 
   `;
@@ -4975,13 +4975,13 @@ function mostrarCentroOportunidades(){
     seleccionesDiarias={fecha:fechaHoyCO,claves:heredadas};
   }
   mapa.forEach((o,clave)=>{
-    const datoCuota=obtenerCuotaBet365(o.fixture_id,o.mercado);
+    const datoCuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
     const precio=Number(datoCuota?.cuota),prob=Number(o.probabilidad);
     const ev=Number.isFinite(prob)&&Number.isFinite(precio)?(prob/100*precio-1)*100:-Infinity;
     const liquidada=["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado);
     const validada=esOportunidadValidadaVortex(o);
     const elegible=Boolean(o._seguimientoTelegram)||Boolean(o._auditoriaMotor)||liquidada||
-      (validada&&prob>=65&&cuotaBet365Vigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
+      (validada&&prob>=65&&cuota1xBetVigente(datoCuota)&&precio>=1.50&&precio<=2.20&&ev>=3.0);
     if(!elegible)return;
     // Solo una oportunidad nueva consume un cupo; actualizar cuotas/resultados no consume otro.
     if(!archivoOportunidades[clave]&&!seleccionesDiarias.claves.includes(clave)&&seleccionesDiarias.claves.length<12){
@@ -5019,7 +5019,7 @@ function mostrarCentroOportunidades(){
   Object.entries(archivoOportunidades).forEach(([clave,o])=>mapa.set(clave,o));
   // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
-  // Solo publicar oportunidades con probabilidad >= 65%, cuota Bet365 1.50-2.20 y EV >= 3%.
+  // Solo publicar oportunidades con probabilidad >= 65%, cuota 1xBet 1.50-2.20 y EV >= 3%.
   // Los resultados ya evaluados se conservan para no borrar el seguimiento histórico.
   const todasLasOportunidades=[...mapa.entries()]
     .filter(([clave,o])=>{
@@ -5042,10 +5042,10 @@ function mostrarCentroOportunidades(){
       if(["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado))return true;
       // Las tarjetas archivadas permanecen aunque la cuota cambie o el partido termine.
       if(o._seguimientoTelegram)return true;
-      const cuota=obtenerCuotaBet365(o.fixture_id,o.mercado);
+      const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
       const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
-      return prob>=65&&cuotaBet365Vigente(cuota)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
+      return prob>=65&&cuota1xBetVigente(cuota)&&precio>=1.50&&precio<=2.20&&valorEsperado>=3.0;
     })
     .map(([,o])=>o);
   const gruposPorPartido=new Map();
@@ -5075,8 +5075,8 @@ function mostrarCentroOportunidades(){
   const resultadosCerrados=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&estadosCerradosVortex.includes(o.estado));
   const oportunidadesAbiertas=vigentes.filter(o=>!o._seguimientoTelegram&&!o.combo_id&&!estadosCerradosVortex.includes(o.estado)&&esOportunidadValidadaVortex(o));
   const calcularEV=o=>{
-    const dato=obtenerCuotaBet365(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
-    return cuotaBet365Vigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
+    const dato=obtenerCuota1xBet(o.fixture_id,o.mercado),cuota=Number(dato?.cuota),prob=Number(o.probabilidad);
+    return cuota1xBetVigente(dato)&&Number.isFinite(cuota)&&Number.isFinite(prob)
       ?(prob/100*cuota-1)*100:-Infinity;
   };
   oportunidadesAbiertas.sort((a,b)=>
@@ -5209,7 +5209,7 @@ function mostrarCentroOportunidades(){
       .slice(0,12);
     const bloqueMotorPendiente=candidatosMotorPendientes.length
       ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
-       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de Bet365 para el mismo mercado.</p>'+
+       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de 1xBet para el mismo mercado.</p>'+
        '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>
          '<article class="oportunidad-pro">'+
            '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
