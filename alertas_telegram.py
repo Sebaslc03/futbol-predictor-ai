@@ -22,8 +22,8 @@ from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
-ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_bet365.json"
-ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas.json"
+ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_1xbet.json"
+ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas_1xbet.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
@@ -119,12 +119,12 @@ def clave_mercado_equivalente(valor):
     return texto
 
 
-def _cuota_bet365_confirmada(item, datos_cuotas, ahora):
+def _cuota_1xbet_confirmada(item, datos_cuotas, ahora):
     if not isinstance(datos_cuotas, dict):
         return None
     casa = str(datos_cuotas.get("casa_confirmada_por_api") or datos_cuotas.get("casa") or "").strip().casefold()
     bookmaker_global = datos_cuotas.get("bookmaker_id")
-    if casa != "bet365" or bookmaker_global is None:
+    if casa != "1xbet" or bookmaker_global is None:
         return None
     partidos = datos_cuotas.get("partidos", {})
     partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
@@ -156,7 +156,7 @@ def _cuota_bet365_confirmada(item, datos_cuotas, ahora):
     edad = (ahora - confirmada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
         return None
-    return {"cuota": cuota, "casa": "Bet365", "fuente": "API-Football / Bet365",
+    return {"cuota": cuota, "casa": "1xBet", "fuente": "API-Football / 1xBet",
             "bookmaker_id": bookmaker_global, "capturada_en": sello}
 
 
@@ -198,8 +198,8 @@ def _cuota_1xbet_referencia(item, ahora):
 
 
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Solo acepta cuotas Bet365 confirmadas; otras casas no habilitan envíos oficiales."""
-    return _cuota_bet365_confirmada(item, datos_cuotas, ahora)
+    """Solo acepta cuotas 1xBet confirmadas; otras casas no habilitan envíos oficiales."""
+    return _cuota_1xbet_confirmada(item, datos_cuotas, ahora)
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
@@ -295,14 +295,14 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         oportunidad["cuota_fuente"] = cuota["fuente"]
         oportunidad["cuota_bookmaker_id"] = cuota["bookmaker_id"]
         oportunidad["cuota_capturada_en"] = sello_captura
-        if cuota["casa"] == "Bet365":
-            oportunidad["cuota_bet365"] = cuota["cuota"]
-            oportunidad["cuota_bet365_confirmada_en"] = sello_captura
-            oportunidad["cuota_bet365_capturada_en"] = sello_captura
+        if cuota["casa"] == "1xBet":
+            oportunidad["cuota_1xbet"] = cuota["cuota"]
+            oportunidad["cuota_1xbet_confirmada_en"] = sello_captura
+            oportunidad["cuota_1xbet_capturada_en"] = sello_captura
         else:
-            oportunidad.pop("cuota_bet365", None)
-            oportunidad.pop("cuota_bet365_confirmada_en", None)
-            oportunidad.pop("cuota_bet365_capturada_en", None)
+            oportunidad.pop("cuota_1xbet", None)
+            oportunidad.pop("cuota_1xbet_confirmada_en", None)
+            oportunidad.pop("cuota_1xbet_capturada_en", None)
         oportunidad["valor_esperado_pct"] = round(valor_esperado * 100, 2)
         salida.append(oportunidad)
 
@@ -459,7 +459,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             continue
         fixtures_vistos.add(fixture_id)
         dia = inicio.astimezone(zona).date()
-        grupos_por_dia.setdefault((str(item.get("cuota_casa") or "Bet365"), dia), []).append(item)
+        grupos_por_dia.setdefault((str(item.get("cuota_casa") or "1xBet"), dia), []).append(item)
 
     # Mantiene el orden de calidad ya calculado dentro de cada día.
     dias = sorted(grupos_por_dia, key=lambda x: (x[1], x[0]))
@@ -474,7 +474,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
         combo_id = hashlib.sha256("|".join(ids).encode("utf-8")).hexdigest()
         cuota_total = 1.0
         for item in grupo:
-            cuota = float(item.get("cuota", item.get("cuota_bet365", 0)))
+            cuota = float(item.get("cuota", item.get("cuota_1xbet", 0)))
             if cuota <= 1:
                 raise ValueError("Combo contiene una cuota inválida.")
             cuota_total *= cuota
@@ -482,7 +482,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
             "id": combo_id,
             "selecciones": list(grupo),
             "cuota_total": round(cuota_total, 2),
-            "casa": str(grupo[0].get("cuota_casa") or "Bet365"),
+            "casa": str(grupo[0].get("cuota_casa") or "1xBet"),
         })
 
     for clave_grupo in dias:
@@ -501,7 +501,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
 def construir_mensaje_combo(combo, numero):
     partes = [
         f"⚡ <b>VORTEX AI | COMBO {numero}</b>",
-        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', 'Bet365'))}): {combo['cuota_total']:.2f}</b>",
+        f"🎯 <b>{len(combo['selecciones'])} selecciones | Cuota combinada referencial ({html.escape(combo.get('casa', '1xBet'))}): {combo['cuota_total']:.2f}</b>",
         "",
     ]
     for indice, item in enumerate(combo["selecciones"], 1):
@@ -517,7 +517,7 @@ def construir_mensaje_combo(combo, numero):
             f"🎯 {mercado}",
             f"📊 Probabilidad: {float(item.get('probabilidad', 0)):.1f}%",
             ("⚠️ Probabilidad EXPERIMENTAL · aún sin validación histórica" if item.get("probabilidad_validada") is not True else "✅ Probabilidad validada fuera de muestra"),
-            f"💹 Cuota {html.escape(str(item.get('cuota_casa') or 'Bet365'))}: {float(item.get('cuota', item.get('cuota_bet365', 0))):.2f}",
+            f"💹 Cuota {html.escape(str(item.get('cuota_casa') or '1xBet'))}: {float(item.get('cuota', item.get('cuota_1xbet', 0))):.2f}",
             f"🕒 Inicio: {fecha_txt}",
             "",
         ])
@@ -536,8 +536,8 @@ def construir_mensaje(item):
     confianza = html.escape(str(
         item.get("confianza_modelo", item.get("confianza", "No especificada"))
     ))
-    cuota = item.get("cuota", item.get("cuota_bet365"))
-    casa_cuota = html.escape(str(item.get("cuota_casa") or "Bet365"))
+    cuota = item.get("cuota", item.get("cuota_1xbet"))
+    casa_cuota = html.escape(str(item.get("cuota_casa") or "1xBet"))
     valor_esperado = item.get("valor_esperado_pct")
     valor_esperado_txt = f"{float(valor_esperado):+.1f}%" if isinstance(valor_esperado, (int, float)) else "No disponible"
     if isinstance(cuota, (int, float)) and cuota > 1:
@@ -629,12 +629,12 @@ def registrar_prediccion_enviada(item, combo=None):
             "combo_cuota_total": combo.get("cuota_total") if combo else None,
             "combo_casa": combo.get("casa") if combo else None,
             "combo_selecciones": len(combo.get("selecciones", [])) if combo else 1,
-            "cuota": item.get("cuota", item.get("cuota_bet365")),
-            "cuota_casa": item.get("cuota_casa", "Bet365"),
-            "cuota_fuente": item.get("cuota_fuente", "API-Football / Bet365"),
+            "cuota": item.get("cuota", item.get("cuota_1xbet")),
+            "cuota_casa": item.get("cuota_casa", "1xBet"),
+            "cuota_fuente": item.get("cuota_fuente", "API-Football / 1xBet"),
             "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
-            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_bet365_capturada_en") or item.get("cuota_bet365_confirmada_en"),
-            "cuota_bet365": item.get("cuota_bet365"),
+            "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_1xbet_capturada_en") or item.get("cuota_1xbet_confirmada_en"),
+            "cuota_1xbet": item.get("cuota_1xbet"),
             "enviada_en": datetime.now(timezone.utc).isoformat(),
             "version_filtro": VERSION_FILTRO_ALERTAS,
         })
@@ -657,14 +657,14 @@ def registrar_prediccion_enviada(item, combo=None):
         "mercado": item.get("mercado"),
         "probabilidad": float(item.get("probabilidad", 0)),
         "confianza": item.get("confianza_modelo", item.get("confianza")),
-        "cuota": item.get("cuota", item.get("cuota_bet365")),
-        "cuota_casa": item.get("cuota_casa", "Bet365"),
-        "cuota_fuente": item.get("cuota_fuente", "API-Football / Bet365"),
+        "cuota": item.get("cuota", item.get("cuota_1xbet")),
+        "cuota_casa": item.get("cuota_casa", "1xBet"),
+        "cuota_fuente": item.get("cuota_fuente", "API-Football / 1xBet"),
         "cuota_bookmaker_id": item.get("cuota_bookmaker_id"),
-        "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_bet365_capturada_en") or item.get("cuota_bet365_confirmada_en"),
-        "cuota_bet365": item.get("cuota_bet365"),
-        "cuota_bet365_confirmada_en": item.get("cuota_bet365_confirmada_en"),
-        "cuota_bet365_capturada_en": item.get("cuota_bet365_capturada_en"),
+        "cuota_capturada_en": item.get("cuota_capturada_en") or item.get("cuota_1xbet_capturada_en") or item.get("cuota_1xbet_confirmada_en"),
+        "cuota_1xbet": item.get("cuota_1xbet"),
+        "cuota_1xbet_confirmada_en": item.get("cuota_1xbet_confirmada_en"),
+        "cuota_1xbet_capturada_en": item.get("cuota_1xbet_capturada_en"),
         "valor_esperado_pct": item.get("valor_esperado_pct"),
         "puntuacion_calidad": item.get("puntuacion_calidad"),
         "criterios_calidad": item.get("criterios_calidad"),
