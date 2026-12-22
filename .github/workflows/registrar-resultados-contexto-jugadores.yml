@@ -7,8 +7,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-registrar-resultados-contexto-jugadores
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   registrar:

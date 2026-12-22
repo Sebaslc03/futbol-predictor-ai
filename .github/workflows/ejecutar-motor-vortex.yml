@@ -23,8 +23,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-ejecutar-motor-vortex
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   ejecutar-motor:

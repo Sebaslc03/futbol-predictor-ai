@@ -13,9 +13,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Comparte exclusión mutua para evitar commits simultáneos sobre main.
-  group: vortex-alertas-telegram
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   enviar-alertas:

@@ -13,8 +13,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-data-pipeline
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   verificar:

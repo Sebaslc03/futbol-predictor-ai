@@ -14,8 +14,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-seguimiento-1xbet-paralelo
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   seguimiento:

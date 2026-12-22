@@ -21,9 +21,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Comparte exclusión mutua con los demás procesos que publican archivos de datos.
-  group: vortex-actualizar-cuotas-1xbet
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   actualizar-cuotas:

@@ -12,8 +12,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: vortex-prueba-actual-1xbet
+  group: vortex-main-data-writes
   cancel-in-progress: false
+  queue: max
 
 jobs:
   prueba:
