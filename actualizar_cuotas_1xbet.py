@@ -477,23 +477,46 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
     ordenados = sorted(fixtures.items(), key=lambda par: clave_prioridad(par[1]))
     return dict(ordenados[:MAX_CANDIDATOS_PRIORITARIOS])
 
-def fixture_necesita_actualizacion(meta, anterior, ahora, max_edad_minutos=15):
-    """Actualiza si falta al menos una cuota solicitada o su captura ya está vieja."""
+MAX_EDAD_SIN_CUOTA_MINUTOS = 15
+
+
+def fixture_necesita_actualizacion(
+    meta, anterior, ahora, max_edad_minutos=15,
+    max_edad_sin_cuota_minutos=MAX_EDAD_SIN_CUOTA_MINUTOS,
+):
+    """Refresca precios vencidos y aplica enfriamiento a mercados sin cobertura.
+
+    Una cuota confirmada se vuelve a consultar al superar su vigencia. Si
+    1xBet no ofreció un mercado, se espera el cooldown antes de repetir la
+    consulta; así los fixtures sin cobertura no consumen API en cada ciclo.
+    """
     mercados = meta.get("mercados_solicitados") or []
     if not mercados:
         return False
     cuotas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+    hay_mercado_sin_cuota = False
     for mercado in mercados:
         dato = cuotas.get(mercado) if isinstance(cuotas, dict) else None
         if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
-            return True
+            hay_mercado_sin_cuota = True
+            continue
         captura = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en"))
         if captura is None:
             return True
         edad = (fecha_utc(ahora) - captura).total_seconds() / 60
         if edad < -2 or edad >= float(max_edad_minutos):
             return True
-    return False
+
+    if not hay_mercado_sin_cuota:
+        return False
+
+    ultima_consulta = fecha_utc(anterior.get("ultima_consulta_en")) if isinstance(anterior, dict) else None
+    if ultima_consulta is None:
+        return True
+    edad_consulta = (fecha_utc(ahora) - ultima_consulta).total_seconds() / 60
+    if edad_consulta < -2:
+        return True
+    return edad_consulta >= float(max_edad_sin_cuota_minutos)
 
 
 def antiguedad_snapshot_minima(meta, anterior):
