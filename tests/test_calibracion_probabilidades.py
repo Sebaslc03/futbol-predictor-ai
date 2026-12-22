@@ -100,6 +100,50 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertEqual(resultado["mercados_evaluados_con_muestra_suficiente"],1)
         self.assertIn("ningún mercado mejoró",resultado["motivo_global"])
 
+    def test_amplia_holdout_predictivo_sin_rebajar_umbrales(self):
+        registros = []
+        inicio = datetime(2025, 1, 1, tzinfo=timezone.utc)
+        for i in range(400):
+            if i < 150:
+                probabilidad = 60
+                acierto = i < 90
+            elif i < 300:
+                probabilidad = 80
+                acierto = i < 270
+            elif i < 350:
+                probabilidad = 60
+                acierto = i < 330
+            else:
+                probabilidad = 80
+                acierto = i < 390
+            fecha_registro = (inicio + timedelta(days=i)).isoformat()
+            mercado = "Mercado estadístico de prueba"
+            registros.append({
+                "fixture_id": str(i),
+                "fecha": fecha_registro,
+                "probabilidades": {mercado: probabilidad},
+                "resultados": {mercado: acierto},
+                "elegibilidad_publicacion": {
+                    mercado: {
+                        "elegible_publicacion": True,
+                        "probabilidad_conservadora": probabilidad,
+                    }
+                },
+            })
+        backtest = {
+            "metodo": "walk-forward cronológico",
+            "registros": registros,
+        }
+        resultado = analizar({"registros": []}, backtest)
+        mercado = resultado["mercados"]["Mercado estadístico de prueba"]
+        self.assertTrue(mercado["prueba_predictiva_ampliada"])
+        self.assertEqual(mercado["fraccion_prueba_predictiva"], 0.25)
+        self.assertEqual(mercado["muestra_prueba_temporal"], 80)
+        self.assertEqual(mercado["muestra_prueba_elegible_publicacion"], 100)
+        self.assertTrue(mercado["validacion_predictiva_activa"])
+        self.assertGreaterEqual(mercado["skill_brier_vs_tasa_base"], 0.02)
+        self.assertLessEqual(mercado["ece_prueba_original"], 0.08)
+
     def test_registros_pendientes_se_ignoran(self):
         resultado=analizar({"registros":[
             {"estado":"Pendiente","probabilidad":90,"acierto":False,"mercado":"X"}
