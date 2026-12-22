@@ -8,7 +8,7 @@ from pathlib import Path
 
 PREDICCIONES = Path("datos/predicciones.json")
 CUOTAS = Path("datos/cuotas_1xbet.json")
-REFERENCIAS = Path("datos/referencias_cuotas.json")
+REFERENCIAS = Path("datos/referencias_cuotas_1xbet.json")
 SALIDA = Path("datos/alertas_errores_cuota.json")
 UMBRAL_DESVIACION = 0.20
 ANTIGUEDAD_MAXIMA_ALERTA_MIN = 120
