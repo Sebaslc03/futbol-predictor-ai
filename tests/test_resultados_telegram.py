@@ -58,6 +58,44 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
         selecciones[2]["estado"] = "CANCELADA"
         self.assertEqual(resultados_telegram.estado_global_combo(selecciones), "ANULADO")
 
+
+    def test_no_liquida_resultado_de_otro_kickoff(self):
+        registro = {
+            "fixture_id": 123,
+            "fecha": "2026-12-22T15:00:00+00:00",
+            "mercado": "Más de 2.5 goles",
+            "estado": "PENDIENTE",
+        }
+        resultados = {
+            "123": {
+                "fecha": "2026-12-20T15:00:00+00:00",
+                "goles_local": 2,
+                "goles_visitante": 1,
+                "estadisticas": {},
+            }
+        }
+        self.assertFalse(resultados_telegram.evaluar_seleccion(registro, resultados, {}))
+        self.assertEqual(registro["estado"], "PENDIENTE")
+        self.assertIn("fecha del encuentro no coincide", registro["detalle_estado"])
+
+    def test_evalua_mercado_sin_necesitar_cuota(self):
+        registro = {
+            "fixture_id": 124,
+            "fecha": "2026-12-20T15:00:00+00:00",
+            "mercado": "Más de 2.5 goles",
+            "estado": "PENDIENTE",
+        }
+        resultados = {
+            "124": {
+                "fecha": "2026-12-20T15:00:00+00:00",
+                "goles_local": 2,
+                "goles_visitante": 1,
+                "estadisticas": {},
+            }
+        }
+        self.assertTrue(resultados_telegram.evaluar_seleccion(registro, resultados, {}))
+        self.assertEqual(registro["estado"], "GANADA")
+
     def test_formatea_marcadores_enteros_sin_decimal(self):
         selecciones = [dict(x) for x in self.selecciones]
         selecciones[0]["marcador_final"] = {"local": 3.0, "visitante": 0.0}
