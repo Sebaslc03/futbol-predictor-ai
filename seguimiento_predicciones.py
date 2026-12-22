@@ -287,9 +287,9 @@ def normalizar_mercado(valor):
     return "".join(c for c in texto if not unicodedata.combining(c))
 
 
-def obtener_cuota_1xbet(fixture_id, mercado):
+def obtener_cuota_1xbet(fixture_id, mercado, datos_cuotas=None):
     """Devuelve solo una cuota 1xBet confirmada y su hora real de captura."""
-    datos = leer(ARCHIVO_CUOTAS, {})
+    datos = datos_cuotas if isinstance(datos_cuotas, dict) else leer(ARCHIVO_CUOTAS, {})
     partidos = datos.get("partidos", {}) if isinstance(datos, dict) else {}
     partido = partidos.get(str(fixture_id), {}) if isinstance(partidos, dict) else {}
     cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
@@ -549,6 +549,9 @@ def registrar():
         for r in auditoria["registros"]
     }
     sello_generacion = predicciones.get("generado_en") or ahora()
+    # Leer una sola vez el archivo de cuotas: hay miles de oportunidades y
+    # no debe releerse/parsearse el JSON completo para cada registro.
+    datos_cuotas_1xbet = leer(ARCHIVO_CUOTAS, {})
     nuevas_motor = 0
     nuevas_telegram = 0
 
@@ -567,7 +570,7 @@ def registrar():
         # precios de otras casas ni alterar la probabilidad original.
         snapshot_1xbet = {}
         if origen == "Motor VORTEX" and p.get("cuota_1xbet") is None:
-            snapshot_1xbet = obtener_cuota_1xbet(fid, mercado)
+            snapshot_1xbet = obtener_cuota_1xbet(fid, mercado, datos_cuotas_1xbet)
             if snapshot_1xbet:
                 p = {**p, **snapshot_1xbet}
                 p["cuota_casa"] = "1xBet"
