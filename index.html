@@ -6666,7 +6666,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
      "vortex_combos_ocultos_v1","vortex_oportunidades_archivadas_v1",
      "vortex_selecciones_diarias_v1","vortex_contador_tarjetas_v1",
      "vortex_tarjetas_hoy_restauradas_v1","vortex_combos_apuestas_restaurados_v2",
-     "vortex_partidos_directos_abierto_v1"
+     "vortex_partidos_directos_abierto_v1","vortex_combos_historicos_recuperados_v1"
    ];
    $r("exportarRespaldoVortex").addEventListener("click",()=>{
      const datos={};
@@ -6689,7 +6689,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
          CLAVES_RESPALDO.forEach(k=>{
            if(!Object.prototype.hasOwnProperty.call(respaldo.datos,k))return;
            let entrante=respaldo.datos[k],actual=null;
-           try{actual=JSON.parse(localStorage.getItem(k)||"null")}catch(_){}
+           const brutoActual=localStorage.getItem(k);try{actual=brutoActual===null?null:JSON.parse(brutoActual)}catch(_){actual=brutoActual}
            if(k==="vortex_registro_apuestas_personal_v1"&&Array.isArray(entrante)){
              const unicos=new Map();
              [...(Array.isArray(actual)?actual:[]),...entrante].forEach(x=>unicos.set(String(x.id||x.combo_id||JSON.stringify(x)),x));
@@ -6699,7 +6699,9 @@ window.addEventListener("pageshow",actualizarAlVolver);
            }else if(k==="vortex_contador_tarjetas_v1"){
              entrante=String(Math.max(Number(entrante)||0,Number(actual)||0));
            }else if(k==="vortex_selecciones_diarias_v1"&&String(actual?.fecha||"")>String(entrante?.fecha||""))entrante=actual;
-           localStorage.setItem(k,typeof entrante==="string"&&k==="vortex_contador_tarjetas_v1"?entrante:JSON.stringify(entrante));
+           else if(k==="vortex_tarjetas_hoy_restauradas_v1"&&String(actual||"")>String(entrante||""))entrante=actual;
+           const valoresTexto=["vortex_contador_tarjetas_v1","vortex_tarjetas_hoy_restauradas_v1","vortex_combos_apuestas_restaurados_v2","vortex_partidos_directos_abierto_v1"];
+           localStorage.setItem(k,valoresTexto.includes(k)?String(entrante??""):JSON.stringify(entrante));
          });
          alert("Respaldo importado correctamente. Recarga VORTEX para aplicar todos los cambios.");
        }catch(error){alert("No se pudo importar el respaldo: "+error.message)}
