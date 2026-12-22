@@ -16,7 +16,7 @@ on:
     - cron: '*/15 * * * *'
   workflow_run:
     workflows:
-      - Actualizar cuotas reales Bet365
+      - Actualizar cuotas reales 1xBet
     types: [completed]
 permissions:
   contents: write
@@ -60,8 +60,8 @@ jobs:
       - name: Ejecutar motor VORTEX AI
         run: python -u motor_predicciones.py
 
-      - name: Usar las cuotas Bet365 ya capturadas por el proceso independiente
-        run: echo "Se reutiliza datos/cuotas_bet365.json; este motor no realiza consultas adicionales de cuotas."
+      - name: Usar las cuotas 1xBet ya capturadas por el proceso independiente
+        run: echo "Se reutiliza datos/cuotas_1xbet.json; este motor no realiza consultas adicionales de cuotas."
 
       - name: Analizar posibles anomalías de cuota
         run: python -u detectar_errores_cuota.py
@@ -75,7 +75,7 @@ jobs:
       - name: Generar análisis de rendimiento por mercado y liga
         run: python -u analisis_rendimiento.py
 
-      - name: Cruzar resultados con cuotas Bet365 por rangos y valor esperado
+      - name: Cruzar resultados con cuotas 1xBet por rangos y valor esperado
         run: python -u analisis_valor_cuotas.py
 
       - name: Cerebro experimental (PAUSADO)
@@ -84,7 +84,7 @@ jobs:
 
       - name: Validar seguimiento y archivos
         run: |
-          python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
+          python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_1xbet.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
           python -m unittest discover -s tests -v
 
       - name: Guardar predicciones y auditoría permanente
@@ -92,7 +92,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
+          git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_1xbet.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json
 
           if git diff --cached --quiet; then
             echo "No hay cambios nuevos en las predicciones ni en la auditoría."
@@ -127,10 +127,10 @@ jobs:
             python -u analisis_rendimiento.py
             python -u analisis_valor_cuotas.py
 
-            python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
+            python -m py_compile backtest_estadisticas.py motor_predicciones.py actualizar_cuotas_1xbet.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py
             python -m unittest discover -s tests -v
 
-            git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_bet365.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
+            git add datos/backtest_estadisticas.json datos/backtest_contexto_jugadores.json datos/predicciones.json datos/auditoria_predicciones.json datos/calibracion_probabilidades.json datos/analisis_rendimiento.json datos/analisis_valor_cuotas.json datos/cuotas_1xbet.json datos/referencias_cuotas.json datos/alertas_errores_cuota.json datos/cerebro_sombra.json
             if git diff --cached --quiet; then
               echo "La última versión remota ya contiene los resultados vigentes."
               exit 0
