@@ -96,6 +96,56 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         self.assertEqual(list(fixtures), ["1", "6"])
         self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
 
+    def test_pool_prioriza_ligas_con_cobertura_historica_1xbet_antes_del_recorte(self):
+        sin_cobertura = [
+            self.oportunidad(i, horas=1 + i, prob=99 - (i % 20))
+            for i in range(1, 81)
+        ]
+        for item in sin_cobertura:
+            item.update({"pais": "País X", "liga": "Liga sin cobertura"})
+        cubierta = self.oportunidad(1000, horas=2, prob=70)
+        cubierta.update({"pais": "Inglaterra", "liga": "Premier League"})
+        anteriores = {
+            "900": {
+                "liga": "Premier League",
+                "pais_liga": "Inglaterra",
+                "cuotas": {
+                    "Menos de 3.5 goles": {
+                        "casa": "1xBet",
+                        "bookmaker_id": 11,
+                        "estado": "caducada",
+                        "cuota": 1.8,
+                    }
+                },
+            }
+        }
+        fixtures = cuotas.construir_fixtures_candidatos(
+            sin_cobertura + [cubierta], self.ahora, anteriores=anteriores
+        )
+        self.assertIn("1000", fixtures)
+        self.assertEqual(
+            list(fixtures)[0], "1000",
+            "Una liga con cobertura demostrada de 1xBet debe entrar al pool antes que ligas sin historial.",
+        )
+
+    def test_historial_de_otra_casa_no_cuenta_como_cobertura_1xbet(self):
+        meta = {"liga": "Premier League", "pais_liga": "Inglaterra"}
+        otras_casas = {
+            "900": {
+                "liga": "Premier League",
+                "pais_liga": "Inglaterra",
+                "cuotas": {
+                    "Menos de 3.5 goles": {
+                        "casa": "Bet365",
+                        "bookmaker_id": 8,
+                        "estado": "caducada",
+                        "cuota": 1.8,
+                    }
+                },
+            }
+        }
+        self.assertEqual(cuotas.puntuacion_historica_liga(meta, otras_casas), 0)
+
     def test_radar_prepara_hasta_36_candidatos_de_mayor_probabilidad(self):
         oportunidades = [
             self.oportunidad(i, prob=55 + i, mercado="Menos de 3.5 goles")
@@ -247,7 +297,7 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
         anteriores = {
             "900": {"liga": "Premier League", "pais_liga": "Inglaterra",
                     "cuotas": {"Menos de 3.5 goles": {"estado": "caducada",
-                    "bookmaker_id": 8, "cuota": 1.8}}},
+                    "casa": "1xBet", "bookmaker_id": 11, "cuota": 1.8}}},
         }
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
         self.assertEqual(list(lote), ["101"])
