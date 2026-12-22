@@ -487,7 +487,7 @@ def run():
                 "cuota_casa": price, "valor_esperado_pct": round(ev * 100, 2), "casa_cuotas": "1xBet", "cuota_confirmada_en": quote_data.get("confirmada_en"),
                 "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
                 "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
-                "modelo_fuente": "historico_resultados + partidos + referencias_1xbet",
+                "modelo_fuente": "historico_resultados + partidos + cuotas_1xbet",
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True, "probabilidad_vortex": None,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
@@ -532,7 +532,7 @@ def run():
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
-        "estado": "CEREBRO INDEPENDIENTE V2 · MODO PRUEBA",
+        "estado": "NÉBULA AI INDEPENDIENTE V2 · MODO PRUEBA",
         "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent),
         "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
