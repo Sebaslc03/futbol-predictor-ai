@@ -768,7 +768,7 @@ main{max-width:1720px;padding:0 18px 38px}
 .radar-encabezado{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.radar-encabezado h2{margin:0}.radar-toggle{padding:8px 11px;border:1px solid rgba(255,138,22,.45);background:rgba(255,138,22,.09);color:#ffad55;font-size:10px;font-weight:900;letter-spacing:.06em;border-radius:9px;white-space:nowrap}.radar-toggle:hover{border-color:#ff9b32;color:#ffd09b}.radar-contenido[hidden]{display:none!important}.radar-contenido{margin-top:10px}
 .radar-side .radar-brand{margin:13px 14px;width:auto}
 .radar-side .radar-note{margin:10px 12px}
-.radar-side #radarBet365Resultados{padding:0 12px 12px}
+.radar-side #radarBet365Resultados,#radar1xBetResultados{padding:0 12px 12px}
 #panelDetalle,#panelMotor,#panelOportunidades,#panelRendimiento,#panelHistorial{margin-top:15px}
 @media(max-width:1120px){.dashboard-grid{grid-template-columns:210px minmax(0,1fr)}.right-column{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px}.hero-ball{right:18%;width:170px;height:170px}.hero-slogan{display:none}}
 @media(max-width:760px){main{padding:0 9px 25px}.topbar{flex-wrap:wrap;gap:8px;padding:10px}.brand-lockup{min-width:0;flex:1}.brand-mark{width:55px;height:55px;flex-basis:55px}.brand-copy strong{font-size:25px}.brand-copy small{font-size:7px}.topbar .nav-principal{order:3;flex-basis:100%;padding:4px 0}.topbar .nav-principal a{padding:9px 10px;font-size:11px}.connection-pill{font-size:9px;padding:8px}.stadium-hero{min-height:210px;padding:22px 17px}.stadium-copy{max-width:100%}.stadium-hero h1{font-size:clamp(25px,7vw,38px)}.stadium-hero .subtitulo{max-width:70%;font-size:12px}.hero-ball{right:2%;top:55%;width:112px;height:112px;opacity:.75}.hero-points{gap:8px;padding:9px;margin-top:18px}.hero-points span{font-size:8px;padding:0 7px}.estadisticas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.estadistica{min-height:78px;padding:12px}.numero{font-size:25px}.dashboard-grid{grid-template-columns:1fr}.league-sidebar{order:0}.league-sidebar #listaLigas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.league-item{padding:8px;font-size:10px}.match-column{order:1}.right-column{order:2;grid-column:auto;display:grid;grid-template-columns:1fr}.match-column #panelEnDirecto{margin-top:0}.partido{padding:11px}.equipo{font-size:12px}.equipo img{width:28px;height:28px}.prob strong{font-size:15px}}
@@ -2662,6 +2662,12 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
         <div id="radarBet365Resultados"></div><div class="radar-note" id="erroresCuotaResultados"><b>Detector de anomalías</b><br>Esperando el primer análisis automático.</div>
       </div>
     </section></div>
+        <div id="radar-1xbet"><section class="side-panel radar-side">
+          <div class="radar-encabezado"><h2>🎯 Radar de cuotas 1xBet</h2><button type="button" id="botonToggleRadar1xBet" class="radar-toggle" aria-expanded="false" aria-controls="radar1xBetContenido">VER INFORMACIÓN <span aria-hidden="true">⌄</span></button></div>
+          <div class="radar-brand"><span>1X</span><b>1XBET</b></div>
+          <p class="side-hint">Cuotas reales 1xBet verificadas por API-Football. Fuente independiente de Bet365.</p>
+          <div id="radar1xBetContenido" class="radar-contenido" hidden><div id="radar1xBetEstado" class="radar-note">Comprobando conexión y cuotas verificadas...</div><div id="radar1xBetResultados"></div></div>
+        </section></div>
         <section class="registro-apuestas" id="panelRegistroApuestas">
   <div class="registro-apuestas-head">
     <div><h2>💰 Mi control de apuestas</h2><p>Registra únicamente las apuestas que realmente tomaste y controla tu balance.</p></div>
@@ -2818,6 +2824,7 @@ const URL_HISTORIAL="https://raw.githubusercontent.com/Sebaslc03/futbol-predicto
 const URL_EN_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json";
 const URL_ESTADO_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo_estado.json";
 const URL_CUOTAS_BET365="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_bet365.json";
+const URL_CUOTAS_1XBET="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_1xbet.json";
 const URL_ALERTAS_CUOTA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/auditoria_predicciones.json";
 const URL_SEGUIMIENTO_TELEGRAM="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_telegram_enviadas.json";
@@ -2844,6 +2851,7 @@ let datosBacktest={};
 let datosRecolector={};
 let datosDiagnosticoEstadisticas={};
 let datosCuotasBet365={};
+let datosCuotas1xBet={};
 let datosAlertasCuota={};
 
 let filtroActual="todos";
@@ -4683,6 +4691,124 @@ function mostrarRadarBet365(){
   ).join("")+'</div>';
 }
 
+function obtenerCuota1xBet(fixtureId, mercado){
+  const partido=datosCuotas1xBet?.partidos?.[String(fixtureId)];
+  const dato=partido?.cuotas?.[mercado];
+  const cuota=Number(dato?.cuota);
+  return Number.isFinite(cuota)&&cuota>1?dato:null;
+}
+
+
+function cuota1xBetVigente(dato){
+  if(!dato||dato.estado!=="confirmada"||!dato.confirmada_en)return false;
+  const t=Date.parse(dato.confirmada_en);
+  const edad=Date.now()-t;
+  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=10*60*1000;
+}
+
+
+function textoEstadoCuota(dato){
+  if(!dato)return "Pendiente de cuota 1xBet";
+  const valor=Number(dato.cuota);
+  const sello=dato.confirmada_en||dato.actualizada_en;
+  if(cuota1xBetVigente(dato)){
+    return "1xBet confirmada: "+valor.toFixed(2)+" · "+fechaHora(sello);
+  }
+  if(sello){
+    const t=Date.parse(sello);
+    const edad=Date.now()-t;
+    if(dato.estado==="caducada"||(Number.isFinite(t)&&edad>10*60*1000)){
+      return "Cuota caducada: "+valor.toFixed(2)+" · solo referencia histórica ("+fechaHora(sello)+")";
+    }
+    if(Number.isFinite(t)&&edad< -2*60*1000){
+      return "Fecha de confirmación no válida · cuota no utilizable";
+    }
+    return "Última cuota guardada: "+valor.toFixed(2)+" · esperando reconfirmación ("+fechaHora(sello)+")";
+  }
+  return "Cuota guardada: "+valor.toFixed(2)+" · sin fecha de confirmación";
+}
+
+
+function configurarToggleRadar1xBet(){
+  const boton=$("botonToggleRadar1xBet");
+  const contenido=$("radar1xBetContenido");
+  if(!boton||!contenido||boton.dataset.configurado==="1")return;
+  boton.dataset.configurado="1";
+  boton.addEventListener("click",()=>{
+    const desplegado=boton.getAttribute("aria-expanded")==="true";
+    contenido.hidden=desplegado;
+    boton.setAttribute("aria-expanded",String(!desplegado));
+    boton.innerHTML=desplegado
+      ?'VER INFORMACIÓN <span aria-hidden="true">⌄</span>'
+      :'CERRAR INFORMACIÓN <span aria-hidden="true">⌃</span>';
+  });
+}
+
+
+function mostrarRadar1xBet(){
+  const estado=$("radar1xBetEstado");
+  const destino=$("radar1xBetResultados");
+  if(!estado||!destino)return;
+  const ahora=Date.now();
+  const oportunidades=(Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[])
+    .filter(o=>o.probabilidad_validada===true&&Number.isFinite(Date.parse(o.fecha||""))&&Date.parse(o.fecha)>ahora)
+    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
+    .slice(0,12);
+  const enlazadas=oportunidades.map(o=>{
+    const dato=obtenerCuota1xBet(o.fixture_id,o.mercado);
+    const partidoCuotas=datosCuotas1xBet?.partidos?.[String(o.fixture_id)];
+    const estadoMercado=partidoCuotas?.estado_mercados?.[o.mercado];
+    const p=Number(o.probabilidad)/100;
+    const cuota=Number(dato?.cuota);
+    const vigente=cuota1xBetVigente(dato);
+    const estadoTexto=dato
+      ?textoEstadoCuota(dato)
+      :estadoMercado==="sin_cuota_real_en_ultima_consulta"
+        ?"SIN CUOTA REAL EN LA ÚLTIMA CONSULTA"
+        :estadoMercado==="consulta_fallida_sin_confirmacion"
+          ?"CONSULTA FALLIDA · CUOTA NO CONFIRMADA"
+          :"PENDIENTE DE VERIFICAR CUOTA REAL";
+    return {...o,dato,cuota,vigente,estadoTexto,consultadoEn:partidoCuotas?.mercados_verificados_en||null,
+      ev:(vigente&&Number.isFinite(p)&&Number.isFinite(cuota))?(p*cuota-1)*100:null};
+  });
+  const actualizado=datosCuotas1xBet.actualizado_en?fechaHora(datosCuotas1xBet.actualizado_en):"Sin actualización registrada";
+  const casaConfirmada=datosCuotas1xBet.casa_confirmada_por_api||"1xBet pendiente de verificación";
+  const idCasa=datosCuotas1xBet.bookmaker_id??"No asignado";
+  const sellosConfirmacion=Object.values(datosCuotas1xBet.partidos||{}).flatMap(partido=>
+    Object.values(partido?.cuotas||{}).map(dato=>Date.parse(dato?.confirmada_en||dato?.actualizada_en||"")).filter(Number.isFinite)
+  );
+  const ultimaConfirmacionMs=sellosConfirmacion.reduce((maximo,sello)=>Math.max(maximo,sello),0);
+  const ultimaConfirmacion=ultimaConfirmacionMs?fechaHora(new Date(ultimaConfirmacionMs).toISOString()):"Sin confirmación histórica";
+  const diagnostico1xBet=datosCuotas1xBet.diagnostico_disponibilidad_1xbet||{};
+  const muestra1xBet=Number(diagnostico1xBet.partidos_muestreados||0);
+  const partidosCon1xBet=Number(diagnostico1xBet.partidos_con_1xbet||0);
+  const cuotasNuevas=Number(datosCuotas1xBet.total_cuotas_confirmadas_en_ejecucion||0);
+  estado.innerHTML='<strong>Fuente: API-Football · '+escapar(casaConfirmada)+' (ID '+escapar(idCasa)+')</strong><br>'+
+    'Estado: '+escapar(datosCuotas1xBet.estado||"Sin estado")+'<br>'+
+    'Última consulta: '+escapar(actualizado)+'<br>'+
+    'Última cuota 1xBet confirmada: '+escapar(ultimaConfirmacion)+'<br>'+
+    'Cuotas 1xBet nuevas en la última consulta: '+cuotasNuevas+'<br>'+
+    '1xBet disponible en la muestra: '+partidosCon1xBet+'/'+muestra1xBet+' partidos<br>'+
+    'Partidos consultados en el último lote: '+Number(datosCuotas1xBet.total_partidos_consultados||0)+
+    ' · Partidos con snapshots históricos: '+Number(datosCuotas1xBet.total_partidos_con_cuotas||0);
+  if(!enlazadas.length){
+    destino.innerHTML='<p class="sin-datos">No hay oportunidades futuras validadas para revisar.</p>';
+    return;
+  }
+  destino.innerHTML='<div class="radar-cuotas-lista">'+enlazadas.map(o=>
+    '<article class="radar-cuota-item">'+
+    '<strong>'+escapar(o.local)+' vs '+escapar(o.visitante)+'</strong>'+
+    '<span>'+escapar(o.mercado)+'</span>'+
+    '<div>VORTEX: '+porcentaje(o.probabilidad)+' · Cuota justa: '+escapar(o.cuota_justa??"—")+'</div>'+
+    '<div><b>'+escapar(o.estadoTexto)+'</b></div>'+
+    (o.consultadoEn?'<small>Última verificación: '+escapar(fechaHora(o.consultadoEn))+'</small>':'<small>Sin consulta específica registrada para este mercado.</small>')+
+    (o.vigente?'<div>Valor esperado estimado: <b>'+o.ev.toFixed(1)+'%</b></div>':'<small>Sin cuota real vigente: no se calcula valor esperado ni se habilita el envío.</small>')+
+    '</article>'
+  ).join("")+'</div>';
+}
+
+
+
 // CENTRO DE OPORTUNIDADES: conserva el último precio y distingue su vigencia.
 function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
@@ -5833,6 +5959,7 @@ async function iniciar(){
       directo,
       prediccionesDirecto,
       cuotasBet365,
+      cuotas1xBet,
       alertasCuota,
       auditoria,
       estadoRecolector,
@@ -5854,6 +5981,7 @@ async function iniciar(){
       cargarJson("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_en_directo.json",false),
 
       cargarJson(URL_CUOTAS_BET365,false),
+      cargarJson(URL_CUOTAS_1XBET,false),
 
       cargarJson(URL_ALERTAS_CUOTA,false),
 
@@ -5902,6 +6030,10 @@ async function iniciar(){
 
     datosCuotasBet365=cuotasBet365&&typeof cuotasBet365==="object"
       ?cuotasBet365
+      :{};
+
+    datosCuotas1xBet=cuotas1xBet&&typeof cuotas1xBet==="object"
+      ?cuotas1xBet
       :{};
 
     datosAlertasCuota=alertasCuota&&typeof alertasCuota==="object"
@@ -5970,6 +6102,8 @@ async function iniciar(){
     mostrarProgresoRecolector();
 
     mostrarRadarBet365();
+    configurarToggleRadar1xBet();
+    mostrarRadar1xBet();
 
     mostrarAlertasErroresCuota(datosAlertasCuota);
 
@@ -6273,6 +6407,11 @@ async function refrescarCuotasBet365(){
   }
 
 }
+
+let actualizacionCuotasVista1xBet=datosCuotas1xBet.actualizado_en||null;
+let actualizandoCuotas1xBet=false;
+async function refrescarCuotas1xBet(){if(actualizandoCuotas1xBet)return;actualizandoCuotas1xBet=true;try{const nuevas=await cargarJson(URL_CUOTAS_1XBET,false);if(!nuevas||typeof nuevas!=="object")return;const sello=nuevas.actualizado_en||null;if(sello&&sello===actualizacionCuotasVista1xBet)return;datosCuotas1xBet=nuevas;actualizacionCuotasVista1xBet=sello;mostrarRadar1xBet();console.log("Radar 1xBet actualizado:",sello||"sin fecha","Estado:",nuevas.estado||"no indicado");}catch(error){console.error("Error actualizando cuotas 1xBet:",error);}finally{actualizandoCuotas1xBet=false;}}
+setInterval(()=>{if(document.visibilityState==="visible")refrescarCuotas1xBet();},5*60*1000);
 
 // Comprueba el JSON cada cinco minutos; no genera llamadas a la casa.
 // Si GitHub publica cuotas nuevas, la interfaz las incorpora.
