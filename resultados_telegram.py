@@ -66,7 +66,7 @@ def mensaje_resultado(registro, resultado, estado):
     mercado = html.escape(str(registro.get("mercado") or "Mercado"))
     prob = float(registro.get("probabilidad") or 0)
     cuota = registro.get("cuota", registro.get("cuota_1xbet", registro.get("cuota_betano")) )
-    casa_cuota = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "1xBet")))
+    casa_cuota = html.escape(str(registro.get("cuota_casa") or ("1xBet" if registro.get("cuota_1xbet") is not None else "Casa no registrada")))
     cuota_txt = f"{float(cuota):.2f}" if cuota is not None else "No registrada"
     if resultado:
         marcador = (
