@@ -26,6 +26,13 @@ class PruebasDiagnosticoLineas1xBet(unittest.TestCase):
                     {"name": "Cards Over/Under", "values": [
                         {"value": "Over 4.5", "odd": "1.85"},
                     ]},
+                    {"name": "Fouls Over/Under", "values": [
+                        {"value": "Over 20.5", "odd": "1.82"},
+                        {"value": "Under 20.5", "odd": "2.00"},
+                    ]},
+                    {"name": "Player Fouls", "values": [
+                        {"value": "Over 1.5", "odd": "1.90"},
+                    ]},
                 ]},
                 {"id": 4, "name": "Pinnacle", "bets": [
                     {"name": "Total Shots", "values": [
@@ -38,8 +45,10 @@ class PruebasDiagnosticoLineas1xBet(unittest.TestCase):
         self.assertEqual(lineas["Total Shots"], ["Over 18.5", "Under 18.5"])
         self.assertEqual(lineas["Total ShotOnGoal"], ["Under 11.5"])
         self.assertEqual(lineas["Cards Over/Under"], ["Over 4.5"])
+        self.assertEqual(lineas["Fouls Over/Under"], ["Over 20.5", "Under 20.5"])
         self.assertNotIn("Away Player Shots", lineas)
-        self.assertEqual(len(lineas), 3)
+        self.assertNotIn("Player Fouls", lineas)
+        self.assertEqual(len(lineas), 4)
 
     def test_diagnostico_no_confirma_cuotas_ni_mercados(self):
         respuesta = [{
@@ -53,6 +62,11 @@ class PruebasDiagnosticoLineas1xBet(unittest.TestCase):
         lineas = cuotas.extraer_lineas_diagnostico_1xbet(respuesta, 8)
         self.assertEqual(lineas, {"Corners Over Under": ["Over 9.5"]})
         self.assertIsNone(cuotas.mapear_mercado("Cards Over/Under", "Over 4.5"))
+        self.assertEqual(
+            cuotas.mapear_mercado("Fouls Over/Under", "Over 20.5"),
+            "Más de 20.5 faltas",
+        )
+        self.assertIsNone(cuotas.mapear_mercado("Player Fouls", "Over 1.5"))
 
 
 class PruebasLoteCuotas1xBet(unittest.TestCase):
@@ -76,12 +90,16 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
             self.oportunidad(2, mercado="Más de 2.5 goles"),
             self.oportunidad(3, mercado="Más de 8.5 córners"),
             self.oportunidad(4, mercado="Más de 2.5 córners del local"),
+            self.oportunidad(5, mercado="Más de 20.5 faltas"),
         ]
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(list(fixtures), ["2", "3", "4"])
+        self.assertEqual(list(fixtures), ["2", "3", "4", "5"])
         self.assertEqual(fixtures["2"]["mercados_solicitados"], ["Más de 2.5 goles"])
         self.assertEqual(fixtures["3"]["mercados_solicitados"], ["Más de 8.5 córners"])
         self.assertEqual(fixtures["4"]["mercados_solicitados"], ["Más de 2.5 córners del local"])
+        self.assertTrue(cuotas.mercado_cotizable("Más de 20.5 faltas"))
+        self.assertFalse(cuotas.mercado_cotizable("Más de 2.5 faltas de jugador"))
+        self.assertEqual(fixtures["5"]["mercados_solicitados"], ["Más de 20.5 faltas"])
 
     def test_solo_incluye_predicciones_validadas_y_cotizables_en_setenta_y_dos_horas(self):
         oportunidades = [
