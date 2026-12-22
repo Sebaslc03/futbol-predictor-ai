@@ -5210,7 +5210,10 @@ function mostrarCentroOportunidades(){
       const inicio=Date.parse(o.fecha||"");
       const prob=Number(o.probabilidad);
       if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
-      if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
+      if(!Number.isFinite(inicio)||inicio<ahora-24*60*60*1000||inicio>ahora+24*60*60*1000)return false;
+      const partido=partidosPorId.get(String(o.fixture_id));
+      const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
+      if(inicio<=ahora&&tipo!=="vivos"&&tipo!=="finalizados")return false;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       return !cuota1xBetVigente(cuota)||Number(cuota?.cuota)<1.50||Number(cuota?.cuota)>2.20;
     })
@@ -5270,14 +5273,17 @@ function mostrarCentroOportunidades(){
     tarjetasCombos.map((g,i)=>{
       const fecha=fechaHora(g.enviada);
       const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
-        const ganado=o.estado==="Acertada",perdido=o.estado==="Fallida";
-        const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
         const partidoLive=partidosPorId.get(String(o.fixture_id));
         const fixtureLive=partidoLive?.fixture||{};
         const statusLive=fixtureLive.status||{};
         const codigoLive=String(statusLive.short||o.estado_fuente||"").toUpperCase();
         const tipoLive=tipoEstado(codigoLive);
         const golesLive=partidoLive?.goals||{};
+        const resultadoAutomatico=tipoLive==="finalizados"&&golesLive.home!=null&&golesLive.away!=null
+          ?evaluarMercadoConMarcador(o,Number(golesLive.home),Number(golesLive.away)):null;
+        const ganado=o.estado==="Acertada"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
+        const perdido=o.estado==="Fallida"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
+        const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
         const marcadorLive=golesLive.home!==null&&golesLive.home!==undefined&&golesLive.away!==null&&golesLive.away!==undefined
           ?String(golesLive.home)+" - "+String(golesLive.away):null;
         const marcadorFinal=o.marcador_final
@@ -5315,8 +5321,6 @@ function mostrarCentroOportunidades(){
       '</article>';
     }).join("")+
     seleccionesSueltas.map((o,i)=>{
-      const ganado=["Acertada","GANADA"].includes(String(o.estado||""));
-      const perdido=["Fallida","PERDIDA"].includes(String(o.estado||""));
       const clave=claveOportunidad(o);
       const partido=partidosPorId.get(String(o.fixture_id));
       const fixture=partido?.fixture||{};
@@ -5324,6 +5328,10 @@ function mostrarCentroOportunidades(){
       const codigo=String(status.short||o.estado_fuente||"").toUpperCase();
       const tipo=tipoEstado(codigo);
       const goles=partido?.goals||{};
+      const resultadoAutomatico=tipo==="finalizados"&&goles.home!=null&&goles.away!=null
+        ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away)):null;
+      const ganado=["Acertada","GANADA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
+      const perdido=["Fallida","PERDIDA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
       const marcador=goles.home!==null&&goles.home!==undefined&&goles.away!==null&&goles.away!==undefined
         ?String(goles.home)+" - "+String(goles.away)
         :(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
