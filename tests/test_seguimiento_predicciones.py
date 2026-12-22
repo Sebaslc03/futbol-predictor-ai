@@ -48,11 +48,15 @@ class PruebasAuditoria(unittest.TestCase):
         self.assertEqual(seg.SEGUIMIENTO_DESDE.isoformat(), "2026-12-20")
 
     def test_publicar_probabilidad_desde_el_50(self):
-        resultado = motor.construir_oportunidades(
-            {"fixture_id": 124},
-            [{"mercado": "Más de 1.5 goles", "probabilidad": 70.0}],
-            {}, "Alta"
-        )
+        # Aísla la ruta experimental: la calibración/validación activa del
+        # repositorio puede cambiar legítimamente la salida de este mercado.
+        with patch.object(motor, "cargar_calibracion_activa", return_value={}):
+            with patch.object(motor, "cargar_validaciones_predictivas", return_value=set()):
+                resultado = motor.construir_oportunidades(
+                    {"fixture_id": 124},
+                    [{"mercado": "Más de 1.5 goles", "probabilidad": 70.0}],
+                    {}, "Alta"
+                )
         self.assertEqual(len(resultado), 1)
         self.assertEqual(resultado[0]["probabilidad"], 67.0)
         self.assertFalse(resultado[0]["calibracion_aplicada"])
