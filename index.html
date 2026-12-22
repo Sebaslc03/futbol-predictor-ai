@@ -4817,12 +4817,21 @@ function mostrarCentroOportunidades(){
   const destino=$("centroOportunidades");
   if(!destino)return;
   destino.replaceChildren();
-  const aviso=document.createElement("div");
-  aviso.className="mensaje";
-  aviso.textContent="Tarjetas retiradas por solicitud. El historial de auditoría y los registros de Telegram se conservan sin cambios.";
-  destino.append(aviso);
-  return;
   const ahora=Date.now();
+  // Evalúa el mercado con el marcador final aunque nunca haya existido cuota confirmada.
+  // Solo liquida automáticamente mercados de goles cuyo sentido puede identificarse sin ambigüedad.
+  const evaluarMercadoConMarcador=(o,local,visitante)=>{
+    const mercado=normalizarTexto(o?.mercado||"");
+    const total=Number(local)+Number(visitante);
+    if(!Number.isFinite(total))return null;
+    let m=mercado.match(/(?:mas de|over)\\s*(\\d+(?:[.,]\\d+)?)/);
+    if(m)return total>Number(m[1].replace(",","."))?"Acertada":"Fallida";
+    m=mercado.match(/(?:menos de|under)\\s*(\\d+(?:[.,]\\d+)?)/);
+    if(m)return total<Number(m[1].replace(",","."))?"Acertada":"Fallida";
+    if(/ambos equipos marcan|ambos marcan|btts|anotan ambos/.test(mercado))return local>0&&visitante>0?"Acertada":"Fallida";
+    if(/ambos equipos no marcan|al menos un equipo no marca|no ambos marcan/.test(mercado))return local===0||visitante===0?"Acertada":"Fallida";
+    return null;
+  };
   const oportunidadesMotor=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
   const todosPartidos=[...(Array.isArray(listaPartidos)?listaPartidos:[]),...(Array.isArray(listaEnDirecto)?listaEnDirecto:[])];
   const partidosPorId=new Map(todosPartidos.map(p=>[String(p.fixture?.id??p.fixture_id??""),p]));
@@ -5193,37 +5202,53 @@ function mostrarCentroOportunidades(){
       :'<span class="estado-pendiente">COMBO PENDIENTE</span>';
   const clasesCombo=estado=>estado==="Acertada"?"oportunidad-ganada":estado==="Fallida"?"oportunidad-perdida":"";
   const totalTarjetas=tarjetasCombos.length+seleccionesSueltas.length;
+  // Este cuadro es independiente: las selecciones sin cuota vigente no se mezclan
+  // con las oportunidades confirmadas. Si la cuota se confirma, desaparecen de aquí
+  // y entran al cuadro principal al siguiente refresco, siempre que pasen los filtros.
+  const candidatosMotorPendientes=oportunidadesMotor
+    .filter(o=>{
+      const inicio=Date.parse(o.fecha||"");
+      const prob=Number(o.probabilidad);
+      if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
+      if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
+      const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
+      return !cuota1xBetVigente(cuota)||Number(cuota?.cuota)<1.50||Number(cuota?.cuota)>2.20;
+    })
+    .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
+    .slice(0,9);
+  const bloqueMotorPendiente=candidatosMotorPendientes.length
+    ?'<section class="panel" style="margin-top:16px;border-color:#8a6b2c;background:linear-gradient(145deg,#241d12,#111827)">'+
+      '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ PARTIDOS SIN CUOTA 1xBet CONFIRMADA</h3>'+
+      '<p class="rendimiento-nota">Análisis validados que esperan una cuota real vigente. No se consideran enviados ni oportunidades aprobadas. Al confirmarse una cuota válida pasan automáticamente al cuadro principal.</p>'+
+      '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>{
+        const partido=partidosPorId.get(String(o.fixture_id));
+        const fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase();
+        const tipo=tipoEstado(codigo),goles=partido?.goals||{};
+        const tieneMarcador=goles.home!=null&&goles.away!=null;
+        const marcador=tieneMarcador?String(goles.home)+" - "+String(goles.away):(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
+        const final=tipo==="finalizados"||["FT","AET","PEN"].includes(codigo);
+        const evaluado=final&&tieneMarcador?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away)):null;
+        const estadoPartido=tipo==="vivos"
+          ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"")+'</span>'
+          :final?'<span class="oportunidad-resultado">FINALIZADO</span>'
+          :'<span class="estado-pendiente">PENDIENTE · '+escapar(fechaHora(o.fecha))+'</span>';
+        const estadoPick=evaluado==="Acertada"?'<span class="oportunidad-resultado">✓ GANADA · SIN CUOTA</span>':evaluado==="Fallida"?'<span class="oportunidad-resultado">✕ PERDIDA · SIN CUOTA</span>':final?'<span class="estado-pendiente">FINALIZADO · MERCADO NO LIQUIDABLE AUTOMÁTICAMENTE</span>':'<span class="estado-pendiente">PENDIENTE · SIN CUOTA CONFIRMADA</span>';
+        return '<article class="oportunidad-pro">'+
+          '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
+          '<div class="meta">ANÁLISIS VALIDADO · AÚN NO ENVIADO</div>'+
+          '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+          estadoPartido+' '+estadoPick+
+          '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+          '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
+          '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
+          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+          '<div class="meta">Cuota 1xBet: <strong>SIN CONFIRMAR / NO UTILIZABLE</strong></div>'+
+        '</article>';
+      }).join("")+'</div></section>'
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">⏳ PARTIDOS SIN CUOTA 1xBet CONFIRMADA</h3><p class="rendimiento-nota">No hay análisis validados pendientes de cuota para las próximas 24 horas.</p></section>';
   if(!totalTarjetas){
-    // No confundir el motor de análisis con apuestas enviadas: mostrar por separado
-    // Los pronósticos walk-forward validados que aún esperan una cuota 1xBet vigente.
-    const candidatosMotorPendientes=oportunidadesMotor
-      .filter(o=>{
-        const inicio=Date.parse(o.fecha||"");
-        const prob=Number(o.probabilidad);
-        if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
-        if(!Number.isFinite(inicio)||inicio<=ahora||inicio>ahora+24*60*60*1000)return false;
-        const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
-        return !cuota1xBetVigente(cuota);
-      })
-      .sort((a,b)=>Number(b.probabilidad)-Number(a.probabilidad))
-      .slice(0,9);
-    const bloqueMotorPendiente=candidatosMotorPendientes.length
-      ?'<h3 style="margin:18px 0 8px">Pronósticos calculados por VORTEX</h3>'+
-       '<p class="rendimiento-nota">Estos análisis superaron la validación histórica y tienen inicio dentro de las próximas 24 horas. Aún no son apuestas enviadas: falta una cuota real y vigente de 1xBet para el mismo mercado.</p>'+
-       '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>
-         '<article class="oportunidad-pro">'+
-           '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
-           '<div class="meta">ANÁLISIS VORTEX · VALIDACIÓN WALK-FORWARD</div>'+
-           '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
-           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
-           '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
-           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
-           '<span class="estado-pendiente">CUOTA VIGENTE PENDIENTE · NO ENVIADO A TELEGRAM</span>'+
-         '</article>'
-       ).join("")+'</div>'
-      :'<div class="mensaje">El motor no tiene pronósticos validados con inicio en las próximas 24 horas pendientes de una cuota utilizable.</div>';
     destino.innerHTML=resumenCupoDiario+
-      '<div class="mensaje">Todavía no hay combos nuevos registrados como enviados a Telegram.</div>'+
+      '<div class="mensaje">Todavía no hay combos registrados como enviados a Telegram.</div>'+
       bloqueMotorPendiente;
     return;
   }
@@ -5326,7 +5351,8 @@ function mostrarCentroOportunidades(){
         '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
-    '</div><p class="rendimiento-nota">Cada tarjeta representa el combo enviado a Telegram. El combo solo queda verde cuando ganan sus tres selecciones; una selección perdida lo marca rojo. Los registros antiguos sin identificador de combo se conservan separados.</p>';
+    '</div><p class="rendimiento-nota">Los combos se liquidan según sus selecciones. Los partidos muestran marcador y estado real; los mercados sin regla de liquidación inequívoca permanecen pendientes de evaluación.</p>'+
+    bloqueMotorPendiente;
   destino.onclick=event=>{
     const botonCombo=event.target.closest("button[data-ocultar-combo]");
     if(botonCombo){
