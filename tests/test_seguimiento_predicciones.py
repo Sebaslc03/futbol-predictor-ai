@@ -379,7 +379,7 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertEqual(por_id["2901"]["cuota_1xbet_capturada_en"], sello)
             self.assertEqual(por_id["2902"]["cuota_1xbet"], 1.42)
             self.assertEqual(por_id["2902"]["cuota_1xbet_estado"], "confirmada")
-            self.assertFalse(por_id["2902"]["cuota_1xbet_elegible_minimo")
+            self.assertFalse(por_id["2902"]["cuota_1xbet_elegible_minimo"])
 
     def test_registro_es_idempotente(self):
         with tempfile.TemporaryDirectory() as carpeta:
