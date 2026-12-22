@@ -21,6 +21,7 @@ BASE = "https://v3.football.api-sports.io"
 NOMBRE_CASA = "1xBet"
 BOOKMAKER_ID_1XBET = "11"  # ID confirmado por el catálogo actual de API-Football.
 ENTRADA = Path("datos/predicciones.json")
+ENTRADA_TELEGRAM = Path("datos/resultados_telegram_estado.json")
 SALIDA = Path("datos/cuotas_1xbet.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas_1xbet.json")
 
@@ -486,6 +487,85 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
     ordenados = sorted(fixtures.items(), key=lambda par: clave_prioridad(par[1]))
     return dict(ordenados[:MAX_CANDIDATOS_PRIORITARIOS])
 
+def construir_fixtures_seguimiento_telegram(archivo, ahora, horizonte_horas=72):
+    """Recupera mercados 1xBet de selecciones ya enviadas y aún pendientes."""
+    try:
+        datos = json.loads(Path(archivo).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    ahora = fecha_utc(ahora)
+    if ahora is None:
+        return {}
+    limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
+    fixtures = {}
+    predicciones = datos.get("predicciones", []) if isinstance(datos, dict) else []
+    for item in predicciones if isinstance(predicciones, list) else []:
+        if not isinstance(item, dict) or str(item.get("estado", "")).upper() != "PENDIENTE":
+            continue
+        casa = str(item.get("cuota_casa") or item.get("combo_casa") or "").strip()
+        bookmaker_id = str(item.get("cuota_bookmaker_id") or "")
+        if casa.casefold() != NOMBRE_CASA.casefold() or bookmaker_id != BOOKMAKER_ID_1XBET:
+            continue
+        fecha = fecha_utc(item.get("fecha"))
+        fixture_id = item.get("fixture_id")
+        mercado = str(item.get("mercado") or "").strip()
+        if fecha is None or not (ahora < fecha <= limite) or fixture_id is None or not mercado_cotizable(mercado):
+            continue
+        clave = str(fixture_id)
+        meta = fixtures.setdefault(clave, {
+            "fixture_id": fixture_id,
+            "fecha": item.get("fecha"),
+            "local": item.get("local"),
+            "visitante": item.get("visitante"),
+            "liga": item.get("liga"),
+            "pais_liga": item.get("pais_liga") or item.get("pais"),
+            "liga_id": item.get("liga_id"),
+            "mercados_solicitados": [],
+            "prioridad_probabilidad": 0.0,
+            "prioridad_cuota_justa": 0.0,
+            "oportunidades_prioritarias": [],
+            "prioridad_seguimiento": True,
+            "selecciones_telegram_pendientes": 0,
+        })
+        if mercado not in meta["mercados_solicitados"]:
+            meta["mercados_solicitados"].append(mercado)
+        try:
+            probabilidad = float(item.get("probabilidad") or 0.0)
+        except (TypeError, ValueError, OverflowError):
+            probabilidad = 0.0
+        meta["prioridad_probabilidad"] = max(meta["prioridad_probabilidad"], probabilidad)
+        meta["oportunidades_prioritarias"].append({
+            "mercado": mercado,
+            "probabilidad": probabilidad,
+            "cuota_justa": 0.0,
+            "fecha": item.get("fecha"),
+            "origen": "seguimiento_telegram",
+        })
+        meta["selecciones_telegram_pendientes"] += 1
+    return fixtures
+
+
+def integrar_fixtures_seguimiento(fixtures, seguimiento):
+    """Añade mercados pendientes de Telegram sin duplicar partidos ni mercados."""
+    resultado = dict(fixtures or {})
+    for fixture_id, meta in (seguimiento or {}).items():
+        existente = dict(resultado.get(str(fixture_id), {}))
+        combinado = dict(existente)
+        combinado.update(meta)
+        mercados = list(existente.get("mercados_solicitados", []))
+        for mercado in meta.get("mercados_solicitados", []):
+            if mercado not in mercados:
+                mercados.append(mercado)
+        combinado["mercados_solicitados"] = mercados
+        oportunidades = list(existente.get("oportunidades_prioritarias", []))
+        oportunidades.extend(meta.get("oportunidades_prioritarias", []))
+        combinado["oportunidades_prioritarias"] = oportunidades
+        combinado["prioridad_seguimiento"] = True
+        combinado["selecciones_telegram_pendientes"] = meta.get("selecciones_telegram_pendientes", 0)
+        resultado[str(fixture_id)] = combinado
+    return resultado
+
+
 MAX_EDAD_SIN_CUOTA_MINUTOS = 15
 
 
@@ -607,10 +687,11 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             # Tras Colombia y la cobertura real de 1xBet, se consultan primero
             # selecciones cuya cuota justa se acerca o supera 1.50; no se
             # confunde esta estimación con una cuota real ni se altera el filtro.
-            pendientes.append((prioridad_colombia, -prioridad_liga, -prioridad_cuota_justa, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5]))
+            prioridad_seguimiento = 0 if meta.get("prioridad_seguimiento") else 1
+            pendientes.append((prioridad_seguimiento, prioridad_colombia, -prioridad_liga, -prioridad_cuota_justa, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5], fila[6]))
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
-    return {fila[6]: fila[7] for fila in pendientes[:maximo]}
+    return {fila[7]: fila[8] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
@@ -727,6 +808,18 @@ def main():
         probabilidad_minima=65.0,
         anteriores=partidos_anteriores,
     )
+    seguimiento_telegram = construir_fixtures_seguimiento_telegram(
+        ENTRADA_TELEGRAM, ahora, horizonte_horas=72
+    )
+    fixtures = integrar_fixtures_seguimiento(fixtures, seguimiento_telegram)
+    if seguimiento_telegram:
+        print(
+            "Seguimiento prioritario de Telegram:",
+            len(seguimiento_telegram),
+            "partidos |",
+            sum(x.get("selecciones_telegram_pendientes", 0) for x in seguimiento_telegram.values()),
+            "selecciones pendientes",
+        )
 
     resultado = dict(anterior)
     resultado.update({
