@@ -78,6 +78,20 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
         self.assertEqual(registro["estado"], "PENDIENTE")
         self.assertIn("fecha del encuentro no coincide", registro["detalle_estado"])
 
+    def test_cuotas_de_casas_anteriores_se_muestran_como_historicas(self):
+        self.assertEqual(
+            resultados_telegram.etiqueta_casa_cuota({"cuota_casa": "Bet365"}),
+            "Bet365 · histórica",
+        )
+        self.assertEqual(
+            resultados_telegram.etiqueta_casa_cuota({"cuota_casa": "1xBet"}),
+            "1xBet",
+        )
+        self.assertEqual(
+            resultados_telegram.etiqueta_casa_cuota({}),
+            "Casa no registrada",
+        )
+
     def test_evalua_mercado_sin_necesitar_cuota(self):
         registro = {
             "fixture_id": 124,
