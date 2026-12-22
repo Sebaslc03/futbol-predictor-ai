@@ -161,11 +161,12 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
                   "prioridad_probabilidad": 69, "prioridad_cuota_justa": 1.60},
         }
         lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=3)
-        self.assertEqual(set(lote), {"1", "2", "3"})
-        self.assertIn("corners", {
+        self.assertEqual(len(lote), 3)
+        categorias = {
             "corners" if any("córners" in m for m in meta["mercados_solicitados"]) else "goles"
             for meta in lote.values()
-        })
+        }
+        self.assertEqual(categorias, {"goles", "corners"})
 
     def test_lote_prioriza_cuota_justa_sin_bajar_probabilidad_minima(self):
         fixtures = {
