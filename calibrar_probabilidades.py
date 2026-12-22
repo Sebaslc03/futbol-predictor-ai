@@ -194,9 +194,16 @@ def analizar(datos, backtest=None):
             )}
             for r in test_publicables
         ]
+        train_publicables = (
+            [r for r in train if r.get("elegible_publicacion") is True]
+            if tiene_metadata_publicacion else train
+        )
+        # La tasa base se estima SOLO con entrenamiento. Usar los resultados
+        # del holdout para construir la referencia introduce información futura
+        # en la comparación y puede penalizar artificialmente al modelo.
         base_rate = (
-            sum(int(r["acierto"]) for r in test_publicables) / len(test_publicables)
-            if test_publicables else None
+            sum(int(r["acierto"]) for r in train_publicables) / len(train_publicables)
+            if train_publicables else None
         )
         brier_base = (
             sum((base_rate - int(r["acierto"])) ** 2 for r in test_publicables) / len(test_publicables)
@@ -234,6 +241,8 @@ def analizar(datos, backtest=None):
         )
         info.update({
             "muestra_prueba_elegible_publicacion": len(test_publicables),
+            "muestra_entrenamiento_elegible_publicacion": len(train_publicables),
+            "tasa_base_entrenamiento_pct": round(base_rate * 100, 2) if base_rate is not None else None,
             "usa_filtro_elegibilidad_publicacion": tiene_metadata_publicacion,
             "brier_original_prueba_publicable": brier_original_publicable,
             "brier_probabilidad_conservadora_publicada": brier_publicado,

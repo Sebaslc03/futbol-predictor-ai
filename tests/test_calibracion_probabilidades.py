@@ -144,6 +144,23 @@ class PruebasCalibracionVortex(unittest.TestCase):
         self.assertFalse(mercado["calibracion_activa"])
         self.assertIn("Más de 2.5 goles",resultado["mercados_validados_predictivamente"])
 
+    def test_referencia_brier_usa_tasa_base_del_entrenamiento(self):
+        registros = []
+        for i in range(150):
+            registros.append({
+                "fixture_id": str(i),
+                "fecha": (datetime(2026, 1, 1, tzinfo=timezone.utc) + timedelta(days=i)).isoformat(),
+                "probabilidades": {"Mercado de prueba": 70},
+                "resultados": {"Mercado de prueba": i < 120},
+            })
+        backtest = {"metodo": "walk-forward cronológico", "registros": registros}
+        resultado = analizar({"registros": []}, backtest)
+        mercado = resultado["mercados"]["Mercado de prueba"]
+        self.assertEqual(mercado["muestra_entrenamiento"], 120)
+        self.assertEqual(mercado["muestra_prueba_temporal"], 30)
+        self.assertEqual(mercado["tasa_base_entrenamiento_pct"], 100.0)
+        self.assertEqual(mercado["brier_referencia_tasa_base"], 1.0)
+
     def test_no_valida_modelo_sin_habilidad_frente_a_tasa_base(self):
         registros=[]
         for i in range(500):

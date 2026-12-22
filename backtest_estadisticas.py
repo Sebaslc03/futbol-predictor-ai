@@ -99,16 +99,24 @@ def ejecutar_backtest(datos):
   for p in bloque:
    probs={};reales={};muestras={}
    ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos,corners_ligas)
-   v=valores(p,"corners")
-   if ac.get("disponible") and v:
-    total=sum(v);muestras["corners"]=ac.get("muestras",{})
-    for fila in ac.get("mercados",[]):
-     linea=float(fila["linea"])
-     for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
-      nombre=f"{lado} {linea:g} córners";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
+   est_corners=p.get("estadisticas") or {}
+   corners_local=motor.numero((est_corners.get("local") or {}).get("corners"))
+   corners_visitante=motor.numero((est_corners.get("visitante") or {}).get("corners"))
+   if ac.get("disponible"):
+    muestras["corners"]=ac.get("muestras",{})
+    # Los mercados de partido necesitan ambos valores reales; los mercados
+    # por equipo se evalúan independientemente cuando ese lado sí está disponible.
+    if corners_local is not None and corners_visitante is not None:
+     total=corners_local+corners_visitante
+     for fila in ac.get("mercados",[]):
+      linea=float(fila["linea"])
+      for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
+       nombre=f"{lado} {linea:g} córners";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
     for fila in ac.get("mercados_por_equipo",[]):
      linea=float(fila["linea"]); lado_equipo=fila.get("lado")
-     valor_real=v[0] if lado_equipo=="local" else v[1]
+     valor_real=corners_local if lado_equipo=="local" else corners_visitante
+     if valor_real is None:
+      continue
      equipo=fila.get("equipo") or ("Local" if lado_equipo=="local" else "Visitante")
      for lado,clave,ok in (("Más de","prob_over",valor_real>linea),("Menos de","prob_under",valor_real<linea)):
       nombre=f"{lado} {linea:g} córners del {equipo.lower()}"

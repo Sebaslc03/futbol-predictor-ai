@@ -68,6 +68,18 @@ class BacktestEstadisticasTests(unittest.TestCase):
         self.assertIn(mercado,target["resultados"])
         self.assertIn(mercado,target["elegibilidad_publicacion"])
 
+    def test_evalua_corners_por_equipo_si_falta_el_dato_del_otro_lado(self):
+        ps, fecha = self.historial()
+        objetivo = self.partido(999, fecha, 1, 2)
+        objetivo["estadisticas"]["visitante"]["corners"] = None
+        ps.append(objetivo)
+        out = backtest_estadisticas.ejecutar_backtest(ps)
+        target = next(x for x in out["registros"] if x["fixture_id"] == 999)
+        mercado_local = "Más de 2.5 córners del local"
+        self.assertIn(mercado_local, target["probabilidades"])
+        self.assertIn(mercado_local, target["resultados"])
+        self.assertNotIn("Más de 8.5 córners", target["probabilidades"])
+
     def test_metricas_vacias_no_inventan_resultados(self):
         out=backtest_estadisticas.metricas([])
         self.assertEqual(out["muestra"],0)
