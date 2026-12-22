@@ -368,6 +368,7 @@ def mercado_cotizable(mercado):
     patrones = (
         r"(?:Más|Menos) de \d+(?:\.\d+)? goles",
         r"(?:Más|Menos) de \d+(?:\.\d+)? córners(?: del (?:local|visitante))?",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? faltas",
         r"(?:Más|Menos) de \d+(?:\.\d+)? (?:tiros totales|disparos a puerta)",
     )
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
