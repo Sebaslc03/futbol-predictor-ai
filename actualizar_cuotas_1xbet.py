@@ -393,14 +393,13 @@ MAX_OPORTUNIDADES_PRIORITARIAS = 12  # Máximo de partidos consultados por ejecu
 MAX_CANDIDATOS_PRIORITARIOS = 72  # Reserva ampliada para rotar ligas y evitar bloqueos por cuotas recientes o ausentes.
 
 
-def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0, anteriores=None):
+def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, probabilidad_minima=65.0, anteriores=None):
     """Prepara un pool diverso priorizando ligas con cobertura real de 1xBet.
 
-    Solo entran oportunidades validadas, cotizables y futuras. Antes de limitar
-    el pool se prioriza Colombia y, después, ligas con historial confirmado de
-    1xBet; la probabilidad y la fecha desempatan. Así las ligas sin cobertura
-    no desplazan a las que ya demostraron ofrecer precios de la casa oficial.
-    La consulta real sigue limitada a 12 fixtures por ejecución.
+    Solo entran oportunidades validadas, cotizables y de las próximas 72 horas.
+    Antes de limitar el pool se prioriza Colombia, la cobertura histórica real
+    de 1xBet y las cuotas justas más compatibles con el mínimo de 1.50; la
+    probabilidad y la fecha desempatan. La consulta real sigue limitada a 12.
     """
     ahora = fecha_utc(ahora)
     if ahora is None or not isinstance(oportunidades, list):
@@ -447,14 +446,23 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
             "prioridad_probabilidad": 0.0,
+            "prioridad_cuota_justa": 0.0,
             "oportunidades_prioritarias": [],
         })
         meta["prioridad_probabilidad"] = max(meta["prioridad_probabilidad"], probabilidad)
+        try:
+            cuota_justa = float(item.get("cuota_justa") or 0.0)
+            if not 1.0 < cuota_justa < 10000:
+                cuota_justa = 0.0
+        except (TypeError, ValueError, OverflowError):
+            cuota_justa = 0.0
+        meta["prioridad_cuota_justa"] = max(meta["prioridad_cuota_justa"], cuota_justa)
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
         meta["oportunidades_prioritarias"].append({
             "mercado": mercado,
             "probabilidad": probabilidad,
+            "cuota_justa": cuota_justa,
             "fecha": item.get("fecha"),
         })
 
@@ -469,6 +477,7 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
         return (
             colombia,
             -cobertura_1xbet,
+            -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
             -float(meta.get("prioridad_probabilidad", 0.0) or 0.0),
             fecha,
             str(meta.get("fixture_id") or ""),
@@ -594,13 +603,14 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             pais = str(meta.get("pais_liga") or "").strip().casefold()
             prioridad_colombia = 0 if pais in {"colombia", "colombia (co)" } else 1
             prioridad_probabilidad = float(meta.get("prioridad_probabilidad", 0.0) or 0.0)
-            # Primero Colombia, como prioridad territorial ya validada;
-            # después ligas con cobertura 1xBet demostrada, probabilidad y antigüedad.
-            # La cobertura no desplaza los filtros ni la prioridad colombiana.
-            pendientes.append((prioridad_colombia, -prioridad_liga, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
+            prioridad_cuota_justa = float(meta.get("prioridad_cuota_justa", 0.0) or 0.0)
+            # Tras Colombia y la cobertura real de 1xBet, se consultan primero
+            # selecciones cuya cuota justa se acerca o supera 1.50; no se
+            # confunde esta estimación con una cuota real ni se altera el filtro.
+            pendientes.append((prioridad_colombia, -prioridad_liga, -prioridad_cuota_justa, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
     pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5]))
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
-    return {fila[5]: fila[6] for fila in pendientes[:maximo]}
+    return {fila[6]: fila[7] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
@@ -713,7 +723,7 @@ def main():
     fixtures = construir_fixtures_candidatos(
         motor.get("oportunidades", []),
         ahora,
-        horizonte_horas=168,
+        horizonte_horas=72,
         probabilidad_minima=65.0,
         anteriores=partidos_anteriores,
     )
