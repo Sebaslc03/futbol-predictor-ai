@@ -463,14 +463,14 @@ class PruebasMotorVortex(unittest.TestCase):
         self.assertIn("walk-forward",oportunidades[0]["estado_probabilidad"])
 
 
-    def test_candidatos_nuevos_quedan_pendientes_de_cuota_bet365(self):
+    def test_candidatos_nuevos_quedan_pendientes_de_cuota_1xbet(self):
         candidatos = motor.construir_candidatos({"Más de 2.5 goles": 0.75})
         self.assertEqual(len(candidatos), 1)
-        self.assertIn("cuota_bet365", candidatos[0])
+        self.assertIn("cuota_1xbet", candidatos[0])
         self.assertNotIn("cuota_betano", candidatos[0])
         self.assertEqual(
             candidatos[0]["estado"],
-            "Pendiente de comparar con cuota real de Bet365",
+            "Pendiente de comparar con cuota real de 1xBet",
         )
 
 if __name__ == "__main__":
