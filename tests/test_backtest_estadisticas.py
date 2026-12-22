@@ -38,6 +38,36 @@ class BacktestEstadisticasTests(unittest.TestCase):
         self.assertEqual(target["muestras_previas"]["corners"]["local"],4)
         self.assertEqual(target["muestras_previas"]["corners"]["referencia"],8)
 
+    def test_metadata_publicacion_aplica_confianza_y_ajuste_conservador(self):
+        media = backtest_estadisticas.metadata_publicacion(
+            {"local": 4, "visitante": 5, "referencia": 12}, 72.0
+        )
+        self.assertEqual(media["confianza_modelo"], "Media")
+        self.assertEqual(media["probabilidad_conservadora"], 66.5)
+        self.assertTrue(media["elegible_publicacion"])
+        fallback = backtest_estadisticas.metadata_publicacion(
+            {"local": 8, "visitante": 9, "referencia": 35,
+             "origen_equipo": "otras_competiciones_mismo_rol"}, 90.0
+        )
+        self.assertEqual(fallback["confianza_modelo"], "Baja")
+        self.assertFalse(fallback["elegible_publicacion"])
+
+    def test_probabilidad_bajo_umbral_no_es_publicable(self):
+        dato = backtest_estadisticas.metadata_publicacion(
+            {"local": 4, "visitante": 4, "referencia": 10}, 68.0
+        )
+        self.assertEqual(dato["probabilidad_conservadora"], 63.5)
+        self.assertFalse(dato["elegible_publicacion"])
+
+    def test_incluye_mercados_de_corners_por_equipo(self):
+        ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
+        out=backtest_estadisticas.ejecutar_backtest(ps)
+        target=next(x for x in out["registros"] if x["fixture_id"]==999)
+        mercado="Más de 2.5 córners del local"
+        self.assertIn(mercado,target["probabilidades"])
+        self.assertIn(mercado,target["resultados"])
+        self.assertIn(mercado,target["elegibilidad_publicacion"])
+
     def test_metricas_vacias_no_inventan_resultados(self):
         out=backtest_estadisticas.metricas([])
         self.assertEqual(out["muestra"],0)

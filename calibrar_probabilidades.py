@@ -106,6 +106,8 @@ def registros_backtest(datos):
             resultados = partido.get("resultados")
             if not fixture or not fecha_partido or not isinstance(probabilidades, dict) or not isinstance(resultados, dict):
                 continue
+            elegibilidad = partido.get("elegibilidad_publicacion")
+            elegibilidad = elegibilidad if isinstance(elegibilidad, dict) else {}
             for mercado, probabilidad in probabilidades.items():
                 acierto = resultados.get(mercado)
                 if not isinstance(acierto, bool) or not isinstance(probabilidad, (int, float)) or isinstance(probabilidad, bool):
@@ -127,6 +129,19 @@ def registros_backtest(datos):
                     "generada_en": fecha_partido,
                     "fuente": "backtest_walk_forward",
                     "fuente_backtest": nombre_fuente,
+                    "elegibilidad_publicacion": elegibilidad.get(str(mercado)),
+                    "elegible_publicacion": (
+                        elegibilidad.get(str(mercado), {}).get("elegible_publicacion")
+                        if isinstance(elegibilidad.get(str(mercado)), dict) else None
+                    ),
+                    "confianza_modelo": (
+                        elegibilidad.get(str(mercado), {}).get("confianza_modelo")
+                        if isinstance(elegibilidad.get(str(mercado)), dict) else None
+                    ),
+                    "probabilidad_conservadora": (
+                        elegibilidad.get(str(mercado), {}).get("probabilidad_conservadora")
+                        if isinstance(elegibilidad.get(str(mercado)), dict) else None
+                    ),
                 })
     return salida
 
@@ -165,21 +180,36 @@ def analizar(datos, backtest=None):
                          "calibracion_activa":improvement>=MIN_IMPROVEMENT,
                          "motivo":"Validada en bloque temporal separado." if improvement>=MIN_IMPROVEMENT else "No mejora Brier al menos 2%; se conserva modelo original."})
             if info["calibracion_activa"]:info["nodos"]=nodes;activos+=1
-        # Validación predictiva del modelo original, independiente de que
-        # el ajuste isotónico mejore o no. Compara Brier contra una referencia
-        # constante (tasa base del bloque temporal), nunca contra el entrenamiento.
-        base_rate = (sum(int(r["acierto"]) for r in test) / len(test)) if test else None
-        brier_base = (
-            sum((base_rate - int(r["acierto"])) ** 2 for r in test) / len(test)
-            if test and base_rate is not None else None
+        # Mantener todo el holdout para diagnóstico/calibración. La validación
+        # de rendimiento de publicación se calcula solo sobre picks elegibles.
+        tiene_metadata_publicacion = any(r.get("elegible_publicacion") is not None for r in g)
+        test_publicables = (
+            [r for r in test if r.get("elegible_publicacion") is True]
+            if tiene_metadata_publicacion else test
         )
-        brier_original = brier(test)
+        test_publicados_ajustados = [
+            {**r, "probabilidad": float(
+                r.get("probabilidad_conservadora")
+                if r.get("probabilidad_conservadora") is not None else r["probabilidad"]
+            )}
+            for r in test_publicables
+        ]
+        base_rate = (
+            sum(int(r["acierto"]) for r in test_publicables) / len(test_publicables)
+            if test_publicables else None
+        )
+        brier_base = (
+            sum((base_rate - int(r["acierto"])) ** 2 for r in test_publicables) / len(test_publicables)
+            if test_publicables and base_rate is not None else None
+        )
+        brier_original_publicable = brier(test_publicables)
+        brier_publicado = brier(test_publicados_ajustados)
         skill_brier = (
-            1 - brier_original / brier_base
-            if brier_base is not None and brier_base > 0 and brier_original is not None
+            1 - brier_publicado / brier_base
+            if brier_base is not None and brier_base > 0 and brier_publicado is not None
             else None
         )
-        alta = [r for r in test if float(r["probabilidad"]) >= 65]
+        alta = [r for r in test_publicados_ajustados if float(r["probabilidad"]) >= 65]
         alta_n = len(alta)
         alta_acierto = (
             sum(int(r["acierto"]) for r in alta) / alta_n * 100
@@ -193,9 +223,9 @@ def analizar(datos, backtest=None):
             alta_acierto - alta_prob_media
             if alta_acierto is not None and alta_prob_media is not None else None
         )
-        ece_test = ece(test)
+        ece_test = ece(test_publicados_ajustados)
         validacion_predictiva = bool(
-            len(test) >= MIN_PREDICTIVE_TEST
+            len(test_publicables) >= MIN_PREDICTIVE_TEST
             and skill_brier is not None and skill_brier >= MIN_PREDICTIVE_SKILL
             and ece_test is not None and ece_test <= MIN_PREDICTIVE_ECE
             and alta_n >= MIN_HIGH_PROB_SAMPLE
@@ -203,6 +233,10 @@ def analizar(datos, backtest=None):
             and brecha_alta is not None and abs(brecha_alta) <= MAX_HIGH_PROB_GAP_PP
         )
         info.update({
+            "muestra_prueba_elegible_publicacion": len(test_publicables),
+            "usa_filtro_elegibilidad_publicacion": tiene_metadata_publicacion,
+            "brier_original_prueba_publicable": brier_original_publicable,
+            "brier_probabilidad_conservadora_publicada": brier_publicado,
             "brier_referencia_tasa_base": round(brier_base, 6) if brier_base is not None else None,
             "skill_brier_vs_tasa_base": round(skill_brier, 4) if skill_brier is not None else None,
             "ece_prueba_original": ece_test,

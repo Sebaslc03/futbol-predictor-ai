@@ -33,6 +33,36 @@ def agregar(equipos,ligas,partido,campo):
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
+def metadata_publicacion(muestras, probabilidad):
+    """Replica elegibilidad estadística de V17 para evaluación, sin modificarlo."""
+    muestras = muestras if isinstance(muestras, dict) else {}
+    local = int(muestras.get("local") or 0)
+    visitante = int(muestras.get("visitante") or 0)
+    referencia = int(muestras.get("referencia") or 0)
+    fallback = (
+        muestras.get("origen_equipo") == "otras_competiciones_mismo_rol"
+        or muestras.get("origen_referencia") == "global"
+    )
+    if fallback or local < 3 or visitante < 3 or referencia < 8:
+        confianza = "Baja"
+    elif local >= 8 and visitante >= 8 and referencia >= 30:
+        confianza = "Alta"
+    else:
+        confianza = "Media"
+    factor = 0.85 if confianza == "Alta" else 0.75
+    ajustada = round(50.0 + (float(probabilidad) - 50.0) * factor, 1)
+    elegible = confianza in ("Media", "Alta") and ajustada >= 65.0
+    return {
+        "origen_muestras": "fallback" if fallback else "misma_competicion_y_rol",
+        "confianza_modelo": confianza,
+        "probabilidad_original": round(float(probabilidad), 1),
+        "probabilidad_conservadora": ajustada,
+        "elegible_publicacion": bool(elegible),
+        "motivo_elegibilidad": "Cumple confianza y umbral del motor." if elegible
+            else "No cumple confianza Media/Alta y probabilidad conservadora mínima de 65%.",
+    }
+
+
 def metricas(obs):
  if not obs:return {"muestra":0,"aciertos":0,"fallos":0,"acierto_pct":None,"brier":None,"log_loss":None,"error_calibracion_ece":None,"bandas_fiabilidad":[],"muestra_suficiente_para_estudio":False}
  n=len(obs);aciertos=sum(y for p,y in obs)
@@ -76,6 +106,13 @@ def ejecutar_backtest(datos):
      linea=float(fila["linea"])
      for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
       nombre=f"{lado} {linea:g} córners";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
+    for fila in ac.get("mercados_por_equipo",[]):
+     linea=float(fila["linea"]); lado_equipo=fila.get("lado")
+     valor_real=v[0] if lado_equipo=="local" else v[1]
+     equipo=fila.get("equipo") or ("Local" if lado_equipo=="local" else "Visitante")
+     for lado,clave,ok in (("Más de","prob_over",valor_real>linea),("Menos de","prob_under",valor_real<linea)):
+      nombre=f"{lado} {linea:g} córners del {equipo.lower()}"
+      probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
    for key,(campo,nombre_base,lineas) in CAMPOS.items():
     analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos[key],ligas[key],lineas)
     v=valores(p,campo)
@@ -86,7 +123,11 @@ def ejecutar_backtest(datos):
      for lado,clave,ok in (("Más de","prob_over",total>linea),("Menos de","prob_under",total<linea)):
       nombre=f"{lado} {linea:g} {nombre_base}";probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
    if probs:
-    registros.append({"fixture_id":p.get("fixture_id"),"fecha":fecha.isoformat(),"liga_id":p.get("liga_id"),"local_id":p["local_id"],"visitante_id":p["visitante_id"],"local":p.get("local"),"visitante":p.get("visitante"),"probabilidades":probs,"resultados":reales,"muestras_previas":muestras,"fuente":"backtest_estadisticas_walk_forward"})
+    elegibilidad={}
+    for mercado,prob in probs.items():
+     clave_muestra="corners" if "córners" in mercado else next((k for k,(_,base,_) in CAMPOS.items() if base.lower() in mercado.lower()),None)
+     elegibilidad[mercado]=metadata_publicacion(muestras.get(clave_muestra,{}),prob)
+    registros.append({"fixture_id":p.get("fixture_id"),"fecha":fecha.isoformat(),"liga_id":p.get("liga_id"),"local_id":p["local_id"],"visitante_id":p["visitante_id"],"local":p.get("local"),"visitante":p.get("visitante"),"probabilidades":probs,"resultados":reales,"muestras_previas":muestras,"elegibilidad_publicacion":elegibilidad,"fuente":"backtest_estadisticas_walk_forward"})
    else:omitidos+=1
   for p in bloque:
    agregar(corners_equipos,corners_ligas,p,"corners")
