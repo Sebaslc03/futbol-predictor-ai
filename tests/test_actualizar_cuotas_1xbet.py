@@ -145,6 +145,28 @@ class PruebasLoteCuotas1xBet(unittest.TestCase):
             "La cuota justa cercana o superior a 1.50 debe pesar más que una probabilidad muy alta con precio justo bajo.",
         )
 
+    def test_lote_reparte_consultas_entre_goles_y_corners_validados(self):
+        fixtures = {
+            "1": {"fixture_id": 1, "fecha": (self.ahora + timedelta(hours=1)).isoformat(),
+                  "mercados_solicitados": ["Más de 2.5 goles"],
+                  "prioridad_probabilidad": 99, "prioridad_cuota_justa": 1.20},
+            "2": {"fixture_id": 2, "fecha": (self.ahora + timedelta(hours=2)).isoformat(),
+                  "mercados_solicitados": ["Más de 2.5 córners del visitante"],
+                  "prioridad_probabilidad": 70, "prioridad_cuota_justa": 1.55},
+            "3": {"fixture_id": 3, "fecha": (self.ahora + timedelta(hours=3)).isoformat(),
+                  "mercados_solicitados": ["Menos de 3.5 goles"],
+                  "prioridad_probabilidad": 98, "prioridad_cuota_justa": 1.30},
+            "4": {"fixture_id": 4, "fecha": (self.ahora + timedelta(hours=4)).isoformat(),
+                  "mercados_solicitados": ["Más de 2.5 córners del visitante"],
+                  "prioridad_probabilidad": 69, "prioridad_cuota_justa": 1.60},
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=3)
+        self.assertEqual(set(lote), {"1", "2", "3"})
+        self.assertIn("corners", {
+            "corners" if any("córners" in m for m in meta["mercados_solicitados"]) else "goles"
+            for meta in lote.values()
+        })
+
     def test_lote_prioriza_cuota_justa_sin_bajar_probabilidad_minima(self):
         fixtures = {
             "1": {
