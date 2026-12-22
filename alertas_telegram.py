@@ -28,7 +28,6 @@ ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 UMBRAL_PROBABILIDAD = float(os.getenv("VORTEX_ALERTA_MIN_PROBABILIDAD", "65"))
 CUOTA_MINIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MINIMA", "1.50"))
-CUOTA_MAXIMA = float(os.getenv("VORTEX_ALERTA_CUOTA_MAXIMA", "2.20"))
 SELECCIONES_POR_COMBO = 3
 # Límite operativo: hasta cuatro combos completos de tres selecciones.
 # Las variables de entorno pueden reducir el cupo, pero nunca ampliarlo.
@@ -151,7 +150,7 @@ def _cuota_1xbet_confirmada(item, datos_cuotas, ahora):
         return None
     sello = dato.get("confirmada_en") or dato.get("actualizada_en")
     confirmada = fecha_iso(sello)
-    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA) or confirmada is None:
+    if cuota < CUOTA_MINIMA or confirmada is None:
         return None
     edad = (ahora - confirmada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
@@ -188,7 +187,7 @@ def _cuota_1xbet_referencia(item, ahora):
         return None
     sello = dato.get("actualizada_en")
     capturada = fecha_iso(sello)
-    if not (CUOTA_MINIMA <= cuota <= CUOTA_MAXIMA) or capturada is None:
+    if cuota < CUOTA_MINIMA or capturada is None:
         return None
     edad = (ahora - capturada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
@@ -326,7 +325,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         f"descartadas_datos={descartadas_datos}, "
         f"descartadas_cuota={descartadas_cuota}, "
         f"descartadas_valor={descartadas_valor} "
-        f"(probabilidad mínima {UMBRAL_PROBABILIDAD:.1f}%, cuota {CUOTA_MINIMA:.2f}-{CUOTA_MAXIMA:.2f}, valor esperado mínimo {VALOR_ESPERADO_MINIMO:.1%}, confirmada en los últimos "
+        f"(probabilidad mínima {UMBRAL_PROBABILIDAD:.1f}%, cuota mínima {CUOTA_MINIMA:.2f} sin máximo, valor esperado mínimo {VALOR_ESPERADO_MINIMO:.1%}, confirmada en los últimos "
         f"{MAX_EDAD_CUOTA_MINUTOS:.0f} min)."
     )
     # No aplicar aquí el límite: primero se eliminan las ya enviadas.
