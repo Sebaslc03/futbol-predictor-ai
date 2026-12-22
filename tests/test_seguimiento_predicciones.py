@@ -333,6 +333,54 @@ class PruebasAuditoria(unittest.TestCase):
             self.assertTrue(all(r['estado'] == 'Pendiente' for r in registros))
 
 
+    def test_registro_motor_vincula_snapshot_1xbet_y_separa_minimo(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            base = Path(carpeta)
+            audit = base / "auditoria.json"
+            seguimiento = base / "telegram.json"
+            pred = base / "predicciones.json"
+            cuotas = base / "cuotas_1xbet.json"
+            sello = datetime.now(timezone.utc).isoformat()
+            pred.write_text(json.dumps({
+                "generado_en": sello,
+                "oportunidades": [
+                    {"fixture_id": 2901, "fecha": "2026-12-23T15:00:00+00:00",
+                     "local": "Local A", "visitante": "Visitante A",
+                     "mercado": "Más de 2.5 goles", "probabilidad": 80,
+                     "probabilidad_validada": True},
+                    {"fixture_id": 2902, "fecha": "2026-12-23T16:00:00+00:00",
+                     "local": "Local B", "visitante": "Visitante B",
+                     "mercado": "Más de 1.5 goles", "probabilidad": 75,
+                     "probabilidad_validada": True}
+                ]
+            }), encoding="utf-8")
+            cuotas.write_text(json.dumps({
+                "casa": "1xBet",
+                "partidos": {
+                    "2901": {"cuotas": {"Más de 2.5 goles": {
+                        "cuota": 1.60, "estado": "confirmada", "confirmada_en": sello
+                    }}},
+                    "2902": {"cuotas": {"Más de 1.5 goles": {
+                        "cuota": 1.42, "estado": "confirmada", "confirmada_en": sello
+                    }}}
+                }
+            }), encoding="utf-8")
+            seguimiento.write_text(json.dumps({"predicciones": []}), encoding="utf-8")
+            with patch.multiple(
+                seg, DATA=base, ARCHIVO_AUDITORIA=audit, ARCHIVO_PRED=pred,
+                ARCHIVO_SEGUIMIENTO_TELEGRAM=seguimiento, ARCHIVO_CUOTAS=cuotas
+            ):
+                seg.registrar()
+            registros = json.loads(audit.read_text(encoding="utf-8"))["registros"]
+            por_id = {str(r["fixture_id"]): r for r in registros}
+            self.assertEqual(por_id["2901"]["cuota_1xbet"], 1.60)
+            self.assertEqual(por_id["2901"]["cuota_1xbet_estado"], "confirmada")
+            self.assertTrue(por_id["2901"]["cuota_1xbet_elegible_minimo"])
+            self.assertEqual(por_id["2901"]["cuota_1xbet_capturada_en"], sello)
+            self.assertEqual(por_id["2902"]["cuota_1xbet"], 1.42)
+            self.assertEqual(por_id["2902"]["cuota_1xbet_estado"], "confirmada")
+            self.assertFalse(por_id["2902"]["cuota_1xbet_elegible_minimo")
+
     def test_registro_es_idempotente(self):
         with tempfile.TemporaryDirectory() as carpeta:
             base = Path(carpeta)
