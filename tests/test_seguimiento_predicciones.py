@@ -354,6 +354,11 @@ class PruebasAuditoria(unittest.TestCase):
                      "probabilidad_validada": True}
                 ]
             }), encoding="utf-8")
+            audit.write_text(json.dumps({"registros": [{
+                "fixture_id": 2901, "mercado": "Más de 2.5 goles",
+                "probabilidad": 80, "estado": "Pendiente",
+                "generada_en": sello, "origen": "Motor VORTEX"
+            }]}), encoding="utf-8")
             cuotas.write_text(json.dumps({
                 "casa": "1xBet",
                 "partidos": {
