@@ -6,7 +6,7 @@
 """
 VORTEX AI - RECOLECTOR HISTÓRICO PROGRESIVO
 
-- Consulta los últimos 10 partidos de cada equipo mediante API-Football.
+- Consulta los últimos 20 partidos de cada equipo mediante API-Football.
 - Procesa un lote rotativo de equipos en cada ejecución.
 - Acumula resultados finalizados sin duplicar fixture_id.
 - Conserva estadísticas anteriores cuando la API no devuelve datos nuevos.
@@ -346,9 +346,12 @@ def extraer_ids_equipos(partidos, historial):
 
 
 def obtener_partidos_equipo(team_id, clave):
+    # NÉBULA necesita hasta seis muestras como local y seis como visitante.
+    # 20 partidos amplían la ventana sin añadir llamadas: solo aumenta la
+    # cantidad de fixtures devueltos por la misma consulta por equipo.
     return llamada_api(
         "fixtures",
-        {"team": team_id, "last": 10, "timezone": "America/Bogota"},
+        {"team": team_id, "last": 20, "timezone": "America/Bogota"},
         clave
     )
 
@@ -607,7 +610,7 @@ def main():
     # la rotación. Si se alcanza la cuota, el equipo bloqueado se reintenta.
     ultimo_equipo_completado = ultimo
     for team_id in lote:
-        print(f"Consultando últimos 10 partidos del equipo {team_id}...")
+        print(f"Consultando últimos 20 partidos del equipo {team_id}...")
         try:
             respuesta, error, restantes_api = obtener_partidos_equipo(team_id, clave)
         except RuntimeError as e:
