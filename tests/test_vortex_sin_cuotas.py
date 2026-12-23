@@ -31,9 +31,22 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         self.assertFalse(salida["envia_telegram"])
         self.assertFalse(salida["modifica_historial_oficial"])
 
+
+    def test_descarta_partidos_pasados_o_sin_fecha_verificable(self):
+        fuente = {"predicciones": [{
+            "fixture_id": 20, "fecha": "2026-12-21T18:00:00+00:00", "confianza": "Alta",
+            "selector_oportunidades": [{"mercado": "Más de 1.5 goles", "probabilidad": 80, "confianza_modelo": "Alta"}],
+        }, {
+            "fixture_id": 21, "confianza": "Alta",
+            "selector_oportunidades": [{"mercado": "Más de 1.5 goles", "probabilidad": 80, "confianza_modelo": "Alta"}],
+        }]}
+        salida = sombra.construir_registro(fuente, ahora=self.ahora)
+        self.assertEqual(salida["pronosticos"], [])
+        self.assertEqual(salida["resumen"]["descartados_por_validacion"], 2)
+
     def test_no_duplica_y_conserva_resultados_cerrados(self):
         fuente = {"predicciones": [{
-            "fixture_id": 10, "confianza": "Alta",
+            "fixture_id": 10, "fecha": "2026-12-23T18:00:00+00:00", "confianza": "Alta",
             "selector_oportunidades": [{"mercado": "Más de 1.5 goles", "probabilidad": 80, "confianza_modelo": "Alta"}],
         }]}
         first = sombra.construir_registro(fuente, ahora=self.ahora)
