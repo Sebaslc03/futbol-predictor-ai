@@ -1,0 +1,83 @@
+name: VORTEX AI - Predictor estadístico sin cuotas (sombra)
+
+on:
+  workflow_run:
+    workflows:
+      - Ejecutar motor VORTEX AI
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vortex-shadow-no-odds
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  generar-sombra-estadistica:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Descargar rama oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verificar salida oficial del motor
+        run: |
+          test -f datos/predicciones.json
+          test -f vortex_sin_cuotas.py
+          python -m py_compile vortex_sin_cuotas.py
+
+      - name: Ejecutar registro estadístico independiente sin cuotas
+        run: python -u vortex_sin_cuotas.py
+
+      - name: Verificar aislamiento
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("datos/predicciones_sin_cuotas_vortex.json").read_text(encoding="utf-8"))
+          assert data.get("interviene_en_predicciones_oficiales") is False
+          assert data.get("modifica_historial_oficial") is False
+          assert data.get("envia_telegram") is False
+          assert data.get("utiliza_cuotas") is False
+          assert isinstance(data.get("pronosticos"), list)
+          print(json.dumps(data.get("resumen", {}), ensure_ascii=False))
+          PY
+
+      - name: Guardar exclusivamente el registro sombra
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/predicciones_sin_cuotas_vortex.json
+          if git diff --cached --quiet; then
+            echo "No hay nuevas predicciones estadísticas VORTEX."
+            exit 0
+          fi
+          git commit -m "Actualizar registro sombra VORTEX sin cuotas"
+          for intento in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "REGISTRO SOMBRA VORTEX GUARDADO."
+              exit 0
+            fi
+            git fetch origin main
+            git reset --hard origin/main
+            python -u vortex_sin_cuotas.py
+            git add datos/predicciones_sin_cuotas_vortex.json
+            if git diff --cached --quiet; then
+              echo "La rama remota ya contiene el registro vigente."
+              exit 0
+            fi
+            git commit -m "Recalcular registro sombra VORTEX sin cuotas"
+            sleep 2
+          done
+          echo "ERROR: no se pudo publicar el registro sombra tras tres intentos."
+          exit 1
