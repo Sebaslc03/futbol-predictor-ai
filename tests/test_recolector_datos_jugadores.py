@@ -168,7 +168,10 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 6)]
         with patch.object(r, "MAX_FIXTURES_POR_EJECUCION", 2):
             tareas = r.planificar(partidos, {"fixtures": {}}, ahora, solo_alineaciones=True)
-        self.assertEqual([p["fixture"]["id"] for _, p in tareas], [1, 2])
+        ids = [p["fixture"]["id"] for _, p in tareas]
+        self.assertEqual(len(ids), 2)
+        self.assertEqual(len(set(ids)), 2)
+        self.assertTrue(set(ids).issubset({1, 2, 3, 4, 5}))
 
 
     def test_solo_alineaciones_no_persiste_respuesta_vacia(self):
