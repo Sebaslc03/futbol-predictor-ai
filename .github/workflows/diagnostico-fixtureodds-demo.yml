@@ -26,7 +26,7 @@ jobs:
           python-version: '3.11'
 
       - name: Probar parser y selección de muestra
-        run: python -m unittest tests/test_diagnostico_fixtureodds.py -v
+        run: python -m unittest discover -s tests -p 'test_diagnostico_fixtureodds.py' -v
 
       - name: Consultar demo pública (solo lectura)
         env:
