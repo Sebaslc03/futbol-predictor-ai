@@ -544,10 +544,17 @@ def registrar():
     if not isinstance(lista_enviadas, list):
         raise RuntimeError("El seguimiento de Telegram no contiene una lista de predicciones.")
 
-    existentes = {
-        (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado")))
-        for r in auditoria["registros"]
-    }
+    # Índice por fixture/mercado: evita recorrer toda la auditoría por cada
+    # oportunidad (el coste anterior crecía de forma cuadrática con el histórico).
+    existentes = set()
+    registros_por_clave = {}
+    for registro_existente in auditoria["registros"]:
+        clave_existente = (
+            str(registro_existente.get("fixture_id")),
+            normalizar_mercado(registro_existente.get("mercado")),
+        )
+        existentes.add(clave_existente)
+        registros_por_clave.setdefault(clave_existente, registro_existente)
     sello_generacion = predicciones.get("generado_en") or ahora()
     # Leer una sola vez el archivo de cuotas: hay miles de oportunidades y
     # no debe releerse/parsearse el JSON completo para cada registro.
@@ -579,10 +586,7 @@ def registrar():
                     float(snapshot_1xbet["cuota_1xbet"]) >= 1.50
                 )
         if clave in existentes:
-            existente = next((
-                r for r in auditoria["registros"]
-                if (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado"))) == clave
-            ), None)
+            existente = registros_por_clave.get(clave)
             if snapshot_1xbet and existente is not None:
                 # Completa snapshots ausentes de registros previos sin cambiar
                 # su probabilidad, fecha de generación ni estado deportivo.
@@ -598,10 +602,6 @@ def registrar():
             # Una selección del motor que luego fue enviada por Telegram sigue
             # siendo un único pronóstico; se marca como subconjunto Telegram.
             if origen == "Telegram":
-                existente = next((
-                    r for r in auditoria["registros"]
-                    if (str(r.get("fixture_id")), normalizar_mercado(r.get("mercado"))) == clave
-                ), None)
                 if existente is not None:
                     existente["telegram_enviado"] = True
                     existente["telegram_enviado_en"] = (
@@ -752,6 +752,7 @@ def registrar():
             registro["valor_esperado_pct"] = p.get("valor_esperado_pct")
         auditoria["registros"].append(registro)
         existentes.add(clave)
+        registros_por_clave[clave] = registro
         if origen == "Telegram":
             nuevas_telegram += 1
         else:
