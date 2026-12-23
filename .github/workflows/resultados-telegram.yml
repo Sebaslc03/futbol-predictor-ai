@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   evaluar-y-notificar:
-    if: false # PAUSA TEMPORAL: no enviar resultados Telegram durante las pruebas sin cuotas; conservar el workflow y el historial.
+    # Evaluación automática habilitada; los envíos siguen desactivados en el paso.
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -34,10 +34,9 @@ jobs:
       - name: Validar sintaxis
         run: python -m py_compile seguimiento_predicciones.py resultados_telegram.py
 
-      - name: Enviar resultados de pronósticos realmente notificados
+      - name: Evaluar resultados sin enviar mensajes a Telegram
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          VORTEX_TELEGRAM_RESULTADOS_ACTIVO: "0"
         run: python -u resultados_telegram.py
 
       - name: Guardar estados sin perder actualizaciones concurrentes
