@@ -1,0 +1,31 @@
+name: Diagnóstico aislado FixtureOdds demo
+
+'on':
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagnostico-fixtureodds-demo
+  cancel-in-progress: false
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Consultar demo pública (solo lectura)
+        env:
+          FIXTUREODDS_API_KEY: ${{ secrets.FIXTUREODDS_API_KEY }}
+        run: python -u diagnostico_fixtureodds.py
