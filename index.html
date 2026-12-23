@@ -5267,7 +5267,22 @@ function mostrarCentroOportunidades(){
       ?'<span class="oportunidad-resultado">✕ COMBO PERDIDO</span>'
       :'<span class="estado-pendiente">COMBO PENDIENTE</span>';
   const clasesCombo=estado=>estado==="Acertada"?"oportunidad-ganada":estado==="Fallida"?"oportunidad-perdida":"";
-  const totalTarjetas=tarjetasCombos.length+seleccionesSueltas.length;
+  // Límite visual global: nunca mostrar más de 12 tarjetas correspondientes
+  // a partidos actualmente en vivo. No se borran del archivo ni del seguimiento;
+  // las tarjetas históricas y los partidos finalizados siguen conservándose.
+  const estadoTarjetaEnVivo=o=>{
+    const partido=partidosPorId.get(String(o.fixture_id));
+    const fixture=partido?.fixture||{};
+    return tipoEstado(String(fixture.status?.short||o.estado_fuente||"").toUpperCase(),fixture.date)==="vivos";
+  };
+  const entradasEnVivo=[
+    ...tarjetasCombos.filter(g=>g.items.some(estadoTarjetaEnVivo)).map(g=>({tipo:"combo",id:g.id,fecha:g.enviada,prob:Math.max(...g.items.map(x=>Number(x.probabilidad)||0))})),
+    ...seleccionesSueltas.filter(estadoTarjetaEnVivo).map(o=>({tipo:"seleccion",id:claveOportunidad(o),fecha:Date.parse(o.enviada_en||o.generada_en||o.fecha||"")||0,prob:Number(o.probabilidad)||0}))
+  ].sort((a,b)=>b.fecha-a.fecha||b.prob-a.prob);
+  const permitidasEnVivo=new Set(entradasEnVivo.slice(0,12).map(x=>x.tipo+":"+x.id));
+  const tarjetasCombosVisibles=tarjetasCombos.filter(g=>!g.items.some(estadoTarjetaEnVivo)||permitidasEnVivo.has("combo:"+g.id));
+  const seleccionesSueltasVisibles=seleccionesSueltas.filter(o=>!estadoTarjetaEnVivo(o)||permitidasEnVivo.has("seleccion:"+claveOportunidad(o)));
+  const totalTarjetas=tarjetasCombosVisibles.length+seleccionesSueltasVisibles.length;
   // Este cuadro es independiente: las selecciones sin cuota vigente no se mezclan
   // con las oportunidades confirmadas. Si la cuota se confirma, desaparecen de aquí
   // y entran al cuadro principal al siguiente refresco, siempre que pasen los filtros.
@@ -5382,7 +5397,7 @@ function mostrarCentroOportunidades(){
     '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPendientes+'</strong><span>Pendientes</span></div>'+
     '</div><div class="lista-oportunidades">'+
-    tarjetasCombos.map((g,i)=>{
+    tarjetasCombosVisibles.map((g,i)=>{
       const fecha=fechaHora(g.enviada);
       const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
         const partidoLive=partidosPorId.get(String(o.fixture_id));
@@ -5435,7 +5450,7 @@ function mostrarCentroOportunidades(){
         '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-combo="'+escapar(g.id)+'">QUITAR TARJETA</button>'+
       '</article>';
     }).join("")+
-    seleccionesSueltas.map((o,i)=>{
+    seleccionesSueltasVisibles.map((o,i)=>{
       const clave=claveOportunidad(o);
       const partido=partidosPorId.get(String(o.fixture_id));
       const fixture=partido?.fixture||{};
