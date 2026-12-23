@@ -454,9 +454,33 @@ jobs:
                   "fixture": fixture_id
               })
 
+              equipo_local = (partido.get("teams") or {}).get("home", {}).get("name", "Local desconocido")
+              equipo_visitante = (partido.get("teams") or {}).get("away", {}).get("name", "Visitante desconocido")
+              liga_nombre = (partido.get("league") or {}).get("name", "Liga desconocida")
+              estado_fixture = (partido.get("fixture") or {}).get("status") or {}
+              minuto_fixture = estado_fixture.get("elapsed")
+              http_status = "sin_respuesta"
+              cantidad_bloques = 0
+              cantidad_valores = 0
+
               try:
-                  estadisticas, restantes = consultar(url_stats)
+                  solicitud_stats = Request(url_stats, headers=CABECERAS)
+                  with urlopen(solicitud_stats, timeout=45) as respuesta_stats:
+                      http_status = respuesta_stats.status
+                      cuerpo_stats = json.loads(respuesta_stats.read().decode("utf-8"))
+                      restantes = respuesta_stats.headers.get("x-ratelimit-requests-remaining", "No disponible")
                   consultas_estadisticas += 1
+                  errores_api = cuerpo_stats.get("errors") or {}
+                  if errores_api:
+                      raise RuntimeError("API devolvió errores: " + json.dumps(errores_api, ensure_ascii=False)[:250])
+                  estadisticas = cuerpo_stats.get("response", [])
+                  cantidad_bloques = len(estadisticas) if isinstance(estadisticas, list) else 0
+                  cantidad_valores = sum(
+                      1
+                      for equipo in (estadisticas if isinstance(estadisticas, list) else [])
+                      for dato in (equipo.get("statistics") or [])
+                      if isinstance(dato, dict) and dato.get("value") not in (None, "")
+                  )
 
                   if tiene_estadisticas_reales(estadisticas):
                       partido["estadisticas"] = estadisticas
@@ -465,22 +489,40 @@ jobs:
                           ZoneInfo("America/Bogota")
                       ).isoformat()
                       partidos_con_estadisticas += 1
+                      resultado_stats = "datos_recibidos"
                   elif tiene_estadisticas_reales(partido.get("estadisticas")):
                       # No borrar estadísticas guardadas si la API devuelve vacío.
                       partido["estadisticas_estado"] = "disponibles"
                       partidos_con_estadisticas += 1
+                      resultado_stats = "respuesta_vacia_se_conservan_datos_previos"
                   else:
                       partido["estadisticas_estado"] = "sin_datos_api"
                       partidos_sin_estadisticas += 1
+                      resultado_stats = "respuesta_vacia"
+
+                  print(
+                      f"DIAG_STATS fixture={fixture_id} | {equipo_local} vs {equipo_visitante} "
+                      f"| liga={liga_nombre} | estado={estado_fixture.get('short')} "
+                      f"| minuto={minuto_fixture} | HTTP={http_status} "
+                      f"| bloques={cantidad_bloques} | valores={cantidad_valores} "
+                      f"| resultado={resultado_stats}"
+                  )
 
               except HTTPError as error:
                   cuerpo = error.read().decode("utf-8", errors="replace")
+                  http_status = error.code
                   errores_estadisticas += 1
                   partido["estadisticas_estado"] = (
                       "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
                       else "error_consulta"
                   )
-                  print("ADVERTENCIA HTTP estadísticas:", error.code, cuerpo[:300])
+                  print(
+                      f"DIAG_STATS fixture={fixture_id} | {equipo_local} vs {equipo_visitante} "
+                      f"| liga={liga_nombre} | estado={estado_fixture.get('short')} "
+                      f"| minuto={minuto_fixture} | HTTP={http_status} "
+                      f"| bloques=0 | valores=0 | resultado=error_http"
+                  )
+                  print("DETALLE_HTTP_STATS:", cuerpo[:250].replace("\\n", " "))
                   if error.code == 429:
                       print("Límite API alcanzado; se detiene el lote.")
                       break
@@ -491,7 +533,13 @@ jobs:
                       "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
                       else "error_consulta"
                   )
-                  print("ADVERTENCIA estadísticas:", str(error)[:300])
+                  print(
+                      f"DIAG_STATS fixture={fixture_id} | {equipo_local} vs {equipo_visitante} "
+                      f"| liga={liga_nombre} | estado={estado_fixture.get('short')} "
+                      f"| minuto={minuto_fixture} | HTTP={http_status} "
+                      f"| bloques={cantidad_bloques} | valores={cantidad_valores} "
+                      f"| resultado=error_procesamiento | detalle={str(error)[:180]}"
+                  )
 
           # Los partidos activos fuera del lote quedan pendientes de turno,
           # no se etiquetan como si la API hubiera confirmado ausencia de datos.
