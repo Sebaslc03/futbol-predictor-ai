@@ -5131,7 +5131,19 @@ function mostrarCentroOportunidades(){
     const fecha=Date.parse(sello||"");
     return Number.isFinite(fecha)&&fecha>=limiteTarjetasRecientes&&fecha<=Date.now()+6*60*60*1000;
   };
-  const tarjetasArchivadasLocales=vigentes.filter(o=>o._archivada&&esTarjetaReciente(o));
+  // Recuperar las últimas 12 tarjetas archivadas directamente del almacenamiento local.
+  // No depender de vigentes ni de la fecha del partido: ambos filtros podían excluir
+  // precisamente las tarjetas recientes que el usuario dejó de ver.
+  const tarjetasArchivadasLocales=Object.values(archivoOportunidades)
+    .filter(o=>o&&o._archivada===true)
+    .sort((a,b)=>{
+      const na=Number(a._numeroTarjeta)||0,nb=Number(b._numeroTarjeta)||0;
+      if(na!==nb)return nb-na;
+      const ta=Date.parse(a.generada_en||a.enviada_en||a.created_at||a.fecha||"")||0;
+      const tb=Date.parse(b.generada_en||b.enviada_en||b.created_at||b.fecha||"")||0;
+      return tb-ta;
+    })
+    .slice(0,12);
   const resultadosCerradosRecientes=resultadosCerrados.filter(esTarjetaReciente);
   const tarjetasVisiblesPorClave=new Map();
   [...tarjetasArchivadasLocales,...tarjetasTelegramOficiales,...resultadosCerradosRecientes,...oportunidadesPrincipales]
