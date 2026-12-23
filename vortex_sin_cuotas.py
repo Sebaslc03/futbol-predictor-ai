@@ -57,7 +57,7 @@ def evaluar_mercado(mercado, partido):
             return int(not ambos), "EVALUADO"
         return None, "MERCADO_NO_SOPORTADO"
 
-    match = re.match(r"^(Más|Menos) de ([0-9]+(?:\\.[0-9]+)?) (.+)$", nombre, re.IGNORECASE)
+    match = re.match(r"^(Más|Menos) de ([0-9]+(?:\.[0-9]+)?) (.+)$", nombre, re.IGNORECASE)
     if not match:
         return None, "MERCADO_NO_SOPORTADO"
     lado, linea_txt, categoria = match.groups()
