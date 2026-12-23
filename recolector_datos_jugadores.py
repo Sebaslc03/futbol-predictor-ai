@@ -320,7 +320,7 @@ def ejecutar(solo_alineaciones=False):
     tareas_procesadas = 0
     alineaciones_disponibles = 0
     for tipo, partido in tareas:
-        if tareas_procesadas >= MAX_FIXTURAS_POR_EJECUCION:
+        if tareas_procesadas >= MAX_FIXTURES_POR_EJECUCION:
             break
         fixture = partido.get("fixture") or {}
         fid = str(fixture["id"])
