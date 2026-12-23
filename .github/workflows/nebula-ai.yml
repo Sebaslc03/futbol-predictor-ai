@@ -9,12 +9,11 @@ on:
       - 'contexto_jugadores.py'
       - 'recolector_historico.py'
       - 'tests/test_recolector_historico.py'
+      - 'datos/partidos.json'
+      - 'datos/historico_resultados.json'
+      - 'datos/estadisticas_jugadores_temporada.json'
+      - 'datos/datos_jugadores.json'
       - '.github/workflows/nebula-ai.yml'
-  workflow_run:
-    workflows:
-      - Recolectar datos completos de jugadores
-      - Actualizar partidos, historial y predicciones
-    types: [completed]
 
 permissions:
   contents: write
