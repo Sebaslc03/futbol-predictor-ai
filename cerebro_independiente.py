@@ -425,9 +425,6 @@ def run():
     indice_jugadores = contexto_jugadores.construir_indice_temporada(
         datos_temporada_jugadores
     )
-    # El motor consume únicamente cuotas vigentes de 1xBet (ID 11).
-    quotes = normalizar_cuotas_1xbet(snapshot_cuotas, now)
-    quotes_operativas = filtrar_cuotas_operativas(quotes, now)
     state = load(F_SALIDA, {}) or {}
     all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
     for item in all_predictions:
