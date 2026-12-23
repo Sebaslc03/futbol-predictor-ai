@@ -297,7 +297,7 @@ def estimate(rows, fixture, metric, side):
 
 
 def learn_from_errors(base_probability, market, kickoff, previous):
-    """Calibración residual propia: solo predicciones v2 resueltas antes del kickoff."""
+    """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
     prior = []
     market_key = key(market)
     for item in previous:
