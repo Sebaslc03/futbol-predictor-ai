@@ -27,7 +27,105 @@ def fecha_futura(valor, ahora):
         return False
 
 
-def construir_registro(fuente, anterior=None, ahora=None):
+
+ESTADOS_FINALIZADOS = {"FT", "AET", "PEN", "AWD", "WO"}
+
+
+def evaluar_mercado(mercado, partido):
+    """Devuelve 1/0 si el mercado puede comprobarse con el resultado real; None si faltan datos."""
+    import re
+    nombre = str(mercado or "").strip()
+    estado = str(partido.get("estado") or "").upper()
+    if estado not in ESTADOS_FINALIZADOS:
+        return None, "PARTIDO_NO_FINALIZADO"
+    gh, ga = partido.get("goles_local"), partido.get("goles_visitante")
+    if gh is None or ga is None:
+        return None, "RESULTADO_NO_DISPONIBLE"
+    gh, ga = int(gh), int(ga)
+    if nombre == "Victoria local":
+        return int(gh > ga), "EVALUADO"
+    if nombre.startswith("Doble oportunidad "):
+        signo = nombre.split()[-1].upper()
+        ok = {"1X": gh >= ga, "X2": ga >= gh, "12": gh != ga}.get(signo)
+        return (int(ok), "EVALUADO") if ok is not None else (None, "MERCADO_NO_SOPORTADO")
+    if nombre.startswith("Ambos marcan:"):
+        opcion = nombre.split(":", 1)[1].strip().casefold()
+        ambos = gh > 0 and ga > 0
+        if opcion in {"sí", "si"}:
+            return int(ambos), "EVALUADO"
+        if opcion == "no":
+            return int(not ambos), "EVALUADO"
+        return None, "MERCADO_NO_SOPORTADO"
+
+    match = re.match(r"^(Más|Menos) de ([0-9]+(?:\\.[0-9]+)?) (.+)$", nombre, re.IGNORECASE)
+    if not match:
+        return None, "MERCADO_NO_SOPORTADO"
+    lado, linea_txt, categoria = match.groups()
+    linea = float(linea_txt)
+    categoria = categoria.casefold().strip()
+    stats = partido.get("estadisticas")
+    if categoria == "goles":
+        total = gh + ga
+    else:
+        if not isinstance(stats, dict):
+            return None, "SIN_ESTADISTICAS"
+        local = stats.get("local") or {}
+        visitante = stats.get("visitante") or {}
+        sufijo = ""
+        for s in (" del local", " del visitante"):
+            if categoria.endswith(s):
+                sufijo = s
+                categoria = categoria[:-len(s)].strip()
+                break
+        campos = {
+            "córners": "corners", "faltas": "faltas",
+            "tiros totales": "tiros_totales", "disparos a puerta": "tiros_arco",
+            "tarjetas amarillas": "amarillas", "tarjetas rojas": "rojas",
+        }
+        campo = campos.get(categoria)
+        if not campo:
+            return None, "MERCADO_NO_SOPORTADO"
+        if sufijo == " del local":
+            total = local.get(campo)
+        elif sufijo == " del visitante":
+            total = visitante.get(campo)
+        else:
+            a, b = local.get(campo), visitante.get(campo)
+            total = a + b if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
+        if not isinstance(total, (int, float)):
+            return None, "SIN_ESTADISTICAS"
+    acierto = total > linea if lado.casefold() == "más" else total < linea
+    return int(acierto), "EVALUADO"
+
+
+def resolver_resultados(pronosticos, historico, ahora):
+    partidos = historico.get("partidos", []) if isinstance(historico, dict) else []
+    por_fixture = {str(p.get("fixture_id")): p for p in partidos if isinstance(p, dict) and p.get("fixture_id") is not None}
+    evaluados = 0
+    sin_datos = 0
+    for p in pronosticos:
+        if p.get("resultado") in (0, 1):
+            continue
+        real = por_fixture.get(str(p.get("fixture_id")))
+        if not real:
+            continue
+        estado = str(real.get("estado") or "").upper()
+        p["estado_partido"] = estado or None
+        if estado not in ESTADOS_FINALIZADOS:
+            continue
+        resultado, motivo = evaluar_mercado(p.get("mercado"), real)
+        p["resultado_estado"] = motivo
+        if resultado in (0, 1):
+            p["resultado"] = resultado
+            p["evaluado_en"] = ahora.isoformat()
+            p["fuente_resultado"] = "historico_resultados.json · resultado real API-Football"
+            evaluados += 1
+        elif motivo == "SIN_ESTADISTICAS":
+            sin_datos += 1
+    return evaluados, sin_datos
+
+
+def construir_registro(fuente, anterior=None, ahora=None, historico=None):
     """Copia únicamente oportunidades ya elegibles por el selector VORTEX."""
     ahora = ahora or datetime.now(timezone.utc)
     anterior = anterior if isinstance(anterior, dict) else {}
@@ -125,8 +223,13 @@ def construir_registro(fuente, anterior=None, ahora=None):
         por_id.values(),
         key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")),
     )
+    evaluados_ejecucion, sin_datos = resolver_resultados(pronosticos, historico or {}, ahora)
     cerrados = [p for p in pronosticos if p.get("resultado") in (0, 1)]
     aciertos = sum(p.get("resultado") == 1 for p in cerrados)
+    pendientes = sum(
+        p.get("resultado") not in (0, 1) and fecha_futura(p.get("fecha"), ahora)
+        for p in pronosticos
+    )
     return {
         "version": 1,
         "modelo": VERSION,
@@ -142,7 +245,9 @@ def construir_registro(fuente, anterior=None, ahora=None):
             "pronosticos_registrados": len(pronosticos),
             "nuevos_en_ejecucion": nuevos,
             "descartados_por_validacion": descartados,
-            "pendientes": len(pronosticos) - len(cerrados),
+            "pendientes": pendientes,
+            "partidos_finalizados_sin_datos": sin_datos,
+            "evaluados_en_ejecucion": evaluados_ejecucion,
             "evaluados": len(cerrados),
             "aciertos": aciertos,
             "fallos": len(cerrados) - aciertos,
@@ -161,7 +266,9 @@ def ejecutar(entrada=ARCHIVO_ENTRADA, salida=ARCHIVO_SALIDA):
     destino = Path(salida)
     if destino.exists():
         anterior = json.loads(destino.read_text(encoding="utf-8"))
-    resultado = construir_registro(fuente, anterior)
+    historico_path = Path("datos/historico_resultados.json")
+    historico = json.loads(historico_path.read_text(encoding="utf-8")) if historico_path.exists() else {}
+    resultado = construir_registro(fuente, anterior, historico=historico)
     destino.parent.mkdir(parents=True, exist_ok=True)
     temporal = destino.with_suffix(destino.suffix + ".tmp")
     temporal.write_text(json.dumps(resultado, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
