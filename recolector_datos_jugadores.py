@@ -94,7 +94,7 @@ def fixtures_prioritarios_1xbet(partidos, snapshot, momento, max_dias=7):
     return prioritarios
 
 
-def planificar(partidos, estado, momento, prioritarios_1xbet=None):
+def planificar(partidos, estado, momento, prioritarios_1xbet=None, solo_alineaciones=False):
     """Devuelve fixtures próximos para alineación y finalizados para stats individuales."""
     registros = estado.get("fixtures") or {}
     proximos, finalizados = [], []
@@ -136,7 +136,10 @@ def planificar(partidos, estado, momento, prioritarios_1xbet=None):
     finalizados.sort(key=lambda x: (str((x[1].get("fixture") or {}).get("id")) not in prioritarios_1xbet, -x[0].timestamp()))
     limite = max(1, MAX_FIXTURES_POR_EJECUCION)
     tareas_alineacion = [("alineacion", p) for _, p in proximos]
-    tareas_rendimiento = [("rendimiento_individual", p) for _, p in finalizados]
+    tareas_rendimiento = [] if solo_alineaciones else [("rendimiento_individual", p) for _, p in finalizados]
+
+    if solo_alineaciones:
+        return tareas_alineacion[:limite]
 
     # Evita que una cola de partidos próximos consuma las cuatro plazas y
     # deje sin consultar indefinidamente el rendimiento de partidos finalizados.
@@ -261,7 +264,7 @@ def marca_respuesta(datos, estado_disponible="disponible"):
     return {"estado": estado_disponible if datos else "sin_datos", "datos": datos}
 
 
-def ejecutar():
+def ejecutar(solo_alineaciones=False):
     if not ENTRADA.exists():
         raise RuntimeError("No existe datos/partidos.json; no se consulta la API.")
     clave = os.environ.get("API_FOOTBALL_KEY", "").strip()
@@ -275,13 +278,17 @@ def ejecutar():
     registros = estado.setdefault("fixtures", {})
     momento = ahora()
     snapshot_cuotas = cargar_json(ARCHIVO_CUOTAS, {})
-    prioritarios_1xbet = fixtures_prioritarios_1xbet(partidos, snapshot_cuotas, momento)
+    # La captura frecuente de alineaciones no depende de cuotas ni consulta bajas.
+    prioritarios_1xbet = (
+        set() if solo_alineaciones
+        else fixtures_prioritarios_1xbet(partidos, snapshot_cuotas, momento)
+    )
     sello = momento.isoformat()
     solicitudes = 0
     restantes = None
 
     # Una sola consulta agrupada de bajas para hasta 20 fixtures próximos.
-    ids = fixtures_para_bajas(partidos, momento, estado, prioritarios_1xbet)
+    ids = [] if solo_alineaciones else fixtures_para_bajas(partidos, momento, estado, prioritarios_1xbet)
     debe_actualizar_bajas = bool(ids)
     if debe_actualizar_bajas:
         respuesta, restantes = llamada_api("injuries", {"ids": "-".join(ids)}, clave)
@@ -297,8 +304,21 @@ def ejecutar():
             registro["bajas_consultadas_en"] = sello
         estado["bajas_actualizadas_en"] = sello
 
+    tareas = planificar(
+        partidos, estado, momento, prioritarios_1xbet,
+        solo_alineaciones=solo_alineaciones,
+    )
+    if solo_alineaciones and not tareas:
+        print(json.dumps({
+            "modo": "solo_alineaciones",
+            "solicitudes": 0,
+            "alineaciones_pendientes": 0,
+            "sin_trabajo": True,
+        }, ensure_ascii=False))
+        return
+
     tareas_procesadas = 0
-    for tipo, partido in planificar(partidos, estado, momento, prioritarios_1xbet):
+    for tipo, partido in tareas:
         if tareas_procesadas >= MAX_FIXTURES_POR_EJECUCION:
             break
         fixture = partido.get("fixture") or {}
@@ -318,9 +338,11 @@ def ejecutar():
 
     estado["actualizado_en"] = sello
     estado["ultima_ejecucion"] = {
+        "modo": "solo_alineaciones" if solo_alineaciones else "completo",
         "solicitudes": solicitudes,
         "restantes_api": restantes,
         "fixtures_bajas": len(ids) if debe_actualizar_bajas else 0,
+        "alineaciones_consultadas": tareas_procesadas if solo_alineaciones else sum(1 for tipo, _ in tareas[:tareas_procesadas] if tipo == "alineacion"),
         "limite_fixtures": MAX_FIXTURES_POR_EJECUCION,
         "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
     }
@@ -329,6 +351,21 @@ def ejecutar():
 
 
 def main():
+    if "--solo-alineaciones" in sys.argv:
+        partidos = cargar_json(ENTRADA, {"partidos": []}).get("partidos", [])
+        estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
+        tareas = planificar(partidos, estado, ahora(), solo_alineaciones=True)
+        print(f"Plan de alineaciones: {len(tareas)} fixtures dentro de ventana; no se consultan bajas ni estadísticas individuales.")
+        for _, partido in tareas:
+            fixture = partido.get("fixture") or {}
+            equipos = partido.get("teams") or {}
+            print(f"- alineacion: {fixture.get('id')} | {(equipos.get('home') or {}).get('name')} vs {(equipos.get('away') or {}).get('name')}")
+        if "--ejecutar" in sys.argv:
+            ejecutar(solo_alineaciones=True)
+        else:
+            print("Modo seguro: no se consumió API-Football. Añade --ejecutar para autorizar la captura.")
+        return
+
     if "--solo-bajas-fixture" in sys.argv:
         indice = sys.argv.index("--solo-bajas-fixture")
         if indice + 1 >= len(sys.argv):
