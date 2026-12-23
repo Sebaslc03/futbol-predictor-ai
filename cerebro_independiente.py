@@ -265,10 +265,18 @@ def estimate(rows, fixture, metric, side):
             a_for = team_sample(rows, away_id, "visitante", metric)
             h_against = team_sample(rows, home_id, "contra_local", metric)
             a_against = team_sample(rows, away_id, "contra_visitante", metric)
-            league_home = mean([r["goals_home"] for r in rows if r["liga_id"] == league_id])
-            league_away = mean([r["goals_away"] for r in rows if r["liga_id"] == league_id])
+            league_rows = [
+                r for r in rows
+                if r["liga_id"] == league_id and r["fecha"] < datetime.now(timezone.utc)
+            ]
             if min(map(len, (h_for, a_for, h_against, a_against))) < MIN_MUESTRA_EQUIPO:
                 return None
+            # La referencia de la competición requiere al menos 12 resultados
+            # finalizados; un único partido no debe servir como media de liga.
+            if len(league_rows) < MIN_MUESTRA_LIGA:
+                return None
+            league_home = mean([r["goals_home"] for r in league_rows])
+            league_away = mean([r["goals_away"] for r in league_rows])
             home_rate = (mean(h_for) + mean(a_against)) / 2
             away_rate = (mean(a_for) + mean(h_against)) / 2
             return home_rate + away_rate if league_home is not None and league_away is not None else None
