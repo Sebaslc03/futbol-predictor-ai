@@ -13,6 +13,20 @@ PROBABILIDAD_MINIMA = 65.0
 CONFIANZAS_PERMITIDAS = {"Media", "Alta"}
 
 
+def fecha_futura(valor, ahora):
+    """Solo admite partidos con fecha/hora verificable posterior al momento de captura."""
+    if not valor:
+        return False
+    try:
+        fecha = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+        if fecha.tzinfo is None:
+            fecha = fecha.replace(tzinfo=timezone.utc)
+        referencia = ahora if ahora.tzinfo else ahora.replace(tzinfo=timezone.utc)
+        return fecha > referencia
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
 def construir_registro(fuente, anterior=None, ahora=None):
     """Copia únicamente oportunidades ya elegibles por el selector VORTEX."""
     ahora = ahora or datetime.now(timezone.utc)
@@ -52,6 +66,10 @@ def construir_registro(fuente, anterior=None, ahora=None):
                 descartados += 1
                 continue
             confianza = candidato.get("confianza_modelo", partido.get("confianza"))
+            fecha_partido = partido.get("fecha", candidato.get("fecha"))
+            if not fecha_futura(fecha_partido, ahora):
+                descartados += 1
+                continue
             if (prob < PROBABILIDAD_MINIMA or prob > 100
                     or confianza not in CONFIANZAS_PERMITIDAS):
                 descartados += 1
@@ -69,7 +87,7 @@ def construir_registro(fuente, anterior=None, ahora=None):
                 "id": pid,
                 "modelo_version": VERSION,
                 "fixture_id": str(fixture_id),
-                "fecha": partido.get("fecha", candidato.get("fecha")),
+                "fecha": fecha_partido,
                 "liga": partido.get("liga", candidato.get("liga")),
                 "pais": partido.get("pais", candidato.get("pais")),
                 "local": partido.get("local", candidato.get("local")),
