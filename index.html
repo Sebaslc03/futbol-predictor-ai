@@ -5371,12 +5371,15 @@ function mostrarCentroOportunidades(){
         '</article>';
       }).join("")+'</div></section>'
     :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">⏳ OPORTUNIDADES SIN CUOTA VÁLIDA 1xBet</h3><p class="rendimiento-nota">No hay análisis validados pendientes de cuota válida para los próximos 7 días.</p></section>';
+  // Los paneles auxiliares quedan plegados: la vista principal conserva un máximo de 12 tarjetas.
+  // No se borra ni modifica ningún registro; los paneles siguen disponibles al desplegarlos.
+  const auxiliaresPlegados='<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">⏳ Oportunidades sin cuota válida · '+candidatosMotorPendientes.length+' pendientes</summary>'+bloqueMotorPendiente+'</details>'+
+    '<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · '+oportunidadesPrincipales.length+' registros</summary>'+bloqueOportunidadesConfirmadas+'</details>'+
+    bloqueResultadosCerrados;
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">Todavía no hay combos registrados como enviados a Telegram.</div>'+
-      bloqueMotorPendiente+
-      bloqueOportunidadesConfirmadas+
-      bloqueResultadosCerrados;
+      auxiliaresPlegados;
     return;
   }
   const combosGanados=tarjetasCombos.filter(g=>g.estado==="Acertada").length;
@@ -5490,9 +5493,7 @@ function mostrarCentroOportunidades(){
       '</article>';
     }).join("")+
     '</div><p class="rendimiento-nota">Los combos se liquidan según sus selecciones. Los partidos muestran marcador y estado real; los mercados sin regla de liquidación inequívoca permanecen pendientes de evaluación.</p>'+
-    bloqueMotorPendiente+
-    bloqueOportunidadesConfirmadas+
-    bloqueResultadosCerrados;
+    auxiliaresPlegados;
   destino.onclick=event=>{
     const botonCombo=event.target.closest("button[data-ocultar-combo]");
     if(botonCombo){
