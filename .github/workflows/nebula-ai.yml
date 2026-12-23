@@ -81,22 +81,22 @@ jobs:
           fi
           git commit -m "Actualizar análisis independiente NÉBULA AI"
 
-          for intento in 1 2 3; do
+          # VORTEX y NÉBULA publican archivos distintos en main.
+          # Rebasar el commit de NÉBULA sobre cada actualización remota evita
+          # descartar trabajo de otros motores y conserva el resultado calculado.
+          for intento in 1 2 3 4 5 6 7 8; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              echo "No se pudo rebasar el resultado NÉBULA; se detiene sin sobrescribir datos."
+              git rebase --abort || true
+              exit 1
+            fi
             if git push origin HEAD:main; then
               echo "RESULTADOS DE NÉBULA GUARDADOS."
               exit 0
             fi
-            echo "La rama cambió durante la publicación; se recalculará sobre la última versión remota."
-            git fetch origin main
-            git reset --hard origin/main
-            python -u cerebro_independiente.py
-            git add datos/cerebro_sombra.json
-            if git diff --cached --quiet; then
-              echo "La versión remota ya contiene el resultado más reciente."
-              exit 0
-            fi
-            git commit -m "Recalcular resultados independientes NÉBULA AI"
-            sleep 2
+            echo "Conflicto de publicación: intento ${intento}/8; se reintentará sobre main actualizado."
+            sleep 3
           done
-          echo "ERROR: NÉBULA no pudo publicar su registro tras tres intentos."
+          echo "ERROR: NÉBULA no pudo publicar su registro tras ocho intentos."
           exit 1
