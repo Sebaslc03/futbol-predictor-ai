@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 import recolector_datos_jugadores as r
@@ -165,7 +166,7 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
     def test_modo_solo_alineaciones_respeta_limite_por_ejecucion(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 6)]
-        with unittest.mock.patch.object(r, "MAX_FIXTURES_POR_EJECUCION", 2):
+        with patch.object(r, "MAX_FIXTURES_POR_EJECUCION", 2):
             tareas = r.planificar(partidos, {"fixtures": {}}, ahora, solo_alineaciones=True)
         self.assertEqual([p["fixture"]["id"] for _, p in tareas], [1, 2])
 
