@@ -418,6 +418,8 @@ jobs:
           partidos_con_estadisticas = 0
           partidos_sin_estadisticas = 0
           errores_estadisticas = 0
+          # Resumen de cobertura por competición para detectar dónde responde la API.
+          cobertura_por_liga = {}
 
           if ids:
               slot = int(datetime.now().timestamp() // 300)
@@ -462,6 +464,11 @@ jobs:
               http_status = "sin_respuesta"
               cantidad_bloques = 0
               cantidad_valores = 0
+              resumen_liga = cobertura_por_liga.setdefault(liga_nombre, {
+                  "consultas": 0, "datos_nuevos": 0, "respuestas_vacias": 0,
+                  "conserva_previos": 0, "errores": 0, "valores": 0
+              })
+              resumen_liga["consultas"] += 1
 
               try:
                   solicitud_stats = Request(url_stats, headers=CABECERAS)
@@ -500,6 +507,14 @@ jobs:
                       partidos_sin_estadisticas += 1
                       resultado_stats = "respuesta_vacia"
 
+                  if resultado_stats == "datos_recibidos":
+                      resumen_liga["datos_nuevos"] += 1
+                  elif resultado_stats == "respuesta_vacia_se_conservan_datos_previos":
+                      resumen_liga["conserva_previos"] += 1
+                  else:
+                      resumen_liga["respuestas_vacias"] += 1
+                  resumen_liga["valores"] += cantidad_valores
+
                   print(
                       f"DIAG_STATS fixture={fixture_id} | {equipo_local} vs {equipo_visitante} "
                       f"| liga={liga_nombre} | estado={estado_fixture.get('short')} "
@@ -512,6 +527,7 @@ jobs:
                   cuerpo = error.read().decode("utf-8", errors="replace")
                   http_status = error.code
                   errores_estadisticas += 1
+                  resumen_liga["errores"] += 1
                   partido["estadisticas_estado"] = (
                       "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
                       else "error_consulta"
@@ -529,6 +545,7 @@ jobs:
 
               except Exception as error:
                   errores_estadisticas += 1
+                  resumen_liga["errores"] += 1
                   partido["estadisticas_estado"] = (
                       "disponibles" if tiene_estadisticas_reales(partido.get("estadisticas"))
                       else "error_consulta"
@@ -664,6 +681,20 @@ jobs:
           print("Partidos con estadísticas reales:", partidos_con_estadisticas)
           print("Partidos sin estadísticas:", partidos_sin_estadisticas)
           print("Errores de estadísticas:", errores_estadisticas)
+          print("COBERTURA_STATS_POR_LIGA:")
+          for nombre_liga, datos_liga in sorted(
+              cobertura_por_liga.items(),
+              key=lambda item: (-item[1]["datos_nuevos"], item[0])
+          ):
+              print(
+                  f"COBERTURA_LIGA liga={nombre_liga} "
+                  f"| consultas={datos_liga['consultas']} "
+                  f"| datos_nuevos={datos_liga['datos_nuevos']} "
+                  f"| respuestas_vacias={datos_liga['respuestas_vacias']} "
+                  f"| conserva_previos={datos_liga['conserva_previos']} "
+                  f"| errores={datos_liga['errores']} "
+                  f"| valores={datos_liga['valores']}"
+              )
           print("Solicitudes restantes:", restantes)
           print("Archivo:", archivo)
           print("--------------------------------")
