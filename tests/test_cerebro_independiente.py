@@ -147,13 +147,20 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_CUOTAS_1XBET", "F_SALIDA"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_SALIDA"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
         self.assertEqual(cerebro.F_CUOTAS_1XBET, cerebro.DATA / "cuotas_1xbet.json")
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
+
+    def test_nebula_declares_statistical_markets_without_odds(self):
+        self.assertEqual(
+            cerebro.MERCADOS_SIN_CUOTAS,
+            ("Más de 1.5 goles", "Más de 2.5 goles", "Menos de 3.5 goles"),
+        )
+        self.assertEqual(cerebro.PROB_MIN, 65.0)
 
     def test_player_context_is_attached_without_changing_probability(self):
         fixture = {
