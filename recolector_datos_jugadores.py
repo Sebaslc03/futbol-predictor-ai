@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 BASE = "https://v3.football.api-sports.io"
 ENTRADA = Path("datos/partidos.json")
 SALIDA = Path("datos/datos_jugadores.json")
+ARCHIVO_CUOTAS = Path("datos/cuotas_1xbet.json")
 TZ = ZoneInfo("America/Bogota")
 MAX_FIXTURES_POR_EJECUCION = int(os.environ.get("VORTEX_JUGADORES_MAX_FIXTURES", "4"))
 VENTANA_ALINEACION_MIN = 120
@@ -66,7 +67,34 @@ def guardar_json_seguro(ruta, datos):
     temporal.replace(ruta)
 
 
-def planificar(partidos, estado, momento):
+def fixtures_prioritarios_1xbet(partidos, snapshot, momento, max_dias=7):
+    """Fixtures con precio 1xBet confirmado recientemente; solo ordena, no consulta API."""
+    cuotas = (snapshot or {}).get("partidos") or {}
+    prioritarios = set()
+    for partido in partidos:
+        fixture = partido.get("fixture") or {}
+        fid = str(fixture.get("id") or "")
+        fecha = fecha_fixture(partido)
+        if not fid or fecha is None or not momento <= fecha <= momento + timedelta(days=max_dias):
+            continue
+        registro = cuotas.get(fid) or {}
+        for dato in (registro.get("cuotas") or {}).values():
+            if not isinstance(dato, dict) or str(dato.get("bookmaker_id")) != "11" or dato.get("estado") != "confirmada":
+                continue
+            sello = dato.get("confirmada_en") or dato.get("actualizada_en")
+            try:
+                confirmada = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+                confirmada = confirmada.replace(tzinfo=TZ) if confirmada.tzinfo is None else confirmada.astimezone(TZ)
+            except (TypeError, ValueError):
+                continue
+            edad = (momento - confirmada).total_seconds() / 3600
+            if -0.05 <= edad <= 72:
+                prioritarios.add(fid)
+                break
+    return prioritarios
+
+
+def planificar(partidos, estado, momento, prioritarios_1xbet=None):
     """Devuelve fixtures próximos para alineación y finalizados para stats individuales."""
     registros = estado.get("fixtures") or {}
     proximos, finalizados = [], []
@@ -103,8 +131,9 @@ def planificar(partidos, estado, momento):
                 except (TypeError, ValueError):
                     pass
             finalizados.append((fecha, partido))
-    proximos.sort(key=lambda x: x[0])
-    finalizados.sort(key=lambda x: x[0], reverse=True)
+    prioritarios_1xbet = {str(x) for x in (prioritarios_1xbet or set())}
+    proximos.sort(key=lambda x: (str((x[1].get("fixture") or {}).get("id")) not in prioritarios_1xbet, x[0]))
+    finalizados.sort(key=lambda x: (str((x[1].get("fixture") or {}).get("id")) not in prioritarios_1xbet, -x[0].timestamp()))
     limite = max(1, MAX_FIXTURES_POR_EJECUCION)
     tareas_alineacion = [("alineacion", p) for _, p in proximos]
     tareas_rendimiento = [("rendimiento_individual", p) for _, p in finalizados]
@@ -120,9 +149,10 @@ def planificar(partidos, estado, momento):
     return (tareas_rendimiento or tareas_alineacion)[:limite]
 
 
-def fixtures_para_bajas(partidos, momento, estado_datos=None):
+def fixtures_para_bajas(partidos, momento, estado_datos=None, prioritarios_1xbet=None):
     """Selecciona bajas por fixture; prioriza Colombia y respeta cooldown individual."""
     elegibles = []
+    prioritarios_1xbet = {str(x) for x in (prioritarios_1xbet or set())}
     registros = (estado_datos or {}).get("fixtures") or {}
     for indice, partido in enumerate(partidos):
         fecha = fecha_fixture(partido)
@@ -139,10 +169,11 @@ def fixtures_para_bajas(partidos, momento, estado_datos=None):
             except (TypeError, ValueError):
                 pass
         pais = ((partido.get("league") or {}).get("country") or "")
-        prioridad = 0 if pais == "Colombia" else 1
-        elegibles.append((prioridad, fecha, indice, str(fid)))
-    elegibles.sort(key=lambda item: (item[0], item[1], item[2]))
-    return [item[3] for item in elegibles[:20]]
+        prioridad_pais = 0 if pais == "Colombia" else 1
+        prioridad_cuota = 0 if str(fid) in prioritarios_1xbet else 1
+        elegibles.append((prioridad_cuota, prioridad_pais, fecha, indice, str(fid)))
+    elegibles.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+    return [item[4] for item in elegibles[:20]]
 
 
 def fixture_para_baja_unica(partidos, fixture_id, momento, estado_datos=None):
@@ -243,12 +274,14 @@ def ejecutar():
     estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
     registros = estado.setdefault("fixtures", {})
     momento = ahora()
+    snapshot_cuotas = cargar_json(ARCHIVO_CUOTAS, {})
+    prioritarios_1xbet = fixtures_prioritarios_1xbet(partidos, snapshot_cuotas, momento)
     sello = momento.isoformat()
     solicitudes = 0
     restantes = None
 
     # Una sola consulta agrupada de bajas para hasta 20 fixtures próximos.
-    ids = fixtures_para_bajas(partidos, momento, estado)
+    ids = fixtures_para_bajas(partidos, momento, estado, prioritarios_1xbet)
     debe_actualizar_bajas = bool(ids)
     if debe_actualizar_bajas:
         respuesta, restantes = llamada_api("injuries", {"ids": "-".join(ids)}, clave)
@@ -265,7 +298,7 @@ def ejecutar():
         estado["bajas_actualizadas_en"] = sello
 
     tareas_procesadas = 0
-    for tipo, partido in planificar(partidos, estado, momento):
+    for tipo, partido in planificar(partidos, estado, momento, prioritarios_1xbet):
         if tareas_procesadas >= MAX_FIXTURES_POR_EJECUCION:
             break
         fixture = partido.get("fixture") or {}
@@ -289,6 +322,7 @@ def ejecutar():
         "restantes_api": restantes,
         "fixtures_bajas": len(ids) if debe_actualizar_bajas else 0,
         "limite_fixtures": MAX_FIXTURES_POR_EJECUCION,
+        "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
     }
     guardar_json_seguro(SALIDA, estado)
     print(json.dumps(estado["ultima_ejecucion"], ensure_ascii=False))
