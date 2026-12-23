@@ -447,34 +447,13 @@ def run():
     }
     new_candidates = []
     for fixture in fixtures:
-        odds_originales = (quotes.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        odds_operativas = (quotes_operativas.get("partidos") or {}).get(fixture["fixture_id"], {}).get("cuotas", {})
-        for market, quote_data_original in odds_originales.items():
+        for market in MERCADOS_SIN_CUOTAS:
             counters["mercados_revisados"] += 1
             parsed = parse_market(market)
             if not parsed:
                 counters["mercado_no_soportado"] += 1
                 continue
             direction, line, metric, team_side = parsed
-            quote_status, price = diagnosticar_cuota(quotes, fixture["fixture_id"], market, now)
-            if quote_status == "pendiente":
-                counters["cuotas_pendientes_1xbet"] += 1
-                continue
-            if quote_status == "caducada":
-                counters["cuotas_caducadas_1xbet"] += 1
-                continue
-            if quote_status == "invalida":
-                counters["cuotas_invalidas_1xbet"] += 1
-                continue
-            if quote_status == "cuota_inferior":
-                counters["cuotas_inferiores_1_50_1xbet"] += 1
-                continue
-            # Segunda barrera: una cuota no llega al modelo si no sobrevivió al filtro.
-            quote_data = odds_operativas.get(market)
-            if not isinstance(quote_data, dict):
-                counters["cuotas_invalidas_1xbet"] += 1
-                continue
-            counters["cuotas_confirmadas_vigentes_1xbet"] += 1
             lam = estimate(history, fixture, metric, "partido" if metric == "goles" else team_side)
             prob_over = poisson_over(lam, line) if lam is not None else None
             if prob_over is None:
