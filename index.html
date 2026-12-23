@@ -5210,6 +5210,13 @@ function mostrarCentroOportunidades(){
         existente.combo_cuota_total=p.combo_cuota_total??existente.combo_cuota_total;
         existente.combo_casa=p.combo_casa||existente.combo_casa;
         existente.cuota_casa=p.cuota_casa||existente.cuota_casa;
+        // El registro oficial de Telegram es la fuente de verdad para la cuota capturada.
+        // No conservar una cuota antigua procedente de una tarjeta local desactualizada.
+        if(Number(p.cuota)>1)existente.cuota=p.cuota;
+        if(Number(p.cuota_1xbet)>1)existente.cuota_1xbet=p.cuota_1xbet;
+        if(p.cuota_1xbet_confirmada_en)existente.cuota_1xbet_confirmada_en=p.cuota_1xbet_confirmada_en;
+        if(p.cuota_1xbet_capturada_en)existente.cuota_1xbet_capturada_en=p.cuota_1xbet_capturada_en;
+        if(p.cuota_capturada_en)existente.cuota_capturada_en=p.cuota_capturada_en;
         existente._seguimientoTelegram=true;
       }
     });
@@ -5376,7 +5383,9 @@ function mostrarCentroOportunidades(){
           ?'<span class="estado-en-vivo" style="display:inline-flex;align-items:center;gap:6px;color:#ff3b4f!important;background:rgba(255,45,55,.18)!important;border:1px solid #ff3b4f!important;border-radius:20px;padding:5px 10px;font-weight:900;box-shadow:0 0 12px rgba(255,45,55,.28)">🔴 EN VIVO</span>'
           :tipoLive==="finalizados"
             ?'<span class="oportunidad-resultado">FINALIZADO</span>'
-            :'<span class="estado-pendiente">PENDIENTE</span>';
+            :tipoLive==="desactualizados"
+              ?'<span class="estado-pendiente">ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN</span>'
+              :'<span class="estado-pendiente">PENDIENTE</span>';
         const estadoPick=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>';
         const horaPartido=fechaHora(o.fecha);
         return '<div class="combo-seleccion-tarjeta">'+
