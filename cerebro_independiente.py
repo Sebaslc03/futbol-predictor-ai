@@ -243,9 +243,11 @@ def team_sample(rows, team_id, side, metric, league_id=None):
             value = row["goals_home"] if metric == "goles" else (row["stats"].get("local") or {}).get(metric)
         elif side == "visitante" and row["away_id"] == team_id:
             value = row["goals_away"] if metric == "goles" else (row["stats"].get("visitante") or {}).get(metric)
-        elif side == "contra_local" and row["away_id"] == team_id:
+        elif side == "contra_local" and row["home_id"] == team_id:
+            # Rival que enfrentó al equipo cuando jugó como local.
             value = row["goals_away"] if metric == "goles" else (row["stats"].get("visitante") or {}).get(metric)
-        elif side == "contra_visitante" and row["home_id"] == team_id:
+        elif side == "contra_visitante" and row["away_id"] == team_id:
+            # Rival que enfrentó al equipo cuando jugó como visitante.
             value = row["goals_home"] if metric == "goles" else (row["stats"].get("local") or {}).get(metric)
         else:
             continue
