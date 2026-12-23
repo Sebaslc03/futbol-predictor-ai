@@ -41,6 +41,28 @@ class PruebasTemporadaJugadores(unittest.TestCase):
         self.assertEqual(len(tareas), 2)
         self.assertEqual(tareas[0][2], 1)
 
+    def test_prioriza_estadisticas_de_equipos_con_cuota_1xbet_confirmada(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p1 = partido(1, ahora + timedelta(days=1), team_home=10, team_away=20, league=39)
+        p2 = partido(2, ahora + timedelta(days=1), team_home=30, team_away=40, league=1000)
+        snapshot = {"partidos": {"2": {"cuotas": {"Más de 2.5 goles": {
+            "bookmaker_id": 11, "estado": "confirmada", "cuota": 1.85,
+            "confirmada_en": ahora.isoformat()
+        }}}}}
+        prioritarios = r.fixtures_prioritarios_1xbet([p1, p2], snapshot, ahora)
+        tareas = r.planificar_paginas([p1, p2], {"competiciones": {}}, ahora, limite=1, prioritarios_1xbet=prioritarios)
+        self.assertEqual(tareas[0][1]["team_id"], 30)
+        self.assertEqual(tareas[0][1]["proximo_fixture"], 2)
+
+    def test_ignora_cuotas_que_no_son_1xbet_o_estan_caducadas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        p = partido(2, ahora + timedelta(days=1))
+        snapshot = {"partidos": {"2": {"cuotas": {
+            "otra": {"bookmaker_id": 8, "estado": "confirmada", "cuota": 1.8, "confirmada_en": ahora.isoformat()},
+            "vieja": {"bookmaker_id": 11, "estado": "caducada", "cuota": 1.8, "confirmada_en": ahora.isoformat()},
+        }}}}
+        self.assertEqual(r.fixtures_prioritarios_1xbet([p], snapshot, ahora), set())
+
     def test_omite_temporada_completa(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         p = partido(1, ahora + timedelta(days=1))
