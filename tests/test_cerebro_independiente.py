@@ -147,10 +147,11 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_SALIDA"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_LIGAS_PRIORITARIAS", "F_SALIDA"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
+        self.assertEqual(cerebro.F_LIGAS_PRIORITARIAS, cerebro.DATA / "ligas_prioritarias.json")
         self.assertEqual(cerebro.F_CUOTAS_1XBET, cerebro.DATA / "cuotas_1xbet.json")
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
@@ -320,6 +321,38 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(cerebro.team_sample(rows, "1", "contra_visitante", "goles"), [3.0])
         self.assertEqual(cerebro.team_sample(rows, "1", "contra_local", "corners"), [4.0])
         self.assertEqual(cerebro.team_sample(rows, "1", "contra_visitante", "corners"), [7.0])
+
+
+    def test_daily_cap_counts_previous_independent_versions_without_mixing_learning(self):
+        rows = [
+            {"modelo_version": "independiente_v3_sin_cuotas",
+             "capturado_en": "2026-12-23T02:05:00+00:00"},
+            {"modelo_version": "independiente_v2",
+             "capturado_en": "2026-12-23T02:10:00+00:00"},
+            {"modelo_version": cerebro.VERSION,
+             "capturado_en": "2026-12-23T03:00:00+00:00"},
+            {"modelo_version": "legacy",
+             "capturado_en": "2026-12-23T03:00:00+00:00"},
+            {"modelo_version": "independiente_v3_sin_cuotas",
+             "capturado_en": "2026-12-22T23:00:00+00:00"},
+        ]
+        self.assertEqual(
+            len(cerebro.independent_captures_today(rows, "2026-12-22")),
+            4,
+        )
+
+    def test_priority_leagues_are_sorted_before_fallback_leagues(self):
+        candidates = [
+            {"liga_id": "43", "probabilidad_cerebro": 92.0},
+            {"liga_id": "140", "probabilidad_cerebro": 65.5},
+            {"liga_id": "39", "probabilidad_cerebro": 70.0},
+            {"liga_id": "39", "probabilidad_cerebro": 75.0},
+        ]
+        ordered = cerebro.ordenar_candidatos_por_liga(candidates, ["39", "140"])
+        self.assertEqual(
+            [(p["liga_id"], p["probabilidad_cerebro"]) for p in ordered],
+            [("39", 75.0), ("39", 70.0), ("140", 65.5), ("43", 92.0)],
+        )
 
 
 if __name__ == "__main__":
