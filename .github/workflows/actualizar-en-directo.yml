@@ -91,7 +91,7 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_LIVE_STATS_PER_RUN: "6"
+          VORTEX_LIVE_STATS_PER_RUN: "12"
         run: |
           python - <<'PY'
           import json
@@ -394,11 +394,13 @@ jobs:
               ):
                   partido["events"] = eventos_anteriores
 
+          # No consumir consultas de estadísticas en partidos que aún no han iniciado.
+          estados_consulta_stats = {"1H", "HT", "2H", "ET", "BT", "LIVE", "INT"}
           ids = [
               str(p["fixture"]["id"])
               for p in partidos
               if p.get("fixture", {}).get("id") is not None
-              and str(p.get("fixture", {}).get("status", {}).get("short", "")).upper() in estados_activos
+              and str(p.get("fixture", {}).get("status", {}).get("short", "")).upper() in estados_consulta_stats
           ]
 
           consultas_estadisticas = 0
@@ -409,7 +411,7 @@ jobs:
           # 3. Consultar estadísticas por el endpoint correcto.
           # /fixtures?ids= devuelve datos del partido, no el bloque statistics.
           # /fixtures/statistics?fixture=ID es la fuente real de estadísticas.
-          # Se procesan hasta 6 encuentros por ejecución y se rota el lote
+          # Se procesan hasta 12 encuentros por ejecución y se rota el lote
           # cada 5 minutos para no consultar siempre los mismos partidos.
           limite_stats = max(1, min(15, int(os.environ.get("VORTEX_LIVE_STATS_PER_RUN", "2"))))
           consultas_estadisticas = 0
@@ -433,6 +435,13 @@ jobs:
               for p in partidos
               if p.get("fixture", {}).get("id") is not None
           }
+
+          # Consultar primero las competiciones prioritarias de VORTEX.
+          # Dentro de cada grupo, refrescar primero partidos con estadísticas ya disponibles.
+          ids.sort(key=lambda fixture_id: (
+              0 if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) in ligas_prioritarias else 1,
+              0 if tiene_estadisticas_reales(indice_partidos.get(fixture_id, {}).get("estadisticas")) else 1
+          ))
 
           ids_consultados = set()
           for fixture_id in ids_a_consultar:
