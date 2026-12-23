@@ -3306,7 +3306,7 @@ function tarjetaPartido(p){
 
   const pred=buscarPrediccion(f.id);
 
-  const enJuego=tipoEstado(estado.short)==="vivos";
+  const enJuego=tipoEstado(estado.short,f.date)==="vivos";
 
   let probabilidadesHTML="";
 
@@ -4901,7 +4901,7 @@ function mostrarCentroOportunidades(){
     if(!Number.isFinite(fecha))return;
     const id=String(o.fixture_id),partido=partidosPorId.get(id);
     const codigo=String(partido?.fixture?.status?.short||"").toUpperCase();
-    const enVivo=tipoEstado(codigo)==="vivos";
+    const enVivo=tipoEstado(codigo,partido?.fixture?.date)==="vivos";
     if(fecha>ahora||enVivo){
       const clave=claveOportunidad(o),auditoria=auditoriaPorClave.get(clave);
       mapa.set(clave,{...o,...(auditoria||{}),_auditoriaMotor:Boolean(auditoria),_enVivo:enVivo,_codigoEstado:codigo});
@@ -4930,14 +4930,14 @@ function mostrarCentroOportunidades(){
       estado:estadoFinal,
       resultado_real:auditoria?.resultado_real||p.resultado_real||null,
       _seguimientoTelegram:true,
-      _enVivo:tipoEstado(codigoPartido)==="vivos",
+      _enVivo:tipoEstado(codigoPartido,partido?.fixture?.date)==="vivos",
       _codigoEstado:codigoPartido||String(auditoria?.estado_fuente||p.estado_fuente||"").toUpperCase()
     });
   });
   auditoriaPorClave.forEach((r,clave)=>{
     const partido=partidosPorId.get(String(r.fixture_id));
     const codigo=String(partido?.fixture?.status?.short||r.estado_fuente||"").toUpperCase();
-    const enVivo=tipoEstado(codigo)==="vivos";
+    const enVivo=tipoEstado(codigo,partido?.fixture?.date)==="vivos";
     const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
     if(enVivo||finalizado){
       const telegram=mapa.get(clave);
@@ -5103,7 +5103,7 @@ function mostrarCentroOportunidades(){
     if(o._seguimientoTelegram||o.combo_id||estadosCerradosVortex.includes(o.estado)||!esOportunidadValidadaVortex(o))return false;
     const inicio=Date.parse(o.fecha||"");
     const partido=partidosPorId.get(String(o.fixture_id));
-    const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
+    const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
     const dato=obtenerCuota1xBet(o.fixture_id,o.mercado),precio=Number(dato?.cuota);
     return Number.isFinite(inicio)&&inicio>ahora&&tipo!=="vivos"&&tipo!=="finalizados"&&
       Number(o.probabilidad)>=65&&cuota1xBetVigente(dato)&&Number.isFinite(precio)&&precio>=1.50&&calcularEV(o)>=3;
@@ -5243,7 +5243,7 @@ function mostrarCentroOportunidades(){
       if(!esOportunidadValidadaVortex(o)||!Number.isFinite(prob)||prob<65)return false;
       if(!Number.isFinite(inicio)||inicio<ahora-24*60*60*1000||inicio>ahora+7*24*60*60*1000)return false;
       const partido=partidosPorId.get(String(o.fixture_id));
-      const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase());
+      const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
       if(inicio<=ahora&&tipo!=="vivos"&&tipo!=="finalizados")return false;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const vigente=cuota1xBetVigente(cuota);
@@ -5258,7 +5258,7 @@ function mostrarCentroOportunidades(){
       '<h3 style="margin:0 0 6px;color:#65d9ff">🎯 OPORTUNIDADES CONFIRMADAS · 1xBet</h3>'+
       '<p class="rendimiento-nota">Solo análisis validados con cuota real vigente ≥1.50 y valor esperado ≥3%. No significa que hayan sido enviados a Telegram.</p>'+
       '<div class="lista-oportunidades">'+oportunidadesPrincipales.map((o,i)=>{
-        const partido=partidosPorId.get(String(o.fixture_id)),fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase(),tipo=tipoEstado(codigo),goles=partido?.goals||{};
+        const partido=partidosPorId.get(String(o.fixture_id)),fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase(),tipo=tipoEstado(codigo,fixture.date),goles=partido?.goals||{};
         const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado),precio=Number(cuota?.cuota),prob=Number(o.probabilidad),ev=calcularEV(o);
         const marcador=goles.home!=null&&goles.away!=null?String(goles.home)+" - "+String(goles.away):"Por confirmar";
         const estado=tipo==="vivos"?'🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"") :tipo==="finalizados"?"FINALIZADO":"PENDIENTE · "+escapar(fechaHora(o.fecha));
@@ -5295,7 +5295,7 @@ function mostrarCentroOportunidades(){
       '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>{
         const partido=partidosPorId.get(String(o.fixture_id));
         const fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase();
-        const tipo=tipoEstado(codigo),goles=partido?.goals||{};
+        const tipo=tipoEstado(codigo,fixture.date),goles=partido?.goals||{};
         const datoCuotaPendiente=obtenerCuota1xBet(o.fixture_id,o.mercado);
         const cuotaPendienteVigente=cuota1xBetVigente(datoCuotaPendiente);
         const precioPendiente=Number(datoCuotaPendiente?.cuota);
@@ -5354,7 +5354,7 @@ function mostrarCentroOportunidades(){
         const fixtureLive=partidoLive?.fixture||{};
         const statusLive=fixtureLive.status||{};
         const codigoLive=String(statusLive.short||o.estado_fuente||"").toUpperCase();
-        const tipoLive=tipoEstado(codigoLive);
+        const tipoLive=tipoEstado(codigoLive,fixtureLive.date);
         const golesLive=partidoLive?.goals||{};
         const resultadoAutomatico=tipoLive==="finalizados"&&golesLive.home!=null&&golesLive.away!=null
           ?evaluarMercadoConMarcador(o,Number(golesLive.home),Number(golesLive.away)):null;
@@ -5404,7 +5404,7 @@ function mostrarCentroOportunidades(){
       const fixture=partido?.fixture||{};
       const status=fixture.status||{};
       const codigo=String(status.short||o.estado_fuente||"").toUpperCase();
-      const tipo=tipoEstado(codigo);
+      const tipo=tipoEstado(codigo,fixture.date);
       const goles=partido?.goals||{};
       const resultadoAutomatico=tipo==="finalizados"&&goles.home!=null&&goles.away!=null
         ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away)):null;
@@ -6916,7 +6916,11 @@ window.addEventListener("pageshow",actualizarAlVolver);
   const x=liveMap.get(String(p.fixture_id??""));
   if(!x)return {text:Date.parse(p.fecha)<=Date.now()?"ESTADO EN DIRECTO NO DISPONIBLE":"PENDIENTE · AÚN NO INICIA",cls:""};
   const fx=x.fixture||{},st=String(fx.status?.short||"").toUpperCase(),elapsed=fx.status?.elapsed,goals=x.goals||{},score=goals.home!=null&&goals.away!=null?goals.home+"-"+goals.away:null;
-  if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {text:"🔴 EN VIVO"+(elapsed!=null?" · "+elapsed+"’":"")+(score?" · "+score:""),cls:"en-vivo"};
+  if(["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"].includes(st)){
+   const kickoff=Date.parse(fx.date||p.fecha||"");
+   if(Number.isFinite(kickoff)&&Date.now()-kickoff>4*60*60*1000)return {text:"ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN"+(score?" · "+score:""),cls:"sin-confirmar"};
+   return {text:"🔴 EN VIVO"+(elapsed!=null?" · "+elapsed+"’":"")+(score?" · "+score:""),cls:"en-vivo"};
+  }
   if(["FT","AET","PEN"].includes(st))return {text:"FINALIZADO"+(score?" · "+score:"")+" · RESULTADO POR EVALUAR",cls:"finalizado"};
   if(["PST","CANC","ABD","AWD","WO"].includes(st))return {text:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"RESUELTO OFICIALMENTE",WO:"WALKOVER"})[st]||st,cls:"sin-confirmar"};
   return {text:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),cls:""};
