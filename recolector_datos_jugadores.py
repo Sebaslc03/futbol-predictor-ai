@@ -277,7 +277,7 @@ def ejecutar(solo_alineaciones=False):
     estado = cargar_json(SALIDA, {"version": 1, "fixtures": {}, "bajas_actualizadas_en": None})
     registros = estado.setdefault("fixtures", {})
     momento = ahora()
-    snapshot_cuotas = cargar_json(ARCHIVO_CUOTAS, {})
+    snapshot_cuotas = {} if solo_alineaciones else cargar_json(ARCHIVO_CUOTAS, {})
     # La captura frecuente de alineaciones no depende de cuotas ni consulta bajas.
     prioritarios_1xbet = (
         set() if solo_alineaciones
