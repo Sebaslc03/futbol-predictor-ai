@@ -7,10 +7,13 @@ on:
       - 'cerebro_independiente.py'
       - 'tests/test_cerebro_independiente.py'
       - 'contexto_jugadores.py'
+      - 'recolector_historico.py'
+      - 'tests/test_recolector_historico.py'
       - '.github/workflows/nebula-ai.yml'
   workflow_run:
     workflows:
       - Recolectar datos completos de jugadores
+      - Actualizar partidos, historial y predicciones
     types: [completed]
 
 permissions:
