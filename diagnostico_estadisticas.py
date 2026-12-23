@@ -321,7 +321,7 @@ def main():
             f"fixtures_ultima_vacia={liga['fixtures_ultima_consulta_vacia']}, "
             f"ultima_sin_bloques={liga['fixtures_ultima_consulta_sin_bloques']}, "
             f"ultima_completa={liga['fixtures_ultima_consulta_completa']}, "
-            f"ultima_parcial={liga['fixtures_ultima_consulta_parcial']}, 
+            f"ultima_parcial={liga['fixtures_ultima_consulta_parcial']}, "
             f"valores_nuevos_registrados={liga['valores_nuevos_registrados_por_fixture']}"
         )
     print("=" * 58)
