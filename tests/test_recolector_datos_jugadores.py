@@ -148,5 +148,26 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         estado = {"fixtures": {"1": {"bajas_consultadas_en": (ahora - timedelta(hours=25)).isoformat()}}}
         self.assertEqual(r.fixtures_para_bajas(partidos, ahora, estado), ["1"])
 
+
+    def test_modo_solo_alineaciones_excluye_bajas_y_rendimiento_individual(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        proximo = fixture(501, ahora + timedelta(minutes=60), "NS")
+        finalizado = fixture(502, ahora - timedelta(hours=2), "FT")
+        tareas = r.planificar(
+            [proximo, finalizado], {"fixtures": {}}, ahora,
+            solo_alineaciones=True,
+        )
+        self.assertEqual(
+            [(tipo, partido["fixture"]["id"]) for tipo, partido in tareas],
+            [("alineacion", 501)],
+        )
+
+    def test_modo_solo_alineaciones_respeta_limite_por_ejecucion(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 6)]
+        with unittest.mock.patch.object(r, "MAX_FIXTURES_POR_EJECUCION", 2):
+            tareas = r.planificar(partidos, {"fixtures": {}}, ahora, solo_alineaciones=True)
+        self.assertEqual([p["fixture"]["id"] for _, p in tareas], [1, 2])
+
 if __name__ == "__main__":
     unittest.main()
