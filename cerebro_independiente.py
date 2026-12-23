@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cerebro independiente v2: modelo propio, modo sombra y sin dependencia de VORTEX.
+"""Cerebro independiente v3: modelo propio en modo sombra y sin cuotas.
 
-Entradas: fixtures, histórico de resultados/estadísticas y cuotas 1xBet confirmadas.
+Entradas: fixtures e histórico de resultados/estadísticas verificadas.
 Salida exclusiva: datos/cerebro_sombra.json. Nunca lee predicciones.json ni escribe
 archivos oficiales, auditoría oficial o Telegram.
 """
@@ -536,7 +536,7 @@ def run():
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
-        "estado": "NÉBULA AI INDEPENDIENTE V2 · MODO PRUEBA",
+        "estado": "NÉBULA AI INDEPENDIENTE V3 · MODO ESTADÍSTICO SIN CUOTAS",
         "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent),
         "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
@@ -557,7 +557,7 @@ def run():
         "diagnostico_filtros": counters,
     }
     output = {
-        "version": 2, "modo": "sombra", "generado_en": now.isoformat(),
+        "version": 3, "modo": "prediccion_sin_cuotas_sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
