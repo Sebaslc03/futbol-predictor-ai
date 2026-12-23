@@ -29,7 +29,7 @@ class DiagnosticoFixtureOddsTests(unittest.TestCase):
 
         payload, meta = consultar("/fixtures?family=fouls", opener=opener)
         self.assertEqual(payload["data"][0]["id"], "ev_1")
-        self.assertEqual(meta, {"demo": True, "remaining": "91"})
+        self.assertEqual(meta, {"remaining": "91"})
         self.assertEqual(seen["authorization"], "Bearer demo")
         self.assertIn("family=fouls", seen["url"])
 
