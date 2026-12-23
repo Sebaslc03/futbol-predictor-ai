@@ -4001,6 +4001,7 @@ function htmlEstadisticasEnDirecto(partido){
   }else{
     let mensaje="La API todavía no ha entregado estadísticas para este partido.";
     if(estadoDatos==="pendientes")mensaje="Las estadísticas están pendientes de consulta.";
+    if(estadoDatos==="pendientes_cupo_consulta")mensaje="Este partido está en cola para la próxima consulta de estadísticas.";
     if(estadoDatos==="sin_datos_api")mensaje="La API respondió, pero todavía no publicó estadísticas para este encuentro.";
     if(estadoDatos==="sin_respuesta_api")mensaje="La API no devolvió el detalle estadístico de este partido.";
     if(estadoDatos==="error_consulta")mensaje="Falló la consulta de estadísticas en esta actualización.";
@@ -4052,7 +4053,8 @@ function htmlEstadisticasEnDirecto(partido){
       <h3>🕒 Eventos del encuentro</h3>
       ${htmlEventos}
       <p class="directo-estado">Partidos en directo: ${escapar(datosActualizacionDirecto?fechaHora(datosActualizacionDirecto):"No disponible")}</p>
-      <p class="directo-estado">Estadísticas: ${escapar(datosActualizacionEstadisticasDirecto?fechaHora(datosActualizacionEstadisticasDirecto):"No disponible")}</p>
+      <p class="directo-estado">Última captura de estadísticas de este partido: ${escapar(partido.estadisticas_actualizadas_en?fechaHora(partido.estadisticas_actualizadas_en):"Aún no capturadas")}</p>
+      <p class="directo-estado">Último ciclo general de estadísticas: ${escapar(datosActualizacionEstadisticasDirecto?fechaHora(datosActualizacionEstadisticasDirecto):"No disponible")}</p>
     </section>
   `;
 }
@@ -5950,7 +5952,8 @@ function sincronizarPartidosEnMemoria(){
       events:nuevo.events??base.events,
       statistics:nuevo.statistics??base.statistics,
       estadisticas:nuevo.estadisticas??base.estadisticas,
-      estadisticas_estado:nuevo.estadisticas_estado??base.estadisticas_estado
+      estadisticas_estado:nuevo.estadisticas_estado??base.estadisticas_estado,
+      estadisticas_actualizadas_en:nuevo.estadisticas_actualizadas_en??base.estadisticas_actualizadas_en
     };
 
   });
