@@ -90,6 +90,26 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
         self.assertEqual(len(ids), 20)
         self.assertEqual(ids[0], "1656656")
 
+    def test_prioriza_fixture_con_cuota_1xbet_confirmada_en_bajas(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(days=1), pais="Colombia") for i in range(1, 23)]
+        snapshot = {"partidos": {"22": {"cuotas": {"Más de 1.5 goles": {
+            "bookmaker_id": 11, "estado": "confirmada", "cuota": 1.80,
+            "confirmada_en": ahora.isoformat()
+        }}}}}
+        prioritarios = r.fixtures_prioritarios_1xbet(partidos, snapshot, ahora)
+        ids = r.fixtures_para_bajas(partidos, ahora, prioritarios_1xbet=prioritarios)
+        self.assertEqual(ids[0], "22")
+
+    def test_no_prioriza_cuota_de_otra_casa_ni_caducada(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(1, ahora + timedelta(days=1))]
+        snapshot = {"partidos": {"1": {"cuotas": {
+            "otra_casa": {"bookmaker_id": 8, "estado": "confirmada", "cuota": 1.8, "confirmada_en": ahora.isoformat()},
+            "caducada": {"bookmaker_id": 11, "estado": "caducada", "cuota": 1.8, "confirmada_en": ahora.isoformat()},
+        }}}}
+        self.assertEqual(r.fixtures_prioritarios_1xbet(partidos, snapshot, ahora), set())
+
     def test_fixture_unico_de_bajas_acepta_solo_fixture_colombiano_elegible(self):
         ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
         partido = fixture(1656656, ahora + timedelta(hours=24), pais="Colombia")
