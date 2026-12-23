@@ -503,7 +503,7 @@ def run():
     for p in already_today:
         used_fixtures[str(p.get("fixture_id"))] += 1
     remaining = max(0, MAX_DIA - len(already_today))
-    new_candidates.sort(key=lambda p: (p["probabilidad_cerebro"], p["cuota_casa"]), reverse=True)
+    new_candidates.sort(key=lambda p: p["probabilidad_cerebro"], reverse=True)
     for p in new_candidates:
         if remaining <= 0:
             counters["limite_diario"] += 1
@@ -519,7 +519,6 @@ def run():
     predictions = list(current.values())
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
-    actualizar_estado_cuotas_predicciones(predictions, quotes, now)
     predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
     independent = [p for p in predictions if p.get("modelo_version") == VERSION]
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
@@ -529,8 +528,8 @@ def run():
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
     if counters["pronosticos_nuevos_generados"] > 0:
         functional_status = "operativo_sombra_con_pronosticos_nuevos"
-    elif counters["cuotas_confirmadas_vigentes_1xbet"] == 0:
-        functional_status = "bloqueado_sin_cuotas_1xbet_confirmadas"
+    elif counters["estadisticas_insuficientes"] > 0:
+        functional_status = "sin_pronosticos_suficientemente_respaldados"
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
