@@ -2939,20 +2939,24 @@ function fechaHora(fecha){
 
 // ESTADOS DE LOS PARTIDOS
 
-function tipoEstado(codigo){
+function tipoEstado(codigo,fechaInicio){
 
   const s=String(codigo||"").toUpperCase();
+  const estadosVivos=["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"];
 
-  if([
-    "1H","HT","2H","ET","BT",
-    "P","LIVE","INT","SUSP"
-  ].includes(s)){
-    return "vivos";
+  // Una respuesta antigua de la API no puede mantener un partido en vivo
+  // indefinidamente. Si han pasado más de 4 horas desde el inicio programado,
+  // el estado se considera desactualizado (no se inventa un resultado final).
+  if(estadosVivos.includes(s) && fechaInicio){
+    const inicio=Date.parse(fechaInicio);
+    if(Number.isFinite(inicio) && Date.now()-inicio>4*60*60*1000){
+      return "desactualizados";
+    }
   }
 
-  if([
-    "FT","AET","PEN","AWD","WO"
-  ].includes(s)){
+  if(estadosVivos.includes(s))return "vivos";
+
+  if(["FT","AET","PEN","AWD","WO"].includes(s)){
     return "finalizados";
   }
 
@@ -3209,7 +3213,7 @@ function obtenerFiltrados(){
 
     const coincideEstado=
       filtroActual==="todos"||
-      tipoEstado(f.status?.short)===filtroActual;
+      tipoEstado(f.status?.short,f.date)===filtroActual;
 
     const coincidePais=
       !pais||liga.country===pais;
@@ -3233,8 +3237,8 @@ function obtenerFiltrados(){
       finalizados:2
     };
 
-    const ea=prioridad[tipoEstado(a.fixture?.status?.short)];
-    const eb=prioridad[tipoEstado(b.fixture?.status?.short)];
+    const ea=prioridad[tipoEstado(a.fixture?.status?.short,a.fixture?.date)];
+    const eb=prioridad[tipoEstado(b.fixture?.status?.short,b.fixture?.date)];
 
     if(ea!==eb)return ea-eb;
 
@@ -3607,7 +3611,7 @@ function htmlGrupos(partidos){
  // estado, proximidad y disponibilidad de datos. No representa volumen de apuestas.
 function puntuacionPopularidadVortex(p){
   const liga=normalizarTexto(p.league?.name||"");
-  const estado=tipoEstado(p.fixture?.status?.short);
+  const estado=tipoEstado(p.fixture?.status?.short,p.fixture?.date);
   const fecha=new Date(p.fixture?.date||0).getTime();
   const ahora=Date.now();
   const horas=(fecha-ahora)/3600000;
@@ -3647,7 +3651,7 @@ function obtenerPartidosPopulares(){
     if(id===null||id===undefined)return;
     const estado=String(p.fixture?.status?.short||"").toUpperCase();
     if(["FT","AET","PEN","AWD","WO","PST","CANC","ABD"].includes(estado))return;
-    const enJuego=tipoEstado(estado)==="vivos";
+    const enJuego=tipoEstado(estado,p.fixture?.date)==="vivos";
     const fecha=new Date(p.fixture?.date||0).getTime();
     if(!enJuego&&(!Number.isFinite(fecha)||fecha<Date.now()))return;
     const anterior=unicos.get(String(id));
@@ -3672,7 +3676,7 @@ function mostrarPartidosPopulares(){
   }
   destino.innerHTML=destacados.map((item,i)=>{
     const p=item.partido;
-    const estado=tipoEstado(p.fixture?.status?.short);
+    const estado=tipoEstado(p.fixture?.status?.short,p.fixture?.date);
     const etiqueta=estado==="vivos"?"🔴 EN DIRECTO":i<3?"★ PRIORIDAD ALTA":"COMPETICIÓN DESTACADA";
     return '<div class="popular-match"><div class="popular-rank"><strong>#'+(i+1)+'</strong><span>'+etiqueta+'</span></div>'+tarjetaPartido(p)+'</div>';
   }).join("");
@@ -3722,7 +3726,7 @@ function esPartidoEnJuego(p){
 
   const estado=p.fixture?.status?.short;
 
-  return tipoEstado(estado)==="vivos";
+  return tipoEstado(estado,p.fixture?.date)==="vivos";
 
 }
 
