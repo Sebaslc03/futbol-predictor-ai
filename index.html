@@ -5123,9 +5123,18 @@ function mostrarCentroOportunidades(){
   // envíos Telegram, resultados cerrados, oportunidades confirmadas y tarjetas
   // previamente archivadas. La lista se deduplica por partido + mercado.
   // No reducir el panel exclusivamente a los envíos Telegram.
-  const tarjetasArchivadasLocales=vigentes.filter(o=>o._archivada);
+  // Recuperar únicamente las tarjetas recientes del archivo local (ventana móvil de 72 h).
+  // Los combos oficiales conservan su historial completo por separado.
+  const limiteTarjetasRecientes=Date.now()-72*60*60*1000;
+  const esTarjetaReciente=o=>{
+    const sello=o?.generada_en||o?.enviada_en||o?.fecha||o?.created_at;
+    const fecha=Date.parse(sello||"");
+    return Number.isFinite(fecha)&&fecha>=limiteTarjetasRecientes&&fecha<=Date.now()+6*60*60*1000;
+  };
+  const tarjetasArchivadasLocales=vigentes.filter(o=>o._archivada&&esTarjetaReciente(o));
+  const resultadosCerradosRecientes=resultadosCerrados.filter(esTarjetaReciente);
   const tarjetasVisiblesPorClave=new Map();
-  [...tarjetasArchivadasLocales,...tarjetasTelegramOficiales,...resultadosCerrados,...oportunidadesPrincipales]
+  [...tarjetasArchivadasLocales,...tarjetasTelegramOficiales,...resultadosCerradosRecientes,...oportunidadesPrincipales]
     .forEach(o=>{
       const clave=claveOportunidad(o);
       if(!ocultas[clave])tarjetasVisiblesPorClave.set(clave,o);
