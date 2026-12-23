@@ -1,6 +1,9 @@
 name: Resultados de pronósticos VORTEX AI por Telegram
 
 'on':
+  push:
+    paths:
+      - .github/workflows/resultados-telegram.yml
   workflow_dispatch:
   schedule:
     # Respaldo periódico si no llega el evento de actualización de partidos.
