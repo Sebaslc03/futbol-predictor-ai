@@ -101,15 +101,85 @@ def extract_stats(record):
 
 
 def historical_rows():
+    """Combina el histórico persistido con finales recientes de partidos.json.
+
+    El motor VORTEX ya utiliza ambas fuentes. NÉBULA debe disponer de la misma
+    muestra de resultados verificados sin esperar al siguiente ciclo histórico.
+    Se deduplica por fixture y se fusionan estadísticas por equipo sin reemplazar
+    valores existentes por nulos.
+    """
     hist = load(F_HISTORICO, {})
     rows = hist if isinstance(hist, list) else hist.get("partidos", [])
-    result = []
+    por_fixture = {}
     for row in rows if isinstance(rows, list) else []:
-        if not isinstance(row, dict) or str(row.get("estado", "FT")).upper() not in {"FT", "AET", "PEN", "AWD", "WO"}:
+        if not isinstance(row, dict) or row.get("fixture_id") is None:
+            continue
+        por_fixture[str(row["fixture_id"])] = dict(row)
+
+    partidos = load(F_PARTIDOS, {})
+    actuales = partidos.get("partidos", []) if isinstance(partidos, dict) else []
+    finales = {"FT", "AET", "PEN", "AWD", "WO"}
+    campos_stats = ("corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas")
+
+    for raw in actuales if isinstance(actuales, list) else []:
+        if not isinstance(raw, dict):
+            continue
+        fixture = raw.get("fixture") or {}
+        estado = str((fixture.get("status") or {}).get("short") or "").upper()
+        fid = fixture.get("id")
+        teams = raw.get("teams") or {}
+        home, away = teams.get("home") or {}, teams.get("away") or {}
+        league = raw.get("league") or {}
+        goals = raw.get("goals") or {}
+        gh, ga = number(goals.get("home")), number(goals.get("away"))
+        if (estado not in finales or fid is None or gh is None or ga is None
+                or home.get("id") is None or away.get("id") is None):
+            continue
+
+        key_fixture = str(fid)
+        incoming_stats = extract_stats(raw)
+        incoming = {
+            "fixture_id": key_fixture,
+            "fecha": fixture.get("date"),
+            "liga_id": league.get("id"),
+            "local_id": home.get("id"),
+            "visitante_id": away.get("id"),
+            "local": home.get("name"),
+            "visitante": away.get("name"),
+            "goles_local": gh,
+            "goles_visitante": ga,
+            "estado": estado,
+            "estadisticas": {"por_equipo": incoming_stats},
+        }
+        previous = por_fixture.get(key_fixture)
+        if previous is None:
+            por_fixture[key_fixture] = incoming
+            continue
+
+        combined = dict(previous)
+        for field, value in incoming.items():
+            if combined.get(field) in (None, "") and value not in (None, ""):
+                combined[field] = value
+        old_stats = extract_stats(previous)
+        merged_sides = {}
+        for side in ("local", "visitante"):
+            old_side = old_stats.get(side) or {}
+            new_side = incoming_stats.get(side) or {}
+            merged_sides[side] = {
+                field: new_side.get(field) if new_side.get(field) is not None else old_side.get(field)
+                for field in campos_stats
+            }
+        combined["estadisticas"] = {"por_equipo": merged_sides}
+        por_fixture[key_fixture] = combined
+
+    result = []
+    for row in por_fixture.values():
+        if not isinstance(row, dict) or str(row.get("estado", "FT")).upper() not in finales:
             continue
         kickoff = dt(row.get("fecha"))
         home_goals, away_goals = number(row.get("goles_local")), number(row.get("goles_visitante"))
-        if not kickoff or home_goals is None or away_goals is None:
+        if (not kickoff or home_goals is None or away_goals is None
+                or row.get("local_id") is None or row.get("visitante_id") is None):
             continue
         result.append({
             "fixture_id": str(row.get("fixture_id") or ""),
