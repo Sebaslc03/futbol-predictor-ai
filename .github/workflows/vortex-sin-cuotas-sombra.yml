@@ -39,8 +39,10 @@ jobs:
       - name: Verificar salida oficial del motor
         run: |
           test -f datos/predicciones.json
+          test -f datos/historico_resultados.json
           test -f vortex_sin_cuotas.py
           python -m py_compile vortex_sin_cuotas.py
+          python -m unittest discover -s tests -p 'test_vortex_sin_cuotas.py' -v
 
       - name: Ejecutar registro estadístico independiente sin cuotas
         run: python -u vortex_sin_cuotas.py
@@ -69,21 +71,20 @@ jobs:
             exit 0
           fi
           git commit -m "Actualizar registro sombra VORTEX sin cuotas"
-          for intento in 1 2 3; do
+          # Publicación segura: rebasar sobre cambios simultáneos de otros motores.
+          for intento in 1 2 3 4 5 6 7 8; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              echo "No se pudo rebasar el registro VORTEX; se detiene sin sobrescribir datos."
+              git rebase --abort || true
+              exit 1
+            fi
             if git push origin HEAD:main; then
               echo "REGISTRO SOMBRA VORTEX GUARDADO."
               exit 0
             fi
-            git fetch origin main
-            git reset --hard origin/main
-            python -u vortex_sin_cuotas.py
-            git add datos/predicciones_sin_cuotas_vortex.json
-            if git diff --cached --quiet; then
-              echo "La rama remota ya contiene el registro vigente."
-              exit 0
-            fi
-            git commit -m "Recalcular registro sombra VORTEX sin cuotas"
-            sleep 2
+            echo "Conflicto de publicación: intento ${intento}/8."
+            sleep 3
           done
-          echo "ERROR: no se pudo publicar el registro sombra tras tres intentos."
-          exit 1
+          echo "ERROR: no se pudo publicar el registro sombra tras ocho intentos."
+          exit 11
