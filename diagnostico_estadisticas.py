@@ -188,9 +188,9 @@ def main():
     # Trazabilidad desde las fuentes originales; el combinador elimina estos metadatos.
     recoleccion_por_liga = defaultdict(lambda: {
         "liga_id": "", "liga": "", "partidos_registrados": 0,
-        "consultas_api_acumuladas": 0, "consultas_sin_datos": 0,
-        "respuestas_sin_bloques_equipos": 0, "respuestas_con_datos": 0,
-        "respuestas_completas": 0, "respuestas_parciales": 0,
+        "consultas_api_acumuladas": 0, "fixtures_ultima_consulta_vacia": 0,
+        "fixtures_ultima_consulta_sin_bloques": 0, "fixtures_ultima_consulta_con_datos": 0,
+        "fixtures_ultima_consulta_completa": 0, "fixtures_ultima_consulta_parcial": 0,
         "valores_nuevos_registrados_por_fixture": 0,
     })
 
@@ -241,12 +241,12 @@ def main():
         fila["consultas_api_acumuladas"] += numero_no_negativo(partido.get("estadisticas_intentos"))
         resultado = partido.get("estadisticas_resultado_ultima_consulta")
         if resultado == "vacia":
-            fila["consultas_sin_datos"] += 1
+            fila["fixtures_ultima_consulta_vacia"] += 1
         elif resultado == "sin_bloques_equipos":
-            fila["respuestas_sin_bloques_equipos"] += 1
+            fila["fixtures_ultima_consulta_sin_bloques"] += 1
         elif resultado in ("completas", "parciales"):
-            fila["respuestas_con_datos"] += 1
-            fila["respuestas_completas" if resultado == "completas" else "respuestas_parciales"] += 1
+            fila["fixtures_ultima_consulta_con_datos"] += 1
+            fila["fixtures_ultima_consulta_completa" if resultado == "completas" else "fixtures_ultima_consulta_parcial"] += 1
         fila["valores_nuevos_registrados_por_fixture"] += numero_no_negativo(
             partido.get("estadisticas_valores_nuevos_ultima_consulta")
         )
@@ -260,6 +260,8 @@ def main():
     informe = {
         "generado_en": datetime.now(timezone.utc).isoformat(),
         "fuentes": [str(RUTA_HISTORIAL), str(RUTA_PARTIDOS)],
+        "universo_analizado": "partidos_finalizados_validos",
+        "partidos_finalizados_validos": total,
         "total_partidos": total,
         "partidos_con_estadisticas": con_estadisticas,
         "partidos_sin_estadisticas": total - con_estadisticas,
@@ -271,10 +273,15 @@ def main():
         "ligas": resumen_ligas,
         "recoleccion_estadisticas_por_liga": resumen_recoleccion_ligas,
         "nota": (
-            "El diagnóstico usa la misma combinación y deduplicación que el motor V17: "
-            "histórico_resultados.json más partidos finalizados de partidos.json. "
-            "Cero cuenta como dato válido. Para córners se exige un valor numérico "
-            "en ambos equipos, incluidos los resultados 0-0."
+            "El universo analizado es el historial de partidos finalizados válidos: "
+            "historico_resultados.json (el recolector sólo incorpora FT, AET, PEN, AWD y WO) "
+            "más partidos.json filtrado por esos mismos estados, deduplicados por fixture. "
+            "Las estadísticas por mercado exigen valores numéricos en ambos equipos; cero es válido. "
+            "En recolección_estadisticas_por_liga, consultas_api_acumuladas suma intentos guardados, "
+            "mientras que fixtures_ultima_consulta_* cuenta fixtures según el resultado de su última "
+            "consulta, no el total histórico de respuestas de todos sus intentos. "
+            "No se debe dividir fixtures_ultima_consulta_vacia entre consultas_api_acumuladas "
+            "para estimar una tasa histórica de respuestas vacías."
         ),
     }
 
@@ -306,15 +313,15 @@ def main():
         )
         print(f"{liga['liga']} [{liga['liga_id']}]: {mercados}")
     print("-" * 58)
-    print("TRAZABILIDAD ACUMULADA DE CONSULTAS POR COMPETICIÓN")
+    print("INTENTOS ACUMULADOS Y RESULTADO DE LA ÚLTIMA CONSULTA POR COMPETICIÓN")
     for liga in resumen_recoleccion_ligas[:20]:
         print(
             f"{liga['liga']} [{liga['liga_id']}]: "
             f"intentos={liga['consultas_api_acumuladas']}, "
-            f"vacías={liga['consultas_sin_datos']}, "
-            f"sin_bloques={liga['respuestas_sin_bloques_equipos']}, "
-            f"completas={liga['respuestas_completas']}, "
-            f"parciales={liga['respuestas_parciales']}, "
+            f"fixtures_ultima_vacia={liga['fixtures_ultima_consulta_vacia']}, "
+            f"ultima_sin_bloques={liga['fixtures_ultima_consulta_sin_bloques']}, "
+            f"ultima_completa={liga['fixtures_ultima_consulta_completa']}, "
+            f"ultima_parcial={liga['fixtures_ultima_consulta_parcial']}, 
             f"valores_nuevos_registrados={liga['valores_nuevos_registrados_por_fixture']}"
         )
     print("=" * 58)
