@@ -414,7 +414,7 @@ def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
     fixtures = fixture_rows()
-    snapshot_cuotas = load(F_CUOTAS_1XBET, {})
+    snapshot_cuotas = {}
     # Contexto de jugadores en modo lectura: nunca modifica las probabilidades.
     datos_temporada_jugadores = contexto_jugadores.cargar_json_opcional(
         contexto_jugadores.ARCHIVO_ESTADISTICAS
