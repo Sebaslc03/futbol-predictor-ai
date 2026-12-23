@@ -1,26 +1,26 @@
 {
   "version": 3,
   "modo": "prediccion_sin_cuotas_sombra",
-  "generado_en": "2026-12-23T01:53:56.510294+00:00",
+  "generado_en": "2026-12-23T02:05:12.292108+00:00",
   "interviene_en_predicciones_oficiales": false,
   "envia_telegram": false,
   "usa_predicciones_vortex_como_entrada": false,
   "fuentes": {
-    "historico_partidos": 14552,
-    "fixtures_futuros": 902,
+    "historico_partidos": 14873,
+    "fixtures_futuros": 899,
     "archivo_estadisticas_jugadores_actualizado_en": "2026-12-22T19:29:13.603684-05:00",
     "archivo_datos_jugadores_actualizado_en": "2026-12-22T19:29:19.693194-05:00",
     "equipos_con_estadisticas_individuales": 121,
     "cuotas_utilizadas": false,
-    "vortex_main_commit": "cd49f0f15ed1d6b5e479291285f7704b8a8db565"
+    "vortex_main_commit": "8d6e7376c5547ffb779d1e68c02868946db00050"
   },
   "resumen": {
     "estado": "NÉBULA AI INDEPENDIENTE V3 · MODO ESTADÍSTICO SIN CUOTAS",
-    "estado_funcional": "sin_pronosticos_suficientemente_respaldados",
+    "estado_funcional": "operativo_sombra_con_pronosticos_nuevos",
     "independiente": true,
-    "capturadas": 0,
+    "capturadas": 6,
     "registros_heredados": 7262,
-    "pendientes": 0,
+    "pendientes": 6,
     "evaluadas": 0,
     "aciertos": 0,
     "fallos": 0,
@@ -31,9 +31,9 @@
     "mercados_con_aprendizaje_disponible": [],
     "ajuste_maximo_aprendizaje_pp": 5,
     "maximo_por_partido": 2,
-    "candidatos_nuevos_detectados": 0,
-    "nuevos_generados_ejecucion": 0,
-    "pronosticos_pendientes_sin_cuotas": 0,
+    "candidatos_nuevos_detectados": 6,
+    "nuevos_generados_ejecucion": 6,
+    "pronosticos_pendientes_sin_cuotas": 6,
     "modo_sin_cuotas": true,
     "mercados_evaluados": [
       "Más de 1.5 goles",
@@ -41,16 +41,16 @@
       "Menos de 3.5 goles"
     ],
     "diagnostico_filtros": {
-      "fixtures_futuros": 902,
-      "mercados_revisados": 2706,
+      "fixtures_futuros": 899,
+      "mercados_revisados": 2697,
       "mercado_no_soportado": 0,
-      "estadisticas_insuficientes": 2706,
-      "probabilidad_inferior_65": 0,
+      "estadisticas_insuficientes": 2688,
+      "probabilidad_inferior_65": 3,
       "duplicados": 0,
       "limite_por_partido": 0,
       "limite_diario": 0,
-      "candidatos_elegibles": 0,
-      "pronosticos_nuevos_generados": 0,
+      "candidatos_elegibles": 6,
+      "pronosticos_nuevos_generados": 6,
       "candidatos_con_contexto_jugadores": 0,
       "candidatos_con_bajas_verificadas": 0,
       "candidatos_con_alineacion_verificada": 0,
@@ -188488,6 +188488,438 @@
       "evaluado_en": null,
       "modo": "SOMBRA",
       "tipo_registro": "LEGADO_NO_INDEPENDIENTE"
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596133:más de 1.5 goles",
+      "fixture_id": "1596133",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Brentwood Town",
+      "visitante": "Aveley",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 88.6,
+      "probabilidad_base_cerebro": 88.6,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596133:más de 2.5 goles",
+      "fixture_id": "1596133",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Brentwood Town",
+      "visitante": "Aveley",
+      "mercado": "Más de 2.5 goles",
+      "probabilidad_cerebro": 71.9,
+      "probabilidad_base_cerebro": 71.9,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596135:más de 1.5 goles",
+      "fixture_id": "1596135",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Cray Wanderers",
+      "visitante": "Whyteleafe",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 92.2,
+      "probabilidad_base_cerebro": 92.2,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596135:más de 2.5 goles",
+      "fixture_id": "1596135",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Cray Wanderers",
+      "visitante": "Whyteleafe",
+      "mercado": "Más de 2.5 goles",
+      "probabilidad_cerebro": 79.0,
+      "probabilidad_base_cerebro": 79.0,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596141:menos de 3.5 goles",
+      "fixture_id": "1596141",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Three Bridges",
+      "visitante": "Burgess Hill Town",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 65.1,
+      "probabilidad_base_cerebro": 65.1,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v3_sin_cuotas:1596141:más de 1.5 goles",
+      "fixture_id": "1596141",
+      "fecha": "2026-12-28T10:00:00-05:00",
+      "liga": "Non League Premier - Isthmian",
+      "pais": "England",
+      "local": "Three Bridges",
+      "visitante": "Burgess Hill Town",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 79.8,
+      "probabilidad_base_cerebro": 79.8,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-23T02:05:12.292108+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v3_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
     }
   ]
 }
