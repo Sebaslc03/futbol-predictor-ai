@@ -318,23 +318,45 @@ def ejecutar(solo_alineaciones=False):
         return
 
     tareas_procesadas = 0
+    alineaciones_disponibles = 0
     for tipo, partido in tareas:
-        if tareas_procesadas >= MAX_FIXTURES_POR_EJECUCION:
+        if tareas_procesadas >= MAX_FIXTURAS_POR_EJECUCION:
             break
         fixture = partido.get("fixture") or {}
         fid = str(fixture["id"])
-        registro = registros.setdefault(fid, {})
         if tipo == "alineacion":
             respuesta, restantes = llamada_api("fixtures/lineups", {"fixture": fid}, clave)
-            registro["alineacion"] = marca_respuesta(respuesta)
-            registro["alineacion_consultada_en"] = sello
+            solicitudes += 1
+            tareas_procesadas += 1
+            if respuesta:
+                registro = registros.setdefault(fid, {})
+                registro["alineacion"] = marca_respuesta(respuesta)
+                registro["alineacion_consultada_en"] = sello
+                alineaciones_disponibles += 1
+            elif not solo_alineaciones:
+                registro = registros.setdefault(fid, {})
+                registro["alineacion"] = marca_respuesta(respuesta)
+                registro["alineacion_consultada_en"] = sello
         else:
+            registro = registros.setdefault(fid, {})
             respuesta, restantes = llamada_api("fixtures/players", {"fixture": fid}, clave)
             registro["rendimiento_individual"] = marca_respuesta(respuesta)
             registro["rendimiento_individual_estado"] = "disponible" if respuesta else "sin_datos_reintentable"
             registro["rendimiento_individual_consultado_en"] = sello
-        solicitudes += 1
-        tareas_procesadas += 1
+            solicitudes += 1
+            tareas_procesadas += 1
+
+    # Las respuestas vacías de alineaciones no se persisten: el siguiente ciclo
+    # de 15 minutos puede volver a consultar sin generar commits vacíos.
+    if solo_alineaciones and alineaciones_disponibles == 0:
+        print(json.dumps({
+            "modo": "solo_alineaciones",
+            "solicitudes": solicitudes,
+            "alineaciones_disponibles": 0,
+            "sin_datos_reintentables": tareas_procesadas,
+            "sin_cambios_persistentes": True,
+        }, ensure_ascii=False))
+        return
 
     estado["actualizado_en"] = sello
     estado["ultima_ejecucion"] = {
@@ -343,6 +365,7 @@ def ejecutar(solo_alineaciones=False):
         "restantes_api": restantes,
         "fixtures_bajas": len(ids) if debe_actualizar_bajas else 0,
         "alineaciones_consultadas": tareas_procesadas if solo_alineaciones else sum(1 for tipo, _ in tareas[:tareas_procesadas] if tipo == "alineacion"),
+        "alineaciones_disponibles": alineaciones_disponibles,
         "limite_fixtures": MAX_FIXTURES_POR_EJECUCION,
         "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
     }
