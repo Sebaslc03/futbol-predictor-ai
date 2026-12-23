@@ -2570,7 +2570,21 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
   </div>
 
 </section></div>
-        <section class="panel cerebro-panel" id="panelCerebro">
+        <section class="panel cerebro-panel" id="panelVortexSombra">
+  <button type="button" id="vortexSombraToggle" class="cerebro-toggle-principal" aria-expanded="false" aria-controls="vortexSombraContenido">
+    ⚡ ABRIR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">＋</span>
+  </button>
+  <div id="vortexSombraContenido" hidden>
+    <div class="cerebro-tarjetas-cabecera">
+      <div><h3>Predicciones estadísticas de VORTEX AI</h3><p>Motor VORTEX en evaluación sombra. Registro separado de NÉBULA y de las predicciones oficiales.</p></div>
+      <span id="vortexSombraTotal">Cargando…</span>
+    </div>
+    <p class="cerebro-fuente" id="vortexSombraResumen">Consultando el archivo independiente de VORTEX…</p>
+    <div id="vortexSombraTarjetas" class="cerebro-tarjetas-lista" aria-live="polite"><div class="mensaje">Cargando predicciones propias de VORTEX…</div></div>
+    <p class="cerebro-fuente" id="vortexSombraEstado">Sin cuotas, sin Telegram y sin modificar las predicciones oficiales.</p>
+  </div>
+</section>
+<section class="panel cerebro-panel" id="panelCerebro">
   <button type="button" id="cerebroTogglePrincipal" class="cerebro-toggle-principal" aria-expanded="false" aria-controls="cerebroContenidoPrincipal">
     🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>
   </button>
@@ -2583,7 +2597,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
     <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
       <div class="mensaje">Cargando predicciones del NÉBULA AI…</div>
     </div>
-    <p class="cerebro-fuente">Solo se muestran predicciones propias de NÉBULA AI con cuota real de 1xBet (ID 11), capturada ≥1.50; si no sigue vigente se identifica como no reconfirmada. NÉBULA AI no depende de Bet365, no envía Telegram ni modifica los pronósticos oficiales.</p>
+    <p class="cerebro-fuente">Se muestran las predicciones de la versión actual de NÉBULA AI en modo estadístico sin cuotas. Su archivo, modelo, seguimiento y evaluación son independientes de VORTEX. No envía Telegram ni modifica los pronósticos oficiales.</p>
   </div>
 </section>
         <details class="info-drawer">
@@ -6793,20 +6807,20 @@ window.addEventListener("pageshow",actualizarAlVolver);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  try{
   const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
-  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version==="independiente_v2"&&p.independiente===true&&p.modo==="SOMBRA"&&p.casa_cuotas==="1xBet"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
+  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},versionActual=String(r.modelo_version_actual||""),all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version===versionActual&&p.independiente===true&&p.modo==="PREDICCION_SIN_CUOTAS"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
   let partidosEnDirecto=new Map();
   const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
   const actualizarEstadosVisibles=()=>document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
   const now=new Date(),today=localDay(now),agendaHasta=now.getTime()+7*86400000,minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
-  const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb&&p.casa_cuotas==="1xBet"&&Number.isFinite(Number(p.cuota_casa))&&Number(p.cuota_casa)>=minOdds;
+  const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
   const nuevasRows=all.filter(p=>{const kickoff=Date.parse(p?.fecha);return p&&p.resultado==null&&Number.isFinite(kickoff)&&kickoff>=now.getTime()&&kickoff<=agendaHasta&&qualifies(p)});
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const cuotaVigente=p=>p.cuota_casa_vigente===true&&p.cuota_casa_actual!=null&&p.cuota_casa_actual!==""&&Number.isFinite(Number(p.cuota_casa_actual));
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(cuotaVigente),ok=prob.filter(p=>Number(p.cuota_casa)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
-   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(ok.length)+" con cuota 1xBet capturada ≥1.50 · "+fmt(confirmed.length)+" con cuota vigente · "+fmt(missing.length)+" sin reconfirmar."
+   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · evaluación estadística sin cuotas."
    const score=p=>{const q=Number(p.cuota_casa_actual),hasOdds=cuotaVigente(p),passes=hasOdds&&q>=minOdds;return (passes?100000000:0)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
    const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
@@ -6823,8 +6837,8 @@ window.addEventListener("pageshow",actualizarAlVolver);
     v.append(node("small","","NÉBULA AI INDEPENDIENTE"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));c.append(node("small","","MUESTRA DE APRENDIZAJE"),node("strong","",fmt(p.muestra_aprendizaje||0)));probs.append(v,c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra propia: "+(p.muestra_aprendizaje??0)+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
-    const q=cuotaVigente(p)?Number(p.cuota_casa_actual):null,capturada=Number(p.cuota_casa),qtext=q!=null?"Cuota 1xBet: "+q.toFixed(2)+" · VIGENTE":Number.isFinite(capturada)?"Cuota 1xBet capturada: "+capturada.toFixed(2)+" · SIN RECONFIRMAR":"Cuota 1xBet: SIN CONFIRMAR";
-    card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext+" · "+(q!=null&&q>=minOdds?"PASA FILTRO ACTUAL":Number.isFinite(capturada)&&capturada>=minOdds?"PRECIO CAPTURADO; NO ES CUOTA ACTUAL":"NO APROBADA; pendiente de validación")));box.append(card);
+    const q=null,capturada=p.cuota_casa==null||p.cuota_casa===""?null:Number(p.cuota_casa),qtext="SIN CUOTAS · MODO ESTADÍSTICO";
+    card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext));box.append(card);
    });
   };
   render("cerebroNuevas","cerebroNuevasResumen",nuevasRows,12,"cerebro");if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
@@ -6852,7 +6866,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="Modelo propio independiente. Máximo 12 tarjetas; máximo 2 pronósticos por partido. Probabilidad propia ≥65% y cuota 1xBet (ID 11) confirmada al capturar y ≥1.50. Si caduca, la tarjeta conserva el precio capturado y lo marca como no reconfirmado; nunca lo presenta como actual. Sin dependencia de Bet365, Telegram ni pronósticos oficiales.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="NÉBULA AI V4 es un motor independiente. Máximo 12 tarjetas diarias; máximo 2 pronósticos por partido. Probabilidad propia ≥65%. Modo estadístico sin cuotas: no depende de VORTEX, no envía Telegram y no modifica las predicciones oficiales.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
  const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
 })();;
@@ -6885,5 +6899,33 @@ window.addEventListener("pageshow",actualizarAlVolver);
 })();
 </script>
 <script src="./dashboard-contexto-jugadores.js" defer></script>
+
+<script id="vortex-sombra-panel-v1">
+(async()=>{
+ const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0);
+ const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+ const toggle=$("vortexSombraToggle"),content=$("vortexSombraContenido");
+ if(toggle&&content){const apply=open=>{content.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.innerHTML=open?'⚡ CERRAR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">－</span>':'⚡ ABRIR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">＋</span>'};apply(false);toggle.addEventListener("click",()=>apply(content.hidden))}
+ try{
+  const url="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_sin_cuotas_vortex.json?ts="+Date.now();
+  const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("No se pudo cargar el archivo propio de VORTEX.");
+  const data=await response.json(),all=Array.isArray(data.pronosticos)?data.pronosticos.filter(p=>p&&p.modelo_version==="vortex_sombra_sin_cuotas_v1"&&p.modo==="PREDICCION_SIN_CUOTAS"&&p.resultado==null&&typeof p.capturado_en==="string"):[],now=Date.now(),until=now+7*86400000;
+  const rows=all.filter(p=>{const t=Date.parse(p.fecha);return Number.isFinite(t)&&t>=now&&t<=until&&Number(p.probabilidad)>=65}).sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha)||Number(b.probabilidad)-Number(a.probabilidad)).slice(0,12);
+  const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!rows.length)box.append(node("div","mensaje","No hay predicciones propias de VORTEX ≥65% en los próximos 7 días."));
+   rows.forEach((p,i)=>{const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),state=node("span","cerebro-tarjeta-estado","PENDIENTE · EVALUACIÓN SOMBRA");
+    top.append(node("span","","V-"+String(i+1).padStart(2,"0")),state);
+    const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),probs=node("div","cerebro-tarjeta-probs"),v=node("div"),meta=node("div","cerebro-tarjeta-meta");
+    v.append(node("small","","VORTEX AI · MODELO PROPIO"),node("strong","",(Number(p.probabilidad)||0).toFixed(1)+"%"));probs.append(v);
+    const date=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
+    card.append(top,league,teams,market,probs,meta,node("small","cerebro-fuente","Predicción estadística independiente. No es una selección oficial ni una apuesta con cuota confirmada."));box.append(card);
+   });
+  }
+  if($("vortexSombraTotal"))$("vortexSombraTotal").textContent=rows.length+" / 12 tarjetas";
+  if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=fmt(all.length)+" registros propios · "+fmt(data.resumen?.pendientes??0)+" pendientes · "+fmt(data.resumen?.evaluadas??0)+" evaluadas · "+fmt(rows.length)+" próximas elegibles mostradas.";
+  if($("vortexSombraEstado"))$("vortexSombraEstado").textContent="Archivo exclusivo de VORTEX: cuotas desactivadas, Telegram desactivado y sin escritura en el historial oficial.";
+ }catch(e){if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=e.message}
+})();
+</script>
+
 </body>
 </html>
