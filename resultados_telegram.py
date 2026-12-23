@@ -262,9 +262,12 @@ def guardar(datos):
 
 
 def main():
+    # La evaluación de resultados funciona de forma independiente del envío.
+    # Solo se requieren credenciales cuando el interruptor de Telegram está activo.
+    envio_activo = os.getenv("VORTEX_TELEGRAM_RESULTADOS_ACTIVO") == "1"
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
-    if not token or not chat_id:
+    if envio_activo and (not token or not chat_id):
         raise RuntimeError("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID en GitHub Secrets.")
 
     origen = cargar_origen()
@@ -326,6 +329,21 @@ def main():
             registro["combo_numero"] = numero
 
     guardar(datos)
+
+    # Modo de evaluación únicamente: guardar liquidaciones y salir sin enviar
+    # mensajes, sin consultar ni modificar credenciales de Telegram.
+    if not envio_activo:
+        pendientes = sum(
+            1 for registro in datos["predicciones"]
+            if str(registro.get("estado") or "").upper() not in ESTADOS_TERMINALES
+        )
+        terminales = len(datos["predicciones"]) - pendientes
+        print(
+            f"Evaluación automática completada sin envíos Telegram: "
+            f"{terminales} terminales; {pendientes} pendientes."
+        )
+        return 0
+
     combos_enviados = 0
     combos_pendientes = 0
     for combo_id, selecciones in grupos_ordenados:
@@ -360,11 +378,8 @@ def main():
 
 
 if __name__ == "__main__":
-    # Interruptor de seguridad: durante el modo sombra no se envían mensajes.
-    # Para reactivar más adelante, el workflow debe definir esta variable en "1".
-    if os.environ.get("VORTEX_TELEGRAM_RESULTADOS_ACTIVO") != "1":
-        print("Telegram pausado temporalmente durante las pruebas estadísticas sin cuotas.")
-        sys.exit(0)
+    # main() evalúa siempre; el interruptor interno controla exclusivamente
+    # si se permite enviar notificaciones de resultados a Telegram.
     try:
         sys.exit(main())
     except Exception as error:
