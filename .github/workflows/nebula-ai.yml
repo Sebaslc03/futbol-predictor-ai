@@ -6,10 +6,12 @@ on:
     paths:
       - 'cerebro_independiente.py'
       - 'tests/test_cerebro_independiente.py'
+      - 'contexto_jugadores.py'
       - '.github/workflows/nebula-ai.yml'
   workflow_run:
     workflows:
       - Actualizar cuotas reales 1xBet
+      - Recolectar datos completos de jugadores
     types: [completed]
 
 permissions:
@@ -41,11 +43,14 @@ jobs:
           test -f datos/partidos.json
           test -f datos/historico_resultados.json
           test -f datos/cuotas_1xbet.json
+          test -f datos/estadisticas_jugadores_temporada.json
+          test -f datos/datos_jugadores.json
           test -f cerebro_independiente.py
+          test -f contexto_jugadores.py
 
       - name: Validar sintaxis y pruebas de NÉBULA
         run: |
-          python -m py_compile cerebro_independiente.py
+          python -m py_compile cerebro_independiente.py contexto_jugadores.py
           python -m unittest discover -s tests -p 'test_cerebro_independiente.py' -v
 
       - name: Ejecutar NÉBULA con cuotas 1xBet confirmadas
