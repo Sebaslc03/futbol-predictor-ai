@@ -35,7 +35,7 @@ def consultar(path, api_key="demo", opener=urlopen):
         raise RuntimeError("FixtureOdds: " + json.dumps(payload["error"], ensure_ascii=False))
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         raise RuntimeError("Respuesta FixtureOdds inesperada: falta data[]")
-    return payload, {"remaining": remaining}
+    return payload, {"remaining": remaining, "demo": api_key == "demo"}
 
 
 def seleccionar_muestra(fixtures_by_family, limit=MAX_FIXTURES_STATS):
@@ -92,7 +92,7 @@ def ejecutar(api_key=None):
     fixtures_by_family = {}
     quota = []
     for family in FAMILIAS:
-        params = urlencode({"family": family, "limit": 20})
+        params = urlencode({"family": family})
         payload, meta = consultar("/fixtures?" + params, key)
         fixtures_by_family[family] = payload["data"]
         quota.append(meta)
@@ -106,7 +106,7 @@ def ejecutar(api_key=None):
                 "id": fixture.get("id"),
                 "local": fixture.get("home"),
                 "visitante": fixture.get("away"),
-                "liga": (fixture.get("league") or {}).get("name"),
+                "liga": ((fixture.get("league") or {}).get("name") if isinstance(fixture.get("league"), dict) else fixture.get("league")),
                 "inicio": fixture.get("startsAt"),
                 "familias_anunciadas": fixture.get("families", []),
                 "familias_detectadas_en_listados": fixture.get("familias_detectadas", []),
