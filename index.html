@@ -2852,7 +2852,7 @@ const URL_ESTADO_RECOLECTOR="https://raw.githubusercontent.com/Sebaslc03/futbol-
 const URL_DIAGNOSTICO_ESTADISTICAS="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/diagnostico_estadisticas.json";
 // Debe coincidir con VERSION_FILTRO_ALERTAS en alertas_telegram.py.
 const VERSION_FILTRO_ALERTAS_UI="hoy_72h_v1";
-const esVersionFiltroVigente=p=>!p?.version_filtro||String(p.version_filtro)===VERSION_FILTRO_ALERTAS_UI;
+// El historial visible no se limita a la versión actual del filtro: los registros antiguos también deben conservar sus tarjetas y resultados.\nconst esVersionFiltroVigente=p=>true;
 const etiquetaCasaCuota=casa=>{const valor=String(casa||"Casa no registrada");return ["Bet365","Betano"].includes(valor)?valor+" · histórico":valor;};
 
 
@@ -5050,19 +5050,17 @@ function mostrarCentroOportunidades(){
       if(!o._seguimientoTelegram&&!cerrado&&!esOportunidadValidadaVortex(o))return false;
       // Incluir tanto selecciones enviadas a Telegram como pronósticos archivados por el motor.
       if(!o._seguimientoTelegram&&!o._auditoriaMotor&&!cerrado)return false;
-      // Los combos enviados permanecen visibles hasta QUITAR. Los demás registros
-      // muestran la jornada de ayer y hoy, usando la hora real de generación del motor.
-      if(o.combo_id&&o._seguimientoTelegram)return true;
-      const selloRegistro=o._seguimientoTelegram?(o.enviada_en||o.generada_en):(o.generada_en||o.fecha);
+      // Historial: toda tarjeta archivada, enviada a Telegram, de combo o ya liquidada
+      // permanece visible sin límite de fecha. Solo las oportunidades abiertas nuevas
+      // se restringen a ayer y hoy. Ningún resultado histórico se oculta por antigüedad.
+      const cerrado=["Acertada","Fallida","Sin datos para evaluar"].includes(String(o.estado||""));
+      if(o._archivada||o._seguimientoTelegram||o.combo_id||cerrado)return true;
+      const selloRegistro=o.generada_en||o.fecha;
       const envio=new Date(selloRegistro||"");
       if(Number.isNaN(envio.getTime()))return false;
       const diaEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(envio);
       const ayerEnvio=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()-24*60*60*1000));
       if(diaEnvio!==fechaHoyCO&&diaEnvio!==ayerEnvio)return false;
-      if(o._archivada)return true;
-      if(["Acertada","Fallida","Sin datos para evaluar"].includes(o.estado))return true;
-      // Las tarjetas archivadas permanecen aunque la cuota cambie o el partido termine.
-      if(o._seguimientoTelegram)return true;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const prob=Number(o.probabilidad),precio=Number(cuota?.cuota);
       const valorEsperado=(Number.isFinite(prob)&&Number.isFinite(precio))?(prob/100*precio-1)*100:-Infinity;
