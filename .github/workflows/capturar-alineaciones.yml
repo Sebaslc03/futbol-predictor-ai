@@ -3,6 +3,11 @@ name: Capturar alineaciones próximas
 'on':
   schedule:
     - cron: '*/15 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/capturar-alineaciones.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
