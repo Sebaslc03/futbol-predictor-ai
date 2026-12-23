@@ -64,7 +64,7 @@ jobs:
         if: steps.descargar_partidos.outputs.quota_exhausted != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_EQUIPOS_POR_EJECUCION: "20"
+          VORTEX_EQUIPOS_POR_EJECUCION: "35"
           VORTEX_ESTADISTICAS_POR_EJECUCION: "150"
         run: python -u recolector_historico.py
 
