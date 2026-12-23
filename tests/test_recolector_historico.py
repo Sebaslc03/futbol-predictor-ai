@@ -3,9 +3,23 @@
 """Pruebas del calendario progresivo de consultas estadísticas."""
 
 import unittest
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 
 import recolector_historico as recolector
+
+
+
+class PruebasVentanaHistorica(unittest.TestCase):
+    @patch.object(recolector, "llamada_api")
+    def test_consulta_veinte_partidos_sin_anadir_llamadas(self, llamada):
+        llamada.return_value = ([], None, 100)
+        recolector.obtener_partidos_equipo("55", "clave")
+        llamada.assert_called_once_with(
+            "fixtures",
+            {"team": "55", "last": 20, "timezone": "America/Bogota"},
+            "clave",
+        )
 
 
 class PruebasReintentosEstadisticas(unittest.TestCase):
