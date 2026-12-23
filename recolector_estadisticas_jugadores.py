@@ -451,7 +451,8 @@ def ejecutar():
         estado["ultima_ejecucion"] = {
             "solicitudes": solicitudes,
             "restantes_api": restantes,
-            "limite_paginas": MAX_PAGINAS_POR_EJECUCION,\n            "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
+            "limite_paginas": MAX_PAGINAS_POR_EJECUCION,
+            "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
             "temporadas_en_cola": sum(
                 1 for x in registros.values() if x.get("estado") != "completo"
             ),
