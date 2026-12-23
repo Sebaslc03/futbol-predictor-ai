@@ -701,14 +701,19 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
     pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5], fila[6]))
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
 
-    # Reparte el lote entre familias de mercados ya validados. Así, una
-    # concentración de probabilidades altas en goles no desplaza siempre a
-    # córners. No cambia filtros, cuotas ni prioridades dentro de cada familia.
+    # Reparte el lote entre tres familias de mercados ya validados:
+    # goles, córners y faltas. Las faltas dejan de competir dentro del grupo
+    # de goles; no se amplía el límite de consultas ni se alteran los filtros.
     grupos = {}
     for fila in pendientes:
         meta = fila[8]
         mercados = [str(x).casefold() for x in meta.get("mercados_solicitados", [])]
-        categoria = "corners" if any("córners" in x or "corners" in x for x in mercados) else "goles"
+        if any("faltas" in x for x in mercados):
+            categoria = "faltas"
+        elif any("córners" in x or "corners" in x for x in mercados):
+            categoria = "corners"
+        else:
+            categoria = "goles"
         grupos.setdefault(categoria, []).append(fila)
 
     seleccion = []
