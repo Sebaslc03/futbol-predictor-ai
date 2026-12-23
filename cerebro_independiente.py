@@ -433,10 +433,8 @@ def run():
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
     counters = {
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
-        "mercado_no_soportado": 0, "cuotas_confirmadas_vigentes_1xbet": 0,
-        "cuotas_pendientes_1xbet": 0, "cuotas_caducadas_1xbet": 0,
-        "cuotas_invalidas_1xbet": 0, "cuotas_inferiores_1_50_1xbet": 0, "valor_esperado_inferior_3_pct": 0,
-        "estadisticas_insuficientes": 0, "probabilidad_inferior_65": 0,
+        "mercado_no_soportado": 0, "estadisticas_insuficientes": 0,
+        "probabilidad_inferior_65": 0,
         "duplicados": 0, "limite_por_partido": 0,
         "limite_diario": 0, "candidatos_elegibles": 0,
         "pronosticos_nuevos_generados": 0,
