@@ -19,6 +19,7 @@ from urllib.error import HTTPError, URLError
 BASE = "https://v3.football.api-sports.io"
 ENTRADA = Path("datos/partidos.json")
 SALIDA = Path("datos/estadisticas_jugadores_temporada.json")
+ARCHIVO_CUOTAS = Path("datos/cuotas_1xbet.json")
 TZ = ZoneInfo("America/Bogota")
 MAX_PAGINAS_POR_EJECUCION = max(1, int(os.environ.get("VORTEX_PAGINAS_JUGADORES_TEMPORADA", "20")))
 VENTANA_DIAS = 14
@@ -129,7 +130,34 @@ def prioridad_candidato(candidato):
     return nivel, orden_pais
 
 
-def candidatos_temporada(partidos, estado, momento):
+def fixtures_prioritarios_1xbet(partidos, snapshot, momento, max_dias=14):
+    """Fixtures con precio 1xBet confirmado recientemente; solo cambia el orden de captura."""
+    cuotas = (snapshot or {}).get("partidos") or {}
+    prioritarios = set()
+    for partido in partidos:
+        fixture = partido.get("fixture") or {}
+        fid = str(fixture.get("id") or "")
+        fecha = fecha_partido(partido)
+        if not fid or fecha is None or not momento <= fecha <= momento + timedelta(days=max_dias):
+            continue
+        registro = cuotas.get(fid) or {}
+        for dato in (registro.get("cuotas") or {}).values():
+            if not isinstance(dato, dict) or str(dato.get("bookmaker_id")) != "11" or dato.get("estado") != "confirmada":
+                continue
+            sello = dato.get("confirmada_en") or dato.get("actualizada_en")
+            try:
+                confirmada = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+                confirmada = confirmada.replace(tzinfo=TZ) if confirmada.tzinfo is None else confirmada.astimezone(TZ)
+            except (TypeError, ValueError):
+                continue
+            edad = (momento - confirmada).total_seconds() / 3600
+            if -0.05 <= edad <= 72:
+                prioritarios.add(fid)
+                break
+    return prioritarios
+
+
+def candidatos_temporada(partidos, estado, momento, prioritarios_1xbet=None):
     """Une equipos próximos con tareas pendientes persistidas, aunque ya no tengan fixture próximo."""
     candidatos = {}
     registros = estado.get("competiciones") or {}
@@ -223,9 +251,11 @@ def candidatos_temporada(partidos, estado, momento):
     # Dentro de cada nivel de prioridad, atiende primero la competición
     # que lleva más tiempo sin consultarse. Así las colas grandes rotan y no
     # dependen únicamente de la fecha del próximo partido.
+    prioritarios_1xbet = {str(x) for x in (prioritarios_1xbet or set())}
     return sorted(
         candidatos.values(),
         key=lambda x: (
+            0 if str(x.get("proximo_fixture") or "") in prioritarios_1xbet else 1,
             *prioridad_candidato(x),
             0 if x.get("continuar_paginacion") else 1,
             x.get("ultima_consulta") or "",
@@ -235,13 +265,13 @@ def candidatos_temporada(partidos, estado, momento):
     )
 
 
-def planificar_paginas(partidos, estado, momento, limite=None):
+def planificar_paginas(partidos, estado, momento, limite=None, prioritarios_1xbet=None):
     limite = MAX_PAGINAS_POR_EJECUCION if limite is None else max(0, limite)
     if limite == 0:
         return []
     registros = estado.get("competiciones") or {}
     tareas = []
-    for candidato in candidatos_temporada(partidos, estado, momento):
+    for candidato in candidatos_temporada(partidos, estado, momento, prioritarios_1xbet):
         key = clave_competicion(candidato["team_id"], candidato["league_id"], candidato["season"])
         previo = registros.get(key, {})
         pagina = int(previo.get("siguiente_pagina") or 1)
@@ -375,8 +405,10 @@ def ejecutar():
     normalizar_estados_sin_datos(estado)
     registros = estado.setdefault("competiciones", {})
     momento = ahora()
+    snapshot_cuotas = leer_json(ARCHIVO_CUOTAS, {})
+    prioritarios_1xbet = fixtures_prioritarios_1xbet(partidos, snapshot_cuotas, momento)
     sello = momento.isoformat()
-    tareas = planificar_paginas(partidos, estado, momento)
+    tareas = planificar_paginas(partidos, estado, momento, prioritarios_1xbet=prioritarios_1xbet)
     solicitudes = 0
     restantes = None
 
@@ -419,7 +451,7 @@ def ejecutar():
         estado["ultima_ejecucion"] = {
             "solicitudes": solicitudes,
             "restantes_api": restantes,
-            "limite_paginas": MAX_PAGINAS_POR_EJECUCION,
+            "limite_paginas": MAX_PAGINAS_POR_EJECUCION,\n            "fixtures_prioritarios_1xbet": len(prioritarios_1xbet),
             "temporadas_en_cola": sum(
                 1 for x in registros.values() if x.get("estado") != "completo"
             ),
