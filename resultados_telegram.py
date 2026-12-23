@@ -360,6 +360,11 @@ def main():
 
 
 if __name__ == "__main__":
+    # Interruptor de seguridad: durante el modo sombra no se envían mensajes.
+    # Para reactivar más adelante, el workflow debe definir esta variable en "1".
+    if os.environ.get("VORTEX_TELEGRAM_RESULTADOS_ACTIVO") != "1":
+        print("Telegram pausado temporalmente durante las pruebas estadísticas sin cuotas.")
+        sys.exit(0)
     try:
         sys.exit(main())
     except Exception as error:
