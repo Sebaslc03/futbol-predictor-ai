@@ -28,7 +28,6 @@ concurrency:
 jobs:
   actualizar-cuotas:
     if: false # PAUSA TEMPORAL: conservar el workflow y sus datos; no consultar cuotas.
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
