@@ -445,9 +445,28 @@ def run():
         "candidatos_con_bajas_verificadas": 0,
         "candidatos_con_alineacion_verificada": 0,
         "candidatos_con_estadisticas_individuales": 0,
+        "fixtures_con_contexto_jugadores": 0,
+        "fixtures_con_bajas_verificadas": 0,
+        "fixtures_con_alineacion_verificada": 0,
+        "fixtures_con_estadisticas_individuales": 0,
+        "fixtures_con_estadisticas_ambos_equipos": 0,
     }
     new_candidates = []
+    contexto_por_fixture = {}
     for fixture in fixtures:
+        contexto = construir_contexto_jugadores(
+            fixture, indice_jugadores, datos_fixture_jugadores
+        )
+        contexto_por_fixture[fixture["fixture_id"]] = contexto
+        counters["fixtures_con_contexto_jugadores"] += int(contexto["disponible"])
+        counters["fixtures_con_bajas_verificadas"] += int(contexto["bajas_verificadas"])
+        counters["fixtures_con_alineacion_verificada"] += int(contexto["alineacion_verificada"])
+        counters["fixtures_con_estadisticas_individuales"] += int(contexto["estadisticas_individuales_disponibles"])
+        ambos_con_stats = all(
+            (contexto.get(lado, {}).get("estadisticas_temporada") or {}).get("detalle_jugadores")
+            for lado in ("local", "visitante")
+        )
+        counters["fixtures_con_estadisticas_ambos_equipos"] += int(bool(ambos_con_stats))
         for market in MERCADOS_SIN_CUOTAS:
             counters["mercados_revisados"] += 1
             parsed = parse_market(market)
@@ -473,9 +492,7 @@ def run():
             if pid in current:
                 counters["duplicados"] += 1
                 continue
-            contexto = construir_contexto_jugadores(
-                fixture, indice_jugadores, datos_fixture_jugadores
-            )
+            contexto = contexto_por_fixture[fixture["fixture_id"]]
             counters["candidatos_con_contexto_jugadores"] += int(contexto["disponible"])
             counters["candidatos_con_bajas_verificadas"] += int(contexto["bajas_verificadas"])
             counters["candidatos_con_alineacion_verificada"] += int(contexto["alineacion_verificada"])
