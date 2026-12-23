@@ -6,6 +6,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+import seguimiento_predicciones as seguimiento
+
 ARCHIVO_ENTRADA = Path("datos/predicciones.json")
 ARCHIVO_SALIDA = Path("datos/predicciones_sin_cuotas_vortex.json")
 VERSION = "vortex_sombra_sin_cuotas_v1"
@@ -69,8 +71,9 @@ def evaluar_mercado(mercado, partido):
     else:
         if not isinstance(stats, dict):
             return None, "SIN_ESTADISTICAS"
-        local = stats.get("local") or {}
-        visitante = stats.get("visitante") or {}
+        lados = stats.get("por_equipo") or {}
+        local = stats.get("local") or lados.get("local") or {}
+        visitante = stats.get("visitante") or lados.get("visitante") or {}
         sufijo = ""
         for s in (" del local", " del visitante"):
             if categoria.endswith(s):
@@ -266,8 +269,9 @@ def ejecutar(entrada=ARCHIVO_ENTRADA, salida=ARCHIVO_SALIDA):
     destino = Path(salida)
     if destino.exists():
         anterior = json.loads(destino.read_text(encoding="utf-8"))
-    historico_path = Path("datos/historico_resultados.json")
-    historico = json.loads(historico_path.read_text(encoding="utf-8")) if historico_path.exists() else {}
+    # La misma unión de resultados verificados que utiliza la auditoría oficial:
+    # incluye finales recientes de partidos.json y el histórico consolidado.
+    historico = {"partidos": list(seguimiento.construir_resultados().values())}
     resultado = construir_registro(fuente, anterior, historico=historico)
     destino.parent.mkdir(parents=True, exist_ok=True)
     temporal = destino.with_suffix(destino.suffix + ".tmp")
