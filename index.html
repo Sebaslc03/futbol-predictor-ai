@@ -5267,21 +5267,16 @@ function mostrarCentroOportunidades(){
       ?'<span class="oportunidad-resultado">✕ COMBO PERDIDO</span>'
       :'<span class="estado-pendiente">COMBO PENDIENTE</span>';
   const clasesCombo=estado=>estado==="Acertada"?"oportunidad-ganada":estado==="Fallida"?"oportunidad-perdida":"";
-  // Límite visual global: nunca mostrar más de 12 tarjetas correspondientes
-  // a partidos actualmente en vivo. No se borran del archivo ni del seguimiento;
-  // las tarjetas históricas y los partidos finalizados siguen conservándose.
-  const estadoTarjetaEnVivo=o=>{
-    const partido=partidosPorId.get(String(o.fixture_id));
-    const fixture=partido?.fixture||{};
-    return tipoEstado(String(fixture.status?.short||o.estado_fuente||"").toUpperCase(),fixture.date)==="vivos";
-  };
-  const entradasEnVivo=[
-    ...tarjetasCombos.filter(g=>g.items.some(estadoTarjetaEnVivo)).map(g=>({tipo:"combo",id:g.id,fecha:g.enviada,prob:Math.max(...g.items.map(x=>Number(x.probabilidad)||0))})),
-    ...seleccionesSueltas.filter(estadoTarjetaEnVivo).map(o=>({tipo:"seleccion",id:claveOportunidad(o),fecha:Date.parse(o.enviada_en||o.generada_en||o.fecha||"")||0,prob:Number(o.probabilidad)||0}))
+  // Límite visual global: máximo 12 tarjetas en este panel, incluyendo combos
+  // y selecciones individuales. Se priorizan las más recientes; no se borra ningún
+  // registro, resultado ni historial del almacenamiento.
+  const entradasTarjetas=[
+    ...tarjetasCombos.map(g=>({tipo:"combo",id:g.id,fecha:Number(g.enviada)||Date.parse(g.enviada)||0,prob:Math.max(...g.items.map(x=>Number(x.probabilidad)||0))})),
+    ...seleccionesSueltas.map(o=>({tipo:"seleccion",id:claveOportunidad(o),fecha:Date.parse(o.enviada_en||o.generada_en||o.fecha||"")||0,prob:Number(o.probabilidad)||0}))
   ].sort((a,b)=>b.fecha-a.fecha||b.prob-a.prob);
-  const permitidasEnVivo=new Set(entradasEnVivo.slice(0,12).map(x=>x.tipo+":"+x.id));
-  const tarjetasCombosVisibles=tarjetasCombos.filter(g=>!g.items.some(estadoTarjetaEnVivo)||permitidasEnVivo.has("combo:"+g.id));
-  const seleccionesSueltasVisibles=seleccionesSueltas.filter(o=>!estadoTarjetaEnVivo(o)||permitidasEnVivo.has("seleccion:"+claveOportunidad(o)));
+  const permitidasTarjetas=new Set(entradasTarjetas.slice(0,12).map(x=>x.tipo+":"+x.id));
+  const tarjetasCombosVisibles=tarjetasCombos.filter(g=>permitidasTarjetas.has("combo:"+g.id));
+  const seleccionesSueltasVisibles=seleccionesSueltas.filter(o=>permitidasTarjetas.has("seleccion:"+claveOportunidad(o)));
   const totalTarjetas=tarjetasCombosVisibles.length+seleccionesSueltasVisibles.length;
   // Este cuadro es independiente: las selecciones sin cuota vigente no se mezclan
   // con las oportunidades confirmadas. Si la cuota se confirma, desaparecen de aquí
