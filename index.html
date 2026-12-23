@@ -6904,6 +6904,33 @@ window.addEventListener("pageshow",actualizarAlVolver);
 (async()=>{
  const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
+ const liveMap=new Map();
+ const liveStatus=p=>{
+  const x=liveMap.get(String(p.fixture_id??""));
+  if(!x)return {text:Date.parse(p.fecha)<=Date.now()?"ESTADO EN DIRECTO NO DISPONIBLE":"PENDIENTE · AÚN NO INICIA",cls:""};
+  const fx=x.fixture||{},st=String(fx.status?.short||"").toUpperCase(),elapsed=fx.status?.elapsed,goals=x.goals||{},score=goals.home!=null&&goals.away!=null?goals.home+"-"+goals.away:null;
+  if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {text:"🔴 EN VIVO"+(elapsed!=null?" · "+elapsed+"’":"")+(score?" · "+score:""),cls:"en-vivo"};
+  if(["FT","AET","PEN"].includes(st))return {text:"FINALIZADO"+(score?" · "+score:"")+" · RESULTADO POR EVALUAR",cls:"finalizado"};
+  if(["PST","CANC","ABD","AWD","WO"].includes(st))return {text:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"RESUELTO OFICIALMENTE",WO:"WALKOVER"})[st]||st,cls:"sin-confirmar"};
+  return {text:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),cls:""};
+ };
+ const refreshVortexLive=async()=>{
+  try{
+   const r=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});
+   if(!r.ok)throw new Error("feed no disponible");
+   const d=await r.json();liveMap.clear();
+   (Array.isArray(d.partidos)?d.partidos:[]).forEach(x=>{const id=x?.fixture?.id;if(id!=null)liveMap.set(String(id),x)});
+   document.querySelectorAll(".vortex-sombra-live[data-fixture-id]").forEach(el=>{
+    const p={fixture_id:el.dataset.fixtureId,fecha:el.dataset.fecha},v=liveStatus(p);
+    el.textContent=v.text;el.className="cerebro-live-estado vortex-sombra-live"+(v.cls?" "+v.cls:"");
+   });
+   const stamp=d.actualizado_en?new Date(d.actualizado_en):null;
+   const state=$("vortexSombraEstado");if(state)state.textContent="Marcadores API-Football · actualización del feed: "+(stamp&&!isNaN(stamp)?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(stamp):"hora no disponible")+". Consulta automática cada 60 segundos.";
+  }catch(_){
+   document.querySelectorAll(".vortex-sombra-live").forEach(el=>{if(!el.dataset.confirmado)el.textContent="ESTADO EN DIRECTO NO DISPONIBLE"});
+  }
+ };
+
  const toggle=$("vortexSombraToggle"),content=$("vortexSombraContenido");
  if(toggle&&content){const apply=open=>{content.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.innerHTML=open?'⚡ CERRAR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">－</span>':'⚡ ABRIR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">＋</span>'};apply(false);toggle.addEventListener("click",()=>apply(content.hidden))}
  try{
@@ -6914,15 +6941,16 @@ window.addEventListener("pageshow",actualizarAlVolver);
   const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!rows.length)box.append(node("div","mensaje","No hay predicciones propias de VORTEX ≥65% en los próximos 7 días."));
    rows.forEach((p,i)=>{const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),state=node("span","cerebro-tarjeta-estado","PENDIENTE · EVALUACIÓN SOMBRA");
     top.append(node("span","","V-"+String(i+1).padStart(2,"0")),state);
-    const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),probs=node("div","cerebro-tarjeta-probs"),v=node("div"),meta=node("div","cerebro-tarjeta-meta");
+    const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado vortex-sombra-live"),probs=node("div","cerebro-tarjeta-probs"),v=node("div"),meta=node("div","cerebro-tarjeta-meta");live.dataset.fixtureId=String(p.fixture_id??"");live.dataset.fecha=p.fecha;const liveValue=liveStatus(p);live.textContent=liveValue.text;if(liveValue.cls)live.classList.add(liveValue.cls);
     v.append(node("small","","VORTEX AI · MODELO PROPIO"),node("strong","",(Number(p.probabilidad)||0).toFixed(1)+"%"));probs.append(v);
     const date=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
-    card.append(top,league,teams,market,probs,meta,node("small","cerebro-fuente","Predicción estadística independiente. No es una selección oficial ni una apuesta con cuota confirmada."));box.append(card);
+    card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente","Predicción estadística independiente. No es una selección oficial ni una apuesta con cuota confirmada."));box.append(card);
    });
   }
   if($("vortexSombraTotal"))$("vortexSombraTotal").textContent=rows.length+" / 12 tarjetas";
   if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=fmt(all.length)+" registros propios · "+fmt(data.resumen?.pendientes??0)+" pendientes · "+fmt(data.resumen?.evaluadas??0)+" evaluadas · "+fmt(rows.length)+" próximas elegibles mostradas.";
   if($("vortexSombraEstado"))$("vortexSombraEstado").textContent="Archivo exclusivo de VORTEX: cuotas desactivadas, Telegram desactivado y sin escritura en el historial oficial.";
+  await refreshVortexLive();if(window.vortexSombraLiveTimer)clearInterval(window.vortexSombraLiveTimer);window.vortexSombraLiveTimer=setInterval(refreshVortexLive,60000);
  }catch(e){if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=e.message}
 })();
 </script>
