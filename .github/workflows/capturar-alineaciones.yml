@@ -1,0 +1,75 @@
+name: Capturar alineaciones próximas
+
+'on':
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+
+# Comparte la cola de escritura de datos para no competir con los recolectores
+# que actualizan el mismo archivo datos/datos_jugadores.json.
+concurrency:
+  group: vortex-main-data-writes
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  capturar-alineaciones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar rama oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verificar entradas y pruebas
+        run: |
+          test -f datos/partidos.json
+          test -f datos/datos_jugadores.json
+          python -m py_compile recolector_datos_jugadores.py
+          python -m unittest discover -s tests -p 'test_recolector_datos_jugadores.py' -v
+
+      - name: Consultar únicamente alineaciones en ventana de inicio
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_JUGADORES_MAX_FIXTURES: "2"
+        run: python -u recolector_datos_jugadores.py --solo-alineaciones --ejecutar
+
+      - name: Guardar únicamente alineaciones y estado de captura
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add datos/datos_jugadores.json
+          if [ -f datos/datos_jugadores.json.bak ]; then
+            git add datos/datos_jugadores.json.bak
+          fi
+          if git diff --cached --quiet; then
+            echo "No hubo alineaciones nuevas ni tareas en ventana; no se crea commit."
+            exit 0
+          fi
+          git commit -m "Actualizar captura de alineaciones próximas"
+          for intento in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "ERROR: conflicto al integrar alineaciones; no se sobrescribieron datos."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "ALINEACIONES Y ESTADO DE CAPTURA GUARDADOS."
+              exit 0
+            fi
+            echo "Push concurrente rechazado; se reintentará sobre main (intento ${intento}/5)."
+            sleep 2
+          done
+          echo "ERROR: no se pudo publicar el resultado de alineaciones tras cinco intentos."
+          exit 1
