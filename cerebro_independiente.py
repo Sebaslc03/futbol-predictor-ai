@@ -545,29 +545,23 @@ def run():
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
-        "pronosticos_pendientes_con_cuota_confirmada_actual": sum(
+        "pronosticos_pendientes_sin_cuotas": sum(
             p.get("modelo_version") == VERSION and p.get("resultado") is None
-            and p.get("cuota_casa_vigente") is True for p in predictions
+            for p in predictions
         ),
+        "modo_sin_cuotas": True,
+        "mercados_evaluados": list(MERCADOS_SIN_CUOTAS),
         "diagnostico_filtros": counters,
-        "diagnostico_cuotas": {
-            "confirmadas_vigentes": counters["cuotas_confirmadas_vigentes_1xbet"],
-            "pendientes": counters["cuotas_pendientes_1xbet"],
-            "caducadas": counters["cuotas_caducadas_1xbet"],
-            "invalidas": counters["cuotas_invalidas_1xbet"],
-            "inferiores_1_50": counters["cuotas_inferiores_1_50_1xbet"],
-        },
     }
     output = {
         "version": 2, "modo": "sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
-                    "archivo_cuotas_1xbet_actualizado_en": snapshot_cuotas.get("ultima_ejecucion_en") or snapshot_cuotas.get("actualizado_en"),
                     "archivo_estadisticas_jugadores_actualizado_en": datos_temporada_jugadores.get("actualizado_en"),
                     "archivo_datos_jugadores_actualizado_en": datos_fixture_jugadores.get("actualizado_en"),
                     "equipos_con_estadisticas_individuales": len(indice_jugadores),
-                    "casa_cuotas": "1xBet", "bookmaker_id": 11,
+                    "cuotas_utilizadas": False,
                     "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
     }
