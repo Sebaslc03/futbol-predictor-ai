@@ -19,7 +19,18 @@ def construir_registro(fuente, anterior=None, ahora=None):
     anterior = anterior if isinstance(anterior, dict) else {}
     existentes = anterior.get("pronosticos", [])
     existentes = existentes if isinstance(existentes, list) else []
-    por_id = {p.get("id"): p for p in existentes if isinstance(p, dict) and p.get("id")}
+    contextos = anterior.get("contexto_jugadores_por_fixture", {})
+    contextos = dict(contextos) if isinstance(contextos, dict) else {}
+    por_id = {}
+    for previo in existentes:
+        if not isinstance(previo, dict) or not previo.get("id"):
+            continue
+        previo = dict(previo)
+        contexto_legacy = previo.pop("contexto_jugadores", None)
+        fixture_legacy = previo.get("fixture_id")
+        if contexto_legacy and fixture_legacy is not None:
+            contextos.setdefault(str(fixture_legacy), contexto_legacy)
+        por_id[previo["id"]] = previo
     nuevos = 0
     descartados = 0
     partidos = fuente.get("predicciones", []) if isinstance(fuente, dict) else []
@@ -50,6 +61,9 @@ def construir_registro(fuente, anterior=None, ahora=None):
             if fixture_id is None or not mercado:
                 descartados += 1
                 continue
+            contexto = partido.get("contexto_jugadores", {})
+            if contexto:
+                contextos[str(fixture_id)] = contexto
             pid = f"{VERSION}:{fixture_id}:{mercado.casefold()}"
             fila = {
                 "id": pid,
@@ -66,7 +80,7 @@ def construir_registro(fuente, anterior=None, ahora=None):
                 "estado_probabilidad": candidato.get("estado_probabilidad"),
                 "metodo_probabilidad": candidato.get("metodo_probabilidad"),
                 "modelo_origen": candidato.get("modelo_origen"),
-                "contexto_jugadores": partido.get("contexto_jugadores", {}),
+                "contexto_jugadores_ref": str(fixture_id) if contexto else None,
                 "cuota_casa": None,
                 "cuota_1xbet": None,
                 "valor_esperado_pct": None,
@@ -118,6 +132,7 @@ def construir_registro(fuente, anterior=None, ahora=None):
             "probabilidad_minima_pct": PROBABILIDAD_MINIMA,
             "confianzas_permitidas": sorted(CONFIANZAS_PERMITIDAS),
         },
+        "contexto_jugadores_por_fixture": contextos,
         "pronosticos": pronosticos,
     }
 
