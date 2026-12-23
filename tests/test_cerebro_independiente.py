@@ -377,5 +377,26 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertIsNotNone(cerebro.estimate(rows, fixture, "goles", "partido"))
 
 
+    def test_estado_funcional_distingue_cupo_diario_de_falta_de_datos(self):
+        self.assertEqual(
+            cerebro.estado_funcional({
+                "pronosticos_nuevos_generados": 0,
+                "candidatos_elegibles": 203,
+                "limite_diario": 203,
+                "estadisticas_insuficientes": 2343,
+            }),
+            "cupo_diario_completo",
+        )
+        self.assertEqual(
+            cerebro.estado_funcional({
+                "pronosticos_nuevos_generados": 0,
+                "candidatos_elegibles": 0,
+                "limite_diario": 0,
+                "estadisticas_insuficientes": 100,
+            }),
+            "sin_pronosticos_suficientemente_respaldados",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
