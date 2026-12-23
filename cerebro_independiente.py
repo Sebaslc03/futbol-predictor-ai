@@ -517,6 +517,17 @@ def ordenar_candidatos_por_liga(candidates, league_ids):
     )
 
 
+def estado_funcional(counters):
+    """Distingue falta de datos de un cupo diario ya consumido."""
+    if counters.get("pronosticos_nuevos_generados", 0) > 0:
+        return "operativo_sombra_con_pronosticos_nuevos"
+    if counters.get("candidatos_elegibles", 0) > 0 and counters.get("limite_diario", 0) > 0:
+        return "cupo_diario_completo"
+    if counters.get("estadisticas_insuficientes", 0) > 0:
+        return "sin_pronosticos_suficientemente_respaldados"
+    return "sin_pronosticos_que_superen_filtros"
+
+
 def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
@@ -670,12 +681,7 @@ def run():
     legacy = [p for p in predictions if not str(p.get("modelo_version") or "").startswith("independiente_v")]
     learning_samples = learning_coverage(independent, now)
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
-    if counters["pronosticos_nuevos_generados"] > 0:
-        functional_status = "operativo_sombra_con_pronosticos_nuevos"
-    elif counters["estadisticas_insuficientes"] > 0:
-        functional_status = "sin_pronosticos_suficientemente_respaldados"
-    else:
-        functional_status = "sin_pronosticos_que_superen_filtros"
+    functional_status = estado_funcional(counters)
     summary = {
         "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
         "modelo_version_actual": VERSION,
