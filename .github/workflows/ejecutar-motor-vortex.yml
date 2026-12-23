@@ -21,8 +21,10 @@ on:
 permissions:
   contents: write
 
+# El motor mantiene su propia cola; los recolectores pueden actualizar datos en paralelo.
+# Si una publicación coincide, el paso final reconstruye sobre main y recalcula los derivados.
 concurrency:
-  group: vortex-main-data-writes
+  group: vortex-motor-predictions
   cancel-in-progress: false
   queue: max
 
