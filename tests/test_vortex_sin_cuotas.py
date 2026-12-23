@@ -97,5 +97,36 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         self.assertEqual(second["resumen"]["nuevos_en_ejecucion"], 0)
 
 
+    def test_ejecutar_cierra_con_resultados_combinados_de_fuentes_verificadas(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entrada = root / "entrada.json"
+            salida = root / "salida.json"
+            entrada.write_text(json.dumps({"predicciones": []}), encoding="utf-8")
+            salida.write_text(json.dumps({"pronosticos": [{
+                "id": "p9", "fixture_id": "9",
+                "fecha": "2026-12-20T12:00:00+00:00",
+                "mercado": "Más de 8.5 córners", "resultado": None,
+            }]}), encoding="utf-8")
+            resultados = {"9": {
+                "fixture_id": 9, "estado": "FT",
+                "goles_local": 1, "goles_visitante": 0,
+                "estadisticas": {"por_equipo": {
+                    "local": {"corners": 6},
+                    "visitante": {"corners": 4},
+                }},
+            }}
+            with patch.object(sombra.seguimiento, "construir_resultados", return_value=resultados):
+                resultado = sombra.ejecutar(entrada, salida)
+
+        self.assertEqual(resultado["pronosticos"][0]["resultado"], 1)
+        self.assertEqual(resultado["resumen"]["evaluados"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
