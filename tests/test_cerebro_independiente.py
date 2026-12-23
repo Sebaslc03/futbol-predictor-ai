@@ -155,6 +155,24 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(cerebro.F_SALIDA, cerebro.DATA / "cerebro_sombra.json")
 
 
+    def test_player_context_is_attached_without_changing_probability(self):
+        fixture = {
+            "fixture_id": "10", "local_id": "1", "visitante_id": "2",
+            "liga_id": "3", "temporada": "2026",
+        }
+        index = {("1", "3", "2026"): {"equipo": "Local", "detalle_jugadores": [{"id": 7}]}}
+        player_data = {"fixtures": {"10": {"bajas": {
+            "estado": "disponible", "datos": [{
+                "team": {"id": 1}, "player": {"id": 7, "name": "Jugador"},
+                "type": "Missing Fixture", "reason": "Lesión"
+            }]
+        }}}}
+        context = cerebro.construir_contexto_jugadores(fixture, index, player_data)
+        self.assertTrue(context["disponible"])
+        self.assertTrue(context["bajas_verificadas"])
+        self.assertEqual(context["impacto_en_probabilidad"], "no_aplicado")
+        self.assertEqual(context["local"]["bajas"]["jugadores"][0]["nombre"], "Jugador")
+
     def test_prediction_old_price_is_not_current_when_betano_does_not_reconfirm(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         predictions = [{
