@@ -139,7 +139,16 @@ def planificar(partidos, estado, momento, prioritarios_1xbet=None, solo_alineaci
     tareas_rendimiento = [] if solo_alineaciones else [("rendimiento_individual", p) for _, p in finalizados]
 
     if solo_alineaciones:
-        return tareas_alineacion[:limite]
+        if len(tareas_alineacion) <= limite:
+            return tareas_alineacion
+        # Rotación determinista por intervalo de 15 minutos: evita consultar
+        # siempre los mismos dos fixtures cuando la API aún no publica XI.
+        slot = int(momento.timestamp() // (15 * 60))
+        inicio = (slot * limite) % len(tareas_alineacion)
+        return [
+            tareas_alineacion[(inicio + offset) % len(tareas_alineacion)]
+            for offset in range(limite)
+        ]
 
     # Evita que una cola de partidos próximos consuma las cuatro plazas y
     # deje sin consultar indefinidamente el rendimiento de partidos finalizados.
