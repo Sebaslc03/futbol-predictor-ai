@@ -355,5 +355,27 @@ class CerebroIndependienteTests(unittest.TestCase):
         )
 
 
+    def test_goals_estimate_requires_minimum_competition_sample(self):
+        base_date = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        rows = []
+        for i in range(6):
+            rows.append({
+                "fecha": base_date + timedelta(days=i),
+                "liga_id": "39", "home_id": "1", "away_id": "2",
+                "goals_home": 2, "goals_away": 1, "stats": {},
+            })
+        fixture = {"local_id": "1", "visitante_id": "2", "liga_id": "39"}
+        self.assertIsNone(cerebro.estimate(rows, fixture, "goles", "partido"))
+
+        for i in range(6, 12):
+            rows.append({
+                "fecha": base_date + timedelta(days=i),
+                "liga_id": "39", "home_id": str(100 + i),
+                "away_id": str(200 + i), "goals_home": 1,
+                "goals_away": 1, "stats": {},
+            })
+        self.assertIsNotNone(cerebro.estimate(rows, fixture, "goles", "partido"))
+
+
 if __name__ == "__main__":
     unittest.main()
