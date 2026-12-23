@@ -16,6 +16,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import seguimiento_predicciones as seguimiento
+import contexto_jugadores
 
 DATA = Path("datos")
 F_PARTIDOS = DATA / "partidos.json"
@@ -145,6 +146,7 @@ def fixture_rows():
             "fecha": fixture.get("date"),
             "kickoff": kickoff,
             "liga_id": str(league.get("id") or ""),
+            "temporada": str(league.get("season") or ""),
             "liga": league.get("name") or "",
             "pais": league.get("country") or "",
             "local": home.get("name") or "",
@@ -313,6 +315,16 @@ def normalizar_cuotas_1xbet(snapshot, now):
     return resultado
 
 
+def construir_contexto_jugadores(fixture, indice_temporada, datos_fixtures):
+    """Adjunta contexto verificable; nunca altera la probabilidad."""
+    contexto = contexto_jugadores.contexto_para_partido(
+        fixture.get("fixture_id"), fixture.get("local_id"),
+        fixture.get("visitante_id"), fixture.get("liga_id"),
+        fixture.get("temporada"), indice_temporada, datos_fixtures,
+    )
+    return {**contexto, "impacto_en_probabilidad": "no_aplicado",
+            "motivo": "Sin calibración histórica del impacto individual."}
+
 def valor_esperado(probabilidad_pct, cuota):
     """EV unitario expresado como decimal; 0.03 equivale a +3%."""
     if probabilidad_pct is None or cuota is None:
@@ -405,6 +417,16 @@ def run():
     history = historical_rows()
     fixtures = fixture_rows()
     snapshot_cuotas = load(F_CUOTAS_1XBET, {})
+    # Contexto de jugadores en modo lectura: nunca modifica las probabilidades.
+    datos_temporada_jugadores = contexto_jugadores.cargar_json_opcional(
+        contexto_jugadores.ARCHIVO_ESTADISTICAS
+    )
+    datos_fixture_jugadores = contexto_jugadores.cargar_json_opcional(
+        contexto_jugadores.ARCHIVO_DATOS_FIXTURE
+    )
+    indice_jugadores = contexto_jugadores.construir_indice_temporada(
+        datos_temporada_jugadores
+    )
     # El motor consume únicamente cuotas vigentes de 1xBet (ID 11).
     quotes = normalizar_cuotas_1xbet(snapshot_cuotas, now)
     quotes_operativas = filtrar_cuotas_operativas(quotes, now)
@@ -423,6 +445,10 @@ def run():
         "duplicados": 0, "limite_por_partido": 0,
         "limite_diario": 0, "candidatos_elegibles": 0,
         "pronosticos_nuevos_generados": 0,
+        "candidatos_con_contexto_jugadores": 0,
+        "candidatos_con_bajas_verificadas": 0,
+        "candidatos_con_alineacion_verificada": 0,
+        "candidatos_con_estadisticas_individuales": 0,
     }
     new_candidates = []
     for fixture in fixtures:
@@ -476,6 +502,13 @@ def run():
             if pid in current:
                 counters["duplicados"] += 1
                 continue
+            contexto = construir_contexto_jugadores(
+                fixture, indice_jugadores, datos_fixture_jugadores
+            )
+            counters["candidatos_con_contexto_jugadores"] += int(contexto["disponible"])
+            counters["candidatos_con_bajas_verificadas"] += int(contexto["bajas_verificadas"])
+            counters["candidatos_con_alineacion_verificada"] += int(contexto["alineacion_verificada"])
+            counters["candidatos_con_estadisticas_individuales"] += int(contexto["estadisticas_individuales_disponibles"])
             new_candidates.append({
                 "id": pid, "fixture_id": fixture["fixture_id"], "fecha": fixture["fecha"],
                 "liga": fixture["liga"], "pais": fixture["pais"],
@@ -491,6 +524,7 @@ def run():
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True, "probabilidad_vortex": None,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
+                "contexto_jugadores": contexto,
             })
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
     already_today = [p for p in current.values()
@@ -563,6 +597,9 @@ def run():
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
                     "archivo_cuotas_1xbet_actualizado_en": snapshot_cuotas.get("ultima_ejecucion_en") or snapshot_cuotas.get("actualizado_en"),
+                    "archivo_estadisticas_jugadores_actualizado_en": datos_temporada_jugadores.get("actualizado_en"),
+                    "archivo_datos_jugadores_actualizado_en": datos_fixture_jugadores.get("actualizado_en"),
+                    "equipos_con_estadisticas_individuales": len(indice_jugadores),
                     "casa_cuotas": "1xBet", "bookmaker_id": 11,
                     "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
