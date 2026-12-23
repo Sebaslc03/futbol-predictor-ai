@@ -46,19 +46,17 @@ class PruebasVortexSinCuotas(unittest.TestCase):
 
 
     def test_evalua_goles_y_doble_oportunidad_con_resultado_real(self):
-        fuente = {"predicciones": [{
-            "fixture_id": 30, "fecha": "2026-12-20T18:00:00+00:00", "confianza": "Alta",
-            "selector_oportunidades": [
-                {"mercado": "Más de 1.5 goles", "probabilidad": 80, "confianza_modelo": "Alta"},
-                {"mercado": "Doble oportunidad 1X", "probabilidad": 70, "confianza_modelo": "Alta"},
-                {"mercado": "Ambos marcan: Sí", "probabilidad": 66, "confianza_modelo": "Alta"},
-            ],
-        }]}
+        fuente = {"predicciones": []}
+        anterior = {"pronosticos": [
+            {"id": "p1", "fixture_id": "30", "fecha": "2026-12-20T18:00:00+00:00", "mercado": "Más de 1.5 goles", "resultado": None},
+            {"id": "p2", "fixture_id": "30", "fecha": "2026-12-20T18:00:00+00:00", "mercado": "Doble oportunidad 1X", "resultado": None},
+            {"id": "p3", "fixture_id": "30", "fecha": "2026-12-20T18:00:00+00:00", "mercado": "Ambos marcan: Sí", "resultado": None},
+        ]}
         historico = {"partidos": [{
             "fixture_id": 30, "estado": "FT", "goles_local": 2, "goles_visitante": 1,
             "estadisticas": None,
         }]}
-        salida = sombra.construir_registro(fuente, ahora=self.ahora, historico=historico)
+        salida = sombra.construir_registro(fuente, anterior, ahora=self.ahora, historico=historico)
         filas = {p["mercado"]: p for p in salida["pronosticos"]}
         self.assertEqual(filas["Más de 1.5 goles"]["resultado"], 1)
         self.assertEqual(filas["Doble oportunidad 1X"]["resultado"], 1)
@@ -66,13 +64,11 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         self.assertEqual(salida["resumen"]["evaluados"], 3)
 
     def test_evalua_estadisticas_solo_si_hay_datos_reales(self):
-        fuente = {"predicciones": [{
-            "fixture_id": 31, "fecha": "2026-12-20T18:00:00+00:00", "confianza": "Alta",
-            "selector_oportunidades": [
-                {"mercado": "Más de 8.5 córners", "probabilidad": 70, "confianza_modelo": "Alta"},
-                {"mercado": "Más de 20.5 tiros totales", "probabilidad": 70, "confianza_modelo": "Alta"},
-            ],
-        }]}
+        fuente = {"predicciones": []}
+        anterior = {"pronosticos": [
+            {"id": "p4", "fixture_id": "31", "fecha": "2026-12-20T18:00:00+00:00", "mercado": "Más de 8.5 córners", "resultado": None},
+            {"id": "p5", "fixture_id": "31", "fecha": "2026-12-20T18:00:00+00:00", "mercado": "Más de 20.5 tiros totales", "resultado": None},
+        ]}
         historico = {"partidos": [{
             "fixture_id": 31, "estado": "FT", "goles_local": 1, "goles_visitante": 0,
             "estadisticas": {
@@ -80,7 +76,7 @@ class PruebasVortexSinCuotas(unittest.TestCase):
                 "visitante": {"corners": 4, "tiros_totales": 9},
             },
         }]}
-        salida = sombra.construir_registro(fuente, ahora=self.ahora, historico=historico)
+        salida = sombra.construir_registro(fuente, anterior, ahora=self.ahora, historico=historico)
         filas = {p["mercado"]: p for p in salida["pronosticos"]}
         self.assertEqual(filas["Más de 8.5 córners"]["resultado"], 1)
         self.assertEqual(filas["Más de 20.5 tiros totales"]["resultado"], 1)
