@@ -5053,7 +5053,6 @@ function mostrarCentroOportunidades(){
       // Historial: toda tarjeta archivada, enviada a Telegram, de combo o ya liquidada
       // permanece visible sin límite de fecha. Solo las oportunidades abiertas nuevas
       // se restringen a ayer y hoy. Ningún resultado histórico se oculta por antigüedad.
-      const cerrado=["Acertada","Fallida","Sin datos para evaluar"].includes(String(o.estado||""));
       if(o._archivada||o._seguimientoTelegram||o.combo_id||cerrado)return true;
       const selloRegistro=o.generada_en||o.fecha;
       const envio=new Date(selloRegistro||"");
