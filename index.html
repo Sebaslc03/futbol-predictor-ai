@@ -5118,9 +5118,18 @@ function mostrarCentroOportunidades(){
     conteoPorPartido.set(id,cantidad+1);
     oportunidadesPrincipales.push(o);
   });
-  // Mostrar Telegram + resultados cerrados + selección validada limitada.
-  // El archivo local completo y la auditoría no se borran ni se modifican.
-  vigentes.splice(0,vigentes.length,...tarjetasTelegramOficiales);
+  // Mostrar todas las categorías que deben permanecer en el panel:
+  // envíos Telegram, resultados cerrados, oportunidades confirmadas y tarjetas
+  // previamente archivadas. La lista se deduplica por partido + mercado.
+  // No reducir el panel exclusivamente a los envíos Telegram.
+  const tarjetasArchivadasLocales=vigentes.filter(o=>o._archivada);
+  const tarjetasVisiblesPorClave=new Map();
+  [...tarjetasArchivadasLocales,...tarjetasTelegramOficiales,...resultadosCerrados,...oportunidadesPrincipales]
+    .forEach(o=>{
+      const clave=claveOportunidad(o);
+      if(!ocultas[clave])tarjetasVisiblesPorClave.set(clave,o);
+    });
+  vigentes.splice(0,vigentes.length,...tarjetasVisiblesPorClave.values());
   // REHIDRATAR LA IDENTIDAD DEL COMBO DESDE EL REGISTRO ORIGINAL DE TELEGRAM.
   // El archivo local de tarjetas puede conservar versiones antiguas sin combo_id;
   // por eso el ID y la cuota del combo siempre se recuperan del registro oficial.
