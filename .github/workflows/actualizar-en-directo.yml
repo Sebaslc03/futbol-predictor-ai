@@ -427,22 +427,44 @@ jobs:
               if p.get("fixture", {}).get("id") is not None
           }
 
-          # Ordenar ANTES de elegir el lote rotativo para que la prioridad
-          # de ligas realmente influya en las consultas de este ciclo.
+          # Separar ligas prioritarias del resto ANTES de rotar el lote.
+          # La rotación global anterior podía saltarse por completo las ligas
+          # prioritarias cuando el punto de inicio caía en el grupo secundario.
           # Dentro de cada grupo, refrescar primero partidos con datos previos.
           ids.sort(key=lambda fixture_id: (
-              0 if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) in ligas_prioritarias else 1,
               0 if tiene_estadisticas_reales(indice_partidos.get(fixture_id, {}).get("estadisticas")) else 1
           ))
+          ids_prioritarios = [
+              fixture_id for fixture_id in ids
+              if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) in ligas_prioritarias
+          ]
+          ids_secundarios = [
+              fixture_id for fixture_id in ids
+              if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) not in ligas_prioritarias
+          ]
 
           if ids:
               slot = int(datetime.now().timestamp() // 300)
-              inicio_rotativo = (slot * limite_stats) % len(ids)
               cantidad = min(limite_stats, len(ids))
-              ids_a_consultar = [
-                  ids[(inicio_rotativo + i) % len(ids)]
-                  for i in range(cantidad)
-              ]
+              ids_a_consultar = []
+
+              # Si hay partidos de ligas prioritarias, ocupan primero el cupo.
+              if ids_prioritarios:
+                  inicio_prioritario = (slot * limite_stats) % len(ids_prioritarios)
+                  cupo_prioritario = min(cantidad, len(ids_prioritarios))
+                  ids_a_consultar.extend(
+                      ids_prioritarios[(inicio_prioritario + i) % len(ids_prioritarios)]
+                      for i in range(cupo_prioritario)
+                  )
+
+              # Solo completar con ligas secundarias si sobra cupo.
+              cupo_secundario = cantidad - len(ids_a_consultar)
+              if cupo_secundario > 0 and ids_secundarios:
+                  inicio_secundario = (slot * limite_stats) % len(ids_secundarios)
+                  ids_a_consultar.extend(
+                      ids_secundarios[(inicio_secundario + i) % len(ids_secundarios)]
+                      for i in range(min(cupo_secundario, len(ids_secundarios)))
+                  )
           else:
               ids_a_consultar = []
 
