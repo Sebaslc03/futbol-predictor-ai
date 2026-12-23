@@ -221,5 +221,78 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
 
 
+    def test_historical_rows_merges_recent_finalized_fixtures_and_stats(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            history = root / "historico.json"
+            matches = root / "partidos.json"
+            history.write_text(json.dumps({"partidos": [{
+                "fixture_id": 1, "fecha": "2026-12-01T12:00:00+00:00",
+                "liga_id": 39, "local_id": 10, "visitante_id": 20,
+                "local": "Home", "visitante": "Away",
+                "goles_local": 1, "goles_visitante": 0, "estado": "FT",
+                "estadisticas": {"local": {"corners": 5}, "visitante": {"corners": 3}},
+            }]}), encoding="utf-8")
+            matches.write_text(json.dumps({"partidos": [
+                {
+                    "fixture": {"id": 1, "date": "2026-12-01T12:00:00+00:00",
+                                "status": {"short": "FT"}},
+                    "league": {"id": 39}, "teams": {
+                        "home": {"id": 10, "name": "Home"},
+                        "away": {"id": 20, "name": "Away"},
+                    }, "goals": {"home": 1, "away": 0},
+                    "statistics": [
+                        {"team": {"id": 10}, "statistics": [
+                            {"type": "Total Shots", "value": 12},
+                        ]},
+                        {"team": {"id": 20}, "statistics": [
+                            {"type": "Total Shots", "value": 9},
+                        ]},
+                    ],
+                },
+                {
+                    "fixture": {"id": 2, "date": "2026-12-02T12:00:00+00:00",
+                                "status": {"short": "FT"}},
+                    "league": {"id": 39}, "teams": {
+                        "home": {"id": 30, "name": "Home 2"},
+                        "away": {"id": 40, "name": "Away 2"},
+                    }, "goals": {"home": 2, "away": 1},
+                    "statistics": [
+                        {"team": {"id": 30}, "statistics": [
+                            {"type": "Corner Kicks", "value": 6},
+                        ]},
+                        {"team": {"id": 40}, "statistics": [
+                            {"type": "Corner Kicks", "value": 4},
+                        ]},
+                    ],
+                },
+                {
+                    "fixture": {"id": 3, "date": "2026-12-04T12:00:00+00:00",
+                                "status": {"short": "NS"}},
+                    "league": {"id": 39}, "teams": {
+                        "home": {"id": 50, "name": "Future"},
+                        "away": {"id": 60, "name": "Opponent"},
+                    }, "goals": {"home": None, "away": None},
+                },
+            ]}), encoding="utf-8")
+
+            with patch.multiple(cerebro, F_HISTORICO=history, F_PARTIDOS=matches):
+                rows = cerebro.historical_rows()
+
+        self.assertEqual({row["fixture_id"] for row in rows}, {"1", "2"})
+        merged = next(row for row in rows if row["fixture_id"] == "1")
+        self.assertEqual(merged["stats"]["local"]["corners"], 5)
+        self.assertEqual(merged["stats"]["visitante"]["corners"], 3)
+        self.assertEqual(merged["stats"]["local"]["tiros_totales"], 12)
+        recent = next(row for row in rows if row["fixture_id"] == "2")
+        self.assertEqual(recent["goals_home"], 2)
+        self.assertEqual(recent["stats"]["local"]["corners"], 6)
+
+
 if __name__ == "__main__":
     unittest.main()
