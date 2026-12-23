@@ -2852,7 +2852,8 @@ const URL_ESTADO_RECOLECTOR="https://raw.githubusercontent.com/Sebaslc03/futbol-
 const URL_DIAGNOSTICO_ESTADISTICAS="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/diagnostico_estadisticas.json";
 // Debe coincidir con VERSION_FILTRO_ALERTAS en alertas_telegram.py.
 const VERSION_FILTRO_ALERTAS_UI="hoy_72h_v1";
-// El historial visible no se limita a la versión actual del filtro: los registros antiguos también deben conservar sus tarjetas y resultados.\nconst esVersionFiltroVigente=p=>true;
+// El historial visible no se limita a la versión actual del filtro: los registros antiguos también deben conservar sus tarjetas y resultados.
+const esVersionFiltroVigente=p=>true;
 const etiquetaCasaCuota=casa=>{const valor=String(casa||"Casa no registrada");return ["Bet365","Betano"].includes(valor)?valor+" · histórico":valor;};
 
 
