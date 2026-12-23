@@ -8,6 +8,10 @@ name: Capturar alineaciones próximas
     paths:
       - '.github/workflows/capturar-alineaciones.yml'
   workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Actualizar partidos en directo
+    types: [completed]
 
 permissions:
   contents: write
@@ -21,6 +25,7 @@ concurrency:
 
 jobs:
   capturar-alineaciones:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
