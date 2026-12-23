@@ -294,5 +294,33 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(recent["stats"]["local"]["corners"], 6)
 
 
+    def test_contra_local_y_contra_visitante_miden_lo_que_concede_el_equipo(self):
+        fecha = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        rows = [
+            {
+                "fecha": fecha, "home_id": "1", "away_id": "2",
+                "goals_home": 2, "goals_away": 1,
+                "stats": {
+                    "local": {"corners": 6},
+                    "visitante": {"corners": 4},
+                },
+            },
+            {
+                "fecha": fecha, "home_id": "3", "away_id": "1",
+                "goals_home": 3, "goals_away": 0,
+                "stats": {
+                    "local": {"corners": 7},
+                    "visitante": {"corners": 2},
+                },
+            },
+        ]
+
+        # El equipo 1 concedió 1 gol y 4 córners en casa; fuera concedió 3 goles y 7 córners.
+        self.assertEqual(cerebro.team_sample(rows, "1", "contra_local", "goles"), [1.0])
+        self.assertEqual(cerebro.team_sample(rows, "1", "contra_visitante", "goles"), [3.0])
+        self.assertEqual(cerebro.team_sample(rows, "1", "contra_local", "corners"), [4.0])
+        self.assertEqual(cerebro.team_sample(rows, "1", "contra_visitante", "corners"), [7.0])
+
+
 if __name__ == "__main__":
     unittest.main()
