@@ -26,7 +26,8 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         fila = salida["pronosticos"][0]
         self.assertEqual(fila["probabilidad"], 72.5)
         self.assertIsNone(fila["cuota_casa"])
-        self.assertTrue(fila["contexto_jugadores"]["disponible"])
+        self.assertEqual(fila["contexto_jugadores_ref"], "10")
+        self.assertTrue(salida["contexto_jugadores_por_fixture"]["10"]["disponible"])
         self.assertFalse(salida["envia_telegram"])
         self.assertFalse(salida["modifica_historial_oficial"])
 
