@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Cerebro independiente v3: modelo propio en modo sombra y sin cuotas.
+"""Cerebro independiente v4: modelo propio en modo sombra y sin cuotas.
 
 Entradas: fixtures e histórico de resultados/estadísticas verificadas.
 Salida exclusiva: datos/cerebro_sombra.json. Nunca lee predicciones.json ni escribe
@@ -21,9 +21,10 @@ import contexto_jugadores
 DATA = Path("datos")
 F_PARTIDOS = DATA / "partidos.json"
 F_HISTORICO = DATA / "historico_resultados.json"
+F_LIGAS_PRIORITARIAS = DATA / "ligas_prioritarias.json"
 F_CUOTAS_1XBET = DATA / "cuotas_1xbet.json"
 F_SALIDA = DATA / "cerebro_sombra.json"
-VERSION = "independiente_v3_sin_cuotas"
+VERSION = "independiente_v4_sin_cuotas"
 MIN_MUESTRA_EQUIPO = 6
 MIN_MUESTRA_LIGA = 12
 CUOTA_MIN = 1.50
@@ -485,6 +486,29 @@ def resolve_old(records, results):
             p["fuente_resultado"] = "resultado_real"
 
 
+def independent_captures_today(rows, today):
+    """Cuenta el cupo diario entre versiones independientes, sin mezclar su aprendizaje."""
+    zone = ZoneInfo("America/Bogota")
+    return [
+        p for p in rows
+        if str(p.get("modelo_version") or "").startswith("independiente_v")
+        and dt(p.get("capturado_en")) is not None
+        and dt(p.get("capturado_en")).astimezone(zone).date().isoformat() == today
+    ]
+
+
+def ordenar_candidatos_por_liga(candidates, league_ids):
+    """Prioriza ligas configuradas; dentro de cada liga conserva mayor probabilidad."""
+    rank = {str(league_id): i for i, league_id in enumerate(league_ids)}
+    return sorted(
+        candidates,
+        key=lambda p: (
+            rank.get(str(p.get("liga_id") or ""), len(rank)),
+            -float(p.get("probabilidad_cerebro") or 0),
+        ),
+    )
+
+
 def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
@@ -503,7 +527,10 @@ def run():
     state = load(F_SALIDA, {}) or {}
     all_predictions = state.get("pronosticos", []) if isinstance(state.get("pronosticos"), list) else []
     for item in all_predictions:
-        if item.get("modelo_version") != VERSION:
+        version_anterior = str(item.get("modelo_version") or "")
+        if version_anterior.startswith("independiente_v") and version_anterior != VERSION:
+            item.setdefault("tipo_registro", "VERSION_ANTERIOR_NO_ENTRENABLE")
+        elif version_anterior != VERSION:
             item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
     counters = {
@@ -517,6 +544,10 @@ def run():
         "candidatos_con_bajas_verificadas": 0,
         "candidatos_con_alineacion_verificada": 0,
         "candidatos_con_estadisticas_individuales": 0,
+        "candidatos_ligas_prioritarias": 0,
+        "candidatos_otras_ligas": 0,
+        "pronosticos_nuevos_ligas_prioritarias": 0,
+        "pronosticos_nuevos_otras_ligas": 0,
         "fixtures_con_contexto_jugadores": 0,
         "fixtures_con_bajas_verificadas": 0,
         "fixtures_con_alineacion_verificada": 0,
@@ -525,6 +556,11 @@ def run():
     }
     new_candidates = []
     contexto_por_fixture = {}
+    config_ligas = load(F_LIGAS_PRIORITARIAS, {"league_ids": []})
+    ligas_prioritarias = [
+        str(x) for x in config_ligas.get("league_ids", [])
+    ] if isinstance(config_ligas, dict) else []
+    prioridad_liga = {league_id: i for i, league_id in enumerate(ligas_prioritarias)}
     for fixture in fixtures:
         contexto = construir_contexto_jugadores(
             fixture, indice_jugadores, datos_fixture_jugadores
@@ -565,13 +601,15 @@ def run():
                 counters["duplicados"] += 1
                 continue
             contexto = contexto_por_fixture[fixture["fixture_id"]]
+            es_liga_prioritaria = fixture["liga_id"] in prioridad_liga
+            counters["candidatos_ligas_prioritarias" if es_liga_prioritaria else "candidatos_otras_ligas"] += 1
             counters["candidatos_con_contexto_jugadores"] += int(contexto["disponible"])
             counters["candidatos_con_bajas_verificadas"] += int(contexto["bajas_verificadas"])
             counters["candidatos_con_alineacion_verificada"] += int(contexto["alineacion_verificada"])
             counters["candidatos_con_estadisticas_individuales"] += int(contexto["estadisticas_individuales_disponibles"])
             new_candidates.append({
                 "id": pid, "fixture_id": fixture["fixture_id"], "fecha": fixture["fecha"],
-                "liga": fixture["liga"], "pais": fixture["pais"],
+                "liga": fixture["liga"], "liga_id": fixture["liga_id"], "pais": fixture["pais"],
                 "local": fixture["local"], "visitante": fixture["visitante"],
                 "mercado": market, "probabilidad_cerebro": probability_pct,
                 "probabilidad_base_cerebro": base_probability_pct,
@@ -587,15 +625,14 @@ def run():
                 "contexto_jugadores": contexto,
             })
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
-    already_today = [p for p in current.values()
-                     if p.get("modelo_version") == VERSION
-                     and dt(p.get("capturado_en")) is not None
-                     and dt(p.get("capturado_en")).astimezone(ZoneInfo("America/Bogota")).date().isoformat() == today]
+    # El cupo diario se comparte entre versiones para no superar 12 capturas
+    # al corregir o actualizar el modelo durante el mismo día local.
+    already_today = independent_captures_today(list(current.values()), today)
     used_fixtures = defaultdict(int)
     for p in already_today:
         used_fixtures[str(p.get("fixture_id"))] += 1
     remaining = max(0, MAX_DIA - len(already_today))
-    new_candidates.sort(key=lambda p: p["probabilidad_cerebro"], reverse=True)
+    new_candidates = ordenar_candidatos_por_liga(new_candidates, ligas_prioritarias)
     for p in new_candidates:
         if remaining <= 0:
             counters["limite_diario"] += 1
@@ -607,15 +644,22 @@ def run():
         used_fixtures[p["fixture_id"]] += 1
         remaining -= 1
         counters["pronosticos_nuevos_generados"] += 1
+        es_liga_prioritaria = str(p.get("liga_id") or "") in prioridad_liga
+        counters["pronosticos_nuevos_ligas_prioritarias" if es_liga_prioritaria else "pronosticos_nuevos_otras_ligas"] += 1
     counters["candidatos_elegibles"] = len(new_candidates)
     predictions = list(current.values())
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
     predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
-    independent = [p for p in predictions if p.get("modelo_version") == VERSION]
+    independent_all = [
+        p for p in predictions
+        if str(p.get("modelo_version") or "").startswith("independiente_v")
+    ]
+    independent = [p for p in independent_all if p.get("modelo_version") == VERSION]
+    previous_versions = [p for p in independent_all if p.get("modelo_version") != VERSION]
     closed = [p for p in independent if p.get("resultado") in (0, 1)]
     wins = sum(p["resultado"] == 1 for p in closed)
-    legacy = [p for p in predictions if p.get("modelo_version") != VERSION]
+    legacy = [p for p in predictions if not str(p.get("modelo_version") or "").startswith("independiente_v")]
     learning_samples = learning_coverage(independent, now)
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
     if counters["pronosticos_nuevos_generados"] > 0:
@@ -625,10 +669,15 @@ def run():
     else:
         functional_status = "sin_pronosticos_que_superen_filtros"
     summary = {
-        "estado": "NÉBULA AI INDEPENDIENTE V3 · MODO ESTADÍSTICO SIN CUOTAS",
+        "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
+        "modelo_version_actual": VERSION,
         "estado_funcional": functional_status,
-        "independiente": True, "capturadas": len(independent),
-        "registros_heredados": len(legacy), "pendientes": len(independent) - len(closed),
+        "independiente": True, "capturadas": len(independent_all),
+        "capturadas_modelo_actual": len(independent),
+        "versiones_anteriores": len(previous_versions),
+        "registros_heredados": len(legacy),
+        "pendientes": sum(p.get("resultado") not in (0, 1) for p in independent_all),
+        "pendientes_modelo_actual": len(independent) - len(closed),
         "evaluadas": len(closed), "aciertos": wins, "fallos": len(closed) - wins,
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
@@ -638,15 +687,14 @@ def run():
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
         "pronosticos_pendientes_sin_cuotas": sum(
-            p.get("modelo_version") == VERSION and p.get("resultado") is None
-            for p in predictions
+            p.get("resultado") is None for p in independent_all
         ),
         "modo_sin_cuotas": True,
         "mercados_evaluados": list(MERCADOS_SIN_CUOTAS),
         "diagnostico_filtros": counters,
     }
     output = {
-        "version": 3, "modo": "prediccion_sin_cuotas_sombra", "generado_en": now.isoformat(),
+        "version": 4, "modo": "prediccion_sin_cuotas_sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
