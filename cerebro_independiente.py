@@ -468,10 +468,6 @@ def run():
             if probability_pct < PROB_MIN:
                 counters["probabilidad_inferior_65"] += 1
                 continue
-            ev = valor_esperado(probability_pct, price)
-            if ev is None or ev < MIN_EV:
-                counters["valor_esperado_inferior_3_pct"] += 1
-                continue
             pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
             if pid in current:
                 counters["duplicados"] += 1
@@ -491,10 +487,10 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
-                "cuota_casa": price, "valor_esperado_pct": round(ev * 100, 2), "casa_cuotas": "1xBet", "cuota_confirmada_en": quote_data.get("confirmada_en"),
+                "cuota_casa": None, "valor_esperado_pct": None, "casa_cuotas": None, "cuota_confirmada_en": None,
                 "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
-                "estado_partido": "NS", "modo": "SOMBRA", "modelo_version": VERSION,
-                "modelo_fuente": "historico_resultados + partidos + cuotas_1xbet",
+                "estado_partido": "NS", "modo": "PREDICCION_SIN_CUOTAS", "modelo_version": VERSION,
+                "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
                 "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
                 "independiente": True, "probabilidad_vortex": None,
                 "muestra_minima_equipo": MIN_MUESTRA_EQUIPO,
