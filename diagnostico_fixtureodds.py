@@ -25,7 +25,6 @@ def consultar(path, api_key="demo", opener=urlopen):
     try:
         with opener(request, timeout=15) as response:
             payload = json.loads(response.read().decode("utf-8"))
-            demo = response.headers.get("X-FixtureOdds-Demo", "").lower() == "true"
             remaining = response.headers.get("X-RateLimit-Remaining")
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
@@ -36,7 +35,7 @@ def consultar(path, api_key="demo", opener=urlopen):
         raise RuntimeError("FixtureOdds: " + json.dumps(payload["error"], ensure_ascii=False))
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
         raise RuntimeError("Respuesta FixtureOdds inesperada: falta data[]")
-    return payload, {"demo": demo, "remaining": remaining}
+    return payload, {"remaining": remaining}
 
 
 def seleccionar_muestra(fixtures_by_family, limit=MAX_FIXTURES_STATS):
@@ -120,7 +119,7 @@ def ejecutar(api_key=None):
 
     return {
         "proveedor": "FixtureOdds (independiente; precios publicados por 1xBet)",
-        "modo": "demo" if any(item["demo"] for item in quota) else "clave configurada",
+        "modo": "demo" if key == "demo" else "clave configurada",
         "limite_peticiones_estimado": len(FAMILIAS) + len(sample),
         "fixtures_por_familia": {family: len(items) for family, items in fixtures_by_family.items()},
         "fixtures_unicos_muestreados": len(sample),
