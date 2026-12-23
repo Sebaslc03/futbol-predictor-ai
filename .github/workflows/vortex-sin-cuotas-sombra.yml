@@ -1,6 +1,12 @@
 name: VORTEX AI - Predictor estadístico sin cuotas (sombra)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'vortex_sin_cuotas.py'
+      - '.github/workflows/vortex-sin-cuotas-sombra.yml'
+  workflow_dispatch:
   workflow_run:
     workflows:
       - Ejecutar motor VORTEX AI
@@ -16,7 +22,7 @@ concurrency:
 
 jobs:
   generar-sombra-estadistica:
-    if: github.event.workflow_run.conclusion == 'success'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
