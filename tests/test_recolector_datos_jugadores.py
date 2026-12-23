@@ -198,5 +198,21 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
                 self.assertEqual(api.call_args.args[0], "fixtures/lineups")
             self.assertEqual(salida.read_bytes(), original)
 
+
+    def test_solo_alineaciones_rota_fixtures_entre_ciclos(self):
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        partidos = [fixture(i, ahora + timedelta(minutes=60)) for i in range(1, 6)]
+        with patch.object(r, "MAX_FIXTURES_POR_EJECUCION", 2):
+            primera = r.planificar(partidos, {"fixtures": {}}, ahora, solo_alineaciones=True)
+            segunda = r.planificar(
+                partidos, {"fixtures": {}}, ahora + timedelta(minutes=15),
+                solo_alineaciones=True,
+            )
+        ids_primera = {p["fixture"]["id"] for _, p in primera}
+        ids_segunda = {p["fixture"]["id"] for _, p in segunda}
+        self.assertEqual(len(ids_primera), 2)
+        self.assertEqual(len(ids_segunda), 2)
+        self.assertTrue(ids_primera.isdisjoint(ids_segunda))
+
 if __name__ == "__main__":
     unittest.main()
