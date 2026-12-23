@@ -170,5 +170,33 @@ class PruebasPlanificadorJugadores(unittest.TestCase):
             tareas = r.planificar(partidos, {"fixtures": {}}, ahora, solo_alineaciones=True)
         self.assertEqual([p["fixture"]["id"] for _, p in tareas], [1, 2])
 
+
+    def test_solo_alineaciones_no_persiste_respuesta_vacia(self):
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+
+        ahora = datetime(2026, 12, 18, 12, 0, tzinfo=TZ)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            entrada = root / "partidos.json"
+            salida = root / "datos_jugadores.json"
+            cuotas = root / "cuotas.json"
+            entrada.write_text(json.dumps({
+                "partidos": [fixture(503, ahora + timedelta(minutes=60))]
+            }), encoding="utf-8")
+            salida.write_text(json.dumps({"version": 1, "fixtures": {}}), encoding="utf-8")
+            original = salida.read_bytes()
+            with patch.multiple(
+                r, ENTRADA=entrada, SALIDA=salida, ARCHIVO_CUOTAS=cuotas,
+                MAX_FIXTURES_POR_EJECUCION=2,
+            ), patch.object(r, "ahora", return_value=ahora), \
+                 patch.object(r, "llamada_api", return_value=([], "6900")) as api, \
+                 patch.dict(os.environ, {"API_FOOTBALL_KEY": "test"}):
+                r.ejecutar(solo_alineaciones=True)
+                self.assertEqual(api.call_args.args[0], "fixtures/lineups")
+            self.assertEqual(salida.read_bytes(), original)
+
 if __name__ == "__main__":
     unittest.main()
