@@ -209,7 +209,29 @@ jobs:
               sys.exit("ERROR: la lista de ligas prioritarias está vacía.")
 
           # Incluir alertas pendientes de Telegram aunque su liga no sea prioritaria.
+          # La liquidación oficial se guarda en resultados_telegram_estado.json;
+          # usarla para no mantener fixtures finales por estados antiguos del archivo de envío.
           ruta_telegram = Path("datos/predicciones_telegram_enviadas.json")
+          ruta_resultados_telegram = Path("datos/resultados_telegram_estado.json")
+          ids_telegram_terminales = set()
+          estados_telegram_terminales = {"GANADA", "PERDIDA", "CANCELADA", "ABANDONADA", "ANULADA"}
+          if ruta_resultados_telegram.exists():
+              try:
+                  resultados_telegram = json.loads(
+                      ruta_resultados_telegram.read_text(encoding="utf-8")
+                  )
+                  for registro in resultados_telegram.get("predicciones", []):
+                      if not isinstance(registro, dict):
+                          continue
+                      estado_resultado = str(registro.get("estado") or "").upper()
+                      if (
+                          estado_resultado in estados_telegram_terminales
+                          and registro.get("fixture_id") is not None
+                      ):
+                          ids_telegram_terminales.add(str(registro["fixture_id"]))
+              except (OSError, json.JSONDecodeError) as error:
+                  sys.exit("ERROR leyendo resultados Telegram: " + str(error))
+
           ids_telegram_pendientes = set()
           if ruta_telegram.exists():
               try:
@@ -218,12 +240,14 @@ jobs:
                       if not isinstance(registro, dict):
                           continue
                       estado_telegram = str(registro.get("estado") or "").upper()
+                      fixture_id = str(registro.get("fixture_id") or "")
                       if (
                           estado_telegram in {"PENDIENTE", "PENDIENTE_ESTADISTICA"}
                           and not registro.get("notificada")
-                          and registro.get("fixture_id") is not None
+                          and fixture_id
+                          and fixture_id not in ids_telegram_terminales
                       ):
-                          ids_telegram_pendientes.add(str(registro["fixture_id"]))
+                          ids_telegram_pendientes.add(fixture_id)
               except (OSError, json.JSONDecodeError) as error:
                   sys.exit("ERROR leyendo seguimiento Telegram: " + str(error))
 
