@@ -118,11 +118,13 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         pn_ajustada = numero(b.get("probabilidad_aprendizaje_v5")) if b else None
         if pn_ajustada is None or not 0 <= pn_ajustada <= 100: pn_ajustada = pn
         muestra = pares[k[1]]
+        muestra_oos = comparaciones[k[1]]
         w = 0
-        if len(muestra)>=30 and isinstance(metricas.get(k[1]), dict) and metricas[k[1]].get("listo_para_consenso"):
-            bv = sum(x[0] for x in muestra)/len(muestra)
-            bn = sum(x[1] for x in muestra)/len(muestra)
-            if bn <= bv + .01: w = min(.25,.25*(len(muestra)-30)/70)
+        if len(muestra_oos) >= 30 and isinstance(metricas.get(k[1]), dict) and metricas[k[1]].get("listo_para_consenso"):
+            bv = sum(ps[0]**2 if y == 0 else (1-ps[0])**2 for ps, y in muestra_oos) / len(muestra_oos)
+            bn = sum(ps[2]**2 if y == 0 else (1-ps[2])**2 for ps, y in muestra_oos) / len(muestra_oos)
+            if bn <= bv + .01:
+                w = min(.25, .25*(len(muestra_oos)-30)/70)
         if pv is not None and pn is not None: pc = (1-w)*pv+w*pn_ajustada
         else: pc = pv if pv is not None else pn_ajustada
         if pv is not None and pn is not None:
@@ -140,7 +142,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
             estado = "NEBULA_SOLO" if pn >= 65 else "DEBAJO_UMBRAL"
         else:
             estado = "DEBAJO_UMBRAL"
-        registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"estado":estado})
+        registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"muestra_pareada_oos":len(muestra_oos),"estado":estado})
     return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_oos":diagnostico_oos,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
 
 def main():
