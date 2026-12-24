@@ -5372,9 +5372,15 @@ function mostrarCentroOportunidades(){
       const existente=items.find(x=>claveOportunidad(x)===clave);
       if(!existente){
         const evaluacion=String(p.estado||"").toUpperCase();
+        const partidoEnvio=partidosPorId.get(String(p.fixture_id));
+        const estadoFixture=String(partidoEnvio?.fixture?.status?.short||"").toUpperCase();
+        const marcadorEnvio=partidoEnvio?.goals||{};
+        const marcadorEnvioDisponible=(marcadorEnvio.home!=null&&marcadorEnvio.away!=null)
+          ||(p.resultado_real?.goles_local!=null&&p.resultado_real?.goles_visitante!=null);
+        const finalizadoEnvio=tipoEstado(estadoFixture,partidoEnvio?.fixture?.date)==="finalizados";
         items.push({
           ...p,
-          estado:evaluacion==="GANADA"?"Acertada":evaluacion==="PERDIDA"?"Fallida":"Pendiente",
+          estado:finalizadoEnvio&&!marcadorEnvioDisponible?"Sin datos para evaluar":evaluacion==="GANADA"?"Acertada":evaluacion==="PERDIDA"?"Fallida":"Pendiente",
           _seguimientoTelegram:true
         });
       }else{
@@ -5555,8 +5561,8 @@ function mostrarCentroOportunidades(){
         const golesLive=partidoLive?.goals||{};
         const resultadoAutomatico=(tipoLive==="finalizados"||tipoLive==="vivos")&&golesLive.home!=null&&golesLive.away!=null
           ?evaluarMercadoConMarcador(o,Number(golesLive.home),Number(golesLive.away),tipoLive==="finalizados"):null;
-        const ganado=o.estado==="Acertada"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
-        const perdido=o.estado==="Fallida"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
+        const ganado=resultadoAutomatico==="Acertada"||o.estado==="Acertada";
+        const perdido=resultadoAutomatico==="Fallida"||(o.estado==="Fallida"&&resultadoAutomatico!=="Acertada");
         const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
         const marcadorLive=golesLive.home!==null&&golesLive.home!==undefined&&golesLive.away!==null&&golesLive.away!==undefined
           ?String(golesLive.home)+" - "+String(golesLive.away):null;
