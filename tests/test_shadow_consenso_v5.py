@@ -31,6 +31,23 @@ class TestShadow(unittest.TestCase):
         self.assertEqual(s["resumen"]["mercados"]["mas de 1.5 goles"]["cerrados"], 1)
         self.assertEqual(s["pendientes"], [])
 
+    def test_conflicting_duplicate_results_are_excluded_from_learning(self):
+        s = a.construir([reg(1, 70, 0), reg(1, 70, 1)])
+        self.assertEqual(s["resumen"]["propios_unicos"], 0)
+        self.assertEqual(s["resumen"]["duplicados_con_resultados_conflictivos"], 1)
+        self.assertEqual(s["resumen"]["mercados"], {})
+
+    def test_conflicting_duplicate_results_are_excluded_from_consensus(self):
+        v = [
+            {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70,"resultado":0},
+            {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1}
+        ]
+        n = [reg(1, 70, 1)]
+        s = c.combinar(v, n, {"resumen":{"mercados":{}}})
+        self.assertEqual(s["duplicados_conflictivos_vortex"], 1)
+        self.assertEqual(s["registros"][0]["probabilidad_vortex"], None)
+        self.assertEqual(s["registros"][0]["muestra_pareada"], 0)
+
     def test_duplicate_prefers_closed_record_in_consensus(self):
         v = [
             {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70},
