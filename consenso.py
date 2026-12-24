@@ -44,20 +44,26 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
     if not isinstance(metricas, dict):
         metricas = {}
     v, n = {}, {}
-    # Cerrar primero y construir después los índices: cerrar_registros devuelve copias.
+    conflictos_vortex = conflictos_nebula = []
+    # Cerrar primero y excluir claves cuyos duplicados tienen resultados incompatibles.
     vortex = cerrar_registros(vortex, historico or {})
+    vortex = [r for r in vortex if isinstance(r, dict) and normalizar(r.get("mercado")) in MERCADOS and r.get("fixture_id") not in (None, "")]
+    vortex, conflictos_vortex = deduplicar_registros(
+        vortex, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+    )
     for r in vortex:
         m = normalizar(r.get("mercado"))
-        if m in MERCADOS and r.get("fixture_id") not in (None, ""):
-            k = (str(r["fixture_id"]), m)
-            v[k] = preferir_registro(v[k], r) if k in v else r
+        v[(str(r["fixture_id"]), m)] = r
     nebula = cerrar_registros([r for r in nebula if isinstance(r,dict) and r.get("modelo_version")==VERSION and r.get("tipo_registro") not in ("LEGADO_NO_INDEPENDIENTE","VERSION_ANTERIOR_NO_ENTRENABLE")], historico or {})
+    nebula = [r for r in nebula if normalizar(r.get("mercado")) in MERCADOS and r.get("fixture_id") not in (None, "") and probabilidad(r) is not None]
+    nebula, conflictos_nebula = deduplicar_registros(
+        nebula, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+    )
     for r in nebula:
         m = normalizar(r.get("mercado"))
         p = probabilidad(r)
-        if m in MERCADOS and r.get("fixture_id") not in (None, "") and p is not None and 0 <= p <= 100:
-            k = (str(r["fixture_id"]), m)
-            n[k] = preferir_registro(n[k], r) if k in n else r
+        if p is not None and 0 <= p <= 100:
+            n[(str(r.get("fixture_id")), m)] = r
     # Comparación emparejada sobre los mismos fixtures cerrados, nunca muestras independientes.
     pares = defaultdict(list)
     for k in v.keys() & n.keys():
@@ -85,7 +91,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
         elif pn is not None and pn>=65: estado="NEBULA_SOLO"
         else: estado="DEBAJO_UMBRAL"
         registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"estado":estado})
-    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"registros":registros}
+    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
 
 def main():
     p=argparse.ArgumentParser()
