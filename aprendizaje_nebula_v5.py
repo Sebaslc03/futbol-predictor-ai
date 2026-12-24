@@ -132,10 +132,10 @@ def construir(pronosticos, resultados=None, ahora=None):
         n = len(cerrados)
         brier = sum((probabilidad(r)/100-r["resultado"])**2 for r in cerrados)/n if n else None
         bandas = defaultdict(list)
-        for r in cerrados: bandas[banda_de_probabilidad(probabilidad(r))].append(r)
-        resumen[mercado] = {"cerrados": n, "brier": brier, "listo_para_consenso": n >= 30 and brier <= .20, "calibracion_por_banda": {}}
+        for r in cerrados: bandas[banda_de_probabilidad(probabilidad(r), CONFIG["banda_pp"])].append(r)
+        resumen[mercado] = {"cerrados": n, "brier": brier, "listo_para_consenso": n >= CONFIG["muestra_listo_consenso"] and brier <= CONFIG["brier_max_listo"], "calibracion_por_banda": {}}
         for banda, rs in bandas.items():
-            pesos = [peso_temporal(r.get("fecha"), ahora) for r in rs]
+            pesos = [peso_temporal(r.get("fecha"), ahora, CONFIG["half_life_dias"]) for r in rs]
             efectivos = sum(pesos)
             aciertos = sum(w*r["resultado"] for w,r in zip(pesos,rs))
             fallos = efectivos-aciertos
@@ -143,13 +143,13 @@ def construir(pronosticos, resultados=None, ahora=None):
         for r in regs:
             if resultado_binario(r.get("resultado")): continue
             base = probabilidad(r)
-            banda = banda_de_probabilidad(base)
+            banda = banda_de_probabilidad(base, CONFIG["banda_pp"])
             info = resumen[mercado]["calibracion_por_banda"].get(banda)
             ajuste = 0
             if info:
                 e = info["muestra_efectiva"]
-                ajuste = (100*info["frecuencia_beta"]-base)*e/(e+80)
-                ajuste = max(-5, min(5, ajuste))
+                ajuste = (100*info["frecuencia_beta"]-base)*e/(e+CONFIG["suavizado_banda"])
+                ajuste = max(-CONFIG["max_ajuste_pp"], min(CONFIG["max_ajuste_pp"], ajuste))
             pendientes.append({**r, "probabilidad_aprendizaje_v5": round(max(0,min(100,base+ajuste)),2), "ajuste_v5_pp": round(ajuste,2)})
     return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"mercados": resumen, "propios_unicos": len(propios), "duplicados_con_resultados_conflictivos": len(conflictos_duplicados)}, "pendientes": pendientes}
 
