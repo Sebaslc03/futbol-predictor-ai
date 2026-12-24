@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Consenso experimental sin modificar fuentes, cuotas ni Telegram."""
 import argparse
+import math
 from collections import defaultdict
 from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, construir_mapa_resultados, VERSION)
 
@@ -81,6 +82,34 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
     diagnostico_pareado = {}
     for mercado, muestra in pares.items():
         diagnostico_pareado[mercado] = {"muestra":len(muestra),"brier_vortex":sum(x[0] for x in muestra)/len(muestra),"brier_nebula_original":sum(x[1] for x in muestra)/len(muestra)}
+    oos = aprendizaje["resumen"].get("walk_forward", {})
+    oos = oos.get("registros_oos", []) if isinstance(oos, dict) else []
+    comparaciones = defaultdict(list)
+    if isinstance(oos, list):
+        for fila in oos:
+            if not isinstance(fila, dict):
+                continue
+            clave = (str(fila.get("fixture_id")), normalizar(fila.get("mercado")))
+            a = v.get(clave)
+            if not a or not resultado_binario(fila.get("resultado")) or a.get("resultado") != fila["resultado"]:
+                continue
+            ps = [numero(a.get("probabilidad")), numero(fila.get("probabilidad_original")), numero(fila.get("probabilidad_calibrada_oos"))]
+            if any(p is None or not 0 <= p <= 100 for p in ps):
+                continue
+            comparaciones[clave[1]].append((ps, fila["resultado"]))
+    def evaluar_pareado(filas):
+        salida = {"muestra":len(filas)}
+        for i, nombre in enumerate(("vortex","nebula_original","nebula_calibrada_oos")):
+            if not filas:
+                salida[nombre] = {"brier":None,"log_loss":None}
+                continue
+            probabilidades = [ps[i]/100 for ps,y in filas]
+            resultados = [y for ps,y in filas]
+            salida[nombre] = {
+                "brier":sum((p-y)**2 for p,y in zip(probabilidades,resultados))/len(filas),
+                "log_loss":sum(-y*math.log(max(1e-6,p))-(1-y)*math.log(max(1e-6,1-p)) for p,y in zip(probabilidades,resultados))/len(filas)}
+        return salida
+    diagnostico_oos = {m:evaluar_pareado(filas) for m,filas in comparaciones.items()}
     registros = []
     for k in sorted(v.keys() | n.keys()):
         a,b = v.get(k),n.get(k)
@@ -112,7 +141,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         else:
             estado = "DEBAJO_UMBRAL"
         registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"estado":estado})
-    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
+    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_oos":diagnostico_oos,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
 
 def main():
     p=argparse.ArgumentParser()
