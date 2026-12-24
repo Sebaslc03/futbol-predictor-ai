@@ -191,13 +191,19 @@ class TestShadow(unittest.TestCase):
         vortex.append({"fixture_id":"999","mercado":"Más de 1.5 goles","probabilidad":80})
         nebula.append({**reg(999,80),"probabilidad_aprendizaje_v5":85})
         oos = [{"fixture_id":str(i),"mercado":"Más de 1.5 goles","resultado":1,
-                "probabilidad_original":.8,"probabilidad_calibrada_oos":.85}
+                "probabilidad_original":.8,"probabilidad_calibrada_oos":.85,
+                "fecha_prediccion":"2026-12-20T00:00:00+00:00"}
                for i in range(31)]
+        vortex_historico = [{
+            "fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":80,
+            "resultado":1,"fecha":"2026-12-19T00:00:00+00:00",
+            "fecha_resultado":"2026-12-21T00:00:00+00:00"
+        } for i in range(31)]
         aprendizaje = {"resumen":{
             "mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}},
             "walk_forward":{"registros_oos":oos}
         }}
-        result = c.combinar(vortex,nebula,aprendizaje)
+        result = c.combinar(vortex,nebula,aprendizaje,vortex_historico=vortex_historico)
         pending = next(r for r in result["registros"] if r["fixture_id"]=="999")
         self.assertEqual(pending["muestra_pareada_oos"],31)
         self.assertGreater(pending["peso_nebula"],0)
@@ -208,6 +214,23 @@ class TestShadow(unittest.TestCase):
         self.assertEqual(s["resumen"]["propios_unicos"], 0)
         self.assertFalse(a.resultado_binario(True))
         self.assertTrue(a.resultado_binario(1))
+
+    def test_vortex_audit_reader_requires_valid_observed_timestamps(self):
+        audit = {"registros":[
+            {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":80,
+             "acierto":True,"generada_en":"2026-12-19T00:00:00+00:00",
+             "evaluado_en":"2026-12-21T00:00:00+00:00"},
+            {"fixture_id":"2","mercado":"Más de 1.5 goles","probabilidad":80,
+             "acierto":False,"generada_en":"2026-12-19T00:00:00",
+             "evaluado_en":"2026-12-21T00:00:00+00:00"},
+            {"fixture_id":"3","mercado":"Más de 1.5 goles","probabilidad":80,
+             "acierto":None,"generada_en":"2026-12-19T00:00:00+00:00",
+             "evaluado_en":"2026-12-21T00:00:00+00:00"}
+        ]}
+        rows, conflicts = c.leer_vortex_auditoria(audit)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["resultado"], 1)
+        self.assertEqual(conflicts, [])
 
     def test_vortex_reader_ignores_missing_ids_and_bad_selector_shape(self):
         data = {"predicciones":[
