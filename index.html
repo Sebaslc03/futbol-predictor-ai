@@ -522,6 +522,18 @@ footer{color:#7789a1;padding:28px 10px;line-height:1.8}
 
 
 
+
+/* ===== PANEL TÉCNICO COMPACTO · V1 ===== */
+.compact-data-drawer{margin:0 0 16px;border:1px solid #263b5b;border-radius:15px;background:linear-gradient(145deg,rgba(15,27,48,.96),rgba(8,17,32,.96));overflow:hidden}
+.compact-data-drawer>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 18px;cursor:pointer;list-style:none}
+.compact-data-drawer>summary::-webkit-details-marker{display:none}
+.compact-data-drawer>summary strong,.compact-data-drawer>summary small{display:block}
+.compact-data-drawer>summary strong{font-size:13px;color:#dce7f7}
+.compact-data-drawer>summary small{margin-top:4px;font-size:11px;color:var(--suave)}
+.compact-data-drawer[open]>summary{border-bottom:1px solid var(--borde)}
+.compact-data-drawer .panel{margin:0;border:0;border-radius:0;box-shadow:none}
+@media(max-width:520px){.compact-data-drawer>summary{padding:13px;align-items:flex-start}.compact-data-drawer .drawer-action{white-space:nowrap}}
+
 /* ===== VORTEX ANALYTICS AI · INTERFAZ PRINCIPAL V1 ===== */
 :root{
  --fondo:#060b16;--panel:#0d1728;--panel2:#13223a;--borde:#263b5b;
@@ -2770,11 +2782,13 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
       </section>
     </section>
 
-<section class="panel" id="panelRecolectorVisible">
-  <h2>📊 Recolección histórica de estadísticas</h2>
-  <p class="secundario">Este panel queda visible en la página principal y separa los totales acumulados de los resultados de la última ejecución.</p>
-  <div id="progresoRecolector" class="mensaje">Consultando progreso real del recolector...</div>
-</section>
+<details class="compact-data-drawer" id="panelRecolectorDrawer">
+  <summary><span><strong>📊 Recolección histórica de estadísticas</strong><small>Progreso, cobertura y última ejecución del recolector</small></span><span class="drawer-action">Ver datos <b>＋</b></span></summary>
+  <section class="panel" id="panelRecolectorVisible">
+    <p class="secundario">Totales acumulados y resultados de la última ejecución. Este panel es informativo y no modifica la recolección.</p>
+    <div id="progresoRecolector" class="mensaje">Consultando progreso real del recolector...</div>
+  </section>
+</details>
 
     <details class="advanced-drawer" id="panelAnalisis">
       <summary><span><strong>▥ Análisis avanzado</strong><small>Motor, auditoría y herramientas del modelo</small></span><span class="drawer-action">Ver herramientas <b>＋</b></span></summary>
