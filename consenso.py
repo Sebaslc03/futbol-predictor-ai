@@ -93,7 +93,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
             a = v.get(clave)
             if not a or not resultado_binario(fila.get("resultado")) or a.get("resultado") != fila["resultado"]:
                 continue
-            ps = [numero(a.get("probabilidad")), numero(fila.get("probabilidad_original")), numero(fila.get("probabilidad_calibrada_oos"))]
+            ps = [numero(a.get("probabilidad")), numero(fila.get("probabilidad_original"))*100 if numero(fila.get("probabilidad_original")) is not None else None, numero(fila.get("probabilidad_calibrada_oos"))*100 if numero(fila.get("probabilidad_calibrada_oos")) is not None else None]
             if any(p is None or not 0 <= p <= 100 for p in ps):
                 continue
             comparaciones[clave[1]].append((ps, fila["resultado"]))
