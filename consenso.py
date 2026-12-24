@@ -79,8 +79,8 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
             if bn <= bv + .01: w = min(.25,.25*(len(muestra)-30)/70)
         if pv is not None and pn is not None: pc = (1-w)*pv+w*pn_ajustada
         else: pc = pv if pv is not None else pn_ajustada
-        if pv is not None and pn is not None and pv>=70 and pn>=70: estado="CONSENSO_ALTO"
-        elif pv is not None and pn is not None and abs(pv-pn)>=8: estado="DESACUERDO"
+        if pv is not None and pn is not None and abs(pv-pn)>=8: estado="DESACUERDO"
+        elif pv is not None and pn is not None and pv>=70 and pn>=70: estado="CONSENSO_ALTO"
         elif pv is not None and pv>=65: estado="VORTEX_SOLO"
         elif pn is not None and pn>=65: estado="NEBULA_SOLO"
         else: estado="DEBAJO_UMBRAL"
