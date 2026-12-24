@@ -694,7 +694,7 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .oportunidad-pro .oportunidad-resultado{display:inline-block;margin-top:9px;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:900;letter-spacing:.08em;background:#16a34a;color:#fff}
 .oportunidad-pro.oportunidad-perdida .oportunidad-resultado{background:#dc2626;color:#fff}
 .boton-cerrar-oportunidad{width:100%;margin-top:14px;background:rgba(4,10,20,.55);border:1px solid currentColor;color:#fff;font-weight:900;letter-spacing:.04em}
-.boton-quitar-icono{position:absolute;top:9px;right:9px;width:30px;height:30px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;font-size:21px;line-height:1;opacity:.72}
+.boton-quitar-icono{position:absolute!important;top:9px!important;right:9px!important;width:30px!important;height:30px!important;margin:0!important;padding:0!important;display:grid;place-items:center;border-radius:50%;font-size:21px;line-height:1;opacity:.72}
 .boton-quitar-icono:hover{opacity:1;background:rgba(255,80,100,.18)}
 .oportunidad-pro{position:relative}
 .combo-seleccion-tarjeta .boton-quitar-icono{position:static}
@@ -3034,7 +3034,7 @@ function fechaHoraCompacta(fecha){
   if(Number.isNaN(d.getTime()))return "Fecha no disponible";
   return new Intl.DateTimeFormat("es-CO",{
     timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false
-  }).format(d).replace(/\./g,"");
+  }).format(d).replace(/\./g,"").replace(/,\s*/," · ");
 }
 
 function fechaHora(fecha){
@@ -5095,7 +5095,7 @@ function mostrarCentroOportunidades(){
       // Si existe un registro Telegram, conservar siempre su identidad de combo.
       // Antes, una auditoría pendiente podía reemplazarlo y borrar combo_id.
       mapa.set(clave,telegram
-        ?{...registroAuditoria,...telegram,estado:telegram.estado==="Fallida"&&!marcadorAuditoriaDisponible&&finalizado?"Sin datos para evaluar":telegram.estado,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo}
+        ?{...registroAuditoria,...telegram,estado:["Acertada","Fallida"].includes(String(telegram.estado||""))&&!marcadorAuditoriaDisponible&&finalizado?"Sin datos para evaluar":telegram.estado,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo}
         :{...registroAuditoria,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
