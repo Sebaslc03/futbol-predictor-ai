@@ -39,7 +39,15 @@ def evaluar(registros, minimo=30, banda_minima=5):
                 ajuste = max(-.05, min(.05, (frecuencia-p)*len(misma)/(len(misma)+80)))
             q = max(0, min(1, p+ajuste))
             evaluados.append((fixture,p,q,y))
-            registros.append({"fixture_id":fixture,"mercado":mercado,"resultado":y,"probabilidad_original":p,"probabilidad_calibrada_oos":q})
+            registros.append({
+                "fixture_id": fixture,
+                "mercado": mercado,
+                "resultado": y,
+                "probabilidad_original": p,
+                "probabilidad_calibrada_oos": q,
+                "fecha_prediccion": t.isoformat(),
+                "fecha_resultado": fin.isoformat(),
+            })
         def metricas(i):
             if not evaluados:
                 return {"brier":None,"log_loss":None}
