@@ -47,7 +47,15 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
     conflictos_vortex = conflictos_nebula = []
     # Cerrar primero y excluir claves cuyos duplicados tienen resultados incompatibles.
     vortex = cerrar_registros(vortex, historico or {})
-    vortex = [r for r in vortex if isinstance(r, dict) and normalizar(r.get("mercado")) in MERCADOS and r.get("fixture_id") not in (None, "")]
+    vortex_validado = []
+    for r in vortex:
+        if not isinstance(r, dict) or normalizar(r.get("mercado")) not in MERCADOS or r.get("fixture_id") in (None, ""):
+            continue
+        p = numero(r.get("probabilidad"))
+        if p is None or not 0 <= p <= 100:
+            continue
+        vortex_validado.append({**r, "fixture_id": str(r["fixture_id"]), "probabilidad": p})
+    vortex = vortex_validado
     vortex, conflictos_vortex = deduplicar_registros(
         vortex, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
     )
