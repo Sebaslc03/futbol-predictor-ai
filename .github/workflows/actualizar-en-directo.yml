@@ -620,18 +620,28 @@ jobs:
               if sellos_estadisticas else None
           )
 
+          # Excluir finales del feed directo, conservando los que siguen pendientes en Telegram.
+          ids_telegram_pendientes_set = {str(x) for x in ids_telegram_pendientes}
+          partidos_feed = [
+              p for p in partidos
+              if (
+                  str((p.get("fixture") or {}).get("status", {}).get("short", "")).upper() not in estados_finales
+                  or str((p.get("fixture") or {}).get("id", "")) in ids_telegram_pendientes_set
+              )
+          ]
+
           resultado = {
               "fuente": "API-Football",
               "actualizado_en": ahora,
               "estadisticas_actualizadas_en": ultima_actualizacion_stats,
               "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
               "fecha_consultada": fecha_hoy,
-              "total": len(partidos),
+              "total": len(partidos_feed),
               "consultas_estadisticas": consultas_estadisticas,
               "partidos_con_estadisticas": partidos_con_estadisticas,
               "partidos_sin_estadisticas": partidos_sin_estadisticas,
               "errores_estadisticas": errores_estadisticas,
-              "partidos": partidos
+              "partidos": partidos_feed
           }
 
           carpeta = Path("datos")
@@ -652,7 +662,7 @@ jobs:
           estado_directo = {
               "actualizado_en": ahora,
               "estadisticas_actualizadas_en": ultima_actualizacion_stats,
-              "total": len(partidos),
+              "total": len(partidos_feed),
               "archivo": "en_directo.json"
           }
 
