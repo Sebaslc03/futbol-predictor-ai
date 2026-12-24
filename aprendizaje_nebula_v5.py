@@ -9,6 +9,8 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
+from evaluacion_walk_forward import evaluar
+
 VERSION = "independiente_v4_sin_cuotas"
 MERCADOS = {"mas de 1.5 goles": ("over", 1.5), "mas de 2.5 goles": ("over", 2.5), "menos de 3.5 goles": ("under", 3.5)}
 CONFIG = {"max_ajuste_pp": 5, "suavizado_banda": 80, "muestra_listo_consenso": 30, "brier_max_listo": .20, "half_life_dias": 150, "banda_pp": 5}
@@ -154,13 +156,18 @@ def construir(pronosticos, resultados=None, ahora=None):
     grupos = defaultdict(list)
     for r in propios: grupos[normalizar(r["mercado"])].append(r)
     resumen, pendientes = {}, []
+    filas_oos = []
+    for r in propios:
+        if resultado_binario(r.get("resultado")):
+            filas_oos.append({**r, "mercado":normalizar(r.get("mercado")), "probabilidad":probabilidad(r)})
+    walk_forward = evaluar(filas_oos)
     for mercado, regs in grupos.items():
         cerrados = [r for r in regs if resultado_binario(r.get("resultado"))]
         n = len(cerrados)
         brier = sum((probabilidad(r)/100-r["resultado"])**2 for r in cerrados)/n if n else None
         bandas = defaultdict(list)
         for r in cerrados: bandas[banda_de_probabilidad(probabilidad(r), CONFIG["banda_pp"])].append(r)
-        resumen[mercado] = {"cerrados": n, "brier": brier, "listo_para_consenso": n >= CONFIG["muestra_listo_consenso"] and brier <= CONFIG["brier_max_listo"], "calibracion_por_banda": {}}
+        resumen[mercado] = {"cerrados": n, "brier": brier, "listo_para_consenso": False, "calibracion_por_banda": {}}
         for banda, rs in bandas.items():
             pesos = [peso_temporal(r.get("fecha"), ahora, CONFIG["half_life_dias"]) for r in rs]
             efectivos = sum(pesos)
@@ -178,7 +185,7 @@ def construir(pronosticos, resultados=None, ahora=None):
                 ajuste = (100*info["frecuencia_beta"]-base)*e/(e+CONFIG["suavizado_banda"])
                 ajuste = max(-CONFIG["max_ajuste_pp"], min(CONFIG["max_ajuste_pp"], ajuste))
             pendientes.append({**r, "probabilidad_aprendizaje_v5": round(max(0,min(100,base+ajuste)),2), "ajuste_v5_pp": round(ajuste,2)})
-    return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"mercados": resumen, "propios_unicos": len(propios), "duplicados_con_resultados_conflictivos": len(conflictos_duplicados)}, "pendientes": pendientes}
+    return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"walk_forward": walk_forward, "mercados": resumen, "propios_unicos": len(propios), "duplicados_con_resultados_conflictivos": len(conflictos_duplicados)}, "pendientes": pendientes}
 
 def main():
     p = argparse.ArgumentParser()
