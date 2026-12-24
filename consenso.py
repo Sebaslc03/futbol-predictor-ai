@@ -127,7 +127,9 @@ def main():
     registros=[{**r,"probabilidad_aprendizaje_v5":ajustes.get((str(r.get("fixture_id")),normalizar(r.get("mercado"))))} for r in nd["pronosticos"] if isinstance(r,dict)]
     hist=cargar_json(a.historico)
     if not isinstance(hist,dict) or not isinstance(hist.get("partidos"),list): raise ValueError("Histórico inválido")
-    resultados=construir_mapa_resultados(hist["partidos"])
-    escribir_atomico(a.salida,combinar(leer_vortex(cargar_json(a.vortex)),registros,cargar_json(a.aprendizaje),resultados))
+    resultados, conflictos=construir_mapa_resultados(hist["partidos"])
+    registros=cerrar_registros(registros,resultados,conflictos)
+    vortex=cerrar_registros(leer_vortex(cargar_json(a.vortex)),resultados,conflictos)
+    escribir_atomico(a.salida,combinar(vortex,registros,cargar_json(a.aprendizaje),resultados))
 
 if __name__=="__main__": main()
