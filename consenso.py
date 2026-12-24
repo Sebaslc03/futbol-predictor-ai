@@ -38,7 +38,7 @@ def leer_vortex(data):
                 salida.append({**partido, **r, "fixture_id": str(fixture_id), "probabilidad": p})
     return salida
 
-def combinar(vortex, nebula, aprendizaje, historico=None):
+def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=None):
     if not isinstance(aprendizaje,dict) or not isinstance(aprendizaje.get("resumen"),dict): raise ValueError("Aprendizaje inválido")
     metricas = aprendizaje["resumen"].get("mercados", {})
     if not isinstance(metricas, dict):
@@ -46,7 +46,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
     v, n = {}, {}
     conflictos_vortex = conflictos_nebula = []
     # Cerrar primero y excluir claves cuyos duplicados tienen resultados incompatibles.
-    vortex = cerrar_registros(vortex, historico or {})
+    vortex = cerrar_registros(vortex, historico or {}, fixtures_conflictivos)
     vortex_validado = []
     for r in vortex:
         if not isinstance(r, dict) or normalizar(r.get("mercado")) not in MERCADOS or r.get("fixture_id") in (None, ""):
@@ -62,7 +62,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
     for r in vortex:
         m = normalizar(r.get("mercado"))
         v[(str(r["fixture_id"]), m)] = r
-    nebula = cerrar_registros([r for r in nebula if isinstance(r,dict) and r.get("modelo_version")==VERSION and r.get("tipo_registro") not in ("LEGADO_NO_INDEPENDIENTE","VERSION_ANTERIOR_NO_ENTRENABLE")], historico or {})
+    nebula = cerrar_registros([r for r in nebula if isinstance(r,dict) and r.get("modelo_version")==VERSION and r.get("tipo_registro") not in ("LEGADO_NO_INDEPENDIENTE","VERSION_ANTERIOR_NO_ENTRENABLE")], historico or {}, fixtures_conflictivos)
     nebula = [r for r in nebula if normalizar(r.get("mercado")) in MERCADOS and r.get("fixture_id") not in (None, "") and probabilidad(r) is not None]
     nebula, conflictos_nebula = deduplicar_registros(
         nebula, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
@@ -130,6 +130,6 @@ def main():
     resultados, conflictos=construir_mapa_resultados(hist["partidos"])
     registros=cerrar_registros(registros,resultados,conflictos)
     vortex=cerrar_registros(leer_vortex(cargar_json(a.vortex)),resultados,conflictos)
-    escribir_atomico(a.salida,combinar(vortex,registros,cargar_json(a.aprendizaje),resultados))
+    escribir_atomico(a.salida,combinar(vortex,registros,cargar_json(a.aprendizaje),resultados,conflictos))
 
 if __name__=="__main__": main()
