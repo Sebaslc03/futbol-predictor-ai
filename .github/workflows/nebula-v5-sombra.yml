@@ -1,0 +1,44 @@
+name: NÉBULA v5 — experimento en sombra
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar_sombra:
+        description: "Escribir SOLO_SOMBRA para autorizar procesamiento local"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nebula-v5-sombra
+  cancel-in-progress: false
+
+jobs:
+  experimento:
+    if: github.event.inputs.confirmar_sombra == 'SOLO_SOMBRA'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Pruebas aisladas
+        run: python -m unittest discover -s tests -p 'test_shadow_consenso_v5.py' -v
+      - name: Pruebas Walk-Forward y comparación emparejada OOS
+        run: python -m unittest discover -s tests -p 'test_evaluacion_walk_forward.py' -v
+      - name: Aprendizaje con archivos locales
+        run: |
+          mkdir -p salida_sombra
+          python aprendizaje_nebula_v5.py --salida-resumen salida_sombra/aprendizaje.json --salida-pendientes salida_sombra/pendientes.json
+      - name: Consenso experimental
+        run: python consenso.py --aprendizaje salida_sombra/aprendizaje.json --ajustadas salida_sombra/pendientes.json --salida salida_sombra/consenso.json
+      - name: Guardar únicamente artefactos experimentales
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-v5-sombra-${{ github.run_id }}
+          path: salida_sombra/
+          retention-days: 14
+          if-no-files-found: error
