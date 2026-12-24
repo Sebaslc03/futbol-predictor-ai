@@ -1,0 +1,40 @@
+name: Validar pruebas unitarias NÉBULA v5
+
+on:
+  push:
+    branches:
+      - "feature/consenso-nebula-v5-shadow"
+    paths:
+      - "aprendizaje_nebula_v5.py"
+      - "consenso.py"
+      - "evaluacion_walk_forward.py"
+      - "tests/test_shadow_consenso_v5.py"
+      - "tests/test_evaluacion_walk_forward.py"
+      - ".github/workflows/validar-nebula-v5-tests.yml"
+  pull_request:
+    paths:
+      - "aprendizaje_nebula_v5.py"
+      - "consenso.py"
+      - "evaluacion_walk_forward.py"
+      - "tests/test_shadow_consenso_v5.py"
+      - "tests/test_evaluacion_walk_forward.py"
+      - ".github/workflows/validar-nebula-v5-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas-sombra-aisladas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar únicamente pruebas unitarias de NÉBULA v5
+        run: |
+          python -m unittest discover -s tests -p 'test_shadow_consenso_v5.py' -v
+          python -m unittest discover -s tests -p 'test_evaluacion_walk_forward.py' -v
