@@ -94,6 +94,36 @@ class TestShadow(unittest.TestCase):
         s=c.combinar(v,n,{"resumen":{"mercados":{}}})
         self.assertEqual(s["registros"][0]["peso_nebula"],0)
         self.assertEqual(s["registros"][0]["probabilidad_consenso"],70)
+    def test_readiness_is_enabled_only_by_sufficient_good_walk_forward_data(self):
+        forecasts = []
+        history = {}
+        for i in range(61):
+            fixture = str(i)
+            prediction_date = datetime(2026, 1, 1, tzinfo=timezone.utc) + __import__("datetime").timedelta(days=2*i)
+            result_date = prediction_date + __import__("datetime").timedelta(days=1)
+            forecasts.append({
+                **reg(fixture, 90, None),
+                "fecha": prediction_date.isoformat()
+            })
+            history[fixture] = {
+                "estado": "FT", "goles_local": 2, "goles_visitante": 0,
+                "fecha_resultado": result_date.isoformat()
+            }
+        learned = a.construir(
+            forecasts, history,
+            datetime(2027, 1, 1, tzinfo=timezone.utc)
+        )
+        market = learned["resumen"]["mercados"]["mas de 1.5 goles"]
+        self.assertEqual(market["registros_oos"], 31)
+        self.assertIsNotNone(market["brier_calibrado_oos"])
+        self.assertTrue(market["listo_para_consenso"])
+
+    def test_readiness_remains_disabled_without_walk_forward_records(self):
+        s = a.construir([reg(i, 90, 1) for i in range(60)])
+        market = s["resumen"]["mercados"]["mas de 1.5 goles"]
+        self.assertEqual(market["registros_oos"], 0)
+        self.assertFalse(market["listo_para_consenso"])
+
     def test_readiness_gate(self):
         v=[{"fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1} for i in range(40)]
         n=[{**reg(i,80,1),"probabilidad_aprendizaje_v5":80} for i in range(40)]
