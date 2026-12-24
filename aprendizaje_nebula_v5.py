@@ -147,7 +147,11 @@ def cerrar_registros(pronosticos, resultados, fixtures_conflictivos=None):
                     # El histórico actual guarda "capturado_en" al incorporar por primera
                     # vez un fixture ya finalizado. Es disponibilidad observada del resultado;
                     # "fecha" es la fecha del partido y nunca debe usarse como sustituto.
-                    disponible = partido.get("fecha_resultado") or partido.get("capturado_en")
+                    disponible = (
+                        partido.get("fecha_resultado")
+                        or c.get("evaluado_en")
+                        or partido.get("capturado_en")
+                    )
                     if fecha(disponible) is not None:
                         c["fecha_resultado"] = disponible
         salida.append(c)
@@ -167,7 +171,17 @@ def construir(pronosticos, resultados=None, ahora=None):
     filas_oos = []
     for r in propios:
         if resultado_binario(r.get("resultado")):
-            filas_oos.append({**r, "mercado":normalizar(r.get("mercado")), "probabilidad":probabilidad(r)})
+            # "fecha" es el kickoff. El instante de predicción es capturado_en
+            # (o generada_en en fuentes compatibles), nunca el inicio del partido.
+            instante_prediccion = r.get("capturado_en") or r.get("generada_en")
+            if fecha(instante_prediccion) is None:
+                continue
+            filas_oos.append({
+                **r,
+                "fecha": instante_prediccion,
+                "mercado": normalizar(r.get("mercado")),
+                "probabilidad": probabilidad(r),
+            })
     walk_forward = evaluar(filas_oos)
     for mercado, regs in grupos.items():
         cerrados = [r for r in regs if resultado_binario(r.get("resultado"))]
