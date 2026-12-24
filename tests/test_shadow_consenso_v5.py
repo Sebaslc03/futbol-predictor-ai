@@ -207,6 +207,28 @@ class TestShadow(unittest.TestCase):
         pending = next(r for r in result["registros"] if r["fixture_id"]=="999")
         self.assertEqual(pending["muestra_pareada_oos"],31)
         self.assertGreater(pending["peso_nebula"],0)
+    def test_oos_pair_excludes_vortex_forecast_created_after_nebula(self):
+        vortex = [{"fixture_id":"pending","mercado":"Más de 1.5 goles","probabilidad":80}]
+        nebula = [{**reg("pending",80),"probabilidad_aprendizaje_v5":85}]
+        oos = [{
+            "fixture_id":str(i),"mercado":"Más de 1.5 goles","resultado":1,
+            "probabilidad_original":.8,"probabilidad_calibrada_oos":.85,
+            "fecha_prediccion":"2026-12-20T00:00:00+00:00"
+        } for i in range(31)]
+        vortex_historico = [{
+            "fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":80,
+            "resultado":1,"fecha":"2026-12-20T01:00:00+00:00",
+            "fecha_resultado":"2026-12-21T00:00:00+00:00"
+        } for i in range(31)]
+        aprendizaje = {"resumen":{
+            "mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}},
+            "walk_forward":{"registros_oos":oos}
+        }}
+        result = c.combinar(vortex,nebula,aprendizaje,vortex_historico=vortex_historico)
+        pending = result["registros"][0]
+        self.assertEqual(pending["muestra_pareada_oos"],0)
+        self.assertEqual(pending["peso_nebula"],0)
+
     def test_missing_fixture_ids_are_ignored_and_boolean_results_rejected(self):
         invalid = {**reg(1, 80, True), "fixture_id": None}
         missing = {k:v for k,v in reg(2, 80, 1).items() if k != "fixture_id"}
