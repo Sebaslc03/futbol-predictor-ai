@@ -263,6 +263,19 @@ class TestShadow(unittest.TestCase):
         reconciled = a.cerrar_registros([forecast], results, conflicts)
         self.assertNotIn("resultado", reconciled[0])
 
+    def test_consensus_does_not_restore_outcomes_for_conflicting_history(self):
+        history = [
+            {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0},
+            {"fixture_id": "1", "estado": "FT", "goles_local": 0, "goles_visitante": 0}
+        ]
+        results, conflicts = a.construir_mapa_resultados(history)
+        vortex = [{"fixture_id": "1", "mercado": "Más de 1.5 goles",
+                   "probabilidad": 70, "resultado": 1}]
+        nebula = [reg(1, 70, 1)]
+        output = c.combinar(vortex, nebula, {"resumen": {"mercados": {}}},
+                            results, conflicts)
+        self.assertEqual(output["registros"][0]["muestra_pareada"], 0)
+
     def test_existing_outcome_is_preserved_when_history_has_no_fixture(self):
         forecast = reg(1, 70, 1)
         results, conflicts = a.construir_mapa_resultados([])
