@@ -166,6 +166,22 @@ def construir(pronosticos, resultados=None, ahora=None):
         if resultado_binario(r.get("resultado")):
             filas_oos.append({**r, "mercado":normalizar(r.get("mercado")), "probabilidad":probabilidad(r)})
     walk_forward = evaluar(filas_oos)
+    # La preparación para consenso requiere evidencia OOS suficiente y calibración
+    # fuera de muestra aceptable; el Brier histórico in-sample no habilita el peso.
+    metricas_oos = walk_forward.get("mercados", {})
+    for mercado, info in resumen.items():
+        oos = metricas_oos.get(mercado, {})
+        evaluados = oos.get("evaluados", 0) if isinstance(oos, dict) else 0
+        brier_oos = (oos.get("calibrado", {}).get("brier")
+                     if isinstance(oos, dict) and isinstance(oos.get("calibrado"), dict)
+                     else None)
+        info["registros_oos"] = evaluados
+        info["brier_calibrado_oos"] = brier_oos
+        info["listo_para_consenso"] = (
+            evaluados >= CONFIG["muestra_listo_consenso"]
+            and brier_oos is not None
+            and brier_oos <= CONFIG["brier_max_listo"]
+        )
     for mercado, regs in grupos.items():
         cerrados = [r for r in regs if resultado_binario(r.get("resultado"))]
         n = len(cerrados)
