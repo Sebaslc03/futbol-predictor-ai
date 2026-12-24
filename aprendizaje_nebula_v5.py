@@ -81,6 +81,23 @@ def preferir_registro(actual, nuevo):
         return nuevo
     return actual
 
+def deduplicar_registros(registros, clave):
+    """Excluye claves con resultados cerrados contradictorios; conserva el primero en los demás casos."""
+    grupos = defaultdict(list)
+    for r in registros:
+        grupos[clave(r)].append(r)
+    salida, conflictos = [], []
+    for k, grupo in grupos.items():
+        resultados = {r.get("resultado") for r in grupo if resultado_binario(r.get("resultado"))}
+        if len(resultados) > 1:
+            conflictos.append(k)
+            continue
+        elegido = grupo[0]
+        for r in grupo[1:]:
+            elegido = preferir_registro(elegido, r)
+        salida.append(elegido)
+    return salida, conflictos
+
 def cerrar_registros(pronosticos, resultados):
     if not isinstance(resultados, dict):
         resultados = {}
@@ -104,11 +121,9 @@ def construir(pronosticos, resultados=None, ahora=None):
     propios = [r for r in pronosticos if isinstance(r, dict) and r.get("fixture_id") not in (None, "") and r.get("modelo_version") == VERSION and r.get("tipo_registro") not in ("LEGADO_NO_INDEPENDIENTE", "VERSION_ANTERIOR_NO_ENTRENABLE") and normalizar(r.get("mercado")) in MERCADOS and probabilidad(r) is not None]
     # Cerrar antes de deduplicar para no perder un resultado disponible en otro duplicado.
     propios = cerrar_registros(propios, resultados or {})
-    unicos = {}
-    for r in propios:
-        k = (str(r.get("fixture_id")), normalizar(r.get("mercado")))
-        unicos[k] = preferir_registro(unicos[k], r) if k in unicos else r
-    propios = list(unicos.values())
+    propios, conflictos_duplicados = deduplicar_registros(
+        propios, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+    )
     grupos = defaultdict(list)
     for r in propios: grupos[normalizar(r["mercado"])].append(r)
     resumen, pendientes = {}, []
@@ -136,7 +151,7 @@ def construir(pronosticos, resultados=None, ahora=None):
                 ajuste = (100*info["frecuencia_beta"]-base)*e/(e+80)
                 ajuste = max(-5, min(5, ajuste))
             pendientes.append({**r, "probabilidad_aprendizaje_v5": round(max(0,min(100,base+ajuste)),2), "ajuste_v5_pp": round(ajuste,2)})
-    return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"mercados": resumen, "propios_unicos": len(propios)}, "pendientes": pendientes}
+    return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"mercados": resumen, "propios_unicos": len(propios), "duplicados_con_resultados_conflictivos": len(conflictos_duplicados)}, "pendientes": pendientes}
 
 def main():
     p = argparse.ArgumentParser()
