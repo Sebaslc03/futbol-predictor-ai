@@ -108,8 +108,28 @@ class TestShadow(unittest.TestCase):
         s=c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}})
         r=next(r for r in s["registros"] if r["fixture_id"]=="999")
         self.assertEqual(r["muestra_pareada"],100)
-        self.assertEqual(r["peso_nebula"],.25)
-        self.assertEqual(r["probabilidad_consenso"],71.25)
+        self.assertEqual(r["muestra_pareada_oos"],0)
+        self.assertEqual(r["peso_nebula"],0)
+        self.assertEqual(r["probabilidad_consenso"],70)
+
+    def test_weight_requires_paired_walk_forward_oos_evidence(self):
+        vortex = [{"fixture_id":str(i),"mercado":"Más de 1.5 goles",
+                   "probabilidad":80,"resultado":1} for i in range(31)]
+        nebula = [{**reg(i,80,1),"probabilidad_aprendizaje_v5":85}
+                  for i in range(31)]
+        vortex.append({"fixture_id":"999","mercado":"Más de 1.5 goles","probabilidad":80})
+        nebula.append({**reg(999,80),"probabilidad_aprendizaje_v5":85})
+        oos = [{"fixture_id":str(i),"mercado":"Más de 1.5 goles","resultado":1,
+                "probabilidad_original":.8,"probabilidad_calibrada_oos":.85}
+               for i in range(31)]
+        aprendizaje = {"resumen":{
+            "mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}},
+            "walk_forward":{"registros_oos":oos}
+        }}
+        result = c.combinar(vortex,nebula,aprendizaje)
+        pending = next(r for r in result["registros"] if r["fixture_id"]=="999")
+        self.assertEqual(pending["muestra_pareada_oos"],31)
+        self.assertGreater(pending["peso_nebula"],0)
     def test_missing_fixture_ids_are_ignored_and_boolean_results_rejected(self):
         invalid = {**reg(1, 80, True), "fixture_id": None}
         missing = {k:v for k,v in reg(2, 80, 1).items() if k != "fixture_id"}
