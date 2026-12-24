@@ -43,6 +43,12 @@ class TestShadow(unittest.TestCase):
     def test_temporal(self):
         now=datetime(2026,12,23,tzinfo=timezone.utc)
         self.assertGreater(a.peso_temporal("2026-12-22T00:00:00+00:00",now),a.peso_temporal("2025-01-01T00:00:00+00:00",now))
+    def test_large_probability_gap_is_disagreement_even_when_both_are_high(self):
+        v = [{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70}]
+        n = [reg(1,99)]
+        s = c.combinar(v,n,{"resumen":{"mercados":{}}})
+        self.assertEqual(s["registros"][0]["estado"],"DESACUERDO")
+
     def test_consensus_zero_weight_without_evidence(self):
         v=[{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70}]
         n=[{**reg(1),"probabilidad_aprendizaje_v5":80}]
