@@ -1,6 +1,16 @@
 name: Validar pruebas unitarias NÉBULA v5
 
 on:
+  push:
+    branches:
+      - "feature/consenso-nebula-v5-shadow"
+    paths:
+      - "aprendizaje_nebula_v5.py"
+      - "consenso.py"
+      - "evaluacion_walk_forward.py"
+      - "tests/test_shadow_consenso_v5.py"
+      - "tests/test_evaluacion_walk_forward.py"
+      - ".github/workflows/validar-nebula-v5-tests.yml"
   pull_request:
     paths:
       - "aprendizaje_nebula_v5.py"
