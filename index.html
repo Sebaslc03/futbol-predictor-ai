@@ -5697,9 +5697,10 @@ function mostrarCentroOportunidades(){
       grupo.appendChild(resumen);
       const contenido=document.createElement('div');
       contenido.className='grupo-selecciones-contenido';
+      const padreOriginal=cards[0].parentNode;
+      padreOriginal.insertBefore(grupo,cards[0]);
       cards.forEach(card=>contenido.appendChild(card));
       grupo.appendChild(contenido);
-      cards[0].before(grupo);
     });
   }
   const aplicarFiltrosOportunidades=()=>{
