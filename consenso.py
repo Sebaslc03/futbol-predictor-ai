@@ -2,7 +2,7 @@
 """Consenso experimental sin modificar fuentes, cuotas ni Telegram."""
 import argparse
 from collections import defaultdict
-from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, VERSION)
+from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, VERSION)
 
 def leer_vortex(data):
     if not isinstance(data, dict):
