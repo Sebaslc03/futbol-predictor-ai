@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Consenso experimental sin modificar fuentes, cuotas ni Telegram."""
 import argparse
+import math
 from collections import defaultdict
 from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, construir_mapa_resultados, VERSION)
 
@@ -78,6 +79,9 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         a,b = v[k],n[k]
         if resultado_binario(a.get("resultado")) and resultado_binario(b.get("resultado")) and a.get("resultado")==b.get("resultado"):
             pares[k[1]].append(((a["probabilidad"]/100-a["resultado"])**2,(probabilidad(b)/100-b["resultado"])**2))
+    diagnostico_pareado = {}
+    for mercado, muestra in pares.items():
+        diagnostico_pareado[mercado] = {"muestra":len(muestra),"brier_vortex":sum(x[0] for x in muestra)/len(muestra),"brier_nebula_original":sum(x[1] for x in muestra)/len(muestra)}
     registros = []
     for k in sorted(v.keys() | n.keys()):
         a,b = v.get(k),n.get(k)
@@ -109,7 +113,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         else:
             estado = "DEBAJO_UMBRAL"
         registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"estado":estado})
-    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
+    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
 
 def main():
     p=argparse.ArgumentParser()
