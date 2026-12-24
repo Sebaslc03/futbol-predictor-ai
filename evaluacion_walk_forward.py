@@ -23,6 +23,7 @@ def evaluar(registros, minimo=30, banda_minima=5):
         except (KeyError, TypeError, ValueError):
             excluidos += 1
     salida = {}
+    registros = []
     for mercado, filas in grupos.items():
         filas.sort()
         evaluados = []
@@ -38,6 +39,7 @@ def evaluar(registros, minimo=30, banda_minima=5):
                 ajuste = max(-.05, min(.05, (frecuencia-p)*len(misma)/(len(misma)+80)))
             q = max(0, min(1, p+ajuste))
             evaluados.append((fixture,p,q,y))
+            registros.append({"fixture_id":fixture,"mercado":mercado,"resultado":y,"probabilidad_original":p,"probabilidad_calibrada_oos":q})
         def metricas(i):
             if not evaluados:
                 return {"brier":None,"log_loss":None}
@@ -46,4 +48,4 @@ def evaluar(registros, minimo=30, banda_minima=5):
             return {"brier":sum((p-y)**2 for p,y in zip(ps,ys))/len(ps),
                     "log_loss":sum(-y*math.log(max(1e-6,p))-(1-y)*math.log(max(1e-6,1-p)) for p,y in zip(ps,ys))/len(ps)}
         salida[mercado] = {"evaluados":len(evaluados),"original":metricas(1),"calibrado":metricas(2)}
-    return {"mercados":salida,"excluidos_sin_tiempos_validos":excluidos,"metodo":"walk_forward_resultado_disponible","autoriza_peso_nebula":False}
+    return {"mercados":salida,"registros_oos":registros,"excluidos_sin_tiempos_validos":excluidos,"metodo":"walk_forward_resultado_disponible","autoriza_peso_nebula":False}
