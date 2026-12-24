@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Aprendizaje NÉBULA v5: sombra, solo datos locales."""
+import argparse
+import json
+import math
+import os
+import tempfile
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+VERSION = "independiente_v4_sin_cuotas"
+MERCADOS = {"mas de 1.5 goles": ("over", 1.5), "mas de 2.5 goles": ("over", 2.5), "menos de 3.5 goles": ("under", 3.5)}
+CONFIG = {"max_ajuste_pp": 5, "suavizado_banda": 80, "muestra_listo_consenso": 30, "brier_max_listo": .20, "half_life_dias": 150, "banda_pp": 5}
+
+def normalizar(s):
+    s = str(s or "").casefold()
+    for a, b in zip("áéíóú", "aeiou"): s = s.replace(a, b)
+    return " ".join(s.split())
+
+def numero(v):
+    try:
+        if isinstance(v, bool): return None
+        n = float(v)
+        return n if math.isfinite(n) else None
+    except (TypeError, ValueError): return None
+
+def resultado_binario(v):
+    return not isinstance(v, bool) and v in (0, 1)
+
+def probabilidad(r):
+    for k in ("probabilidad_cerebro", "probabilidad"):
+        p = numero(r.get(k))
+        if p is not None and 0 <= p <= 100: return p
+    return None
+
+def cargar_json(path):
+    with open(path, encoding="utf-8") as f: return json.load(f)
+
+def escribir_atomico(path, data):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    name = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as f:
+            name = f.name
+            json.dump(data, f, ensure_ascii=False, indent=2, allow_nan=False)
+            f.write("\n")
+        os.replace(name, path)
+    finally:
+        if name and os.path.exists(name): os.unlink(name)
+
+def fecha(s):
+    try:
+        d = datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+    except (ValueError, TypeError): return None
+
+def peso_temporal(s, ahora=None, half_life=150):
+    d = fecha(s)
+    if d is None: return .25
+    return 0.5 ** (max(0, ((ahora or datetime.now(timezone.utc)) - d).total_seconds()) / 86400 / half_life)
+
+def banda_de_probabilidad(p, paso=5):
+    p = min(100, max(0, float(p)))
+    lo = min(100-paso, int(p // paso)*paso)
+    return f"{lo}-{lo+paso}"
+
+def beta_shrink(aciertos, fallos, prior_a=1, prior_b=1):
+    return (aciertos+prior_a)/(aciertos+fallos+prior_a+prior_b)
+
+def evaluar_goles(mercado, total):
+    regla = MERCADOS.get(normalizar(mercado))
+    n = numero(total)
+    if not regla or n is None or n < 0 or not n.is_integer(): return None
+    return int(n > regla[1] if regla[0] == "over" else n < regla[1])
+
+def preferir_registro(actual, nuevo):
+    """Prefiere un registro con resultado binario válido; en empate conserva el primero."""
+    if not resultado_binario(actual.get("resultado")) and resultado_binario(nuevo.get("resultado")):
+        return nuevo
+    return actual
+
+def cerrar_registros(pronosticos, resultados):
+    if not isinstance(resultados, dict):
+        resultados = {}
+    salida = []
+    for r in pronosticos:
+        if not isinstance(r, dict):
+            continue
+        c = dict(r)
+        if not resultado_binario(c.get("resultado")):
+            partido = resultados.get(str(c.get("fixture_id")), {})
+            if isinstance(partido, dict) and partido.get("estado") in ("FT", "AET", "PEN"):
+                a, b = numero(partido.get("goles_local")), numero(partido.get("goles_visitante"))
+                if a is not None and b is not None and a >= 0 and b >= 0 and a.is_integer() and b.is_integer():
+                    y = evaluar_goles(c.get("mercado"), a+b)
+                    if y is not None: c["resultado"] = y
+        salida.append(c)
+    return salida
+
+def construir(pronosticos, resultados=None, ahora=None):
+    ahora = ahora or datetime.now(timezone.utc)
+    propios = [r for r in pronosticos if isinstance(r, dict) and r.get("fixture_id") not in (None, "") and r.get("modelo_version") == VERSION and r.get("tipo_registro") not in ("LEGADO_NO_INDEPENDIENTE", "VERSION_ANTERIOR_NO_ENTRENABLE") and normalizar(r.get("mercado")) in MERCADOS and probabilidad(r) is not None]
+    # Cerrar antes de deduplicar para no perder un resultado disponible en otro duplicado.
+    propios = cerrar_registros(propios, resultados or {})
+    unicos = {}
+    for r in propios:
+        k = (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+        unicos[k] = preferir_registro(unicos[k], r) if k in unicos else r
+    propios = list(unicos.values())
+    grupos = defaultdict(list)
+    for r in propios: grupos[normalizar(r["mercado"])].append(r)
+    resumen, pendientes = {}, []
+    for mercado, regs in grupos.items():
+        cerrados = [r for r in regs if resultado_binario(r.get("resultado"))]
+        n = len(cerrados)
+        brier = sum((probabilidad(r)/100-r["resultado"])**2 for r in cerrados)/n if n else None
+        bandas = defaultdict(list)
+        for r in cerrados: bandas[banda_de_probabilidad(probabilidad(r))].append(r)
+        resumen[mercado] = {"cerrados": n, "brier": brier, "listo_para_consenso": n >= 30 and brier <= .20, "calibracion_por_banda": {}}
+        for banda, rs in bandas.items():
+            pesos = [peso_temporal(r.get("fecha"), ahora) for r in rs]
+            efectivos = sum(pesos)
+            aciertos = sum(w*r["resultado"] for w,r in zip(pesos,rs))
+            fallos = efectivos-aciertos
+            resumen[mercado]["calibracion_por_banda"][banda] = {"muestra": len(rs), "muestra_efectiva": efectivos, "frecuencia_beta": beta_shrink(aciertos, fallos)}
+        for r in regs:
+            if resultado_binario(r.get("resultado")): continue
+            base = probabilidad(r)
+            banda = banda_de_probabilidad(base)
+            info = resumen[mercado]["calibracion_por_banda"].get(banda)
+            ajuste = 0
+            if info:
+                e = info["muestra_efectiva"]
+                ajuste = (100*info["frecuencia_beta"]-base)*e/(e+80)
+                ajuste = max(-5, min(5, ajuste))
+            pendientes.append({**r, "probabilidad_aprendizaje_v5": round(max(0,min(100,base+ajuste)),2), "ajuste_v5_pp": round(ajuste,2)})
+    return {"version": 5, "modo": "sombra", "interviene_en_predicciones_oficiales": False, "envia_telegram": False, "generado_en": ahora.isoformat(), "resumen": {"mercados": resumen, "propios_unicos": len(propios)}, "pendientes": pendientes}
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--entrada", default="datos/cerebro_sombra.json")
+    p.add_argument("--historico", default="datos/historico_resultados.json")
+    p.add_argument("--salida-resumen", default="datos/cerebro_aprendizaje_v5.json")
+    p.add_argument("--salida-pendientes", default="datos/cerebro_aprendizaje_v5_predicciones.json")
+    a = p.parse_args()
+    datos, hist = cargar_json(a.entrada), cargar_json(a.historico)
+    if not isinstance(datos,dict) or not isinstance(datos.get("pronosticos"),list) or not isinstance(hist,dict) or not isinstance(hist.get("partidos"),list): raise ValueError("Estructura de entrada inválida")
+    resultados = {str(r["fixture_id"]):r for r in hist["partidos"] if isinstance(r,dict) and "fixture_id" in r}
+    s = construir(datos["pronosticos"], resultados)
+    escribir_atomico(a.salida_resumen, {k:v for k,v in s.items() if k!="pendientes"})
+    escribir_atomico(a.salida_pendientes, {"version":5,"pendientes":s["pendientes"]})
+
+if __name__ == "__main__": main()

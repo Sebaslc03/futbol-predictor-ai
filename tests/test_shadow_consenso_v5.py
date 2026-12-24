@@ -1,0 +1,168 @@
+import unittest
+from datetime import datetime, timezone
+import aprendizaje_nebula_v5 as a
+import consenso as c
+
+def reg(f, p=70, y=None, version=a.VERSION):
+    return {"fixture_id":str(f),"mercado":"Más de 1.5 goles","probabilidad_cerebro":p,"resultado":y,"modelo_version":version,"fecha":"2026-12-20T00:00:00+00:00"}
+
+class TestShadow(unittest.TestCase):
+    def test_zero(self):
+        self.assertEqual(a.probabilidad(reg(1,0)),0)
+        self.assertEqual(a.banda_de_probabilidad(0),"0-5")
+    def test_invalid_goals(self):
+        self.assertIsNone(a.evaluar_goles("Más de 1.5 goles",1.5))
+        self.assertEqual(a.evaluar_goles("Más de 1.5 goles",2),1)
+    def test_close_only_final(self):
+        rs={"1":{"estado":"1H","goles_local":1,"goles_visitante":1}}
+        self.assertIsNone(a.cerrar_registros([reg(1)],rs)[0]["resultado"])
+        rs["1"]["estado"]="FT"
+        self.assertEqual(a.cerrar_registros([reg(1)],rs)[0]["resultado"],1)
+    def test_exclude_legacy_and_duplicates(self):
+        rs=[reg(1,70,1),reg(1,70,1),reg(2,70,1,"old")]
+        s=a.construir(rs)
+        self.assertEqual(s["resumen"]["propios_unicos"],1)
+        self.assertEqual(s["resumen"]["mercados"]["mas de 1.5 goles"]["cerrados"],1)
+    def test_duplicate_prefers_closed_record_in_learning(self):
+        pending = reg(1, 70, None)
+        closed = reg(1, 70, 1)
+        s = a.construir([pending, closed])
+        self.assertEqual(s["resumen"]["propios_unicos"], 1)
+        self.assertEqual(s["resumen"]["mercados"]["mas de 1.5 goles"]["cerrados"], 1)
+        self.assertEqual(s["pendientes"], [])
+
+    def test_duplicate_prefers_closed_record_in_consensus(self):
+        v = [
+            {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70},
+            {"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1}
+        ]
+        n = [reg(1,70,1)]
+        s = c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}})
+        self.assertEqual(s["registros"][0]["muestra_pareada"], 1)
+
+    def test_temporal(self):
+        now=datetime(2026,12,23,tzinfo=timezone.utc)
+        self.assertGreater(a.peso_temporal("2026-12-22T00:00:00+00:00",now),a.peso_temporal("2025-01-01T00:00:00+00:00",now))
+    def test_consensus_zero_weight_without_evidence(self):
+        v=[{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70}]
+        n=[{**reg(1),"probabilidad_aprendizaje_v5":80}]
+        s=c.combinar(v,n,{"resumen":{"mercados":{}}})
+        self.assertEqual(s["registros"][0]["peso_nebula"],0)
+        self.assertEqual(s["registros"][0]["probabilidad_consenso"],70)
+    def test_readiness_gate(self):
+        v=[{"fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1} for i in range(40)]
+        n=[{**reg(i,80,1),"probabilidad_aprendizaje_v5":80} for i in range(40)]
+        n.append({**reg(99),"probabilidad_aprendizaje_v5":80})
+        s=c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":False}}}})
+        self.assertTrue(all(r["peso_nebula"]==0 for r in s["registros"]))
+    def test_paired_raw_brier_ignores_adjusted_leakage(self):
+        v=[{"fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1} for i in range(100)]
+        n=[{**reg(i,80,1),"probabilidad_aprendizaje_v5":0} for i in range(100)]
+        n.append({**reg(999,80),"probabilidad_aprendizaje_v5":75})
+        v.append({"fixture_id":"999","mercado":"Más de 1.5 goles","probabilidad":70})
+        s=c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}})
+        r=next(r for r in s["registros"] if r["fixture_id"]=="999")
+        self.assertEqual(r["muestra_pareada"],100)
+        self.assertEqual(r["peso_nebula"],.25)
+        self.assertEqual(r["probabilidad_consenso"],71.25)
+    def test_missing_fixture_ids_are_ignored_and_boolean_results_rejected(self):
+        invalid = {**reg(1, 80, True), "fixture_id": None}
+        missing = {k:v for k,v in reg(2, 80, 1).items() if k != "fixture_id"}
+        s = a.construir([invalid, missing])
+        self.assertEqual(s["resumen"]["propios_unicos"], 0)
+        self.assertFalse(a.resultado_binario(True))
+        self.assertTrue(a.resultado_binario(1))
+
+    def test_vortex_reader_ignores_missing_ids_and_bad_selector_shape(self):
+        data = {"predicciones":[
+            {"fixture_id":None,"selector_oportunidades":[{"mercado":"Más de 1.5 goles","probabilidad":80}]},
+            {"fixture_id":"2","selector_oportunidades":None},
+            {"fixture_id":"3","selector_oportunidades":[{"mercado":"Más de 1.5 goles","probabilidad":80}]}
+        ]}
+        rows = c.leer_vortex(data)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["fixture_id"], "3")
+
+    def test_vortex_reader_accepts_current_flat_opportunities_schema(self):
+        data = {"oportunidades":[
+            {"fixture_id":1557533,"mercado":"Más de 1.5 goles","probabilidad":72.5},
+            {"fixture_id":None,"mercado":"Más de 1.5 goles","probabilidad":80},
+            {"fixture_id":1557543,"mercado":"Menos de 3.5 goles","probabilidad":"inválida"}
+        ]}
+        rows = c.leer_vortex(data)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["fixture_id"], "1557533")
+        self.assertEqual(rows[0]["probabilidad"], 72.5)
+
+    def test_boolean_result_does_not_enter_paired_sample(self):
+        v = [{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70,"resultado":True}]
+        n = [reg(1,70,True)]
+        s = c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}})
+        self.assertEqual(s["registros"][0]["muestra_pareada"], 0)
+
+    def test_malformed_history_entry_does_not_break_closure(self):
+        pronosticos = [reg(1)]
+        resultados = {"1": ["registro-invalido"]}
+        cerrados = a.cerrar_registros(pronosticos, resultados)
+        self.assertIsNone(cerrados[0]["resultado"])
+
+    def test_non_dict_history_container_is_treated_as_empty(self):
+        cerrados = a.cerrar_registros([reg(1)], [])
+        self.assertIsNone(cerrados[0]["resultado"])
+
+    def test_malformed_market_metrics_disable_consensus_weight(self):
+        v = [{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70,"resultado":1}]
+        n = [reg(1,80,1)]
+        s = c.combinar(v,n,{"resumen":{"mercados":[]}})
+        self.assertEqual(s["registros"][0]["peso_nebula"],0)
+
+    def test_non_dict_prediction_is_ignored_by_closure(self):
+        cerrados = a.cerrar_registros([None, reg(1)], {})
+        self.assertEqual(len(cerrados), 1)
+        self.assertEqual(cerrados[0]["fixture_id"], "1")
+
+    def test_invalid_structure(self):
+        with self.assertRaises(ValueError): c.leer_vortex([])
+    def test_real_nebula_v4_schema_keeps_only_current_version(self):
+        actuales = [
+            {"fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad_cerebro":78,
+             "modelo_version":a.VERSION,"modo":"PREDICCION_SIN_CUOTAS","resultado":None,
+             "fecha":"2026-12-26T10:00:00-05:00"}
+            for i in range(12)
+        ]
+        anteriores = [
+            {"fixture_id":str(100+i),"mercado":"Más de 1.5 goles","probabilidad_cerebro":78,
+             "modelo_version":"independiente_v3_sin_cuotas",
+             "tipo_registro":"VERSION_ANTERIOR_NO_ENTRENABLE","resultado":None}
+            for i in range(12)
+        ]
+        heredados = [
+            {"fixture_id":str(200+i),"mercado":"Más de 1.5 goles","probabilidad_cerebro":78,
+             "tipo_registro":"LEGADO_NO_INDEPENDIENTE","resultado":1}
+            for i in range(20)
+        ]
+        s=a.construir(actuales+anteriores+heredados)
+        self.assertEqual(s["resumen"]["propios_unicos"],12)
+        self.assertEqual(len(s["pendientes"]),12)
+        self.assertEqual(s["resumen"]["mercados"]["mas de 1.5 goles"]["cerrados"],0)
+
+    def test_real_schema_nebula_pairs_with_vortex_by_fixture_and_market(self):
+        nebula={**reg("1557530",77),"modo":"PREDICCION_SIN_CUOTAS"}
+        vortex=[{"fixture_id":"1557530","mercado":"Menos de 3.5 goles","probabilidad":75}]
+        nebula["mercado"]="Menos de 3.5 goles"
+        s=c.combinar(vortex,[nebula],{"resumen":{"mercados":{}}})
+        self.assertEqual(len(s["registros"]),1)
+        self.assertEqual(s["registros"][0]["estado"],"CONSENSO_ALTO")
+        self.assertEqual(s["registros"][0]["peso_nebula"],0)
+
+    def test_vortex_is_closed_before_paired_brier_index(self):
+        vortex = [{"fixture_id":str(i),"mercado":"Más de 1.5 goles","probabilidad":70}
+                  for i in range(30)]
+        nebula = [reg(i,70) for i in range(30)]
+        historico = {str(i):{"estado":"FT","goles_local":2,"goles_visitante":0}
+                     for i in range(30)}
+        aprendizaje = {"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}}
+        s = c.combinar(vortex,nebula,aprendizaje,historico)
+        self.assertEqual(s["registros"][0]["muestra_pareada"],30)
+
+if __name__=="__main__": unittest.main()
