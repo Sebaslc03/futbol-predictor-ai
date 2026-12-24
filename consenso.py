@@ -93,11 +93,21 @@ def combinar(vortex, nebula, aprendizaje, historico=None):
             if bn <= bv + .01: w = min(.25,.25*(len(muestra)-30)/70)
         if pv is not None and pn is not None: pc = (1-w)*pv+w*pn_ajustada
         else: pc = pv if pv is not None else pn_ajustada
-        if pv is not None and pn is not None and abs(pv-pn)>=8: estado="DESACUERDO"
-        elif pv is not None and pn is not None and pv>=70 and pn>=70: estado="CONSENSO_ALTO"
-        elif pv is not None and pv>=65: estado="VORTEX_SOLO"
-        elif pn is not None and pn>=65: estado="NEBULA_SOLO"
-        else: estado="DEBAJO_UMBRAL"
+        if pv is not None and pn is not None:
+            if abs(pv-pn) >= 8:
+                estado = "DESACUERDO"
+            elif pv >= 70 and pn >= 70:
+                estado = "CONSENSO_ALTO"
+            elif pv >= 65 and pn >= 65:
+                estado = "CONSENSO_MEDIO"
+            else:
+                estado = "CONSENSO_BAJO"
+        elif pv is not None:
+            estado = "VORTEX_SOLO" if pv >= 65 else "DEBAJO_UMBRAL"
+        elif pn is not None:
+            estado = "NEBULA_SOLO" if pn >= 65 else "DEBAJO_UMBRAL"
+        else:
+            estado = "DEBAJO_UMBRAL"
         registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"estado":estado})
     return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
 
