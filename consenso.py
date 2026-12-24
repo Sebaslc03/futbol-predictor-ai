@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Consenso experimental sin modificar fuentes, cuotas ni Telegram."""
 import argparse
-import math
 from collections import defaultdict
 from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, construir_mapa_resultados, VERSION)
 
