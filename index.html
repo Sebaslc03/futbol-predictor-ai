@@ -5661,7 +5661,7 @@ function mostrarCentroOportunidades(){
       const detalleCuotaTarjeta=cuotaTarjetaVigente
         ?"1xBet "+precioTarjeta.toFixed(2)+" · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV "+(evTarjeta>=0?"+":"")+evTarjeta.toFixed(1)+"%"
         :"1xBet sin cuota confirmada vigente · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV no disponible";
-      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'" data-oportunidad-filtro="1" data-fixture-id="'+escapar(o.fixture_id??'')+'" data-mercado-categoria="'+(/gol|over|under|marcan|anotan/i.test(o.mercado||'')?'goles':/corner/i.test(o.mercado||'')?'corners':/tiro|disparo|shot/i.test(o.mercado||'')?'tiros':/tarjeta|card|amonest/i.test(o.mercado||'')?'tarjetas':'otros')+'" data-estado-filtro="'+(tipo==='vivos'?'vivo':tipo==='finalizados'?'finalizado':'proximo')+'" data-probabilidad="'+(Number.isFinite(prob)?prob:0)+'">'+
+      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'" data-oportunidad-filtro="1" data-fixture-id="'+escapar(o.fixture_id??'')+'" data-mercado-categoria="'+(/gol|over|under|marcan|anotan/i.test(o.mercado||'')?'goles':/c[oó]rner|corner/i.test(o.mercado||'')?'corners':/tiro|disparo|shot/i.test(o.mercado||'')?'tiros':/tarjeta|card|amonest/i.test(o.mercado||'')?'tarjetas':'otros')+'" data-estado-filtro="'+(tipo==='vivos'?'vivo':tipo==='finalizados'?'finalizado':'proximo')+'" data-probabilidad="'+(Number.isFinite(prob)?prob:0)+'">'+
         '<div class="oportunidad-identificador">'+(tarjetasCombos.length+i+1)+'</div>'+
         '<div class="meta">'+origen+'</div>'+
         '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
