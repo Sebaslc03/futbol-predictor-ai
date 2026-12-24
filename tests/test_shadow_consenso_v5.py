@@ -188,4 +188,19 @@ class TestShadow(unittest.TestCase):
         s = c.combinar(vortex,nebula,aprendizaje,historico)
         self.assertEqual(s["registros"][0]["muestra_pareada"],30)
 
+    def test_consensus_discards_malformed_vortex_probabilities(self):
+        v = [
+            {"fixture_id":"1","mercado":"Más de 1.5 goles"},
+            {"fixture_id":"2","mercado":"Más de 1.5 goles","probabilidad":True},
+            {"fixture_id":"3","mercado":"Más de 1.5 goles","probabilidad":float("nan")},
+            {"fixture_id":"4","mercado":"Más de 1.5 goles","probabilidad":72}
+        ]
+        n = [reg(i, 75) for i in range(1, 5)]
+        s = c.combinar(v, n, {"resumen":{"mercados":{}}})
+        rows = {r["fixture_id"]:r for r in s["registros"]}
+        self.assertIsNone(rows["1"]["probabilidad_vortex"])
+        self.assertIsNone(rows["2"]["probabilidad_vortex"])
+        self.assertIsNone(rows["3"]["probabilidad_vortex"])
+        self.assertEqual(rows["4"]["probabilidad_vortex"], 72)
+
 if __name__=="__main__": unittest.main()
