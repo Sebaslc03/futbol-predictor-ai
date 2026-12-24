@@ -2,7 +2,7 @@
 """Consenso experimental sin modificar fuentes, cuotas ni Telegram."""
 import argparse
 from collections import defaultdict
-from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, VERSION)
+from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, construir_mapa_resultados, VERSION)
 
 def leer_vortex(data):
     if not isinstance(data, dict):
@@ -127,7 +127,7 @@ def main():
     registros=[{**r,"probabilidad_aprendizaje_v5":ajustes.get((str(r.get("fixture_id")),normalizar(r.get("mercado"))))} for r in nd["pronosticos"] if isinstance(r,dict)]
     hist=cargar_json(a.historico)
     if not isinstance(hist,dict) or not isinstance(hist.get("partidos"),list): raise ValueError("Histórico inválido")
-    resultados={str(r["fixture_id"]):r for r in hist["partidos"] if isinstance(r,dict) and "fixture_id" in r}
+    resultados=construir_mapa_resultados(hist["partidos"])
     escribir_atomico(a.salida,combinar(leer_vortex(cargar_json(a.vortex)),registros,cargar_json(a.aprendizaje),resultados))
 
 if __name__=="__main__": main()
