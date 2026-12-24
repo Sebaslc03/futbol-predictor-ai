@@ -144,9 +144,12 @@ def cerrar_registros(pronosticos, resultados, fixtures_conflictivos=None):
                 y = evaluar_goles(c.get("mercado"), a+b)
                 if y is not None:
                     c["resultado"] = y
-                    # Solo una marca explícita del histórico autoriza evaluación temporal.
-                    if fecha(partido.get("fecha_resultado")) is not None:
-                        c["fecha_resultado"] = partido["fecha_resultado"]
+                    # El histórico actual guarda "capturado_en" al incorporar por primera
+                    # vez un fixture ya finalizado. Es disponibilidad observada del resultado;
+                    # "fecha" es la fecha del partido y nunca debe usarse como sustituto.
+                    disponible = partido.get("fecha_resultado") or partido.get("capturado_en")
+                    if fecha(disponible) is not None:
+                        c["fecha_resultado"] = disponible
         salida.append(c)
     return salida
 
