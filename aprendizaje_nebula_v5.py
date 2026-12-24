@@ -132,6 +132,8 @@ def cerrar_registros(pronosticos, resultados, fixtures_conflictivos=None):
         if not isinstance(r, dict):
             continue
         c = dict(r)
+        # No inferir disponibilidad del resultado a partir de la fecha del partido.
+        c.pop("fecha_resultado", None)
         fixture_id = str(c.get("fixture_id"))
         if fixture_id in conflictos:
             c.pop("resultado", None)
@@ -142,6 +144,9 @@ def cerrar_registros(pronosticos, resultados, fixtures_conflictivos=None):
                 y = evaluar_goles(c.get("mercado"), a+b)
                 if y is not None:
                     c["resultado"] = y
+                    # Solo una marca explícita del histórico autoriza evaluación temporal.
+                    if fecha(partido.get("fecha_resultado")) is not None:
+                        c["fecha_resultado"] = partido["fecha_resultado"]
         salida.append(c)
     return salida
 
