@@ -1,5 +1,6 @@
 import unittest
 from evaluacion_walk_forward import evaluar
+from consenso import combinar
 
 class WalkForwardTests(unittest.TestCase):
     def test_sin_fecha_resultado_no_evalua(self):
@@ -20,6 +21,15 @@ class WalkForwardTests(unittest.TestCase):
         s = evaluar(filas,minimo=1,banda_minima=1)
         self.assertEqual(s,evaluar(list(reversed(filas)),minimo=1,banda_minima=1))
         self.assertEqual(s["mercados"]["goles"]["evaluados"],3)
+
+    def test_pareado_oos_misma_muestra(self):
+        vortex = [{"fixture_id":"1","mercado":"mas de 1.5 goles","probabilidad":80,"resultado":1}]
+        aprendizaje = {"resumen":{"walk_forward":{"registros_oos":[{"fixture_id":"1","mercado":"mas de 1.5 goles","resultado":1,"probabilidad_original":.7,"probabilidad_calibrada_oos":.75}]}}}
+        d = combinar(vortex,[],aprendizaje)["diagnostico_pareado_oos"]["mas de 1.5 goles"]
+        self.assertEqual(d["muestra"],1)
+        self.assertAlmostEqual(d["vortex"]["brier"],.04)
+        self.assertAlmostEqual(d["nebula_calibrada_oos"]["brier"],.0625)
+        self.assertGreater(d["nebula_original"]["log_loss"],d["nebula_calibrada_oos"]["log_loss"])
 
     def test_no_autoriza_peso(self):
         self.assertFalse(evaluar([])["autoriza_peso_nebula"])
