@@ -694,6 +694,10 @@ footer{border-top:1px solid var(--vortex-line);margin-top:25px}
 .oportunidad-pro .oportunidad-resultado{display:inline-block;margin-top:9px;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:900;letter-spacing:.08em;background:#16a34a;color:#fff}
 .oportunidad-pro.oportunidad-perdida .oportunidad-resultado{background:#dc2626;color:#fff}
 .boton-cerrar-oportunidad{width:100%;margin-top:14px;background:rgba(4,10,20,.55);border:1px solid currentColor;color:#fff;font-weight:900;letter-spacing:.04em}
+.boton-quitar-icono{position:absolute;top:9px;right:9px;width:30px;height:30px;margin:0;padding:0;display:grid;place-items:center;border-radius:50%;font-size:21px;line-height:1;opacity:.72}
+.boton-quitar-icono:hover{opacity:1;background:rgba(255,80,100,.18)}
+.oportunidad-pro{position:relative}
+.combo-seleccion-tarjeta .boton-quitar-icono{position:static}
 .oportunidad-pro.oportunidad-ganada .boton-cerrar-oportunidad{border-color:#61e6ad}
 .oportunidad-pro.oportunidad-perdida .boton-cerrar-oportunidad{border-color:#ff9aa7}
 .estado-pendiente{display:inline-block;border:1px solid rgba(255,190,90,.3);color:#ffc875;background:rgba(255,190,90,.08);border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}
@@ -3024,6 +3028,15 @@ function porcentaje(valor){
 
 // FECHAS COLOMBIANAS
 
+function fechaHoraCompacta(fecha){
+  if(!fecha)return "Fecha no disponible";
+  const d=new Date(fecha);
+  if(Number.isNaN(d.getTime()))return "Fecha no disponible";
+  return new Intl.DateTimeFormat("es-CO",{
+    timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false
+  }).format(d).replace(/\./g,"");
+}
+
 function fechaHora(fecha){
   if(!fecha)return "Fecha no disponible";
 
@@ -4954,16 +4967,30 @@ function mostrarCentroOportunidades(){
   const ahora=Date.now();
   // Evalúa el mercado con el marcador final aunque nunca haya existido cuota confirmada.
   // Solo liquida automáticamente mercados de goles cuyo sentido puede identificarse sin ambigüedad.
-  const evaluarMercadoConMarcador=(o,local,visitante)=>{
+  const evaluarMercadoConMarcador=(o,local,visitante,finalizado=true)=>{
     const mercado=normalizarTexto(o?.mercado||"");
     const total=Number(local)+Number(visitante);
     if(!Number.isFinite(total))return null;
-    let m=mercado.match(/(?:mas de|over)\\s*(\\d+(?:[.,]\\d+)?)/);
-    if(m)return total>Number(m[1].replace(",","."))?"Acertada":"Fallida";
-    m=mercado.match(/(?:menos de|under)\\s*(\\d+(?:[.,]\\d+)?)/);
-    if(m)return total<Number(m[1].replace(",","."))?"Acertada":"Fallida";
-    if(/ambos equipos marcan|ambos marcan|btts|anotan ambos/.test(mercado))return local>0&&visitante>0?"Acertada":"Fallida";
-    if(/ambos equipos no marcan|al menos un equipo no marca|no ambos marcan/.test(mercado))return local===0||visitante===0?"Acertada":"Fallida";
+    let m=mercado.match(/(?:mas de|over)\s*(\d+(?:[.,]\d+)?)/);
+    if(m){
+      const linea=Number(m[1].replace(",","."));
+      if(total>linea)return "Acertada";
+      return finalizado?"Fallida":null;
+    }
+    m=mercado.match(/(?:menos de|under)\s*(\d+(?:[.,]\d+)?)/);
+    if(m){
+      const linea=Number(m[1].replace(",","."));
+      if(total<linea)return finalizado?"Acertada":null;
+      return finalizado?"Fallida":null;
+    }
+    if(/ambos equipos marcan|ambos marcan|btts|anotan ambos/.test(mercado)){
+      if(local>0&&visitante>0)return "Acertada";
+      return finalizado?"Fallida":null;
+    }
+    if(/ambos equipos no marcan|al menos un equipo no marca|no ambos marcan/.test(mercado)){
+      if(local>0&&visitante>0)return "Fallida";
+      return finalizado?"Acertada":null;
+    }
     return null;
   };
   const oportunidadesMotor=Array.isArray(datosMotor.oportunidades)?datosMotor.oportunidades:[];
@@ -5027,11 +5054,18 @@ function mostrarCentroOportunidades(){
     const codigoPartido=String(partido?.fixture?.status?.short||"").toUpperCase();
     const estadoAuditoria=String(auditoria?.estado||"");
     const estadoGuardado=String(p.estado||"PENDIENTE");
-    // La liquidación del registro Telegram prevalece sobre auditoría general,
-    // que puede seguir pendiente o corresponder a otra selección del mismo partido.
-    const estadoFinal=["Acertada","Fallida","Sin datos para evaluar"].includes(estadoGuardado)
-      ?estadoGuardado
-      :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)?estadoAuditoria:"Pendiente");
+    const golesRegistro=partido?.goals||{};
+    const marcadorDisponible=(golesRegistro.home!==null&&golesRegistro.home!==undefined&&golesRegistro.away!==null&&golesRegistro.away!==undefined)
+      ||(p.resultado_real?.goles_local!=null&&p.resultado_real?.goles_visitante!=null)
+      ||(auditoria?.resultado_real?.goles_local!=null&&auditoria?.resultado_real?.goles_visitante!=null);
+    const partidoFinalizado=tipoEstado(codigoPartido,partido?.fixture?.date)==="finalizados";
+    // Sin marcador verificable, un estado final negativo no se cuenta como fallo.
+    // La tarjeta permanece visible, pero sale del cálculo de acierto.
+    const estadoFinal=partidoFinalizado&&!marcadorDisponible
+      ?"Sin datos para evaluar"
+      :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoGuardado)
+        ?estadoGuardado
+        :(["Acertada","Fallida","Sin datos para evaluar"].includes(estadoAuditoria)?estadoAuditoria:"Pendiente"));
     mapa.set(clave,{
       ...p,
       ...(auditoria||{}),
@@ -5046,7 +5080,13 @@ function mostrarCentroOportunidades(){
     const partido=partidosPorId.get(String(r.fixture_id));
     const codigo=String(partido?.fixture?.status?.short||r.estado_fuente||"").toUpperCase();
     const enVivo=tipoEstado(codigo,partido?.fixture?.date)==="vivos";
-    const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
+    const finalizado=tipoEstado(codigo,partido?.fixture?.date)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
+    const golesAuditoria=partido?.goals||{};
+    const marcadorAuditoriaDisponible=(golesAuditoria.home!==null&&golesAuditoria.home!==undefined&&golesAuditoria.away!==null&&golesAuditoria.away!==undefined)
+      ||(r.resultado_real?.goles_local!=null&&r.resultado_real?.goles_visitante!=null);
+    const registroAuditoria=finalizado&&!marcadorAuditoriaDisponible
+      ?{...r,estado:"Sin datos para evaluar",resultado_real:null}
+      :r;
     if(enVivo||finalizado){
       const telegram=mapa.get(clave);
       const telegramLiquidado=telegram?._seguimientoTelegram&&["Acertada","Fallida"].includes(String(telegram.estado||""));
@@ -5055,8 +5095,8 @@ function mostrarCentroOportunidades(){
       // Si existe un registro Telegram, conservar siempre su identidad de combo.
       // Antes, una auditoría pendiente podía reemplazarlo y borrar combo_id.
       mapa.set(clave,telegram
-        ?{...r,...telegram,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo}
-        :{...r,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo});
+        ?{...registroAuditoria,...telegram,estado:telegram.estado==="Fallida"&&!marcadorAuditoriaDisponible&&finalizado?"Sin datos para evaluar":telegram.estado,combo_id:telegram.combo_id||r.combo_id||null,_seguimientoTelegram:true,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo}
+        :{...registroAuditoria,_auditoriaMotor:true,_enVivo:enVivo,_codigoEstado:codigo});
     }
   });
 
@@ -5415,7 +5455,7 @@ function mostrarCentroOportunidades(){
         const partido=partidosPorId.get(String(o.fixture_id)),fixture=partido?.fixture||{},status=fixture.status||{},codigo=String(status.short||"").toUpperCase(),tipo=tipoEstado(codigo,fixture.date),goles=partido?.goals||{};
         const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado),precio=Number(cuota?.cuota),prob=Number(o.probabilidad),ev=calcularEV(o);
         const marcador=goles.home!=null&&goles.away!=null?String(goles.home)+" - "+String(goles.away):"Por confirmar";
-        const estado=tipo==="vivos"?'🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"") :tipo==="finalizados"?"FINALIZADO":"PENDIENTE · "+escapar(fechaHora(o.fecha));
+        const estado=tipo==="vivos"?'🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"") :tipo==="finalizados"?"FINALIZADO":"PENDIENTE · "+escapar(fechaHoraCompacta(o.fecha));
         return '<article class="oportunidad-pro">'+
           '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
           '<div class="meta">CONFIRMADA · NO IMPLICA ENVÍO A TELEGRAM</div>'+
@@ -5423,7 +5463,7 @@ function mostrarCentroOportunidades(){
           '<div class="meta">'+estado+' · Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
           '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
-          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHoraCompacta(o.fecha))+'</div>'+
           '<div class="meta">Cuota 1xBet vigente: <strong>@'+(Number.isFinite(precio)?precio.toFixed(2):"—")+'</strong> · EV: <strong>'+(Number.isFinite(ev)?ev.toFixed(1)+"%":"—")+'</strong></div>'+
         '</article>';
       }).join("")+'</div></section>'
@@ -5463,7 +5503,7 @@ function mostrarCentroOportunidades(){
         const estadoPartido=tipo==="vivos"
           ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):"")+'</span>'
           :final?'<span class="oportunidad-resultado">FINALIZADO</span>'
-          :'<span class="estado-pendiente">PENDIENTE · '+escapar(fechaHora(o.fecha))+'</span>';
+          :'<span class="estado-pendiente">PENDIENTE · '+escapar(fechaHoraCompacta(o.fecha))+'</span>';
         const estadoPick=evaluado==="Acertada"?'<span class="oportunidad-resultado">✓ GANADA · SIN CUOTA</span>':evaluado==="Fallida"?'<span class="oportunidad-resultado">✕ PERDIDA · SIN CUOTA</span>':final?'<span class="estado-pendiente">FINALIZADO · MERCADO NO LIQUIDABLE AUTOMÁTICAMENTE</span>':'<span class="estado-pendiente">PENDIENTE · SIN CUOTA CONFIRMADA</span>';
         return '<article class="oportunidad-pro">'+
           '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
@@ -5473,7 +5513,7 @@ function mostrarCentroOportunidades(){
           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
           '<div class="probabilidad">'+Number(o.probabilidad).toFixed(1)+'%</div>'+
           '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
-          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+          '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHoraCompacta(o.fecha))+'</div>'+
           '<div class="meta">Cuota 1xBet: <strong>'+escapar(detalleCuotaPendiente)+'</strong></div>'+
         '</article>';
       }).join("")+'</div></section>'
@@ -5505,7 +5545,7 @@ function mostrarCentroOportunidades(){
     '<div class="kpi-pro"><strong>'+combosPendientes+'</strong><span>Pendientes</span></div>'+
     '</div><div class="lista-oportunidades">'+
     tarjetasCombosVisibles.map((g,i)=>{
-      const fecha=fechaHora(g.enviada);
+      const fecha=fechaHoraCompacta(g.enviada);
       const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
         const partidoLive=partidosPorId.get(String(o.fixture_id));
         const fixtureLive=partidoLive?.fixture||{};
@@ -5513,8 +5553,8 @@ function mostrarCentroOportunidades(){
         const codigoLive=String(statusLive.short||o.estado_fuente||"").toUpperCase();
         const tipoLive=tipoEstado(codigoLive,fixtureLive.date);
         const golesLive=partidoLive?.goals||{};
-        const resultadoAutomatico=tipoLive==="finalizados"&&golesLive.home!=null&&golesLive.away!=null
-          ?evaluarMercadoConMarcador(o,Number(golesLive.home),Number(golesLive.away)):null;
+        const resultadoAutomatico=(tipoLive==="finalizados"||tipoLive==="vivos")&&golesLive.home!=null&&golesLive.away!=null
+          ?evaluarMercadoConMarcador(o,Number(golesLive.home),Number(golesLive.away),tipoLive==="finalizados"):null;
         const ganado=o.estado==="Acertada"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
         const perdido=o.estado==="Fallida"||(!["Fallida","Acertada"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
         const p=Number(o.probabilidad),prob=Number.isFinite(p)?p.toFixed(1)+"%":"—";
@@ -5537,7 +5577,7 @@ function mostrarCentroOportunidades(){
               ?'<span class="estado-pendiente">ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN</span>'
               :'<span class="estado-pendiente">PENDIENTE</span>';
         const estadoPick=ganado?'<span class="oportunidad-resultado">✓ GANADA</span>':perdido?'<span class="oportunidad-resultado">✕ PERDIDA</span>':'<span class="estado-pendiente">PENDIENTE</span>';
-        const horaPartido=fechaHora(o.fecha);
+        const horaPartido=fechaHoraCompacta(o.fecha);
         return '<div class="combo-seleccion-tarjeta">'+
           '<div class="combo-seleccion-cabecera"><b>'+ (j+1)+'. '+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</b>'+estadoPartido+'</div>'+
           '<div class="meta">🕒 Inicio: '+escapar(horaPartido)+'</div>'+
@@ -5565,8 +5605,8 @@ function mostrarCentroOportunidades(){
       const codigo=String(status.short||o.estado_fuente||"").toUpperCase();
       const tipo=tipoEstado(codigo,fixture.date);
       const goles=partido?.goals||{};
-      const resultadoAutomatico=tipo==="finalizados"&&goles.home!=null&&goles.away!=null
-        ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away)):null;
+      const resultadoAutomatico=(tipo==="finalizados"||tipo==="vivos")&&goles.home!=null&&goles.away!=null
+        ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away),tipo==="finalizados"):null;
       const ganado=["Acertada","GANADA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
       const perdido=["Fallida","PERDIDA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
       const marcador=goles.home!==null&&goles.home!==undefined&&goles.away!==null&&goles.away!==undefined
@@ -5594,9 +5634,9 @@ function mostrarCentroOportunidades(){
         '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
         '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
         '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
-        '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
+        '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHoraCompacta(o.fecha))+'</div>'+
         '<div class="meta">'+etiquetaEnvio+': '+escapar(selloEnvio?fechaHora(selloEnvio):"Hora no registrada")+'</div>'+
-        '<button type="button" class="boton-cerrar-oportunidad" data-ocultar-oportunidad="'+escapar(clave)+'">QUITAR TARJETA</button>'+
+        '<button type="button" class="boton-cerrar-oportunidad boton-quitar-icono" data-ocultar-oportunidad="'+escapar(clave)+'" aria-label="Quitar tarjeta" title="Quitar tarjeta">×</button>'+
       '</article>';
     }).join("")+
     '</div><p class="rendimiento-nota">Los combos se liquidan según sus selecciones. Los partidos muestran marcador y estado real; los mercados sin regla de liquidación inequívoca permanecen pendientes de evaluación.</p>'+
