@@ -99,7 +99,7 @@ def deduplicar_registros(registros, clave):
     return salida, conflictos
 
 def construir_mapa_resultados(partidos):
-    """Incluye solo resultados finales válidos y descarta fixtures con marcadores contradictorios."""
+    """Devuelve resultados finales inequívocos y los fixtures con marcadores contradictorios."""
     grupos = defaultdict(list)
     for partido in partidos if isinstance(partidos, list) else []:
         if not isinstance(partido, dict) or partido.get("estado") not in ("FT", "AET", "PEN"):
@@ -111,28 +111,35 @@ def construir_mapa_resultados(partidos):
         if local < 0 or visitante < 0 or not local.is_integer() or not visitante.is_integer():
             continue
         grupos[str(fixture_id)].append((int(local), int(visitante), partido))
-    salida = {}
+    salida, conflictos = {}, set()
     for fixture_id, filas in grupos.items():
         marcadores = {(local, visitante) for local, visitante, _ in filas}
         if len(marcadores) == 1:
             salida[fixture_id] = filas[-1][2]
-    return salida
+        else:
+            conflictos.add(fixture_id)
+    return salida, conflictos
 
-def cerrar_registros(pronosticos, resultados):
+def cerrar_registros(pronosticos, resultados, fixtures_conflictivos=None):
+    """Revalida resultados guardados contra el histórico final confiable."""
     if not isinstance(resultados, dict):
         resultados = {}
+    conflictos = {str(x) for x in (fixtures_conflictivos or set())}
     salida = []
     for r in pronosticos:
         if not isinstance(r, dict):
             continue
         c = dict(r)
-        if not resultado_binario(c.get("resultado")):
-            partido = resultados.get(str(c.get("fixture_id")), {})
-            if isinstance(partido, dict) and partido.get("estado") in ("FT", "AET", "PEN"):
-                a, b = numero(partido.get("goles_local")), numero(partido.get("goles_visitante"))
-                if a is not None and b is not None and a >= 0 and b >= 0 and a.is_integer() and b.is_integer():
-                    y = evaluar_goles(c.get("mercado"), a+b)
-                    if y is not None: c["resultado"] = y
+        fixture_id = str(c.get("fixture_id"))
+        if fixture_id in conflictos:
+            c.pop("resultado", None)
+        partido = resultados.get(fixture_id, {})
+        if isinstance(partido, dict) and partido.get("estado") in ("FT", "AET", "PEN"):
+            a, b = numero(partido.get("goles_local")), numero(partido.get("goles_visitante"))
+            if a is not None and b is not None and a >= 0 and b >= 0 and a.is_integer() and b.is_integer():
+                y = evaluar_goles(c.get("mercado"), a+b)
+                if y is not None:
+                    c["resultado"] = y
         salida.append(c)
     return salida
 
@@ -182,8 +189,9 @@ def main():
     a = p.parse_args()
     datos, hist = cargar_json(a.entrada), cargar_json(a.historico)
     if not isinstance(datos,dict) or not isinstance(datos.get("pronosticos"),list) or not isinstance(hist,dict) or not isinstance(hist.get("partidos"),list): raise ValueError("Estructura de entrada inválida")
-    resultados = construir_mapa_resultados(hist["partidos"])
-    s = construir(datos["pronosticos"], resultados)
+    resultados, conflictos = construir_mapa_resultados(hist["partidos"])
+    pronosticos = cerrar_registros(datos["pronosticos"], resultados, conflictos)
+    s = construir(pronosticos, resultados)
     escribir_atomico(a.salida_resumen, {k:v for k,v in s.items() if k!="pendientes"})
     escribir_atomico(a.salida_pendientes, {"version":5,"pendientes":s["pendientes"]})
 
