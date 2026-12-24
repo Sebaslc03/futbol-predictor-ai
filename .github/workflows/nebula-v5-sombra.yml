@@ -27,6 +27,8 @@ jobs:
           python-version: '3.11'
       - name: Pruebas aisladas
         run: python -m unittest discover -s tests -p 'test_shadow_consenso_v5.py' -v
+      - name: Pruebas Walk-Forward y comparación emparejada OOS
+        run: python -m unittest discover -s tests -p 'test_evaluacion_walk_forward.py' -v
       - name: Aprendizaje con archivos locales
         run: |
           mkdir -p salida_sombra
