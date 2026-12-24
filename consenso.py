@@ -121,8 +121,8 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         muestra_oos = comparaciones[k[1]]
         w = 0
         if len(muestra_oos) >= 30 and isinstance(metricas.get(k[1]), dict) and metricas[k[1]].get("listo_para_consenso"):
-            bv = sum(ps[0]**2 if y == 0 else (1-ps[0])**2 for ps, y in muestra_oos) / len(muestra_oos)
-            bn = sum(ps[2]**2 if y == 0 else (1-ps[2])**2 for ps, y in muestra_oos) / len(muestra_oos)
+            bv = sum((ps[0]/100)**2 if y == 0 else (1-ps[0]/100)**2 for ps, y in muestra_oos) / len(muestra_oos)
+            bn = sum((ps[2]/100)**2 if y == 0 else (1-ps[2]/100)**2 for ps, y in muestra_oos) / len(muestra_oos)
             if bn <= bv + .01:
                 w = min(.25, .25*(len(muestra_oos)-30)/70)
         if pv is not None and pn is not None: pc = (1-w)*pv+w*pn_ajustada
