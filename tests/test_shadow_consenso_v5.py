@@ -155,7 +155,7 @@ class TestShadow(unittest.TestCase):
         self.assertNotIn("1", results)
         self.assertIn("1", conflicts)
         closed = a.cerrar_registros([reg(1)], results, conflicts)
-        self.assertIsNone(closed[0]["resultado"])
+        self.assertNotIn("resultado", closed[0])
 
     def test_identical_duplicate_final_scores_remain_usable(self):
         history = [
