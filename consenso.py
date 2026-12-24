@@ -4,6 +4,7 @@ import argparse
 import math
 from collections import defaultdict
 from aprendizaje_nebula_v5 import (MERCADOS, normalizar, numero, probabilidad, cargar_json, escribir_atomico, cerrar_registros, resultado_binario, preferir_registro, deduplicar_registros, construir_mapa_resultados, VERSION)
+from evaluacion_walk_forward import fecha as fecha_oos
 
 def leer_vortex(data):
     if not isinstance(data, dict):
@@ -39,7 +40,44 @@ def leer_vortex(data):
                 salida.append({**partido, **r, "fixture_id": str(fixture_id), "probabilidad": p})
     return salida
 
-def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=None):
+def leer_vortex_auditoria(data):
+    """Normaliza la auditoría productiva de VORTEX como evidencia histórica OOS."""
+    if not isinstance(data, dict) or not isinstance(data.get("registros"), list):
+        raise ValueError("Auditoría VORTEX inválida: falta registros")
+    salida = []
+    for r in data["registros"]:
+        if not isinstance(r, dict):
+            continue
+        fixture_id = r.get("fixture_id")
+        mercado = normalizar(r.get("mercado"))
+        p = numero(r.get("probabilidad"))
+        generada = r.get("generada_en")
+        evaluada = r.get("evaluado_en")
+        acierto = r.get("acierto")
+        if fixture_id in (None, "") or mercado not in MERCADOS:
+            continue
+        if p is None or not 0 <= p <= 100 or not isinstance(acierto, bool):
+            continue
+        # Solo pronósticos con generación y evaluación observadas, ambas con zona horaria.
+        if fecha_oos(generada) is None or fecha_oos(evaluada) is None:
+            continue
+        if fecha_oos(evaluada) <= fecha_oos(generada):
+            continue
+        salida.append({
+            "fixture_id": str(fixture_id),
+            "mercado": mercado,
+            "probabilidad": p,
+            "resultado": int(acierto),
+            "fecha": generada,
+            "fecha_resultado": evaluada,
+        })
+    salida, conflictos = deduplicar_registros(
+        salida, lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+    )
+    return salida, conflictos
+
+
+def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=None, vortex_historico=None):
     if not isinstance(aprendizaje,dict) or not isinstance(aprendizaje.get("resumen"),dict): raise ValueError("Aprendizaje inválido")
     metricas = aprendizaje["resumen"].get("mercados", {})
     if not isinstance(metricas, dict):
@@ -73,6 +111,28 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         p = probabilidad(r)
         if p is not None and 0 <= p <= 100:
             n[(str(r.get("fixture_id")), m)] = r
+    # La comparación OOS usa la auditoría de VORTEX, no el feed activo
+    # datos/predicciones.json, que contiene oportunidades actuales y no historial completo.
+    historico_vortex = []
+    if isinstance(vortex_historico, list):
+        historico_vortex = [
+            r for r in vortex_historico
+            if isinstance(r, dict)
+            and str(r.get("fixture_id") or "") != ""
+            and normalizar(r.get("mercado")) in MERCADOS
+            and resultado_binario(r.get("resultado"))
+            and numero(r.get("probabilidad")) is not None
+            and fecha_oos(r.get("fecha")) is not None
+            and fecha_oos(r.get("fecha_resultado")) is not None
+        ]
+    historico_vortex, conflictos_historico_vortex = deduplicar_registros(
+        historico_vortex,
+        lambda r: (str(r.get("fixture_id")), normalizar(r.get("mercado")))
+    )
+    vh = {
+        (str(r["fixture_id"]), normalizar(r["mercado"])): r
+        for r in historico_vortex
+    }
     # Comparación emparejada sobre los mismos fixtures cerrados, nunca muestras independientes.
     pares = defaultdict(list)
     for k in v.keys() & n.keys():
@@ -90,8 +150,15 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
             if not isinstance(fila, dict):
                 continue
             clave = (str(fila.get("fixture_id")), normalizar(fila.get("mercado")))
-            a = v.get(clave)
-            if not a or not resultado_binario(fila.get("resultado")) or a.get("resultado") != fila["resultado"]:
+            a = vh.get(clave)
+            t_nebula = fecha_oos(fila.get("fecha_prediccion"))
+            t_vortex = fecha_oos(a.get("fecha")) if a else None
+            if (
+                not a or t_nebula is None or t_vortex is None
+                or t_vortex > t_nebula
+                or not resultado_binario(fila.get("resultado"))
+                or a.get("resultado") != fila["resultado"]
+            ):
                 continue
             ps = [numero(a.get("probabilidad")), numero(fila.get("probabilidad_original"))*100 if numero(fila.get("probabilidad_original")) is not None else None, numero(fila.get("probabilidad_calibrada_oos"))*100 if numero(fila.get("probabilidad_calibrada_oos")) is not None else None]
             if any(p is None or not 0 <= p <= 100 for p in ps):
@@ -143,7 +210,7 @@ def combinar(vortex, nebula, aprendizaje, historico=None, fixtures_conflictivos=
         else:
             estado = "DEBAJO_UMBRAL"
         registros.append({"fixture_id":k[0],"mercado":k[1],"probabilidad_vortex":pv,"probabilidad_nebula":pn,"probabilidad_nebula_ajustada":pn_ajustada,"probabilidad_consenso":round(pc,2),"peso_nebula":w,"muestra_pareada":len(muestra),"muestra_pareada_oos":len(muestra_oos),"estado":estado})
-    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_oos":diagnostico_oos,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"registros":registros}
+    return {"modo":"sombra","interviene_en_predicciones_oficiales":False,"envia_telegram":False,"diagnostico_pareado_oos":diagnostico_oos,"diagnostico_pareado_original":diagnostico_pareado,"duplicados_conflictivos_vortex":len(conflictos_vortex),"duplicados_conflictivos_nebula":len(conflictos_nebula),"duplicados_conflictivos_historico_vortex":len(conflictos_historico_vortex),"registros":registros}
 
 def main():
     p=argparse.ArgumentParser()
@@ -152,6 +219,7 @@ def main():
     p.add_argument("--ajustadas",default="datos/cerebro_aprendizaje_v5_predicciones.json")
     p.add_argument("--aprendizaje",default="datos/cerebro_aprendizaje_v5.json")
     p.add_argument("--historico",default="datos/historico_resultados.json")
+    p.add_argument("--vortex-historico",default="datos/auditoria_predicciones.json")
     p.add_argument("--salida",default="datos/consenso.json")
     a=p.parse_args()
     nd=cargar_json(a.nebula)
@@ -164,6 +232,13 @@ def main():
     resultados, conflictos=construir_mapa_resultados(hist["partidos"])
     registros=cerrar_registros(registros,resultados,conflictos)
     vortex=cerrar_registros(leer_vortex(cargar_json(a.vortex)),resultados,conflictos)
-    escribir_atomico(a.salida,combinar(vortex,registros,cargar_json(a.aprendizaje),resultados,conflictos))
+    vortex_historico, _ = leer_vortex_auditoria(cargar_json(a.vortex_historico))
+    escribir_atomico(
+        a.salida,
+        combinar(
+            vortex, registros, cargar_json(a.aprendizaje), resultados, conflictos,
+            vortex_historico=vortex_historico,
+        ),
+    )
 
 if __name__=="__main__": main()
