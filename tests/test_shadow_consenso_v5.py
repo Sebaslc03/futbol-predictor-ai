@@ -18,6 +18,18 @@ class TestShadow(unittest.TestCase):
         self.assertIsNone(a.cerrar_registros([reg(1)],rs)[0]["resultado"])
         rs["1"]["estado"]="FT"
         self.assertEqual(a.cerrar_registros([reg(1)],rs)[0]["resultado"],1)
+    def test_historical_capture_timestamp_is_used_but_fixture_date_is_not(self):
+        fixture = {
+            "estado": "FT", "goles_local": 2, "goles_visitante": 0,
+            "fecha": "2026-12-19T18:00:00+00:00",
+            "capturado_en": "2026-12-19T20:15:00+00:00"
+        }
+        closed = a.cerrar_registros([reg(1)], {"1": fixture})[0]
+        self.assertEqual(closed["fecha_resultado"], fixture["capturado_en"])
+        fixture.pop("capturado_en")
+        closed_without_capture = a.cerrar_registros([reg(1)], {"1": fixture})[0]
+        self.assertNotIn("fecha_resultado", closed_without_capture)
+
     def test_exclude_legacy_and_duplicates(self):
         rs=[reg(1,70,1),reg(1,70,1),reg(2,70,1,"old")]
         s=a.construir(rs)
@@ -107,7 +119,7 @@ class TestShadow(unittest.TestCase):
             })
             history[fixture] = {
                 "estado": "FT", "goles_local": 2, "goles_visitante": 0,
-                "fecha_resultado": result_date.isoformat()
+                "capturado_en": result_date.isoformat()
             }
         learned = a.construir(
             forecasts, history,
