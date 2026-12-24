@@ -145,6 +145,26 @@ class TestShadow(unittest.TestCase):
         s = c.combinar(v,n,{"resumen":{"mercados":{"mas de 1.5 goles":{"listo_para_consenso":True}}}})
         self.assertEqual(s["registros"][0]["muestra_pareada"], 0)
 
+
+    def test_conflicting_final_scores_in_history_are_excluded(self):
+        history = [
+            {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0},
+            {"fixture_id": "1", "estado": "FT", "goles_local": 0, "goles_visitante": 0}
+        ]
+        results = a.construir_mapa_resultados(history)
+        self.assertNotIn("1", results)
+        closed = a.cerrar_registros([reg(1)], results)
+        self.assertIsNone(closed[0]["resultado"])
+
+    def test_identical_duplicate_final_scores_remain_usable(self):
+        history = [
+            {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0},
+            {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0}
+        ]
+        results = a.construir_mapa_resultados(history)
+        self.assertIn("1", results)
+        self.assertEqual(a.cerrar_registros([reg(1)], results)[0]["resultado"], 1)
+
     def test_malformed_history_entry_does_not_break_closure(self):
         pronosticos = [reg(1)]
         resultados = {"1": ["registro-invalido"]}
