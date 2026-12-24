@@ -98,6 +98,26 @@ def deduplicar_registros(registros, clave):
         salida.append(elegido)
     return salida, conflictos
 
+def construir_mapa_resultados(partidos):
+    """Incluye solo resultados finales válidos y descarta fixtures con marcadores contradictorios."""
+    grupos = defaultdict(list)
+    for partido in partidos if isinstance(partidos, list) else []:
+        if not isinstance(partido, dict) or partido.get("estado") not in ("FT", "AET", "PEN"):
+            continue
+        fixture_id = partido.get("fixture_id")
+        local, visitante = numero(partido.get("goles_local")), numero(partido.get("goles_visitante"))
+        if fixture_id in (None, "") or local is None or visitante is None:
+            continue
+        if local < 0 or visitante < 0 or not local.is_integer() or not visitante.is_integer():
+            continue
+        grupos[str(fixture_id)].append((int(local), int(visitante), partido))
+    salida = {}
+    for fixture_id, filas in grupos.items():
+        marcadores = {(local, visitante) for local, visitante, _ in filas}
+        if len(marcadores) == 1:
+            salida[fixture_id] = filas[-1][2]
+    return salida
+
 def cerrar_registros(pronosticos, resultados):
     if not isinstance(resultados, dict):
         resultados = {}
@@ -162,7 +182,7 @@ def main():
     a = p.parse_args()
     datos, hist = cargar_json(a.entrada), cargar_json(a.historico)
     if not isinstance(datos,dict) or not isinstance(datos.get("pronosticos"),list) or not isinstance(hist,dict) or not isinstance(hist.get("partidos"),list): raise ValueError("Estructura de entrada inválida")
-    resultados = {str(r["fixture_id"]):r for r in hist["partidos"] if isinstance(r,dict) and "fixture_id" in r}
+    resultados = construir_mapa_resultados(hist["partidos"])
     s = construir(datos["pronosticos"], resultados)
     escribir_atomico(a.salida_resumen, {k:v for k,v in s.items() if k!="pendientes"})
     escribir_atomico(a.salida_pendientes, {"version":5,"pendientes":s["pendientes"]})
