@@ -2364,6 +2364,21 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
 </style>
 
   <link rel="stylesheet" href="./dashboard-contexto-jugadores.css">
+
+<style id="vortex-interfaz-compacta-v1">
+/* Navegación simplificada: conserva las secciones secundarias accesibles. */
+.sidebar-nav{gap:5px}
+.sidebar-nav a{padding:10px 12px}
+.sidebar-tools{margin-top:12px}
+.sidebar-tools>summary{font-size:12px;font-weight:800}
+.sidebar-tools>a{padding:8px 12px;font-size:11px}
+.dashboard-module-grid-compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.dashboard-module-grid-compact .dashboard-module{min-height:150px;padding:15px}
+.dashboard-module-grid-compact .dashboard-module small{line-height:1.45}
+.dashboard-module-nebula{border-color:rgba(104,151,255,.48)!important;background:linear-gradient(145deg,rgba(34,66,119,.34),rgba(14,26,48,.94))!important}
+@media(max-width:1100px){.dashboard-module-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dashboard-module-grid-compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dashboard-module-grid-compact .dashboard-module{min-height:136px;padding:12px}.dashboard-module-grid-compact .dashboard-module small{font-size:10px}}
+</style>
 </head>
 
 <body>
@@ -2379,20 +2394,23 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
       <a class="active" href="#inicio"><span class="side-icon">⌂</span>Inicio</a>
       <a href="#panelOportunidades"><span class="side-icon">◎</span>Oportunidades</a>
       <a href="#centroOportunidades"><span class="side-icon">▦</span>Combos</a>
-      <a href="#panelMotor"><span class="side-icon">✧</span>Análisis IA</a>
-      <a href="#panelRecolectorVisible"><span class="side-icon">▥</span>Estadísticas</a>
-      <a href="#panelContextoJugadores"><span class="side-icon">♙</span>Contexto jugadores</a>
-      <a href="#panelAuditoria"><span class="side-icon">✓</span>Auditoría</a>
-      <a href="#estadoSistema"><span class="side-icon">⚙</span>Estado del sistema</a>
+      <a href="#panelEnDirecto"><span class="side-icon">◉</span>En directo</a>
+      <a href="#centroPartidos"><span class="side-icon">⚽</span>Partidos</a>
     </nav>
     <details class="sidebar-tools">
-      <summary>Herramientas adicionales <span>＋</span></summary>
+      <summary>Más secciones y herramientas <span>＋</span></summary>
+      <a href="#panelCerebro">NÉBULA AI · modo prueba</a>
+      <a href="#panelVortexSombra">VORTEX · predicciones propias</a>
+      <a href="#panelMotor">Análisis IA y modelos</a>
+      <a href="#panelRendimiento">Rendimiento y salud del modelo</a>
+      <a href="#panelRecolectorVisible">Estadísticas y recolección</a>
+      <a href="#panelContextoJugadores">Contexto de jugadores</a>
+      <a href="#panelAuditoria">Auditoría</a>
+      <a href="#panelHistorial">Historial de resultados</a>
+      <a href="#estadoSistema">Estado del sistema</a>
       <a href="#radar-1xbet">Radar de cuotas 1xBet</a>
       <a href="#panelRegistroApuestas">Mi control de apuestas</a>
-      <a href="#panelEnDirecto">Partidos en directo</a>
-      <a href="#panelCerebro">NÉBULA AI · modo prueba</a>
       <a href="#ligas-destacadas">Ligas destacadas</a>
-      <a href="#panelHistorial">Historial de resultados</a>
     </details>
     <div class="sidebar-promo"><div class="promo-crown">♛</div><strong>VORTEX ANALYTICS AI</strong><small>Analiza · Predice · Decide</small></div>
   </aside>
@@ -2521,13 +2539,11 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
         <div><span class="dashboard-eyebrow">CENTRO DE CONTROL</span><h2>Inteligencia deportiva</h2><p>Accede directamente a cada módulo. Los datos se muestran cuando están disponibles y verificados.</p></div>
         <span class="dashboard-live-tag"><i></i> PANEL PRINCIPAL</span>
       </div>
-      <div class="dashboard-module-grid">
-        <a class="dashboard-module" href="#panelOportunidades"><span class="dashboard-module-icon">◎</span><strong>Oportunidades</strong><small>Selecciones que superan los filtros de VORTEX.</small><b>VER OPORTUNIDADES <span>↗</span></b></a>
-        <a class="dashboard-module" href="#centroOportunidades"><span class="dashboard-module-icon">▦</span><strong>Combos</strong><small>Combos enviados y seguimiento de selecciones.</small><b>VER COMBOS <span>↗</span></b></a>
-        <a class="dashboard-module" href="#panelMotor"><span class="dashboard-module-icon">✧</span><strong>Análisis IA</strong><small>Modelos, contexto del partido y criterios de decisión.</small><b>ABRIR ANÁLISIS <span>↗</span></b></a>
-        <a class="dashboard-module" href="#panelRecolectorVisible"><span class="dashboard-module-icon">▥</span><strong>Estadísticas</strong><small>Cobertura de equipos, jugadores y datos históricos.</small><b>VER ESTADÍSTICAS <span>↗</span></b></a>
-        <a class="dashboard-module" href="#panelAuditoria"><span class="dashboard-module-icon">✓</span><strong>Auditoría</strong><small>Validación de cuotas, resultados y rendimiento real.</small><b>VER AUDITORÍA <span>↗</span></b></a>
-        <a class="dashboard-module" href="#estadoSistema"><span class="dashboard-module-icon">⌁</span><strong>Estado del sistema</strong><small>Actualizaciones, fuentes de datos y avisos operativos.</small><b>VER ESTADO <span>↗</span></b></a>
+      <div class="dashboard-module-grid dashboard-module-grid-compact">
+        <a class="dashboard-module" href="#panelOportunidades"><span class="dashboard-module-icon">◎</span><strong>Oportunidades</strong><small>Selecciones principales filtradas por VORTEX.</small><b>VER OPORTUNIDADES <span>↗</span></b></a>
+        <a class="dashboard-module" href="#centroOportunidades"><span class="dashboard-module-icon">▦</span><strong>Combos</strong><small>Seguimiento de combinaciones y resultados.</small><b>VER COMBOS <span>↗</span></b></a>
+        <a class="dashboard-module dashboard-module-nebula" href="#panelCerebro"><span class="dashboard-module-icon">✧</span><strong>NÉBULA AI</strong><small>Módulo experimental independiente de VORTEX.</small><b>ABRIR MODO PRUEBA <span>↗</span></b></a>
+        <a class="dashboard-module" href="#panelEnDirecto"><span class="dashboard-module-icon">◉</span><strong>En directo</strong><small>Partidos en juego y seguimiento de estado.</small><b>VER EN DIRECTO <span>↗</span></b></a>
       </div>
     </section>
 
