@@ -151,9 +151,10 @@ class TestShadow(unittest.TestCase):
             {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0},
             {"fixture_id": "1", "estado": "FT", "goles_local": 0, "goles_visitante": 0}
         ]
-        results = a.construir_mapa_resultados(history)
+        results, conflicts = a.construir_mapa_resultados(history)
         self.assertNotIn("1", results)
-        closed = a.cerrar_registros([reg(1)], results)
+        self.assertIn("1", conflicts)
+        closed = a.cerrar_registros([reg(1)], results, conflicts)
         self.assertIsNone(closed[0]["resultado"])
 
     def test_identical_duplicate_final_scores_remain_usable(self):
@@ -161,9 +162,9 @@ class TestShadow(unittest.TestCase):
             {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0},
             {"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0}
         ]
-        results = a.construir_mapa_resultados(history)
+        results, conflicts = a.construir_mapa_resultados(history)
         self.assertIn("1", results)
-        self.assertEqual(a.cerrar_registros([reg(1)], results)[0]["resultado"], 1)
+        self.assertEqual(a.cerrar_registros([reg(1)], results, conflicts)[0]["resultado"], 1)
 
     def test_malformed_history_entry_does_not_break_closure(self):
         pronosticos = [reg(1)]
@@ -245,9 +246,6 @@ class TestShadow(unittest.TestCase):
         self.assertIsNone(rows["3"]["probabilidad_vortex"])
         self.assertEqual(rows["4"]["probabilidad_vortex"], 72)
 
-if __name__=="__main__": unittest.main()
-
-
     def test_existing_outcome_is_reconciled_with_authoritative_history(self):
         forecast = reg(1, 70, 0)
         history = [{"fixture_id": "1", "estado": "FT", "goles_local": 2, "goles_visitante": 0}]
@@ -270,3 +268,6 @@ if __name__=="__main__": unittest.main()
         results, conflicts = a.construir_mapa_resultados([])
         reconciled = a.cerrar_registros([forecast], results, conflicts)
         self.assertEqual(reconciled[0]["resultado"], 1)
+
+
+if __name__=="__main__": unittest.main()
