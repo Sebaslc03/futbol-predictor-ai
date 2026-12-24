@@ -1,0 +1,28 @@
+import unittest
+from evaluacion_walk_forward import evaluar
+
+class WalkForwardTests(unittest.TestCase):
+    def test_sin_fecha_resultado_no_evalua(self):
+        r = {"fixture_id":1,"mercado":"goles","fecha":"2026-01-01T00:00:00Z","probabilidad":70,"resultado":1}
+        s = evaluar([r], minimo=0)
+        self.assertEqual(s["excluidos_sin_tiempos_validos"],1)
+        self.assertEqual(s["mercados"],{})
+
+    def test_resultado_futuro_no_entrena(self):
+        def fila(i, fecha, fin, y):
+            return {"fixture_id":i,"mercado":"goles","fecha":fecha,"fecha_resultado":fin,"probabilidad":70,"resultado":y}
+        a = fila(1,"2026-01-01T00:00:00Z","2026-01-03T00:00:00Z",1)
+        b = fila(2,"2026-01-02T00:00:00Z","2026-01-04T00:00:00Z",0)
+        self.assertEqual(evaluar([a,b],minimo=1)["mercados"]["goles"]["evaluados"],0)
+
+    def test_orden_y_resultados_futuros_no_alteran_pasado(self):
+        filas = [{"fixture_id":i,"mercado":"goles","fecha":f"2026-01-0{i}T00:00:00Z","fecha_resultado":f"2026-01-0{i}T12:00:00Z","probabilidad":70,"resultado":i%2} for i in range(1,5)]
+        s = evaluar(filas,minimo=1,banda_minima=1)
+        self.assertEqual(s,evaluar(list(reversed(filas)),minimo=1,banda_minima=1))
+        self.assertEqual(s["mercados"]["goles"]["evaluados"],3)
+
+    def test_no_autoriza_peso(self):
+        self.assertFalse(evaluar([])["autoriza_peso_nebula"])
+
+if __name__ == "__main__":
+    unittest.main()
