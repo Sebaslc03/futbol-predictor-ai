@@ -5125,7 +5125,7 @@ function mostrarCentroOportunidades(){
   const seleccionesEnviadasHoy=enviosHoyUnicos.size;
   const progresoDiario=Math.min(100,seleccionesEnviadasHoy/12*100);
   const resumenCupoDiario='<div class="resumen-cupo-diario" role="status" aria-label="Selecciones enviadas hoy: '+seleccionesEnviadasHoy+' de 12">'+
-    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/12</strong><span>'+seleccionesEnviadasHoy+' de 12 selecciones enviadas a Telegram</span></div>'+
+    '<div class="resumen-cupo-diario-cabecera"><strong>HOY '+seleccionesEnviadasHoy+'/12</strong><span>'+seleccionesEnviadasHoy+' envíos confirmados hoy · las tarjetas históricas se muestran aparte</span></div>'+
     '<div class="resumen-cupo-diario-barra"><i style="width:'+progresoDiario+'%"></i></div>'+
     '</div>';
   let seleccionesDiarias={};
@@ -5607,8 +5607,8 @@ function mostrarCentroOportunidades(){
       const goles=partido?.goals||{};
       const resultadoAutomatico=(tipo==="finalizados"||tipo==="vivos")&&goles.home!=null&&goles.away!=null
         ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away),tipo==="finalizados"):null;
-      const ganado=["Acertada","GANADA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Acertada");
-      const perdido=["Fallida","PERDIDA"].includes(String(o.estado||""))||(!["Fallida","PERDIDA","Acertada","GANADA"].includes(String(o.estado||""))&&resultadoAutomatico==="Fallida");
+      const ganado=resultadoAutomatico==="Acertada"||["Acertada","GANADA"].includes(String(o.estado||""));
+      const perdido=resultadoAutomatico==="Fallida"||(["Fallida","PERDIDA"].includes(String(o.estado||""))&&resultadoAutomatico!=="Acertada");
       const marcador=goles.home!==null&&goles.home!==undefined&&goles.away!==null&&goles.away!==undefined
         ?String(goles.home)+" - "+String(goles.away)
         :(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
@@ -5624,8 +5624,16 @@ function mostrarCentroOportunidades(){
         :perdido
           ?'<span class="oportunidad-resultado">✕ PERDIDA</span>'
           :'<span class="estado-pendiente">'+(o.estado==="Pendiente de estadística"?"PENDIENTE · FALTAN ESTADÍSTICAS":"PRONÓSTICO PENDIENTE")+'</span>';
-      const origen=o._seguimientoTelegram?"ENVIADO A TELEGRAM":"PRONÓSTICO CALCULADO POR VORTEX";
+      const origen=o._seguimientoTelegram?"ENVÍO REGISTRADO EN TELEGRAM":"PRONÓSTICO CALCULADO POR VORTEX";
       const prob=Number(o.probabilidad);
+      const datoCuotaTarjeta=obtenerCuota1xBet(o.fixture_id,o.mercado);
+      const cuotaTarjetaVigente=cuota1xBetVigente(datoCuotaTarjeta);
+      const precioTarjeta=Number(datoCuotaTarjeta?.cuota);
+      const cuotaJustaTarjeta=Number.isFinite(prob)&&prob>0?(100/prob).toFixed(2):null;
+      const evTarjeta=cuotaTarjetaVigente&&Number.isFinite(prob)?(prob/100*precioTarjeta-1)*100:null;
+      const detalleCuotaTarjeta=cuotaTarjetaVigente
+        ?"1xBet "+precioTarjeta.toFixed(2)+" · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV "+(evTarjeta>=0?"+":"")+evTarjeta.toFixed(1)+"%"
+        :"1xBet sin cuota confirmada vigente · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV no disponible";
       return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
         '<div class="oportunidad-identificador">'+(tarjetasCombos.length+i+1)+'</div>'+
         '<div class="meta">'+origen+'</div>'+
@@ -5633,6 +5641,7 @@ function mostrarCentroOportunidades(){
         estadoPartido+' '+estadoPick+
         '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
         '<div class="probabilidad">'+(Number.isFinite(prob)?prob.toFixed(1)+"%":"—")+'</div>'+
+        '<div class="meta">'+escapar(detalleCuotaTarjeta)+'</div>'+
         '<div class="meta">Marcador: <strong>'+escapar(marcador)+'</strong></div>'+
         '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHoraCompacta(o.fecha))+'</div>'+
         '<div class="meta">'+etiquetaEnvio+': '+escapar(selloEnvio?fechaHora(selloEnvio):"Hora no registrada")+'</div>'+
