@@ -2470,6 +2470,19 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
  .reference-hero h1{font-size:22px!important}
  .stat-card .secundario{font-size:8px!important}
 }
+
+/* Filtros y agrupación de selecciones por encuentro: solo presentación */
+.filtros-oportunidades{margin:14px 0;padding:12px}
+.filtros-oportunidades>strong{display:block;margin-bottom:9px;color:#dceeff}
+.filtros-oportunidades-controles{display:flex;flex-wrap:wrap;gap:10px}
+.filtros-oportunidades-controles label{display:flex;flex-direction:column;gap:5px;min-width:145px;flex:1;color:#a9c4d8;font-size:12px}
+.filtros-oportunidades-controles select{width:100%;min-height:38px;padding:7px 9px;border:1px solid #31536b;border-radius:8px;background:#101d2b;color:#eaf6ff}
+.grupo-selecciones-partido{margin:10px 0;padding:10px;border:1px solid #31536b;border-radius:12px;background:rgba(15,31,47,.72)}
+.grupo-selecciones-partido>summary{cursor:pointer;font-weight:800;color:#d9f2ff;list-style-position:inside}
+.grupo-selecciones-contenido{display:grid;gap:9px;margin-top:10px}
+.grupo-selecciones-contenido>.oportunidad-pro{margin:0}
+.grupo-selecciones-partido[hidden],[data-oportunidad-filtro][hidden]{display:none!important}
+@media(max-width:600px){.filtros-oportunidades-controles{display:grid;grid-template-columns:1fr}.filtros-oportunidades-controles label{min-width:0}}
 </style>
 
 </head>
@@ -5542,6 +5555,13 @@ function mostrarCentroOportunidades(){
     if(!Number.isFinite(g.enviada)||g.enviada<=0)return false;
     return new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(g.enviada))===fechaHoyCO;
   }).length;
+  const filtrosOportunidades='<section class="panel filtros-oportunidades" aria-label="Filtros de oportunidades">'+
+    '<strong>Filtrar selecciones</strong>'+
+    '<div class="filtros-oportunidades-controles">'+
+    '<label>Mercado <select data-filtro-oportunidad="mercado"><option value="todos">Todos</option><option value="goles">Goles</option><option value="corners">Córners</option><option value="tiros">Tiros</option><option value="tarjetas">Tarjetas</option><option value="otros">Otros</option></select></label>'+
+    '<label>Estado <select data-filtro-oportunidad="estado"><option value="todos">Todos</option><option value="vivo">En vivo</option><option value="proximo">Próximos</option><option value="finalizado">Finalizados</option></select></label>'+
+    '<label>Probabilidad mínima <select data-filtro-oportunidad="probabilidad"><option value="0">Cualquiera</option><option value="60">60%</option><option value="65" selected>65%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option></select></label>'+
+    '</div></section>';
   destino.innerHTML=resumenCupoDiario+
     '<div class="panel-kpis">'+
     '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos en historial</span></div>'+
@@ -5549,7 +5569,8 @@ function mostrarCentroOportunidades(){
     '<div class="kpi-pro"><strong>'+combosGanados+'</strong><span>Ganados</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPendientes+'</strong><span>Pendientes</span></div>'+
-    '</div><div class="lista-oportunidades">'+
+    '</div>'+filtrosOportunidades+
+    '<div class="lista-oportunidades">'+
     tarjetasCombosVisibles.map((g,i)=>{
       const fecha=fechaHoraCompacta(g.enviada);
       const selecciones=g.items.slice().sort((a,b)=>new Date(a.fecha||0)-new Date(b.fecha||0)).map((o,j)=>{
@@ -5640,7 +5661,7 @@ function mostrarCentroOportunidades(){
       const detalleCuotaTarjeta=cuotaTarjetaVigente
         ?"1xBet "+precioTarjeta.toFixed(2)+" · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV "+(evTarjeta>=0?"+":"")+evTarjeta.toFixed(1)+"%"
         :"1xBet sin cuota confirmada vigente · Cuota justa "+(cuotaJustaTarjeta||"—")+" · EV no disponible";
-      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'">'+
+      return '<article class="oportunidad-pro '+(ganado?'oportunidad-ganada':perdido?'oportunidad-perdida':'')+'" data-oportunidad-filtro="1" data-fixture-id="'+escapar(o.fixture_id??'')+'" data-mercado-categoria="'+(/gol|over|under|marcan|anotan/i.test(o.mercado||'')?'goles':/corner/i.test(o.mercado||'')?'corners':/tiro|disparo|shot/i.test(o.mercado||'')?'tiros':/tarjeta|card|amonest/i.test(o.mercado||'')?'tarjetas':'otros')+'" data-estado-filtro="'+(tipo==='vivos'?'vivo':tipo==='finalizados'?'finalizado':'proximo')+'" data-probabilidad="'+(Number.isFinite(prob)?prob:0)+'">'+
         '<div class="oportunidad-identificador">'+(tarjetasCombos.length+i+1)+'</div>'+
         '<div class="meta">'+origen+'</div>'+
         '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
@@ -5656,6 +5677,52 @@ function mostrarCentroOportunidades(){
     }).join("")+
     '</div><p class="rendimiento-nota">Los combos se liquidan según sus selecciones. Los partidos muestran marcador y estado real; los mercados sin regla de liquidación inequívoca permanecen pendientes de evaluación.</p>'+
     auxiliaresPlegados;
+  // Agrupar solo selecciones individuales del mismo encuentro; cada tarjeta mantiene
+  // su identidad y resultado. Los combos oficiales quedan fuera de esta agrupación.
+  const listaVisual=destino.querySelector('.lista-oportunidades');
+  if(listaVisual){
+    const individuales=[...listaVisual.querySelectorAll('[data-oportunidad-filtro="1"]')];
+    const porEncuentro=new Map();
+    individuales.forEach(card=>{
+      const id=card.getAttribute('data-fixture-id')||'sin-id';
+      if(!porEncuentro.has(id))porEncuentro.set(id,[]);
+      porEncuentro.get(id).push(card);
+    });
+    porEncuentro.forEach((cards,id)=>{
+      if(cards.length<2||id==='sin-id')return;
+      const grupo=document.createElement('details');
+      grupo.className='grupo-selecciones-partido';
+      const resumen=document.createElement('summary');
+      resumen.textContent=(cards[0].querySelector('h3')?.textContent||'Partido')+' · '+cards.length+' selecciones';
+      grupo.appendChild(resumen);
+      const contenido=document.createElement('div');
+      contenido.className='grupo-selecciones-contenido';
+      cards.forEach(card=>contenido.appendChild(card));
+      grupo.appendChild(contenido);
+      cards[0].before(grupo);
+    });
+  }
+  const aplicarFiltrosOportunidades=()=>{
+    const mercado=destino.querySelector('[data-filtro-oportunidad="mercado"]')?.value||'todos';
+    const estado=destino.querySelector('[data-filtro-oportunidad="estado"]')?.value||'todos';
+    const minimo=Number(destino.querySelector('[data-filtro-oportunidad="probabilidad"]')?.value||0);
+    destino.querySelectorAll('[data-oportunidad-filtro="1"]').forEach(card=>{
+      card.hidden=(mercado!=='todos'&&card.dataset.mercadoCategoria!==mercado)||
+        (estado!=='todos'&&card.dataset.estadoFiltro!==estado)||
+        Number(card.dataset.probabilidad||0)<minimo;
+    });
+    destino.querySelectorAll('.grupo-selecciones-partido').forEach(grupo=>{
+      const cards=[...grupo.querySelectorAll('[data-oportunidad-filtro="1"]')];
+      const visibles=cards.filter(card=>!card.hidden).length;
+      grupo.hidden=visibles===0;
+      const resumen=grupo.querySelector('summary');
+      if(resumen)resumen.textContent=(cards[0]?.querySelector('h3')?.textContent||'Partido')+' · '+visibles+'/'+cards.length+' selecciones';
+    });
+  };
+  destino.onchange=event=>{
+    if(event.target.matches('[data-filtro-oportunidad]'))aplicarFiltrosOportunidades();
+  };
+  aplicarFiltrosOportunidades();
   destino.onclick=event=>{
     const botonCombo=event.target.closest("button[data-ocultar-combo]");
     if(botonCombo){
