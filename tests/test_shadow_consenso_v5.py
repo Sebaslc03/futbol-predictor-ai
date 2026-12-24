@@ -4,7 +4,7 @@ import aprendizaje_nebula_v5 as a
 import consenso as c
 
 def reg(f, p=70, y=None, version=a.VERSION):
-    return {"fixture_id":str(f),"mercado":"Más de 1.5 goles","probabilidad_cerebro":p,"resultado":y,"modelo_version":version,"fecha":"2026-12-20T00:00:00+00:00"}
+    return {"fixture_id":str(f),"mercado":"Más de 1.5 goles","probabilidad_cerebro":p,"resultado":y,"modelo_version":version,"fecha":"2026-12-20T00:00:00+00:00","capturado_en":"2026-12-19T12:00:00+00:00"}
 
 class TestShadow(unittest.TestCase):
     def test_zero(self):
@@ -115,7 +115,8 @@ class TestShadow(unittest.TestCase):
             result_date = prediction_date + __import__("datetime").timedelta(days=1)
             forecasts.append({
                 **reg(fixture, 90, None),
-                "fecha": prediction_date.isoformat()
+                "fecha": (prediction_date + __import__("datetime").timedelta(days=10)).isoformat(),
+                "capturado_en": prediction_date.isoformat()
             })
             history[fixture] = {
                 "estado": "FT", "goles_local": 2, "goles_visitante": 0,
@@ -129,6 +130,34 @@ class TestShadow(unittest.TestCase):
         self.assertEqual(market["registros_oos"], 31)
         self.assertIsNotNone(market["brier_calibrado_oos"])
         self.assertTrue(market["listo_para_consenso"])
+
+    def test_walk_forward_uses_prediction_capture_not_match_kickoff(self):
+        forecasts = []
+        history = {}
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        for i in range(31):
+            fixture = str(i)
+            captured = start + __import__("datetime").timedelta(days=2*i)
+            result_available = captured + __import__("datetime").timedelta(days=1)
+            # El último resultado llega después de la captura de la predicción 31,
+            # aunque antes del kickoff de esa predicción.
+            if i == 29:
+                result_available = start + __import__("datetime").timedelta(days=61)
+            forecasts.append({
+                **reg(fixture, 90, None),
+                "fecha": (captured + __import__("datetime").timedelta(days=10)).isoformat(),
+                "capturado_en": captured.isoformat(),
+            })
+            history[fixture] = {
+                "estado": "FT", "goles_local": 2, "goles_visitante": 0,
+                "capturado_en": result_available.isoformat(),
+            }
+        learned = a.construir(
+            forecasts, history,
+            start + __import__("datetime").timedelta(days=100)
+        )
+        market = learned["resumen"]["mercados"]["mas de 1.5 goles"]
+        self.assertEqual(market["registros_oos"], 0)
 
     def test_readiness_remains_disabled_without_walk_forward_records(self):
         s = a.construir([reg(i, 90, 1) for i in range(60)])
