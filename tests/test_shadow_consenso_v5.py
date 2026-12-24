@@ -66,6 +66,28 @@ class TestShadow(unittest.TestCase):
         s = c.combinar(v,n,{"resumen":{"mercados":{}}})
         self.assertEqual(s["registros"][0]["estado"],"DESACUERDO")
 
+    def test_two_present_predictions_are_not_labeled_as_solo(self):
+        cases = [
+            (66, 69, "CONSENSO_MEDIO"),
+            (60, 64, "CONSENSO_BAJO"),
+            (70, 78, "DESACUERDO")
+        ]
+        for pv, pn, expected in cases:
+            with self.subTest(vortex=pv, nebula=pn):
+                v = [{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":pv}]
+                n = [reg(1, pn)]
+                result = c.combinar(v, n, {"resumen":{"mercados":{}}})
+                self.assertEqual(result["registros"][0]["estado"], expected)
+
+    def test_single_model_labels_are_reserved_for_single_model(self):
+        v_only = c.combinar(
+            [{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":66}],
+            [], {"resumen":{"mercados":{}}}
+        )
+        n_only = c.combinar([], [reg(1, 66)], {"resumen":{"mercados":{}}})
+        self.assertEqual(v_only["registros"][0]["estado"], "VORTEX_SOLO")
+        self.assertEqual(n_only["registros"][0]["estado"], "NEBULA_SOLO")
+
     def test_consensus_zero_weight_without_evidence(self):
         v=[{"fixture_id":"1","mercado":"Más de 1.5 goles","probabilidad":70}]
         n=[{**reg(1),"probabilidad_aprendizaje_v5":80}]
