@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-25T04:35:28.299693-05:00",
+  "actualizado_en": "2026-12-25T04:40:32.056808-05:00",
   "estadisticas_actualizadas_en": null,
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-25",
   "total": 4,
-  "consultas_estadisticas": 4,
+  "consultas_estadisticas": 3,
   "partidos_con_estadisticas": 0,
-  "partidos_sin_estadisticas": 4,
+  "partidos_sin_estadisticas": 3,
   "errores_estadisticas": 0,
   "partidos": [
     {
@@ -27,8 +27,8 @@
           "city": "Hong Kong"
         },
         "status": {
-          "long": "Break Time",
-          "short": "BT",
+          "long": "Penalty in progress",
+          "short": "P",
           "elapsed": null,
           "extra": null
         }
@@ -48,13 +48,13 @@
           "id": 4457,
           "name": "Wofoo Tai Po",
           "logo": "https://media.api-sports.io/football/teams/4457.png",
-          "winner": null
+          "winner": false
         },
         "away": {
           "id": 4451,
           "name": "Eastern",
           "logo": "https://media.api-sports.io/football/teams/4451.png",
-          "winner": null
+          "winner": true
         }
       },
       "goals": {
@@ -75,8 +75,8 @@
           "away": 1
         },
         "penalty": {
-          "home": null,
-          "away": null
+          "home": 1,
+          "away": 2
         }
       },
       "events": [
@@ -365,6 +365,116 @@
           "type": "subst",
           "detail": "Substitution 4",
           "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 120,
+            "extra": 1
+          },
+          "team": {
+            "id": 4451,
+            "name": "Eastern",
+            "logo": "https://media.api-sports.io/football/teams/4451.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Penalty",
+          "comments": "Penalty Shootout"
+        },
+        {
+          "time": {
+            "elapsed": 120,
+            "extra": 1
+          },
+          "team": {
+            "id": 4457,
+            "name": "Wofoo Tai Po",
+            "logo": "https://media.api-sports.io/football/teams/4457.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Missed Penalty",
+          "comments": "Penalty Shootout"
+        },
+        {
+          "time": {
+            "elapsed": 120,
+            "extra": 2
+          },
+          "team": {
+            "id": 4451,
+            "name": "Eastern",
+            "logo": "https://media.api-sports.io/football/teams/4451.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Penalty",
+          "comments": "Penalty Shootout"
+        },
+        {
+          "time": {
+            "elapsed": 120,
+            "extra": 2
+          },
+          "team": {
+            "id": 4457,
+            "name": "Wofoo Tai Po",
+            "logo": "https://media.api-sports.io/football/teams/4457.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Penalty",
+          "comments": "Penalty Shootout"
+        },
+        {
+          "time": {
+            "elapsed": 120,
+            "extra": 3
+          },
+          "team": {
+            "id": 4451,
+            "name": "Eastern",
+            "logo": "https://media.api-sports.io/football/teams/4451.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Missed Penalty",
+          "comments": "Penalty Shootout"
         }
       ],
       "lineups": [
@@ -759,7 +869,7 @@
       "statistics": [],
       "players": [],
       "estadisticas": [],
-      "estadisticas_estado": "sin_datos_api"
+      "estadisticas_estado": "pendientes"
     },
     {
       "fixture": {
@@ -770,7 +880,7 @@
         "timestamp": 1798187400,
         "periods": {
           "first": 1798187400,
-          "second": null
+          "second": 1798191000
         },
         "venue": {
           "id": null,
@@ -778,10 +888,10 @@
           "city": null
         },
         "status": {
-          "long": "Halftime",
-          "short": "HT",
-          "elapsed": 45,
-          "extra": 4
+          "long": "Second Half",
+          "short": "2H",
+          "elapsed": 49,
+          "extra": null
         }
       },
       "league": {
@@ -917,6 +1027,50 @@
           },
           "type": "subst",
           "detail": "Substitution 2",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 46,
+            "extra": null
+          },
+          "team": {
+            "id": 26882,
+            "name": "PWD Sports Club",
+            "logo": "https://media.api-sports.io/football/teams/26882.png"
+          },
+          "player": {
+            "id": 579902,
+            "name": "Y. Arafat Sifat"
+          },
+          "assist": {
+            "id": 682496,
+            "name": "R. Rahid"
+          },
+          "type": "subst",
+          "detail": "Substitution 1",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 46,
+            "extra": null
+          },
+          "team": {
+            "id": 5012,
+            "name": "Bashundhara Kings",
+            "logo": "https://media.api-sports.io/football/teams/5012.png"
+          },
+          "player": {
+            "id": 121908,
+            "name": "M. Abdullah"
+          },
+          "assist": {
+            "id": 146795,
+            "name": "E. Ogbugh"
+          },
+          "type": "subst",
+          "detail": "Substitution 3",
           "comments": null
         }
       ],
@@ -1957,7 +2111,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 4,
+          "elapsed": 9,
           "extra": null
         }
       },
@@ -1976,22 +2130,22 @@
           "id": 20291,
           "name": "Maccabi K. Ata Bialik",
           "logo": "https://media.api-sports.io/football/teams/20291.png",
-          "winner": null
+          "winner": true
         },
         "away": {
           "id": 6134,
           "name": "Beitar Nahariya",
           "logo": "https://media.api-sports.io/football/teams/6134.png",
-          "winner": null
+          "winner": false
         }
       },
       "goals": {
-        "home": 0,
+        "home": 1,
         "away": 0
       },
       "score": {
         "halftime": {
-          "home": 0,
+          "home": 1,
           "away": 0
         },
         "fulltime": {
@@ -2007,6 +2161,33 @@
           "away": null
         }
       },
+      "events": [
+        {
+          "time": {
+            "elapsed": 8,
+            "extra": null
+          },
+          "team": {
+            "id": 20291,
+            "name": "Maccabi K. Ata Bialik",
+            "logo": "https://media.api-sports.io/football/teams/20291.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
+        }
+      ],
+      "lineups": [],
+      "statistics": [],
+      "players": [],
       "estadisticas": [],
       "estadisticas_estado": "sin_datos_api"
     }
