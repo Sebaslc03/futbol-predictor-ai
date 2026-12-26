@@ -1,30 +1,30 @@
 {
   "version": 4,
   "modo": "prediccion_sin_cuotas_sombra",
-  "generado_en": "2026-12-26T01:04:54.902471+00:00",
+  "generado_en": "2026-12-26T07:13:00.119450+00:00",
   "interviene_en_predicciones_oficiales": false,
   "envia_telegram": false,
   "usa_predicciones_vortex_como_entrada": false,
   "fuentes": {
     "historico_partidos": 21999,
-    "fixtures_futuros": 879,
-    "archivo_estadisticas_jugadores_actualizado_en": "2026-12-25T18:01:19.305288-05:00",
-    "archivo_datos_jugadores_actualizado_en": "2026-12-25T18:01:25.649341-05:00",
-    "equipos_con_estadisticas_individuales": 194,
+    "fixtures_futuros": 878,
+    "archivo_estadisticas_jugadores_actualizado_en": "2026-12-26T00:51:37.570687-05:00",
+    "archivo_datos_jugadores_actualizado_en": "2026-12-26T00:51:45.416777-05:00",
+    "equipos_con_estadisticas_individuales": 200,
     "cuotas_utilizadas": false,
-    "vortex_main_commit": "4257eb9f01d53ec27021e92a1f91f904f970feca"
+    "vortex_main_commit": "416a48b63f5ca5526db909fef00933d9111f03ef"
   },
   "resumen": {
     "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
     "modelo_version_actual": "independiente_v4_sin_cuotas",
-    "estado_funcional": "cupo_diario_completo",
+    "estado_funcional": "operativo_sombra_con_pronosticos_nuevos",
     "independiente": true,
-    "capturadas": 50,
-    "capturadas_modelo_actual": 36,
+    "capturadas": 62,
+    "capturadas_modelo_actual": 48,
     "versiones_anteriores": 14,
     "registros_heredados": 7260,
-    "pendientes": 48,
-    "pendientes_modelo_actual": 36,
+    "pendientes": 60,
+    "pendientes_modelo_actual": 48,
     "evaluadas": 0,
     "aciertos": 0,
     "fallos": 0,
@@ -36,8 +36,8 @@
     "ajuste_maximo_aprendizaje_pp": 5,
     "maximo_por_partido": 2,
     "candidatos_nuevos_detectados": 480,
-    "nuevos_generados_ejecucion": 0,
-    "pronosticos_pendientes_sin_cuotas": 48,
+    "nuevos_generados_ejecucion": 12,
+    "pronosticos_pendientes_sin_cuotas": 60,
     "modo_sin_cuotas": true,
     "mercados_evaluados": [
       "Más de 1.5 goles",
@@ -45,29 +45,29 @@
       "Menos de 3.5 goles"
     ],
     "diagnostico_filtros": {
-      "fixtures_futuros": 879,
-      "mercados_revisados": 2637,
+      "fixtures_futuros": 878,
+      "mercados_revisados": 2634,
       "mercado_no_soportado": 0,
-      "estadisticas_insuficientes": 1674,
+      "estadisticas_insuficientes": 1671,
       "probabilidad_inferior_65": 447,
       "duplicados": 36,
       "limite_por_partido": 0,
-      "limite_diario": 480,
+      "limite_diario": 468,
       "candidatos_elegibles": 480,
-      "pronosticos_nuevos_generados": 0,
-      "candidatos_con_contexto_jugadores": 82,
+      "pronosticos_nuevos_generados": 12,
+      "candidatos_con_contexto_jugadores": 87,
       "candidatos_con_bajas_verificadas": 16,
       "candidatos_con_alineacion_verificada": 0,
-      "candidatos_con_estadisticas_individuales": 80,
+      "candidatos_con_estadisticas_individuales": 85,
       "candidatos_ligas_prioritarias": 0,
       "candidatos_otras_ligas": 480,
       "pronosticos_nuevos_ligas_prioritarias": 0,
-      "pronosticos_nuevos_otras_ligas": 0,
-      "fixtures_con_contexto_jugadores": 143,
-      "fixtures_con_bajas_verificadas": 28,
+      "pronosticos_nuevos_otras_ligas": 12,
+      "fixtures_con_contexto_jugadores": 154,
+      "fixtures_con_bajas_verificadas": 30,
       "fixtures_con_alineacion_verificada": 0,
-      "fixtures_con_estadisticas_individuales": 142,
-      "fixtures_con_estadisticas_ambos_equipos": 127
+      "fixtures_con_estadisticas_individuales": 153,
+      "fixtures_con_estadisticas_ambos_equipos": 133
     }
   },
   "pronosticos": [
@@ -188676,6 +188676,129 @@
       "fuente_resultado": "resultado_real"
     },
     {
+      "id": "independiente_v4_sin_cuotas:1593726:más de 1.5 goles",
+      "fixture_id": "1593726",
+      "fecha": "2026-12-26T03:40:00-05:00",
+      "liga": "A-League",
+      "liga_id": "188",
+      "pais": "Australia",
+      "local": "Western Sydney Wanderers",
+      "visitante": "Newcastle Jets",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 93.8,
+      "probabilidad_base_cerebro": 93.8,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "disponible",
+            "cantidad": 1,
+            "jugadores": [
+              {
+                "id": 307348,
+                "nombre": "A. Pantazopoulos",
+                "tipo": null,
+                "motivo": null
+              }
+            ]
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "disponible",
+            "cantidad": 7,
+            "jugadores": [
+              {
+                "id": 628731,
+                "nombre": "O. Cockle",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 6799,
+                "nombre": "A. Grant",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 666357,
+                "nombre": "J. Hill",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 490297,
+                "nombre": "W. Kennedy",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 592556,
+                "nombre": "A. Nassiep",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 681563,
+                "nombre": "C. Prestwidge",
+                "tipo": null,
+                "motivo": null
+              },
+              {
+                "id": 681564,
+                "nombre": "K. Walshe",
+                "tipo": null,
+                "motivo": null
+              }
+            ]
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": true,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": true,
+        "alineacion_verificada": false,
+        "nivel_datos": "contexto_prepartido_verificado",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
       "id": "independiente_v4_sin_cuotas:1557527:menos de 3.5 goles",
       "fixture_id": "1557527",
       "fecha": "2026-12-26T07:30:00-05:00",
@@ -190567,6 +190690,152 @@
         "motivo": "Sin calibración histórica del impacto individual."
       },
       "tipo_registro": "VERSION_ANTERIOR_NO_ENTRENABLE"
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1580833:más de 1.5 goles",
+      "fixture_id": "1580833",
+      "fecha": "2026-12-26T09:00:00-05:00",
+      "liga": "FAW Championship",
+      "liga_id": "111",
+      "pais": "Wales",
+      "local": "Carmarthen Town",
+      "visitante": "Pontardawe Town",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 93.9,
+      "probabilidad_base_cerebro": 93.9,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1580837:más de 1.5 goles",
+      "fixture_id": "1580837",
+      "fecha": "2026-12-26T09:00:00-05:00",
+      "liga": "FAW Championship",
+      "liga_id": "111",
+      "pais": "Wales",
+      "local": "Treowen Stars",
+      "visitante": "Aberystwyth Town",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 91.9,
+      "probabilidad_base_cerebro": 91.9,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
     },
     {
       "id": "independiente_v3_sin_cuotas:1596612:menos de 3.5 goles",
@@ -194102,6 +194371,79 @@
       }
     },
     {
+      "id": "independiente_v4_sin_cuotas:1596613:más de 1.5 goles",
+      "fixture_id": "1596613",
+      "fecha": "2026-12-26T10:00:00-05:00",
+      "liga": "Non League Premier - Northern",
+      "liga_id": "59",
+      "pais": "England",
+      "local": "Leek Town",
+      "visitante": "Quorn",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 92.1,
+      "probabilidad_base_cerebro": 92.1,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "sin_datos",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
       "id": "independiente_v4_sin_cuotas:1557532:más de 1.5 goles",
       "fixture_id": "1557532",
       "fecha": "2026-12-26T12:30:00-05:00",
@@ -196749,6 +197091,79 @@
         "bajas_verificadas": false,
         "alineacion_verificada": false,
         "nivel_datos": "estadisticas_individuales_temporada",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1602242:menos de 3.5 goles",
+      "fixture_id": "1602242",
+      "fecha": "2026-12-27T10:00:00-05:00",
+      "liga": "Premier League",
+      "liga_id": "570",
+      "pais": "Ghana",
+      "local": "Basake Holy Stars",
+      "visitante": "Aduana Stars",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 96.4,
+      "probabilidad_base_cerebro": 96.4,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
         "ajuste_probabilidades": {
           "aplicado": false,
           "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
@@ -205234,6 +205649,79 @@
       }
     },
     {
+      "id": "independiente_v4_sin_cuotas:1659809:menos de 3.5 goles",
+      "fixture_id": "1659809",
+      "fecha": "2026-12-29T08:00:00-05:00",
+      "liga": "Ligue 2",
+      "liga_id": "187",
+      "pais": "Algeria",
+      "local": "NC Magra",
+      "visitante": "Khroub",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 93.4,
+      "probabilidad_base_cerebro": 93.4,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
       "id": "independiente_v4_sin_cuotas:1557542:menos de 3.5 goles",
       "fixture_id": "1557542",
       "fecha": "2026-12-29T14:30:00-05:00",
@@ -209465,6 +209953,225 @@
         "bajas_verificadas": false,
         "alineacion_verificada": false,
         "nivel_datos": "estadisticas_individuales_temporada",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1607508:menos de 3.5 goles",
+      "fixture_id": "1607508",
+      "fecha": "2026-12-30T08:00:00-05:00",
+      "liga": "Ligue 1",
+      "liga_id": "202",
+      "pais": "Tunisia",
+      "local": "CS Sfaxien",
+      "visitante": "US Monastirienne",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 91.8,
+      "probabilidad_base_cerebro": 91.8,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1607513:menos de 3.5 goles",
+      "fixture_id": "1607513",
+      "fecha": "2026-12-30T08:00:00-05:00",
+      "liga": "Ligue 1",
+      "liga_id": "202",
+      "pais": "Tunisia",
+      "local": "ES Metlaoui",
+      "visitante": "Progrès Sakiet Eddaïer",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 93.0,
+      "probabilidad_base_cerebro": 93.0,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1657491:menos de 3.5 goles",
+      "fixture_id": "1657491",
+      "fecha": "2026-12-30T13:00:00-05:00",
+      "liga": "Botola Pro",
+      "liga_id": "200",
+      "pais": "Morocco",
+      "local": "Wydad AC",
+      "visitante": "FAR Rabat",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 93.4,
+      "probabilidad_base_cerebro": 93.4,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
         "ajuste_probabilidades": {
           "aplicado": false,
           "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
@@ -218114,6 +218821,225 @@
         "bajas_verificadas": false,
         "alineacion_verificada": false,
         "nivel_datos": "estadisticas_individuales_temporada",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1576059:más de 1.5 goles",
+      "fixture_id": "1576059",
+      "fecha": "2026-12-31T07:30:00-05:00",
+      "liga": "Premier League",
+      "liga_id": "110",
+      "pais": "Wales",
+      "local": "The New Saints",
+      "visitante": "Holywell",
+      "mercado": "Más de 1.5 goles",
+      "probabilidad_cerebro": 94.3,
+      "probabilidad_base_cerebro": 94.3,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1649338:menos de 3.5 goles",
+      "fixture_id": "1649338",
+      "fecha": "2026-12-31T09:00:00-05:00",
+      "liga": "Premier League",
+      "liga_id": "584",
+      "pais": "Libya",
+      "local": "Al-Magd",
+      "visitante": "Alittihad Misurata",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 96.0,
+      "probabilidad_base_cerebro": 96.0,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
+        "ajuste_probabilidades": {
+          "aplicado": false,
+          "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
+        },
+        "impacto_en_probabilidad": "no_aplicado",
+        "motivo": "Sin calibración histórica del impacto individual."
+      }
+    },
+    {
+      "id": "independiente_v4_sin_cuotas:1611494:menos de 3.5 goles",
+      "fixture_id": "1611494",
+      "fecha": "2026-12-31T11:00:00-05:00",
+      "liga": "Ligue 1",
+      "liga_id": "186",
+      "pais": "Algeria",
+      "local": "JS El Biar",
+      "visitante": "MB Rouisset",
+      "mercado": "Menos de 3.5 goles",
+      "probabilidad_cerebro": 92.8,
+      "probabilidad_base_cerebro": 92.8,
+      "ajuste_aprendizaje_pp": 0.0,
+      "muestra_aprendizaje": 0,
+      "cuota_casa": null,
+      "valor_esperado_pct": null,
+      "casa_cuotas": null,
+      "cuota_confirmada_en": null,
+      "capturado_en": "2026-12-26T07:13:00.119450+00:00",
+      "resultado": null,
+      "evaluado_en": null,
+      "estado_partido": "NS",
+      "modo": "PREDICCION_SIN_CUOTAS",
+      "modelo_version": "independiente_v4_sin_cuotas",
+      "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
+      "metodo": "Poisson independiente + calibración residual aprendida de errores propios",
+      "independiente": true,
+      "probabilidad_vortex": null,
+      "muestra_minima_equipo": 6,
+      "contexto_jugadores": {
+        "local": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "visitante": {
+          "estadisticas_temporada": null,
+          "bajas": {
+            "estado": "no_consultado",
+            "cantidad": null,
+            "jugadores": []
+          },
+          "alineacion": {
+            "estado": "no_consultado",
+            "titulares": null,
+            "suplentes": null,
+            "formacion": null,
+            "jugadores": []
+          }
+        },
+        "disponible": false,
+        "estadisticas_individuales_disponibles": false,
+        "bajas_verificadas": false,
+        "alineacion_verificada": false,
+        "nivel_datos": "sin_contexto_disponible",
         "ajuste_probabilidades": {
           "aplicado": false,
           "motivo": "Sin calibración histórica validada del impacto individual; el contexto se informa, pero no altera las probabilidades."
