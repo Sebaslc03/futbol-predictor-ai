@@ -1,6 +1,6 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-26T23:35:36.488691-05:00",
+  "actualizado_en": "2026-12-26T23:40:23.377985-05:00",
   "estadisticas_actualizadas_en": "2026-12-26T16:55:23.312409-05:00",
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-26",
@@ -29,7 +29,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 25,
+          "elapsed": 30,
           "extra": null
         }
       },
@@ -48,23 +48,23 @@
           "id": 281,
           "name": "Kashiwa Reysol",
           "logo": "https://media.api-sports.io/football/teams/281.png",
-          "winner": null
+          "winner": false
         },
         "away": {
           "id": 293,
           "name": "Gamba Osaka",
           "logo": "https://media.api-sports.io/football/teams/293.png",
-          "winner": null
+          "winner": true
         }
       },
       "goals": {
         "home": 0,
-        "away": 0
+        "away": 1
       },
       "score": {
         "halftime": {
           "home": 0,
-          "away": 0
+          "away": 1
         },
         "fulltime": {
           "home": null,
@@ -79,7 +79,30 @@
           "away": null
         }
       },
-      "events": [],
+      "events": [
+        {
+          "time": {
+            "elapsed": 28,
+            "extra": null
+          },
+          "team": {
+            "id": 293,
+            "name": "Gamba Osaka",
+            "logo": "https://media.api-sports.io/football/teams/293.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
+        }
+      ],
       "lineups": [
         {
           "team": {
@@ -519,7 +542,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 20,
+          "elapsed": 25,
           "extra": null
         }
       },
@@ -645,7 +668,7 @@
             "logo": "https://media.api-sports.io/football/teams/1971.png",
             "colors": null
           },
-          "formation": "3-4-3",
+          "formation": "3-4-2-1",
           "coach": {
             "id": 20498,
             "name": "M. Matricciani",
@@ -691,8 +714,8 @@
             {
               "player": {
                 "id": null,
-                "name": "Deven Jackson",
-                "number": 11,
+                "name": "Karly Roestbakken",
+                "number": 16,
                 "pos": "M",
                 "grid": "3:4"
               }
@@ -727,18 +750,9 @@
             {
               "player": {
                 "id": null,
-                "name": "Karly Roestbakken",
-                "number": 16,
-                "pos": "F",
-                "grid": "4:3"
-              }
-            },
-            {
-              "player": {
-                "id": null,
-                "name": "Melina Ayres",
-                "number": 14,
-                "pos": "F",
+                "name": "Deven Jackson",
+                "number": 11,
+                "pos": "M",
                 "grid": "4:2"
               }
             },
@@ -747,8 +761,17 @@
                 "id": null,
                 "name": "Avaani Prakash",
                 "number": 10,
-                "pos": "F",
+                "pos": "M",
                 "grid": "4:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Melina Ayres",
+                "number": 14,
+                "pos": "F",
+                "grid": "5:1"
               }
             }
           ],
