@@ -10,6 +10,8 @@ def evaluar_historial_p2(objetivo, antecedentes):
     def id_valido(v):
         return type(v) is int and v > 0
     campos = ("fixture_id", "home_team_id", "away_team_id", "league_id")
+    if objetivo.get("family") not in {"corners", "yellows", "shots_on_target", "total_shots", "fouls"}:
+        return False, "objetivo_invalido"
     if not corte or any(not id_valido(objetivo.get(c)) for c in campos) or objetivo["home_team_id"] == objetivo["away_team_id"]:
         return False, "objetivo_invalido"
     locales, visitantes, referencia, vistos = set(), set(), set(), {}
