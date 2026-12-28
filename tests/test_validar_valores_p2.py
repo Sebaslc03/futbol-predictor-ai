@@ -30,6 +30,12 @@ class ValoresP2Tests(unittest.TestCase):
         self.assertEqual(validar_valores_p2(self.caso(status="stale")),
                          (False, "estado_invalido"))
 
+    def test_rechaza_estado_no_textual_sin_excepcion(self):
+        for estado in (None, {}, [], 1, True):
+            with self.subTest(estado=estado):
+                self.assertEqual(validar_valores_p2(self.caso(status=estado)),
+                                 (False, "estado_invalido"))
+
     def test_acepta_valores_positivos(self):
         self.assertEqual(validar_valores_p2(self.caso(4, 5)), (True, "valores_completos"))
 
