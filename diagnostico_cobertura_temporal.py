@@ -204,7 +204,7 @@ def main() -> None:
     ligas = json.loads(Path(args.ligas).read_text(encoding="utf-8"))
     resultado = diagnosticar(datos, ligas)
     Path(args.salida).write_text(
-        json.dumps(resultado, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     print(json.dumps({
