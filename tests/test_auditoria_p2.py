@@ -50,6 +50,19 @@ class AuditoriaP2Tests(unittest.TestCase):
             s[campo] = []
             self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
 
+
+    def test_requiere_campos_aunque_puedan_ser_nulos(self):
+        for campo in ("source_record_id", "observed_at", "request_id"):
+            s = self.snapshot()
+            del s[campo]
+            with self.subTest(campo=campo):
+                self.assertEqual(validar_auditoria_p2(s), (False, "campo_requerido_ausente"))
+
+    def test_request_id_no_puede_ser_vacio(self):
+        s = self.snapshot()
+        s["request_id"] = "  "
+        self.assertEqual(validar_auditoria_p2(s), (False, "solicitud_invalida"))
+
     def test_no_acepta_id_booleano(self):
         s = self.snapshot()
         s["fixture_id"] = True
