@@ -1,4 +1,4 @@
-""""Puerta de historial P2 para antecedentes ya validados."""
+"""Puerta de historial P2 para antecedentes ya validados."""
 from adaptador_reloj_p2 import instante
 from validar_valores_p2 import validar_valores_p2
 
@@ -57,4 +57,3 @@ def evaluar_historial_p2(objetivo, antecedentes):
             referencia.add(fid)
     return (len(locales) >= 3 and len(visitantes) >= 3 and len(referencia) >= 8,
             {"local": len(locales), "visitante": len(visitantes), "referencia": len(referencia)})
-"
