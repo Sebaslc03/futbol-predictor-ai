@@ -389,7 +389,24 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country"),
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
+            "prioridad_cuota_justa": 0.0,
+            "prioridad_cuota_compatible": False,
+            "prioridad_ventana_telegram": 1,
+            "elegible_telegram": False,
+            "modo_captura": "solo_referencia_72_168h",
         })
+        try:
+            cuota_justa = float(item.get("cuota_justa") or 0.0)
+            if not 1.0 < cuota_justa < 10000:
+                cuota_justa = 0.0
+        except (TypeError, ValueError, OverflowError):
+            cuota_justa = 0.0
+        meta["prioridad_cuota_justa"] = max(meta["prioridad_cuota_justa"], cuota_justa)
+        meta["prioridad_cuota_compatible"] = meta["prioridad_cuota_compatible"] or cuota_justa >= 1.50
+        if fecha_partido <= ahora + timedelta(hours=72):
+            meta["prioridad_ventana_telegram"] = 0
+            meta["elegible_telegram"] = True
+            meta["modo_captura"] = "telegram_0_72h"
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
     return fixtures
@@ -476,10 +493,18 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
             prioridad_liga = puntuacion_historica_liga(meta, anteriores)
-            pendientes.append((-prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3]))
+            # Primero la ventana oficial 0-72 h; dentro de ella, mercados
+            # cuya cuota justa permite competir con el piso 1.50. Los de
+            # 72-168 h quedan solo como referencia y nunca desplazan alertas próximas.
+            pendientes.append((
+                int(meta.get("prioridad_ventana_telegram", 1)),
+                0 if meta.get("prioridad_cuota_compatible") else 1,
+                -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
+                -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta
+            ))
+    pendientes.sort(key=lambda fila: fila[:6])
     maximo = max(1, min(10, int(limite)))
-    return {fila[3]: fila[4] for fila in pendientes[:maximo]}
+    return {fila[6]: fila[7] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):

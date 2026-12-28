@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""FUENTE OFICIAL DE CUOTAS VORTEX: 1xBet.
+"""FUENTE DE RESPALDO DE CUOTAS VORTEX: 1xBet.
 Consulta cuotas 1xBet y precios de referencia de otras casas en una sola petición por partido.
 
 API-Football es el proveedor de datos. Las casas de apuestas se tratan como
@@ -693,12 +693,12 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             prioridad_colombia = 0 if pais in {"colombia", "colombia (co)" } else 1
             prioridad_probabilidad = float(meta.get("prioridad_probabilidad", 0.0) or 0.0)
             prioridad_cuota_justa = float(meta.get("prioridad_cuota_justa", 0.0) or 0.0)
-            # Tras Colombia y la cobertura real de 1xBet, se consultan primero
-            # selecciones cuya cuota justa se acerca o supera 1.50; no se
-            # confunde esta estimación con una cuota real ni se altera el filtro.
+            prioridad_cuota_compatible = 0 if prioridad_cuota_justa >= 1.50 else 1
+            # Seguimiento de selecciones ya enviadas y Colombia conservan prioridad;
+            # dentro de cada grupo se favorece cuota justa compatible con el piso.
             prioridad_seguimiento = 0 if meta.get("prioridad_seguimiento") else 1
-            pendientes.append((prioridad_seguimiento, prioridad_colombia, -prioridad_liga, -prioridad_cuota_justa, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
-    pendientes.sort(key=lambda fila: (fila[0], fila[1], fila[2], fila[3], fila[4], fila[5], fila[6]))
+            pendientes.append((prioridad_seguimiento, prioridad_colombia, prioridad_cuota_compatible, -prioridad_cuota_justa, -prioridad_liga, -prioridad_probabilidad, snapshot, fecha_partido, str(fixture_id), meta))
+    pendientes.sort(key=lambda fila: fila[:8])
     maximo = max(1, min(MAX_OPORTUNIDADES_PRIORITARIAS, int(limite)))
 
     # Reparte el lote entre tres familias de mercados ya validados:
@@ -706,7 +706,7 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
     # de goles; no se amplía el límite de consultas ni se alteran los filtros.
     grupos = {}
     for fila in pendientes:
-        meta = fila[8]
+        meta = fila[9]
         mercados = [str(x).casefold() for x in meta.get("mercados_solicitados", [])]
         if any("faltas" in x for x in mercados):
             categoria = "faltas"
@@ -727,7 +727,7 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
         seleccion.append(grupos[elegida].pop(0))
         usados[elegida] += 1
 
-    return {fila[7]: fila[8] for fila in seleccion}
+    return {fila[8]: fila[9] for fila in seleccion}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):

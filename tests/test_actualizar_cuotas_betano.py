@@ -48,6 +48,28 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             {"Menos de 3.5 goles", "Más de 2.5 goles"},
         )
 
+    def test_prioriza_ventana_telegram_y_cuota_justa_compatible(self):
+        cercano_compatible = self.oportunidad(11, horas=20, prob=76)
+        cercano_compatible["cuota_justa"] = 1.72
+        cercano_no_compatible = self.oportunidad(12, horas=10, prob=88)
+        cercano_no_compatible["cuota_justa"] = 1.32
+        referencia = self.oportunidad(13, horas=100, prob=95)
+        referencia["cuota_justa"] = 1.90
+        fixtures = cuotas.construir_fixtures_candidatos(
+            [cercano_no_compatible, referencia, cercano_compatible], self.ahora
+        )
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["11"])
+        self.assertTrue(fixtures["11"]["elegible_telegram"])
+        self.assertEqual(fixtures["11"]["modo_captura"], "telegram_0_72h")
+
+    def test_entre_72_y_168_horas_solo_es_referencia(self):
+        oportunidad = self.oportunidad(14, horas=100)
+        oportunidad["cuota_justa"] = 1.90
+        fixtures = cuotas.construir_fixtures_candidatos([oportunidad], self.ahora)
+        self.assertFalse(fixtures["14"]["elegible_telegram"])
+        self.assertEqual(fixtures["14"]["modo_captura"], "solo_referencia_72_168h")
+
     def test_el_lote_prioriza_fixtures_sin_snapshot(self):
         fixtures = {
             str(i): {
