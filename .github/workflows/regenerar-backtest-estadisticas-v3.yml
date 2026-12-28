@@ -1,0 +1,102 @@
+name: Regenerar backtest estadístico v3 (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: "Escribe SI para respaldar v2 y generar v3"
+        required: true
+        type: choice
+        options:
+          - NO
+          - SI
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backtest-estadisticas-v3
+  cancel-in-progress: false
+
+jobs:
+  regenerar:
+    if: ${{ inputs.confirmar == 'SI' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 1
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Respaldar versión 2 sin sobrescribir respaldos
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          source = Path("datos/backtest_estadisticas.json")
+          backup = Path("datos/backups/backtest_estadisticas_v2.json")
+          if not source.exists():
+              raise SystemExit("No existe el informe actual; se cancela.")
+          current = json.loads(source.read_text(encoding="utf-8"))
+          if current.get("version") != 2:
+              raise SystemExit(f"Se esperaba versión 2, se encontró {current.get('version')!r}.")
+          if backup.exists():
+              saved = json.loads(backup.read_text(encoding="utf-8"))
+              if saved != current:
+                  raise SystemExit("Ya existe un respaldo v2 diferente; no se sobrescribirá.")
+              print("El respaldo v2 existente coincide; se conserva.")
+          else:
+              backup.parent.mkdir(parents=True, exist_ok=True)
+              backup.write_text(json.dumps(current, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+              print("Respaldo v2 creado.")
+          PY
+
+      - name: Ejecutar backtest local sin API
+        run: python backtest_estadisticas.py
+
+      - name: Verificar versión 3 y puertas de publicación
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("datos/backtest_estadisticas.json").read_text(encoding="utf-8"))
+          if p.get("version") != 3:
+              raise SystemExit("El resultado no es versión 3.")
+          markets = p.get("mercados")
+          if not isinstance(markets, dict) or not markets:
+              raise SystemExit("No hay resumen de mercados.")
+          for name, market in markets.items():
+              v = market.get("validacion_mercado")
+              if not isinstance(v, dict) or "validado" not in v:
+                  raise SystemExit(f"Falta validación para {name}.")
+          for record in p.get("registros", []):
+              for name, eligibility in record.get("elegibilidad_publicacion", {}).items():
+                  if not all(k in eligibility for k in ("cumple_umbral_individual", "mercado_validado", "elegible_publicacion", "motivo_elegibilidad")):
+                      raise SystemExit(f"Elegibilidad incompleta en {name}.")
+                  if eligibility["elegible_publicacion"] and not (eligibility["cumple_umbral_individual"] and eligibility["mercado_validado"]):
+                      raise SystemExit(f"Elegibilidad inconsistente en {name}.")
+          print("VALIDACIÓN OK")
+          print("Partidos con estadísticas:", p.get("partidos_historicos_con_estadisticas"))
+          print("Partidos con pronósticos:", p.get("partidos_con_pronosticos_generados"))
+          print("Mercados:", len(markets))
+          print("Mercados validados:", sum(1 for m in markets.values() if m["validacion_mercado"]["validado"]))
+          print("Elegibles:", sum(1 for r in p.get("registros", []) for e in r.get("elegibilidad_publicacion", {}).values() if e.get("elegible_publicacion")))
+          PY
+
+      - name: Guardar respaldo y resultado en la rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/backtest_estadisticas.json datos/backups/backtest_estadisticas_v2.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios que guardar."
+          else
+            git commit -m "Regenerar backtest estadístico v3 con respaldo v2"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
