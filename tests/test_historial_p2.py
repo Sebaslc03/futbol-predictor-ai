@@ -29,6 +29,18 @@ class HistorialP2Tests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(conteos, dict(local=0, visitante=0, referencia=0))
 
+    def test_equipo_local_incorrecto_no_aporta_muestra_local(self):
+        b = [self.registro(i, home=9 if i <= 3 else 3, away=2 if 4 <= i <= 6 else 4) for i in range(1, 9)]
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos, dict(local=0, visitante=3, referencia=8))
+
+    def test_competicion_incorrecta_no_aporta_referencia(self):
+        b = [self.registro(i, home=1 if i <= 3 else 3, away=2 if 4 <= i <= 6 else 4, liga=20) for i in range(1, 9)]
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos, dict(local=3, visitante=3, referencia=0))
+
     def test_objetivo_y_tardio_excluidos(self):
         b = self.base()[:7] + [self.registro(100), self.registro(8, retrieved_at="2026-01-10T00:00:00Z")]
         ok, conteos = evaluar_historial_p2(self.objetivo(), b)
@@ -44,6 +56,11 @@ class HistorialP2Tests(unittest.TestCase):
 
     def test_conflicto_duplicado_bloquea(self):
         b = self.base() + [self.registro(1, home=5)]
+        self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
+
+    def test_duplicado_no_disponible_en_conflicto_tambien_bloquea(self):
+        b = self.base()
+        b.append(self.registro(1, status="error"))
         self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
 
     def test_familia_no_textual_bloquea_sin_excepcion(self):
