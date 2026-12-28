@@ -50,6 +50,7 @@ Las ventanas son objetivos de observación relativos al kickoff, no una autoriza
   "family": "corners",
   "source": "api_football",
   "source_record_id": null,
+  "payload": {"raw_provider_response": "redacted_or_minimized"},
   "observed_at": null,
   "retrieved_at": "2026-12-31T18:00:00Z",
   "window": "T-24h",
@@ -100,6 +101,7 @@ Se conservan los mínimos existentes: 3 partidos previos del equipo en rol local
 
 ## Idempotencia, auditoría y límites
 
+- Conservar `payload` bruto minimizado y sin secretos; calcular `payload_hash` como SHA-256 de su JSON canónico (claves ordenadas, separadores compactos y UTF-8). El payload no debe incluir credenciales ni cabeceras.
 - Clave lógica de deduplicación: `fixture_id + family + window + source + payload_hash`.
 - Una respuesta nueva con payload distinto genera otro snapshot, no una actualización destructiva.
 - Registrar ventana prevista, hora real de ejecución, duración, estado HTTP resumido, coste/request count y razón de omisión.
