@@ -101,7 +101,7 @@ Se conservan los mínimos existentes: 3 partidos previos del equipo en rol local
 
 ## Idempotencia, auditoría y límites
 
-- Conservar `payload` bruto minimizado y sin secretos. Calcular `payload_hash` como SHA-256 del objeto de integridad `{"payload": payload, "values": values}` serializado en JSON canónico (claves ordenadas, separadores compactos, UTF-8 y sin NaN/Infinity). Así quedan sellados tanto la respuesta original como los valores normalizados derivados; modificar cualquiera de los dos invalida el hash. El payload no debe incluir credenciales ni cabeceras.
+- Conservar `payload` bruto minimizado y sin secretos. Calcular `payload_hash` como SHA-256 del snapshot completo (todos sus campos, incluido `payload`, `values` y metadatos de identidad, fuente, ventana y tiempo), excluyendo únicamente el propio campo `payload_hash`. Serializar en JSON canónico (claves ordenadas, separadores compactos, UTF-8 y sin NaN/Infinity). Modificar cualquier campo sellado invalida el hash.
 - Clave lógica de deduplicación: `fixture_id + family + window + source + payload_hash`.
 - Una respuesta nueva con payload distinto genera otro snapshot, no una actualización destructiva.
 - Registrar ventana prevista, hora real de ejecución, duración, estado HTTP resumido, coste/request count y razón de omisión.
