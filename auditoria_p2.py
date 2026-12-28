@@ -16,6 +16,11 @@ def hash_payload(payload):
     return "sha256:" + hashlib.sha256(serializado.encode("utf-8")).hexdigest()
 
 
+def contenido_integridad(snapshot):
+    """Sella tanto el payload original como los valores normalizados derivados."""
+    return {"payload": snapshot.get("payload"), "values": snapshot.get("values")}
+
+
 def validar_auditoria_p2(snapshot):
     if not isinstance(snapshot, dict):
         return False, "snapshot_invalido"
@@ -40,6 +45,10 @@ def validar_auditoria_p2(snapshot):
         return False, "entidad_o_familia_invalida"
     if not isinstance(snapshot["source"], str) or not snapshot["source"].strip():
         return False, "fuente_invalida"
+    if snapshot["source_record_id"] is not None and (
+        not isinstance(snapshot["source_record_id"], str) or not snapshot["source_record_id"].strip()
+    ):
+        return False, "registro_fuente_invalido"
     if not isinstance(snapshot["request_id"], str) or not snapshot["request_id"].strip():
         return False, "solicitud_invalida"
     if snapshot["window"] not in VENTANAS or snapshot["status"] not in ESTADOS:
@@ -52,7 +61,7 @@ def validar_auditoria_p2(snapshot):
     calidad = "provider_observed" if o else "retrieval_only"
     if snapshot["timestamp_quality"] != calidad:
         return False, "calidad_temporal_inconsistente"
-    if "payload" not in snapshot or hash_payload(snapshot["payload"]) != snapshot["payload_hash"]:
+    if "payload" not in snapshot or hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
         return False, "hash_payload_invalido"
     return True, "snapshot_auditable"
 
