@@ -23,6 +23,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_1xbet.json"
+ARCHIVO_CUOTAS_SELECCIONADAS = ROOT / "datos" / "cuotas_seleccionadas_sombra.json"
 ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas_1xbet.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
 ARCHIVO_SEGUIMIENTO_TELEGRAM = ROOT / "datos" / "predicciones_telegram_enviadas.json"
@@ -196,14 +197,60 @@ def _cuota_1xbet_referencia(item, ahora):
             "bookmaker_id": 11, "capturada_en": sello}
 
 
+def _cuota_proveedor_seleccionado(item, datos_cuotas, ahora):
+    """Lee el snapshot unificado: Betano principal y 1xBet solo como respaldo."""
+    if not isinstance(datos_cuotas, dict) or datos_cuotas.get("proveedor_principal") != "Betano":
+        return None
+    partidos = datos_cuotas.get("partidos", {})
+    partido = partidos.get(str(item.get("fixture_id")), {}) if isinstance(partidos, dict) else {}
+    cuotas = partido.get("cuotas", {}) if isinstance(partido, dict) else {}
+    if not isinstance(cuotas, dict):
+        return None
+    mercado = item.get("mercado")
+    dato = cuotas.get(mercado)
+    if dato is None:
+        clave = clave_mercado_equivalente(mercado)
+        coincidencias = [v for k, v in cuotas.items() if clave_mercado_equivalente(k) == clave]
+        if len(coincidencias) != 1:
+            return None
+        dato = coincidencias[0]
+    if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        return None
+    casa = str(dato.get("casa") or "").strip()
+    esperado = {"Betano": "32", "1xBet": "11"}.get(casa)
+    if esperado is None or str(dato.get("bookmaker_id")) != esperado:
+        return None
+    if dato.get("fixture_id") is not None and str(dato.get("fixture_id")) != str(item.get("fixture_id")):
+        return None
+    try:
+        cuota = float(dato.get("cuota"))
+    except (TypeError, ValueError):
+        return None
+    sello = dato.get("capturada_en") or dato.get("confirmada_en") or dato.get("actualizada_en")
+    capturada = fecha_iso(sello)
+    if cuota <= 1 or capturada is None:
+        return None
+    edad = (ahora - capturada).total_seconds() / 60
+    if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
+        return None
+    return {"cuota": cuota, "casa": casa, "fuente": "API-Football / " + casa,
+            "bookmaker_id": int(esperado), "capturada_en": sello}
+
+
 def obtener_cuota_confirmada(item, datos_cuotas, ahora):
-    """Solo acepta cuotas 1xBet confirmadas; otras casas no habilitan envíos oficiales."""
+    """Usa el selector unificado cuando existe; conserva compatibilidad legacy."""
+    if isinstance(datos_cuotas, dict) and datos_cuotas.get("proveedor_principal") == "Betano":
+        return _cuota_proveedor_seleccionado(item, datos_cuotas, ahora)
     return _cuota_1xbet_confirmada(item, datos_cuotas, ahora)
 
 def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
     ahora = ahora or datetime.now(timezone.utc)
     if datos_cuotas is None:
-        datos_cuotas = leer_json(ARCHIVO_CUOTAS, {})
+        # El snapshot unificado es oficial cuando existe; no recurrir a cuotas antiguas.
+        if ARCHIVO_CUOTAS_SELECCIONADAS.exists():
+            datos_cuotas = leer_json(ARCHIVO_CUOTAS_SELECCIONADAS, {})
+        else:
+            datos_cuotas = leer_json(ARCHIVO_CUOTAS, {})
     generado = fecha_iso(datos.get("generado_en"))
     if generado is None:
         raise ValueError("predicciones.json no contiene generado_en válido.")
