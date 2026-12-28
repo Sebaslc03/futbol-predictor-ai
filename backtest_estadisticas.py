@@ -22,7 +22,7 @@ def fecha_utc(valor):
  else:
   try:dato=datetime.fromisoformat(str(valor).replace("Z","+00:00"))
   except (TypeError,ValueError,OverflowError):return None
- if dato.tzinfo is None:dato=dato.replace(tzinfo=timezone.utc)
+ if dato.tzinfo is None or dato.utcoffset() is None:return None
  return dato.astimezone(timezone.utc)
 
 def historial_prepartido(historial,kickoff):
