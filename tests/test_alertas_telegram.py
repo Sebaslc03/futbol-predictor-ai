@@ -161,6 +161,9 @@ class AlertasTelegramTests(unittest.TestCase):
         datos = {"proveedor_principal": "Betano", "partidos": {}}
         self.assertEqual(self.seleccionar(cuotas=datos), [])
 
+    def test_snapshot_unificado_conserva_cuota_minima_configurada(self):
+        datos = self.snapshot_seleccionado("Betano", 1.49)
+        self.assertEqual(self.seleccionar(cuotas=datos), [])
     def test_snapshot_unificado_rechaza_captura_vencida(self):
         datos = self.snapshot_seleccionado("Betano", 1.72, minutos=11)
         self.assertEqual(self.seleccionar(cuotas=datos), [])
