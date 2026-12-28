@@ -228,7 +228,7 @@ def _cuota_proveedor_seleccionado(item, datos_cuotas, ahora):
         return None
     sello = dato.get("capturada_en") or dato.get("confirmada_en") or dato.get("actualizada_en")
     capturada = fecha_iso(sello)
-    if cuota <= 1 or capturada is None:
+    if cuota < CUOTA_MINIMA or capturada is None:
         return None
     edad = (ahora - capturada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
