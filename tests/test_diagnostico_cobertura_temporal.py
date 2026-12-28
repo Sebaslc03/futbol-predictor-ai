@@ -36,7 +36,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         self.assertEqual(family["falla_visitante"], 4)
         self.assertEqual(family["falla_referencia"], 4)
         self.assertEqual(family["dato_completo_objetivo"], 4)
-        self.assertEqual(result["registros_prioritarios_con_estadisticas"], 4)
+        self.assertEqual(result["fixtures_prioritarios_con_estadisticas_objetivo"], 4)
         self.assertFalse(result["decision_automatica_habilitada"])
 
     def test_no_cuenta_captura_igual_al_kickoff_objetivo(self):
