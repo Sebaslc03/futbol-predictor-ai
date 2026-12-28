@@ -133,6 +133,42 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(seleccionadas, [])
         fallback.assert_not_called()
 
+    def snapshot_seleccionado(self, casa, cuota, minutos=0, bookmaker_id=None):
+        sello = (self.ahora - timedelta(minutes=minutos)).isoformat()
+        bookmaker_id = bookmaker_id or (32 if casa == "Betano" else 11)
+        return {
+            "proveedor_principal": "Betano",
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": cuota, "estado": "confirmada", "casa": casa,
+                "bookmaker_id": bookmaker_id, "fixture_id": 123, "capturada_en": sello,
+            }}}},
+        }
+
+    def test_betano_principal_se_usa_desde_snapshot_unificado(self):
+        datos = self.snapshot_seleccionado("Betano", 1.72)
+        seleccionadas = self.seleccionar(cuotas=datos)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota_casa"], "Betano")
+        self.assertEqual(seleccionadas[0]["cuota_bookmaker_id"], 32)
+
+    def test_1xbet_solo_se_usa_como_respaldo_unificado(self):
+        datos = self.snapshot_seleccionado("1xBet", 1.91)
+        seleccionadas = self.seleccionar(cuotas=datos)
+        self.assertEqual(len(seleccionadas), 1)
+        self.assertEqual(seleccionadas[0]["cuota_casa"], "1xBet")
+
+    def test_snapshot_unificado_vacio_no_recurre_a_cuota_legacy_antigua(self):
+        datos = {"proveedor_principal": "Betano", "partidos": {}}
+        self.assertEqual(self.seleccionar(cuotas=datos), [])
+
+    def test_snapshot_unificado_rechaza_captura_vencida(self):
+        datos = self.snapshot_seleccionado("Betano", 1.72, minutos=11)
+        self.assertEqual(self.seleccionar(cuotas=datos), [])
+
+    def test_snapshot_unificado_rechaza_id_de_bookmaker_incorrecto(self):
+        datos = self.snapshot_seleccionado("Betano", 1.72, bookmaker_id=11)
+        self.assertEqual(self.seleccionar(cuotas=datos), [])
+
     def test_1xbet_tiene_prioridad_sobre_referencia_1xbet(self):
         with patch.object(alertas_telegram, "_cuota_1xbet_referencia") as fallback:
             seleccionadas = self.seleccionar()
