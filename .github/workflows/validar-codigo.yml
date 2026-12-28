@@ -23,7 +23,7 @@ permissions:
 jobs:
   validar:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - name: Descargar proyecto
         uses: actions/checkout@v4
@@ -100,3 +100,35 @@ jobs:
 
       - name: Ejecutar pruebas del motor
         run: python -m unittest discover -s tests -v
+
+      - name: Ejecutar diagnóstico P0 completo (solo PR #126, offline)
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 126
+        run: |
+          python -m py_compile diagnostico_omisiones_backtest.py
+          python diagnostico_omisiones_backtest.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r = json.loads(Path("datos/diagnostico_omisiones_backtest.json").read_text(encoding="utf-8"))
+          print("Objetivos normalizados con estadísticas:", r["partidos_con_estadisticas_normalizados"])
+          print("Objetivos sin llamadas:", r["objetivos_sin_llamadas_motor"])
+          print("Llamadas sobrantes:", r["llamadas_motor_sin_objetivo"])
+          print("Llamadas faltantes por familia:", r["llamadas_faltantes_por_familia"])
+          for key, f in r["familias"].items():
+              print(key, "completos:", f["estadistica_ambos_lados"],
+                    "sin dato:", f["estadistica_ningun_lado"],
+                    "disponible:", f["modelo_disponible"],
+                    "no disponible:", f["modelo_no_disponible"])
+          assert r["objetivos_sin_llamadas_motor"] == 0, "Hay objetivos sin instrumentación"
+          assert r["llamadas_motor_sin_objetivo"] == 0, "Hay llamadas sin objetivo asociado"
+          assert not any(r["llamadas_faltantes_por_familia"].values()), "Faltan llamadas por familia"
+          PY
+
+      - name: Publicar informe del diagnóstico P0
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.number == 126 && hashFiles('datos/diagnostico_omisiones_backtest.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-p0-omisiones-pr126
+          path: datos/diagnostico_omisiones_backtest.json
+          if-no-files-found: error
+          retention-days: 7
