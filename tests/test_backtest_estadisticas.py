@@ -57,20 +57,20 @@ class BacktestEstadisticasTests(unittest.TestCase):
         )
         self.assertEqual(media["confianza_modelo"], "Media")
         self.assertEqual(media["probabilidad_conservadora"], 66.5)
-        self.assertTrue(media["elegible_publicacion"])
+        self.assertTrue(media["cumple_umbral_individual"])
         fallback = backtest_estadisticas.metadata_publicacion(
             {"local": 8, "visitante": 9, "referencia": 35,
              "origen_equipo": "otras_competiciones_mismo_rol"}, 90.0
         )
         self.assertEqual(fallback["confianza_modelo"], "Baja")
-        self.assertFalse(fallback["elegible_publicacion"])
+        self.assertFalse(fallback["cumple_umbral_individual"])
 
     def test_probabilidad_bajo_umbral_no_es_publicable(self):
         dato = backtest_estadisticas.metadata_publicacion(
             {"local": 4, "visitante": 4, "referencia": 10}, 68.0
         )
         self.assertEqual(dato["probabilidad_conservadora"], 63.5)
-        self.assertFalse(dato["elegible_publicacion"])
+        self.assertFalse(dato["cumple_umbral_individual"])
 
     def test_incluye_mercados_de_corners_por_equipo(self):
         ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
@@ -99,4 +99,27 @@ class BacktestEstadisticasTests(unittest.TestCase):
         self.assertIsNone(out["acierto_pct"])
         self.assertIsNone(out["brier"])
 
+    def test_mercado_no_validado_impide_publicacion_aunque_umbral_individual_cumpla(self):
+        validacion = backtest_estadisticas.validar_mercado({"muestra": 46, "brier": 0.15, "error_calibracion_ece": 0.04})
+        self.assertFalse(validacion["validado"])
+        self.assertIn("muestra 46 < 100", validacion["motivo"])
+
+    def test_mercado_se_valida_solo_con_muestra_brier_y_ece(self):
+        validacion = backtest_estadisticas.validar_mercado({"muestra": 100, "brier": 0.20, "error_calibracion_ece": 0.08})
+        self.assertTrue(validacion["validado"])
+
+    def test_umbral_individual_no_se_confunde_con_validacion_del_mercado(self):
+        ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
+        out=backtest_estadisticas.ejecutar_backtest(ps)
+        target=next(x for x in out["registros"] if x["fixture_id"]==999)
+        dato=target["elegibilidad_publicacion"]["Más de 2.5 córners del local"]
+        self.assertTrue(dato["cumple_umbral_individual"])
+        self.assertFalse(dato["mercado_validado"])
+        self.assertFalse(dato["elegible_publicacion"])
+        self.assertEqual(out["version"],3)
+    def test_mercado_rechaza_brier_o_ece_fuera_de_limite(self):
+        brier_alto = backtest_estadisticas.validar_mercado({"muestra": 120, "brier": 0.21, "error_calibracion_ece": 0.05})
+        ece_alto = backtest_estadisticas.validar_mercado({"muestra": 120, "brier": 0.19, "error_calibracion_ece": 0.081})
+        self.assertFalse(brier_alto["validado"])
+        self.assertFalse(ece_alto["validado"])
 if __name__=="__main__":unittest.main()
