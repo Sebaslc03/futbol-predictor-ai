@@ -102,6 +102,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         resumen = Counter()
         por_liga: dict[int, Counter] = defaultdict(Counter)
         por_equipo: dict[int, Counter] = defaultdict(Counter)
+        nombres_equipo: dict[int, str] = {}
 
         for target in objetivos:
             kickoff = target["_kickoff"]
@@ -140,12 +141,14 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             lc["cumplen_todos_los_minimos"] += int(passed)
             lc["sin_historial_suficiente"] += int(not passed)
 
-            for team_id, count, role in (
-                (home_id, home_n, "local"),
-                (away_id, away_n, "visitante"),
+            for team_id, team_name, count, role in (
+                (home_id, target.get("local"), home_n, "local"),
+                (away_id, target.get("visitante"), away_n, "visitante"),
             ):
                 if team_id is None:
                     continue
+                if team_name:
+                    nombres_equipo.setdefault(team_id, str(team_name))
                 tc = por_equipo[team_id]
                 tc["apariciones_objetivo"] += 1
                 tc[f"objetivos_{role}_bajo_minimo"] += int(count < MIN_EQUIPO)
@@ -168,7 +171,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
                 for lid, counts in sorted(por_liga.items(), key=lambda item: (-item[1]["objetivos"], item[0]))
             ],
             "equipos_con_mas_objetivos_bajo_minimo": [
-                {"equipo_id": team_id, **dict(counts)}
+                {"equipo_id": team_id, "equipo": nombres_equipo.get(team_id, str(team_id)), **dict(counts)}
                 for team_id, counts in sorted(
                     por_equipo.items(),
                     key=lambda item: (
