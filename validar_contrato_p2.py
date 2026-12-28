@@ -37,6 +37,6 @@ def validar(snapshot):
         return False, "valores_incompletos"
     for lado in ("home", "away"):
         v = valores.get(lado)
-        if type(v) not in (int, float) or v < 0 or not isfinite(v):
+        if type(v) not in (int, float) or v < 0 or (type(v) is float and not isfinite(v)):
             return False, "valores_incompletos"
     return True, "valido_prepartido"
