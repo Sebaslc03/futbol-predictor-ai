@@ -35,7 +35,7 @@ jobs:
 
       - name: Validar sintaxis Python
         run: |
-          python -m py_compile descargar_partidos.py recolector_historico.py recolector_datos_jugadores.py recolector_estadisticas_jugadores.py diagnostico_estadisticas.py contexto_jugadores.py motor_predicciones.py motor_en_directo.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py resultados_telegram.py alertas_telegram.py backtest_historico.py backtest_impacto_jugadores.py captura_snapshots_jugadores.py cerebro_sombra.py
+          python -m py_compile diagnostico_cobertura_temporal.py descargar_partidos.py recolector_historico.py recolector_datos_jugadores.py recolector_estadisticas_jugadores.py diagnostico_estadisticas.py contexto_jugadores.py motor_predicciones.py motor_en_directo.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py resultados_telegram.py alertas_telegram.py backtest_historico.py backtest_impacto_jugadores.py captura_snapshots_jugadores.py cerebro_sombra.py
 
 
       - name: Validar integrador aislado Betano y 1xBet
@@ -100,3 +100,16 @@ jobs:
 
       - name: Ejecutar pruebas del motor
         run: python -m unittest discover -s tests -v
+
+      - name: Generar diagnóstico temporal offline por familia
+        run: |
+          python diagnostico_cobertura_temporal.py --salida diagnostico_cobertura_temporal.json
+          test -s diagnostico_cobertura_temporal.json
+
+      - name: Publicar informe de cobertura temporal
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-cobertura-temporal-p1
+          path: diagnostico_cobertura_temporal.json
+          if-no-files-found: error
+          retention-days: 14
