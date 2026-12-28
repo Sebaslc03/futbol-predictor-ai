@@ -102,5 +102,30 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         self.assertEqual(family["sin_historial_local"], 1)
 
 
+    def test_identifica_apoyo_del_equipo_desde_otra_competicion(self):
+        antecedentes = [
+            self.partido(
+                i, f"2026-01-0{i}T10:00:00Z", f"2026-01-0{i}T09:00:00Z",
+                league=20, home=1, away=100 + i
+            )
+            for i in range(1, 4)
+        ]
+        objetivo = self.partido(
+            10, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z",
+            league=10, home=1, away=2
+        )
+        result = diagnosticar(
+            {"partidos": antecedentes + [objetivo]},
+            {"league_ids": [10], "ligas": []},
+        )
+        family = result["familias"]["corners"]["resumen"]
+        self.assertEqual(family["local_muestras_otra_competicion_mismo_rol"], 3)
+        self.assertEqual(family["objetivos_local_con_apoyo_otra_competicion"], 1)
+        self.assertEqual(
+            family["objetivos_local_que_solo_alcanzan_minimo_con_otra_competicion"], 1
+        )
+        self.assertEqual(family["referencia_minimo"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
