@@ -2,6 +2,12 @@ name: Diagnóstico directo API-Football Betano
 
 'on':
   workflow_dispatch:
+    inputs:
+      fixture_id:
+        description: 'ID de partido válido (vacío = detectar el próximo partido)'
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -13,30 +19,29 @@ concurrency:
 jobs:
   diagnostico:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Consultar catálogo y cuotas de un fixture de prueba
+      - name: Detectar partido actual y comprobar Betano
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          FIXTURE_ID_INPUT: ${{ inputs.fixture_id }}
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, sys, urllib.request, urllib.error
+          from datetime import datetime, timedelta, timezone
 
           key = os.environ.get("API_FOOTBALL_KEY", "").strip()
           if not key:
               raise SystemExit("ERROR: falta el secreto API_FOOTBALL_KEY.")
           base = "https://v3.football.api-sports.io"
-          pruebas = [
-              ("catalogo_betano", "/odds/bookmakers?search=Betano"),
-              ("cuotas_generales_fixture", "/odds?fixture=1563345"),
-              ("cuotas_betano_fixture", "/odds?fixture=1563345&bookmaker=32"),
-          ]
-          resumen = {"fixture_id": 1563345, "bookmaker_esperado": 32, "pruebas": []}
-          for nombre, ruta in pruebas:
-              req = urllib.request.Request(base + ruta, headers={"x-apisports-key": key})
+          headers = {"x-apisports-key": key}
+          resumen = {"bookmaker": "Betano", "pruebas": []}
+
+          def consultar(nombre, ruta):
+              req = urllib.request.Request(base + ruta, headers=headers)
               item = {"prueba": nombre, "ruta": ruta}
               try:
-                  with urllib.request.urlopen(req, timeout=25) as resp:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
                       payload = json.loads(resp.read().decode("utf-8"))
                       item["http"] = resp.status
                       item["restantes"] = resp.headers.get("x-ratelimit-requests-remaining")
@@ -51,30 +56,76 @@ jobs:
               except Exception as exc:
                   item["error_conexion"] = str(exc)[:300]
                   payload = {}
-
               item["errores_api"] = payload.get("errors") if isinstance(payload, dict) else None
-              response = payload.get("response", []) if isinstance(payload, dict) else []
-              if nombre == "catalogo_betano":
-                  item["bookmakers_betano"] = [
-                      {"id": b.get("id"), "nombre": b.get("name")}
-                      for b in response if isinstance(b, dict)
-                      and "betano" in str(b.get("name", "")).casefold()
-                  ]
-              else:
-                  casas = []
-                  for event in response if isinstance(response, list) else []:
-                      for b in event.get("bookmakers", []) if isinstance(event, dict) else []:
-                          casas.append({"id": b.get("id"), "nombre": b.get("name")})
-                  item["eventos_dev_ueltos"] = len(response) if isinstance(response, list) else 0
-                  item["casas_devueltas"] = casas
-                  item["betano_id_32_presente"] = any(
-                      str(b.get("id")) == "32" or str(b.get("nombre", "")).casefold() == "betano"
-                      for b in casas
-                  )
+              item["response"] = payload.get("response", []) if isinstance(payload, dict) else []
               resumen["pruebas"].append(item)
-              print(json.dumps(item, ensure_ascii=False))
+              print(json.dumps({k:v for k,v in item.items() if k != "response"}, ensure_ascii=False))
+              return item
+
+          catalogo = consultar("catalogo_betano", "/odds/bookmakers?search=Betano")
+          casas = catalogo["response"]
+          betano = next((b for b in casas if "betano" in str(b.get("name", "")).casefold()), None)
+          if not betano:
+              resumen["conclusion"] = "Betano no aparece en el catálogo de API-Football."
+          else:
+              bookmaker_id = betano.get("id")
+              resumen["bookmaker_id"] = bookmaker_id
+              fixture_id = os.environ.get("FIXTURE_ID_INPUT", "").strip()
+
+              if not fixture_id:
+                  hoy = datetime.now(timezone.utc).date()
+                  hasta = hoy + timedelta(days=7)
+                  fixtures = consultar("proximos_partidos", f"/fixtures?from={hoy.isoformat()}&to={hasta.isoformat()}")
+                  ahora = datetime.now(timezone.utc).timestamp()
+                  candidatos = [
+                      f for f in fixtures["response"]
+                      if isinstance(f, dict)
+                      and isinstance(f.get("fixture"), dict)
+                      and isinstance(f["fixture"].get("timestamp"), (int, float))
+                      and f["fixture"]["timestamp"] > ahora
+                      and str(f.get("fixture", {}).get("status", {}).get("short", "")) in ("NS", "TBD")
+                  ]
+                  candidatos.sort(key=lambda f: f["fixture"]["timestamp"])
+                  if not candidatos:
+                      resumen["conclusion"] = "No se encontró partido futuro en los próximos 7 días; no se consultaron cuotas."
+                      fixture_id = ""
+                  else:
+                      elegido = candidatos[0]
+                      fixture_id = str(elegido["fixture"]["id"])
+                      resumen["partido"] = {
+                          "fixture_id": fixture_id,
+                          "fecha_utc": datetime.fromtimestamp(elegido["fixture"]["timestamp"], timezone.utc).isoformat(),
+                          "local": elegido.get("teams", {}).get("home", {}).get("name"),
+                          "visitante": elegido.get("teams", {}).get("away", {}).get("name"),
+                          "liga": elegido.get("league", {}).get("name")
+                      }
+              else:
+                  resumen["partido"] = {"fixture_id": fixture_id, "origen": "introducido_manual"}
+
+              if fixture_id:
+                  general = consultar("cuotas_generales_fixture", f"/odds?fixture={fixture_id}")
+                  betano_odds = consultar("cuotas_betano_fixture", f"/odds?fixture={fixture_id}&bookmaker={bookmaker_id}")
+                  def casas_de(response):
+                      salida = []
+                      for event in response if isinstance(response, list) else []:
+                          for b in event.get("bookmakers", []) if isinstance(event, dict) else []:
+                              salida.append({"id": b.get("id"), "nombre": b.get("name")})
+                      return salida
+                  casas_general = casas_de(general["response"])
+                  casas_betano = casas_de(betano_odds["response"])
+                  resumen["casas_generales"] = casas_general
+                  resumen["betano_devolvio_cuotas"] = bool(betano_odds["response"]) and any(
+                      str(b.get("id")) == str(bookmaker_id) for b in casas_betano
+                  )
+                  resumen["conclusion"] = (
+                      "BETANO DEVOLVIÓ CUOTAS para este partido."
+                      if resumen["betano_devolvio_cuotas"]
+                      else "Betano no devolvió cuotas para este partido. La respuesta general permite distinguir falta de cobertura del fixture."
+                  )
+
           with open("diagnostico_api_betano.json", "w", encoding="utf-8") as f:
               json.dump(resumen, f, ensure_ascii=False, indent=2)
+          print("RESUMEN_FINAL=" + json.dumps(resumen, ensure_ascii=False))
           PY
 
       - name: Guardar informe de diagnóstico
