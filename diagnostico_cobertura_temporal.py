@@ -88,7 +88,6 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         p for p in registros
         if p.get("liga_id") in prioridad
         and isinstance(p.get("estadisticas"), dict)
-        and p["_kickoff"] > primera_captura
     ]
     objetivos.sort(key=lambda p: (p["_kickoff"], str(p.get("fixture_id"))))
 
@@ -190,7 +189,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat(),
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
-        "objetivos_prioritarios_posteriores_a_primera_captura": len(objetivos),
+        "objetivos_prioritarios_con_estadisticas": len(objetivos),
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
@@ -211,7 +210,7 @@ def main() -> None:
         encoding="utf-8",
     )
     print(json.dumps({
-        "objetivos": resultado["objetivos_prioritarios_posteriores_a_primera_captura"],
+        "objetivos": resultado["objetivos_prioritarios_con_estadisticas"],
         "familias": {
             k: {
                 "cumplen": v["resumen"].get("cumplen_todos_los_minimos", 0),
