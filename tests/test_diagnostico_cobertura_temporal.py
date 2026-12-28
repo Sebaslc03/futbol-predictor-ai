@@ -51,7 +51,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T09:30:00Z"),
         ]
         result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
-        self.assertEqual(result["partidos_unicos_con_timestamps_validos"], 1)
+        self.assertEqual(result["partidos_unicos_con_estadisticas_y_timestamps_validos"], 1)
         self.assertEqual(result["objetivos_prioritarios_posteriores_a_primera_captura"], 1)
 
     def test_exige_estadisticas_numericas_en_ambos_lados(self):
