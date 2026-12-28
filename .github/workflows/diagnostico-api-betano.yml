@@ -73,24 +73,35 @@ jobs:
               fixture_id = os.environ.get("FIXTURE_ID_INPUT", "").strip()
 
               if not fixture_id:
+                  # La API exige el parámetro date para consultar fixtures sin
+                  # restringir por liga/temporada. Consultamos día por día y
+                  # paramos al encontrar el partido futuro más próximo.
                   hoy = datetime.now(timezone.utc).date()
-                  hasta = hoy + timedelta(days=7)
-                  fixtures = consultar("proximos_partidos", f"/fixtures?from={hoy.isoformat()}&to={hasta.isoformat()}")
                   ahora = datetime.now(timezone.utc).timestamp()
-                  candidatos = [
-                      f for f in fixtures["response"]
-                      if isinstance(f, dict)
-                      and isinstance(f.get("fixture"), dict)
-                      and isinstance(f["fixture"].get("timestamp"), (int, float))
-                      and f["fixture"]["timestamp"] > ahora
-                      and str(f.get("fixture", {}).get("status", {}).get("short", "")) in ("NS", "TBD")
-                  ]
-                  candidatos.sort(key=lambda f: f["fixture"]["timestamp"])
-                  if not candidatos:
-                      resumen["conclusion"] = "No se encontró partido futuro en los próximos 7 días; no se consultaron cuotas."
+                  elegido = None
+                  for desplazamiento in range(8):
+                      fecha = hoy + timedelta(days=desplazamiento)
+                      resultado = consultar("partidos_" + fecha.isoformat(), f"/fixtures?date={fecha.isoformat()}")
+                      if resultado.get("errores_api"):
+                          resumen["conclusion"] = "La API rechazó la búsqueda de partidos: " + json.dumps(resultado["errores_api"], ensure_ascii=False)
+                          break
+                      candidatos = [
+                          partido for partido in resultado["response"]
+                          if isinstance(partido, dict)
+                          and isinstance(partido.get("fixture"), dict)
+                          and isinstance(partido["fixture"].get("timestamp"), (int, float))
+                          and partido["fixture"]["timestamp"] > ahora
+                          and str(partido.get("fixture", {}).get("status", {}).get("short", "")) in ("NS", "TBD")
+                      ]
+                      if candidatos:
+                          candidatos.sort(key=lambda partido: partido["fixture"]["timestamp"])
+                          elegido = candidatos[0]
+                          break
+                  if elegido is None:
+                      if "conclusion" not in resumen:
+                          resumen["conclusion"] = "No se encontró partido futuro en los próximos 7 días; no se consultaron cuotas."
                       fixture_id = ""
                   else:
-                      elegido = candidatos[0]
                       fixture_id = str(elegido["fixture"]["id"])
                       resumen["partido"] = {
                           "fixture_id": fixture_id,
