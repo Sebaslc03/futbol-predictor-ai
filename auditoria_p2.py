@@ -17,8 +17,10 @@ def hash_payload(payload):
 
 
 def contenido_integridad(snapshot):
-    """Sella tanto el payload original como los valores normalizados derivados."""
-    return {"payload": snapshot.get("payload"), "values": snapshot.get("values")}
+    """Sella todos los campos del snapshot excepto el propio hash."""
+    if not isinstance(snapshot, dict):
+        return None
+    return {k: v for k, v in snapshot.items() if k != "payload_hash"}
 
 
 def validar_auditoria_p2(snapshot):
@@ -27,7 +29,7 @@ def validar_auditoria_p2(snapshot):
     requeridos = ("schema_version", "fixture_id", "league_id", "season", "home_team_id",
                   "away_team_id", "kickoff_at", "family", "source", "retrieved_at",
                   "window", "status", "values", "timestamp_quality", "payload_hash",
-                  "source_record_id", "observed_at", "request_id")
+                  "source_record_id", "observed_at", "request_id", "payload")
     if any(k not in snapshot for k in requeridos):
         return False, "campo_requerido_ausente"
     if type(snapshot["schema_version"]) is not int or snapshot["schema_version"] != 1:
@@ -61,7 +63,7 @@ def validar_auditoria_p2(snapshot):
     calidad = "provider_observed" if o else "retrieval_only"
     if snapshot["timestamp_quality"] != calidad:
         return False, "calidad_temporal_inconsistente"
-    if "payload" not in snapshot or hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
+    if hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
         return False, "hash_payload_invalido"
     return True, "snapshot_auditable"
 
