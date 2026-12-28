@@ -32,6 +32,11 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         family = result["familias"]["corners"]["resumen"]
         self.assertEqual(family["objetivos"], 4)
         self.assertEqual(family["cumplen_todos_los_minimos"], 0)
+        self.assertEqual(family["falla_local"], 4)
+        self.assertEqual(family["falla_visitante"], 4)
+        self.assertEqual(family["falla_referencia"], 4)
+        self.assertEqual(family["dato_completo_objetivo"], 4)
+        self.assertEqual(result["registros_prioritarios_con_estadisticas"], 4)
         self.assertFalse(result["decision_automatica_habilitada"])
 
     def test_no_cuenta_captura_igual_al_kickoff_objetivo(self):
@@ -43,6 +48,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         family = result["familias"]["corners"]["resumen"]
         self.assertEqual(family["objetivos"], 2)
         self.assertEqual(family["sin_historial_local"], 2)
+        self.assertEqual(family["falla_local"], 2)
 
     def test_rechaza_timestamps_sin_zona_y_deduplica_fixture(self):
         partidos = [
