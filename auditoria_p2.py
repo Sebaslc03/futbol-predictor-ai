@@ -21,7 +21,8 @@ def validar_auditoria_p2(snapshot):
         return False, "snapshot_invalido"
     requeridos = ("schema_version", "fixture_id", "league_id", "season", "home_team_id",
                   "away_team_id", "kickoff_at", "family", "source", "retrieved_at",
-                  "window", "status", "values", "timestamp_quality", "payload_hash",\n                  "source_record_id", "observed_at", "request_id")
+                  "window", "status", "values", "timestamp_quality", "payload_hash",
+                  "source_record_id", "observed_at", "request_id")
     if any(k not in snapshot for k in requeridos):
         return False, "campo_requerido_ausente"
     if type(snapshot["schema_version"]) is not int or snapshot["schema_version"] != 1:
