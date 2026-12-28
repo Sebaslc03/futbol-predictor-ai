@@ -137,8 +137,13 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             league_id = target.get("liga_id")
             league_n = sum(1 for p in prev if p.get("liga_id") == league_id)
             home_id, away_id = target.get("local_id"), target.get("visitante_id")
-            home_n = sum(1 for p in prev if p.get("local_id") == home_id)
-            away_n = sum(1 for p in prev if p.get("visitante_id") == away_id)
+            home_prev = [p for p in prev if p.get("local_id") == home_id]
+            away_prev = [p for p in prev if p.get("visitante_id") == away_id]
+            home_n, away_n = len(home_prev), len(away_prev)
+            home_same_league = sum(1 for p in home_prev if p.get("liga_id") == league_id)
+            away_same_league = sum(1 for p in away_prev if p.get("liga_id") == league_id)
+            home_other_league = home_n - home_same_league
+            away_other_league = away_n - away_same_league
             pass_home = home_n >= MIN_EQUIPO
             pass_away = away_n >= MIN_EQUIPO
             pass_ref = league_n >= MIN_REFERENCIA
@@ -160,11 +165,31 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             resumen["sin_historial_local"] += int(home_n == 0)
             resumen["sin_historial_visitante"] += int(away_n == 0)
             resumen["sin_referencia"] += int(league_n == 0)
+            resumen["local_muestras_misma_competicion"] += home_same_league
+            resumen["local_muestras_otra_competicion_mismo_rol"] += home_other_league
+            resumen["visitante_muestras_misma_competicion"] += away_same_league
+            resumen["visitante_muestras_otra_competicion_mismo_rol"] += away_other_league
+            resumen["objetivos_local_con_apoyo_otra_competicion"] += int(home_other_league > 0)
+            resumen["objetivos_visitante_con_apoyo_otra_competicion"] += int(away_other_league > 0)
+            resumen["objetivos_local_que_solo_alcanzan_minimo_con_otra_competicion"] += int(
+                home_n >= MIN_EQUIPO and home_same_league < MIN_EQUIPO
+            )
+            resumen["objetivos_visitante_que_solo_alcanzan_minimo_con_otra_competicion"] += int(
+                away_n >= MIN_EQUIPO and away_same_league < MIN_EQUIPO
+            )
 
             lc = por_liga[league_id]
             lc["objetivos"] += 1
             lc["cumplen_todos_los_minimos"] += int(passed)
             lc["sin_historial_suficiente"] += int(not passed)
+            lc["objetivos_local_con_apoyo_otra_competicion"] += int(home_other_league > 0)
+            lc["objetivos_visitante_con_apoyo_otra_competicion"] += int(away_other_league > 0)
+            lc["local_solo_cumple_con_otra_competicion"] += int(
+                home_n >= MIN_EQUIPO and home_same_league < MIN_EQUIPO
+            )
+            lc["visitante_solo_cumple_con_otra_competicion"] += int(
+                away_n >= MIN_EQUIPO and away_same_league < MIN_EQUIPO
+            )
 
             for team_id, team_name, count, role in (
                 (home_id, target.get("local"), home_n, "local"),
