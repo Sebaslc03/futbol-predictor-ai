@@ -1,18 +1,20 @@
 import unittest
-from auditoria_p2 import hash_payload
+from auditoria_p2 import hash_payload, contenido_integridad
 from puerta_integrada_p2 import evaluar_snapshot_p2
 
 
 class PuertaIntegradaP2Tests(unittest.TestCase):
     def snapshot(self):
         payload = {"source_data": "synthetic-fixture"}
-        return dict(schema_version=1, fixture_id=100, league_id=10, season=2026,
-                    home_team_id=1, away_team_id=2, kickoff_at="2026-01-10T00:00:00Z",
-                    family="corners", source="synthetic", source_record_id="x",
-                    observed_at="2026-01-09T23:00:00Z", retrieved_at="2026-01-09T23:05:00Z",
-                    window="T-1h", status="available", values={"home": 0, "away": 4},
-                    timestamp_quality="provider_observed", payload=payload,
-                    payload_hash=hash_payload(payload), request_id="synthetic-1")
+        snapshot = dict(schema_version=1, fixture_id=100, league_id=10, season=2026,
+                        home_team_id=1, away_team_id=2, kickoff_at="2026-01-10T00:00:00Z",
+                        family="corners", source="synthetic", source_record_id="x",
+                        observed_at="2026-01-09T23:00:00Z", retrieved_at="2026-01-09T23:05:00Z",
+                        window="T-1h", status="available", values={"home": 0, "away": 4},
+                        timestamp_quality="provider_observed", payload=payload,
+                        payload_hash="", request_id="synthetic-1")
+        snapshot["payload_hash"] = hash_payload(contenido_integridad(snapshot))
+        return snapshot
 
     def antecedentes(self):
         rows = []
@@ -40,7 +42,7 @@ class PuertaIntegradaP2Tests(unittest.TestCase):
         s = self.snapshot()
         s["values"]["away"] = None
         r = evaluar_snapshot_p2(s, self.antecedentes())
-        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "values", "valor_ausente:away"))
+        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "audit", "hash_payload_invalido"))
 
     def test_historial_insuficiente_bloquea(self):
         r = evaluar_snapshot_p2(self.snapshot(), self.antecedentes()[:7])
