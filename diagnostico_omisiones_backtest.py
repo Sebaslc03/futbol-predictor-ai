@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Diagnóstico offline P0 de omisiones por familia del backtest estadístico.
+"""Diagnóstico offline P0 de disponibilidad del modelo por familia.
 
-No consulta API, no modifica el backtest ni escribe sobre sus artefactos.
-Ejecutar: python diagnostico_omisiones_backtest.py
+Instrumenta temporalmente las funciones de análisis durante el backtest existente.
+No modifica sus reglas, no consulta API y no altera el artefacto v3.
 """
 import json
 from collections import Counter, defaultdict
@@ -24,27 +24,21 @@ FAMILIAS = {
 }
 
 
-def clave_partido(local_id, visitante_id, fecha, liga_id):
-    if isinstance(fecha, datetime):
-        fecha = fecha.isoformat()
-    return (str(local_id), str(visitante_id), str(fecha), str(liga_id))
+def clave(local, visitante, fecha, liga):
+    fecha = fecha.isoformat() if isinstance(fecha, datetime) else str(fecha)
+    return str(local), str(visitante), fecha, str(liga)
 
 
-def clasificar_fallo(analisis):
-    muestras = analisis.get("muestras") or {}
-    local = int(muestras.get("local") or 0)
-    visitante = int(muestras.get("visitante") or 0)
-    referencia = int(muestras.get("referencia") or 0)
+def motivos_muestra(resultado):
+    muestras = resultado.get("muestras") or {}
     fallos = []
-    if local < 3:
+    if int(muestras.get("local") or 0) < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
         fallos.append("muestra_local_insuficiente")
-    if visitante < 3:
+    if int(muestras.get("visitante") or 0) < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
         fallos.append("muestra_visitante_insuficiente")
-    if referencia < 8:
-        fallos.append("referencia_competicion_insuficiente")
-    if not fallos:
-        fallos.append("calculo_no_disponible_con_muestras_minimas")
-    return fallos
+    if int(muestras.get("referencia") or 0) < motor.MIN_PARTIDOS_CORNERS_REFERENCIA:
+        fallos.append("referencia_insuficiente")
+    return fallos or ["modelo_no_disponible_pese_a_muestras_minimas"]
 
 
 def ejecutar(datos):
@@ -52,132 +46,122 @@ def ejecutar(datos):
     objetivos = {}
     for bruto in brutos:
         partido = motor.normalizar_historico(bruto)
-        if not partido:
+        if partido is None or not partido.get("estadisticas"):
             continue
-        fecha = partido.get("fecha")
-        if not isinstance(fecha, datetime):
-            continue
-        key = clave_partido(partido["local_id"], partido["visitante_id"],
-                            fecha, partido.get("liga_id"))
-        objetivos[key] = partido
+        k = clave(partido["local_id"], partido["visitante_id"],
+                  partido["fecha"], partido.get("liga_id"))
+        objetivos[k] = partido
 
-    capturas = defaultdict(list)
-    originales = {
-        "corners": motor.analizar_corners,
-        "conteo": motor.analizar_conteo,
-    }
+    llamadas = defaultdict(list)
+    corners_original = motor.analizar_corners
+    conteo_original = motor.analizar_conteo
 
-    def envolver_corners(*args, **kwargs):
-        resultado = originales["corners"](*args, **kwargs)
-        key = clave_partido(args[0], args[1], args[2], args[3])
-        capturas[key].append(("corners", resultado))
+    def analizar_corners(*args, **kwargs):
+        resultado = corners_original(*args, **kwargs)
+        k = clave(args[0], args[1], args[2], args[3])
+        llamadas[k].append(("corners", resultado))
         return resultado
 
-    def envolver_conteo(*args, **kwargs):
-        resultado = originales["conteo"](*args, **kwargs)
-        key = clave_partido(args[0], args[1], args[2], args[3])
+    def analizar_conteo(*args, **kwargs):
+        resultado = conteo_original(*args, **kwargs)
+        k = clave(args[0], args[1], args[2], args[3])
         campo = args[4]
-        familia = next((k for k, (_, c) in FAMILIAS.items() if c == campo), campo)
-        capturas[key].append((familia, resultado))
+        familia = next((nombre for nombre, (_, campo_familia) in FAMILIAS.items()
+                        if campo_familia == campo), None)
+        if familia:
+            llamadas[k].append((familia, resultado))
         return resultado
 
-    motor.analizar_corners = envolver_corners
-    motor.analizar_conteo = envolver_conteo
+    motor.analizar_corners = analizar_corners
+    motor.analizar_conteo = analizar_conteo
     try:
         informe = backtest.ejecutar_backtest(datos)
     finally:
-        motor.analizar_corners = originales["corners"]
-        motor.analizar_conteo = originales["conteo"]
+        motor.analizar_corners = corners_original
+        motor.analizar_conteo = conteo_original
 
-    resumen = {
-        k: {"nombre": nombre, "evaluados": 0, "disponibles": 0,
-            "sin_estadistica_ambos_lados": 0, "solo_local": 0,
-            "solo_visitante": 0, "fallos": Counter(), "por_competicion": defaultdict(Counter)}
-        for k, (nombre, _) in FAMILIAS.items()
-    }
-    partidos_con_stats = 0
-    for key, partido in objetivos.items():
-        estadisticas = partido.get("estadisticas") or {}
-        if not estadisticas:
-            continue
-        partidos_con_stats += 1
+    resumen = {}
+    for familia, (nombre, campo) in FAMILIAS.items():
+        resumen[familia] = {
+            "nombre": nombre, "objetivos_con_estadisticas": 0,
+            "estadistica_ambos_lados": 0, "estadistica_solo_local": 0,
+            "estadistica_solo_visitante": 0, "estadistica_ningun_lado": 0,
+            "modelo_disponible": 0, "modelo_no_disponible": 0,
+            "motivos_modelo": Counter(), "por_competicion": defaultdict(Counter),
+        }
+
+    for k, partido in objetivos.items():
         liga = str(partido.get("liga_id") or "sin_liga")
+        est = partido.get("estadisticas") or {}
         for familia, (_, campo) in FAMILIAS.items():
             fila = resumen[familia]
-            fila["evaluados"] += 1
-            local = (estadisticas.get("local") or {}).get(campo)
-            visitante = (estadisticas.get("visitante") or {}).get(campo)
-            tiene_local = local is not None
-            tiene_visitante = visitante is not None
-            if not tiene_local and not tiene_visitante:
-                fila["sin_estadistica_ambos_lados"] += 1
-                fila["fallos"]["estadistica_ambos_lados_ausente"] += 1
-                fila["por_competicion"][liga]["estadistica_ambos_lados_ausente"] += 1
-            elif tiene_local and not tiene_visitante:
-                fila["solo_local"] += 1
-                fila["fallos"]["estadistica_solo_local"] += 1
-                fila["por_competicion"][liga]["estadistica_solo_local"] += 1
-            elif tiene_visitante and not tiene_local:
-                fila["solo_visitante"] += 1
-                fila["fallos"]["estadistica_solo_visitante"] += 1
-                fila["por_competicion"][liga]["estadistica_solo_visitante"] += 1
-
-        for familia, analisis in capturas.get(key, []):
-            if familia not in resumen:
-                continue
-            fila = resumen[familia]
-            if analisis.get("disponible"):
-                fila["disponibles"] += 1
-                fila["por_competicion"][liga]["disponible"] += 1
+            fila["objetivos_con_estadisticas"] += 1
+            local = motor.numero((est.get("local") or {}).get(campo))
+            visitante = motor.numero((est.get("visitante") or {}).get(campo))
+            if local is not None and visitante is not None:
+                fila["estadistica_ambos_lados"] += 1
+            elif local is not None:
+                fila["estadistica_solo_local"] += 1
+            elif visitante is not None:
+                fila["estadistica_solo_visitante"] += 1
             else:
-                causas = clasificar_fallo(analisis)
-                for causa in causas:
-                    fila["fallos"][causa] += 1
-                    fila["por_competicion"][liga][causa] += 1
+                fila["estadistica_ningun_lado"] += 1
+
+        for familia, resultado in llamadas.get(k, []):
+            fila = resumen.get(familia)
+            if fila is None:
+                continue
+            cont = fila["por_competicion"][liga]
+            if resultado.get("disponible"):
+                fila["modelo_disponible"] += 1
+                cont["modelo_disponible"] += 1
+            else:
+                fila["modelo_no_disponible"] += 1
+                cont["modelo_no_disponible"] += 1
+                for motivo in motivos_muestra(resultado):
+                    fila["motivos_modelo"][motivo] += 1
+                    cont[motivo] += 1
 
     familias = {}
-    for clave, fila in resumen.items():
-        familias[clave] = {
-            "nombre": fila["nombre"],
-            "evaluados": fila["evaluados"],
-            "modelo_disponible": fila["modelo_disponible"],\n            "objetivo_completo": fila["objetivo_completo"],\n            "evaluable": fila["evaluable"],
-            "sin_estadistica_ambos_lados": fila["sin_estadistica_ambos_lados"],
-            "solo_local": fila["solo_local"],
-            "solo_visitante": fila["solo_visitante"],
-            "no_disponibles_por_modelo": max(0, fila["evaluados"] - fila["modelo_disponible"]),
-            "motivos": dict(fila["fallos"]),
-            "por_competicion": {liga: dict(contadores)
-                                for liga, contadores in fila["por_competicion"].items()},
+    for familia, fila in resumen.items():
+        familias[familia] = {
+            k: v for k, v in fila.items()
+            if k not in ("motivos_modelo", "por_competicion")
         }
+        familias[familia]["motivos_modelo"] = dict(fila["motivos_modelo"])
+        familias[familia]["por_competicion"] = {
+            liga: dict(contadores) for liga, contadores in fila["por_competicion"].items()
+        }
+
     return {
         "version": 1,
         "tipo": "diagnostico_offline_solo_lectura",
-        "fuente": str(ENTRADA),
-        "partidos_con_estadisticas_normalizados": partidos_con_stats,
-        "partidos_con_pronosticos_backtest": informe.get("partidos_con_pronosticos_generados", 0),
+        "partidos_con_estadisticas_normalizados": len(objetivos),
+        "partidos_con_pronostico_backtest": informe.get("partidos_con_pronosticos_generados", 0),
         "partidos_sin_pronostico_backtest": informe.get("partidos_sin_muestra_suficiente", 0),
         "familias": familias,
         "limitaciones": [
-            "Los contadores por familia no son muestras independientes entre líneas Más/Menos.",
-            "La disponibilidad de estadística objetivo y la disponibilidad del modelo son puertas distintas.",
-            "Los motivos de muestra se derivan de los conteos que devuelve el motor; no prueban por sí solos la causa raíz de continuidad de IDs.",
-            "El archivo histórico no permite reconstruir la hora real de observación del proveedor cuando solo existe capturado_en.",
-            "No modifica el backtest v3, el motor, Telegram ni calibracion_probabilidades.json.",
-        ],
+            "Las llamadas del motor solo se registran para objetivos que entran al backtest con estadísticas.",
+            "La completitud del dato objetivo no equivale a antecedentes suficientes para predecir.",
+            "Los motivos describen los contadores devueltos por el motor; no prueban por sí solos fallos de continuidad de IDs.",
+            "Las líneas Más/Menos comparten el mismo partido y no son observaciones independientes.",
+            "capturado_en no reconstruye la hora real de observación del proveedor.",
+            "No modifica el backtest v3, el motor, Telegram ni calibracion_probabilidades.json."
+        ]
     }
 
 
 def main():
     if not ENTRADA.exists():
-        raise SystemExit(f"Falta {ENTRADA}")
+        raise SystemExit(f"Falta el histórico requerido: {ENTRADA}")
     datos = json.loads(ENTRADA.read_text(encoding="utf-8"))
     resultado = ejecutar(datos)
     SALIDA.write_text(json.dumps(resultado, ensure_ascii=False, indent=2), encoding="utf-8")
     print("Diagnóstico P0 generado:", SALIDA)
-    print("Partidos con estadísticas:", resultado["partidos_con_estadisticas_normalizados"])
     for fila in resultado["familias"].values():
-        print(f"{fila['nombre']}: modelo disponible {fila['modelo_disponible']}/{fila['evaluados']}; "
-              f"objetivo completo {fila['objetivo_completo']}; evaluable {fila['evaluable']}")
+        print(f"{fila['nombre']}: {fila['modelo_disponible']} disponibles; "
+              f"{fila['modelo_no_disponible']} no disponibles; "
+              f"estadística completa en {fila['estadistica_ambos_lados']} objetivos")
 
 
 if __name__ == "__main__":
