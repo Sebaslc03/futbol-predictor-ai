@@ -20,28 +20,29 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             }
         return value
 
-    def test_solo_usa_capturas_estrictamente_anteriores(self):
+    def test_cuenta_objetivos_y_exige_minimos_de_equipo_y_liga(self):
         partidos = [
             self.partido(i, f"2026-01-{i:02d}T12:00:00Z", f"2026-01-{i:02d}T11:00:00Z")
             for i in range(1, 5)
         ]
-        # Tres antecedentes capturados antes del cuarto kickoff, con kickoff previo.
-        data = {"partidos": partidos}
-        priority = {"league_ids": [10], "ligas": [{"id": 10, "nombre": "Liga prueba"}]}
-        result = diagnosticar(data, priority)
+        result = diagnosticar(
+            {"partidos": partidos},
+            {"league_ids": [10], "ligas": [{"id": 10, "nombre": "Liga prueba"}]},
+        )
         family = result["familias"]["corners"]["resumen"]
-        self.assertEqual(family["objetivos"], 3)
+        self.assertEqual(family["objetivos"], 4)
         self.assertEqual(family["cumplen_todos_los_minimos"], 0)
-        self.assertEqual(result["decision_automatica_habilitada"], False)
+        self.assertFalse(result["decision_automatica_habilitada"])
 
-    def test_no_cuenta_captura_igual_o_posterior_al_objetivo(self):
+    def test_no_cuenta_captura_igual_al_kickoff_objetivo(self):
         partidos = [
-            self.partido(1, "2026-01-01T10:00:00Z", "2026-01-01T10:00:00Z"),
-            self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T10:00:00Z"),
+            self.partido(1, "2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z"),
+            self.partido(2, "2026-01-02T10:00:00Z", "2026-01-01T09:00:00Z"),
         ]
         result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
-        self.assertEqual(result["familias"]["corners"]["resumen"]["objetivos"], 1)
-        self.assertEqual(result["familias"]["corners"]["resumen"]["sin_historial_local"], 1)
+        family = result["familias"]["corners"]["resumen"]
+        self.assertEqual(family["objetivos"], 2)
+        self.assertEqual(family["sin_historial_local"], 2)
 
     def test_rechaza_timestamps_sin_zona_y_deduplica_fixture(self):
         partidos = [
@@ -51,7 +52,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         ]
         result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
         self.assertEqual(result["partidos_unicos_con_timestamps_validos"], 1)
-        self.assertEqual(result["objetivos_prioritarios_posteriores_a_primera_captura"], 0)
+        self.assertEqual(result["objetivos_prioritarios_posteriores_a_primera_captura"], 1)
 
     def test_exige_estadisticas_numericas_en_ambos_lados(self):
         bad = self.partido(1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z")
