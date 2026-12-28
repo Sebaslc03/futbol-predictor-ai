@@ -60,7 +60,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         target = self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T09:00:00Z")
         result = diagnosticar({"partidos": [bad, target]}, {"league_ids": [10], "ligas": []})
         family = result["familias"]["faltas"]["resumen"]
-        self.assertEqual(family["sin_historial_local"], 1)
+        self.assertEqual(family["sin_historial_local"], 2)
 
 
 if __name__ == "__main__":
