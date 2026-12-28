@@ -24,6 +24,15 @@ def _fecha_utc(value: Any) -> datetime | None:
     return parsed.astimezone(timezone.utc)
 
 
+def _payload_utilizable(payload: Any) -> bool:
+    """Solo acepta estructuras no vacías; evita bool/números como evidencia."""
+    if isinstance(payload, Mapping):
+        return bool(payload)
+    if isinstance(payload, (list, tuple)):
+        return len(payload) > 0
+    return False
+
+
 def validar_snapshot(snapshot: Any, fixture_id_objetivo: Any) -> tuple[bool, str]:
     """Devuelve (aceptado, motivo); solo 'available' puede alimentar contexto."""
     if not isinstance(snapshot, Mapping):
@@ -63,15 +72,13 @@ def validar_snapshot(snapshot: Any, fixture_id_objetivo: Any) -> tuple[bool, str
         return False, "tipo_dato_ausente"
 
     status = snapshot.get("status")
-    # Validar el tipo antes de consultar el set evita TypeError con listas/dicts.
     if not isinstance(status, str) or status not in ESTADOS:
         return False, "estado_no_reconocido"
     if status != "available":
         return False, "estado_no_utilizable:" + status
 
-    payload = snapshot.get("payload")
-    if payload is None or payload == {} or payload == [] or payload == "":
-        return False, "payload_vacio"
+    if not _payload_utilizable(snapshot.get("payload")):
+        return False, "payload_vacio_o_no_estructurado"
     return True, "valido_prepartido"
 
 
