@@ -131,6 +131,8 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             passed = pass_home and pass_away and pass_ref
 
             resumen["objetivos"] += 1
+            resumen["dato_completo_objetivo"] += int(registro_valido(target, campo))
+            resumen["dato_incompleto_objetivo"] += int(not registro_valido(target, campo))
             resumen["local_minimo"] += int(pass_home)
             resumen["visitante_minimo"] += int(pass_away)
             resumen["referencia_minimo"] += int(pass_ref)
@@ -202,6 +204,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "registros_prioritarios_con_kickoff_valido": len(todos_prioritarios),
         "registros_prioritarios_con_estadisticas": sum(1 for p in todos_prioritarios if isinstance(p.get("estadisticas"), dict)),
         "registros_prioritarios_sin_estadisticas": sum(1 for p in todos_prioritarios if not isinstance(p.get("estadisticas"), dict)),
+        "registros_prioritarios_sin_captura_valida": sum(1 for p in todos_prioritarios if fecha_utc(p.get("capturado_en")) is None),
         "objetivos_prioritarios_con_estadisticas_y_timestamps_validos": len(objetivos),
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
