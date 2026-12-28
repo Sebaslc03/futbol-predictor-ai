@@ -227,7 +227,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             if p["_captured_objetivo"] is not None and p["_captured_objetivo"] >= p["_kickoff"]
         ),
         "objetivos_prioritarios_con_estadisticas_y_kickoff_valido": len(objetivos),
-        "nota_temporal": "La captura del objetivo es la etiqueta estadistica del partido y puede ser posterior al kickoff. Para los antecedentes usados como evidencia, capturado_en y kickoff deben ser estrictamente anteriores al kickoff objetivo."
+        "nota_temporal": "La captura del objetivo es la etiqueta estadistica del partido y puede ser posterior al kickoff. Para los antecedentes usados como evidencia, capturado_en y kickoff deben ser estrictamente anteriores al kickoff objetivo.",
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
