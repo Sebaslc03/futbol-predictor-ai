@@ -29,14 +29,18 @@ def clave(local, visitante, fecha, liga):
     return str(local), str(visitante), fecha, str(liga)
 
 
-def motivos_muestra(resultado):
+def motivos_muestra(resultado, familia):
     muestras = resultado.get("muestras") or {}
+    minimo_equipo = (motor.MIN_PARTIDOS_CORNERS_EQUIPO if familia == "corners"
+                     else motor.MIN_PARTIDOS_EQUIPO)
+    minimo_referencia = (motor.MIN_PARTIDOS_CORNERS_REFERENCIA if familia == "corners"
+                         else motor.MIN_PARTIDOS_REFERENCIA)
     fallos = []
-    if int(muestras.get("local") or 0) < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+    if int(muestras.get("local") or 0) < minimo_equipo:
         fallos.append("muestra_local_insuficiente")
-    if int(muestras.get("visitante") or 0) < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+    if int(muestras.get("visitante") or 0) < minimo_equipo:
         fallos.append("muestra_visitante_insuficiente")
-    if int(muestras.get("referencia") or 0) < motor.MIN_PARTIDOS_CORNERS_REFERENCIA:
+    if int(muestras.get("referencia") or 0) < minimo_referencia:
         fallos.append("referencia_insuficiente")
     return fallos or ["modelo_no_disponible_pese_a_muestras_minimas"]
 
@@ -142,7 +146,7 @@ def ejecutar(datos):
             else:
                 fila["modelo_no_disponible"] += 1
                 cont["modelo_no_disponible"] += 1
-                for motivo in motivos_muestra(resultado):
+                for motivo in motivos_muestra(resultado, familia):
                     fila["motivos_modelo"][motivo] += 1
                     cont[motivo] += 1
                 muestras = resultado.get("muestras") or {}
@@ -153,11 +157,15 @@ def ejecutar(datos):
                 fila["por_equipo"][k[1]]["objetivo_visitante"] += 1
                 fila["por_equipo"][k[0]]["muestras_local_acumuladas"] += local_n
                 fila["por_equipo"][k[1]]["muestras_visitante_acumuladas"] += visitante_n
-                if local_n < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+                minimo_equipo = (motor.MIN_PARTIDOS_CORNERS_EQUIPO if familia == "corners"
+                                 else motor.MIN_PARTIDOS_EQUIPO)
+                minimo_referencia = (motor.MIN_PARTIDOS_CORNERS_REFERENCIA if familia == "corners"
+                                     else motor.MIN_PARTIDOS_REFERENCIA)
+                if local_n < minimo_equipo:
                     fila["por_equipo"][k[0]]["local_insuficiente"] += 1
-                if visitante_n < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+                if visitante_n < minimo_equipo:
                     fila["por_equipo"][k[1]]["visitante_insuficiente"] += 1
-                if referencia_n < motor.MIN_PARTIDOS_CORNERS_REFERENCIA:
+                if referencia_n < minimo_referencia:
                     fila["por_equipo"][k[0]]["referencia_insuficiente_en_partido"] += 1
                     fila["por_equipo"][k[1]]["referencia_insuficiente_en_partido"] += 1
 
