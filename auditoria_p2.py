@@ -24,8 +24,16 @@ def validar_auditoria_p2(snapshot):
                   "window", "status", "values", "timestamp_quality", "payload_hash")
     if any(k not in snapshot for k in requeridos):
         return False, "campo_requerido_ausente"
+    if type(snapshot["schema_version"]) is not int or snapshot["schema_version"] != 1:
+        return False, "identificador_o_version_invalido"
+    if (not isinstance(snapshot["family"], str) or
+            not isinstance(snapshot["window"], str) or
+            not isinstance(snapshot["status"], str) or
+            not isinstance(snapshot["timestamp_quality"], str) or
+            not isinstance(snapshot["payload_hash"], str)):
+        return False, "tipo_campo_invalido"
     ids = ("fixture_id", "league_id", "season", "home_team_id", "away_team_id")
-    if snapshot["schema_version"] != 1 or any(type(snapshot[k]) is not int or snapshot[k] <= 0 for k in ids):
+    if any(type(snapshot[k]) is not int or snapshot[k] <= 0 for k in ids):
         return False, "identificador_o_version_invalido"
     if snapshot["home_team_id"] == snapshot["away_team_id"] or snapshot["family"] not in FAMILIAS:
         return False, "entidad_o_familia_invalida"
