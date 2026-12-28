@@ -35,6 +35,13 @@ class HistorialP2Tests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(conteos["referencia"], 7)
 
+    def test_recuperacion_antes_de_finalizar_se_excluye(self):
+        b = self.base()
+        b[0]["retrieved_at"] = "2026-01-01T01:00:00Z"
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
     def test_conflicto_duplicado_bloquea(self):
         b = self.base() + [self.registro(1, home=5)]
         self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
