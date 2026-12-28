@@ -99,6 +99,14 @@ Si el dato es una estadística en vivo o parcial, debe etiquetarse aparte y nunc
 
 Se conservan los mínimos existentes: 3 partidos previos del equipo en rol local, 3 en rol visitante y 8 referencias de la misma competición. No reducirlos automáticamente. El apoyo de otra competición se reporta por separado.
 
+## Evidencia histórica finalizada (distinta del snapshot objetivo)
+
+Los antecedentes usados para calcular 3 local / 3 visitante / 8 de competición no se validan como snapshots prepartido. Sus estadísticas finales pueden conocerse después del partido, pero solo cuentan si el partido antecedente comenzó antes de finalizar, terminó antes de la recuperación, y la recuperación ocurrió estrictamente antes del kickoff del objetivo: `kickoff_at < finished_at <= retrieved_at < K`. Si existe `observed_at`, debe ser válido y estar entre `finished_at` y `retrieved_at`; la calidad temporal debe concordar con su presencia.
+
+Cada antecedente histórico elegible exige `source` no vacío, `source_record_id` explícito (puede ser null si el proveedor no lo ofrece), `request_id` no vacío, `payload`, `payload_hash` y `timestamp_quality`, además de IDs, estado `available` y valores completos. El hash cubre todos los campos del registro excepto el propio `payload_hash`; cualquier cambio posterior invalida la evidencia.
+
+**Límite de seguridad:** un hash recalculable por quien fabrica el registro solo detecta modificaciones respecto del sello presentado; no autentica que el proveedor haya originado el contenido. La autenticidad requiere conservar la respuesta recibida en un almacenamiento de auditoría confiable e inmutable, con control de acceso y trazabilidad de captura. Hasta que exista ese mecanismo, estos registros sintéticos sirven para probar el contrato, no para afirmar procedencia real.
+
 ## Idempotencia, auditoría y límites
 
 - Conservar `payload` bruto minimizado y sin secretos. Calcular `payload_hash` como SHA-256 del snapshot completo (todos sus campos, incluido `payload`, `values` y metadatos de identidad, fuente, ventana y tiempo), excluyendo únicamente el propio campo `payload_hash`. Serializar en JSON canónico (claves ordenadas, separadores compactos, UTF-8 y sin NaN/Infinity). Modificar cualquier campo sellado invalida el hash.
