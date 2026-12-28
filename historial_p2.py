@@ -1,6 +1,48 @@
-"""Puerta de historial P2 para antecedentes ya validados."""
+"""Puerta de historial P2 para evidencia finalizada y trazable."""
 from adaptador_reloj_p2 import instante
+from auditoria_p2 import hash_payload, contenido_integridad
 from validar_valores_p2 import validar_valores_p2
+
+
+def validar_antecedente_historico_p2(a):
+    """Valida evidencia histórica final; el hash detecta cambios, no autentica al proveedor."""
+    requeridos = ("fixture_id", "home_team_id", "away_team_id", "league_id", "family",
+                  "status", "values", "kickoff_at", "finished_at", "retrieved_at",
+                  "source", "source_record_id", "request_id", "payload",
+                  "payload_hash", "timestamp_quality", "observed_at")
+    if not isinstance(a, dict) or any(k not in a for k in requeridos):
+        return False, "procedencia_historica_incompleta"
+    if not isinstance(a["source"], str) or not a["source"].strip():
+        return False, "fuente_historica_invalida"
+    if a["source_record_id"] is not None and (
+        not isinstance(a["source_record_id"], str) or not a["source_record_id"].strip()
+    ):
+        return False, "registro_fuente_historico_invalido"
+    if not isinstance(a["request_id"], str) or not a["request_id"].strip():
+        return False, "solicitud_historica_invalida"
+    if not isinstance(a["payload"], dict) or not isinstance(a["payload_hash"], str):
+        return False, "evidencia_historica_invalida"
+    if hash_payload(contenido_integridad(a)) != a["payload_hash"]:
+        return False, "hash_historico_invalido"
+    if not validar_valores_p2(a)[0]:
+        return False, "valores_historicos_invalidos"
+    if any(type(a.get(c)) is not int or a[c] <= 0 for c in
+           ("fixture_id", "home_team_id", "away_team_id", "league_id")):
+        return False, "identificadores_historicos_invalidos"
+    if a["home_team_id"] == a["away_team_id"]:
+        return False, "equipos_historicos_invalidos"
+    inicio, fin, recuperado = (instante(a.get(c)) for c in
+                               ("kickoff_at", "finished_at", "retrieved_at"))
+    raw = a.get("observed_at")
+    observado = instante(raw) if raw is not None else None
+    if not inicio or not fin or not recuperado or not inicio < fin <= recuperado:
+        return False, "reloj_historico_invalido"
+    calidad = "provider_observed" if raw is not None else "retrieval_only"
+    if a["timestamp_quality"] != calidad:
+        return False, "calidad_temporal_historica_inconsistente"
+    if raw is not None and (not observado or not fin <= observado <= recuperado):
+        return False, "observacion_historica_invalida"
+    return True, "antecedente_historico_auditable"
 
 
 def evaluar_historial_p2(objetivo, antecedentes):
@@ -25,26 +67,24 @@ def evaluar_historial_p2(objetivo, antecedentes):
         fid = a.get("fixture_id")
         if not id_valido(fid) or fid == objetivo["fixture_id"] or a.get("family") != familia:
             continue
-        # Detectar conflictos antes de filtrar status o timestamps: una copia
-        # incompleta/no disponible no debe ocultar otra versión del mismo fixture.
         huella_bruta = tuple(a.get(c) for c in (
             "home_team_id", "away_team_id", "league_id", "status", "kickoff_at",
-            "finished_at", "retrieved_at", "observed_at", "values"
+            "finished_at", "retrieved_at", "observed_at", "values", "source",
+            "source_record_id", "request_id", "payload", "payload_hash", "timestamp_quality"
         ))
         if fid in duplicados and duplicados[fid] != huella_bruta:
             return False, "fixture_duplicado_conflictivo"
         duplicados[fid] = huella_bruta
         if a.get("status") != "available":
             continue
+        valido, _ = validar_antecedente_historico_p2(a)
+        if not valido:
+            continue
         inicio, fin, recuperado = (instante(a.get(c)) for c in ("kickoff_at", "finished_at", "retrieved_at"))
-        observado = instante(a.get("observed_at")) if a.get("observed_at") is not None else None
-        if not inicio or not fin or not recuperado or not inicio < fin <= recuperado < corte:
+        if recuperado >= corte:
             continue
-        if a.get("observed_at") is not None and (not observado or not inicio < observado <= recuperado):
-            continue
-        if not validar_valores_p2(a)[0] or any(not id_valido(a.get(c)) for c in ("home_team_id", "away_team_id", "league_id")) or a["home_team_id"] == a["away_team_id"]:
-            continue
-        huella = (a["home_team_id"], a["away_team_id"], a["league_id"], inicio, fin, a["values"]["home"], a["values"]["away"])
+        huella = (a["home_team_id"], a["away_team_id"], a["league_id"], inicio, fin,
+                  a["values"]["home"], a["values"]["away"])
         if fid in vistos and vistos[fid] != huella:
             return False, "fixture_duplicado_conflictivo"
         vistos[fid] = huella
