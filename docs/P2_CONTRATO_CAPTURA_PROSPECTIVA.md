@@ -61,7 +61,7 @@ Las ventanas son objetivos de observación relativos al kickoff, no una autoriza
   },
   "timestamp_quality": "retrieval_only",
   "payload_hash": "sha256:...",
-  "request_id": null
+  "request_id": "req-20270101-0001"
 }
 ```
 
@@ -101,7 +101,7 @@ Se conservan los mínimos existentes: 3 partidos previos del equipo en rol local
 
 ## Idempotencia, auditoría y límites
 
-- Conservar `payload` bruto minimizado y sin secretos; calcular `payload_hash` como SHA-256 de su JSON canónico (claves ordenadas, separadores compactos y UTF-8). El payload no debe incluir credenciales ni cabeceras.
+- Conservar `payload` bruto minimizado y sin secretos. Calcular `payload_hash` como SHA-256 del objeto de integridad `{"payload": payload, "values": values}` serializado en JSON canónico (claves ordenadas, separadores compactos, UTF-8 y sin NaN/Infinity). Así quedan sellados tanto la respuesta original como los valores normalizados derivados; modificar cualquiera de los dos invalida el hash. El payload no debe incluir credenciales ni cabeceras.
 - Clave lógica de deduplicación: `fixture_id + family + window + source + payload_hash`.
 - Una respuesta nueva con payload distinto genera otro snapshot, no una actualización destructiva.
 - Registrar ventana prevista, hora real de ejecución, duración, estado HTTP resumido, coste/request count y razón de omisión.
@@ -121,7 +121,7 @@ La futura implementación requiere revisión y aprobación explícita para:
 5. ejecución manual controlada en modo sombra;
 6. revisión de cobertura, coste real y calidad temporal antes de considerar automatización.
 
-La aprobación de este contrato documental no equivale a aprobar llamadas API, cron, Actions programadas, producción ni publicaciones de apuestas.
+La puerta offline P2 verifica esquema, hash de integridad, timestamps, valores y mínimos de historial. Su resultado elegible se etiqueta exclusivamente `shadow_only`; no activa llamadas API, cron, Actions programadas, producción ni publicaciones de apuestas.
 
 ## Criterios de aceptación para la implementación futura
 
