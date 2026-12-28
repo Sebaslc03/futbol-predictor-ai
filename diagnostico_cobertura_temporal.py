@@ -1,0 +1,219 @@
+"""Diagnostico offline de cobertura historica estrictamente prepartido.
+
+No consulta APIs, no modifica datos de origen y no valida rendimiento predictivo.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+FAMILIAS = {
+    "corners": "corners",
+    "amarillas": "amarillas",
+    "tiros_arco": "tiros_arco",
+    "tiros_totales": "tiros_totales",
+    "faltas": "faltas",
+}
+MIN_EQUIPO = 3
+MIN_REFERENCIA = 8
+
+
+def fecha_utc(valor: Any) -> datetime | None:
+    if not isinstance(valor, str) or not valor.strip():
+        return None
+    try:
+        dt = datetime.fromisoformat(valor.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        return None
+    return dt.astimezone(timezone.utc)
+
+
+def numero_valido(valor: Any) -> bool:
+    return isinstance(valor, (int, float)) and not isinstance(valor, bool)
+
+
+def registro_valido(partido: dict[str, Any], campo: str) -> bool:
+    stats = partido.get("estadisticas")
+    if not isinstance(stats, dict):
+        return False
+    local, visitante = stats.get("local"), stats.get("visitante")
+    return (
+        isinstance(local, dict) and isinstance(visitante, dict)
+        and numero_valido(local.get(campo)) and numero_valido(visitante.get(campo))
+    )
+
+
+def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> dict[str, Any]:
+    partidos = datos.get("partidos")
+    if not isinstance(partidos, list):
+        raise ValueError("historico_resultados.partidos debe ser una lista")
+
+    prioridad = {int(x) for x in ligas_prioritarias.get("league_ids", [])}
+    nombres_liga = {
+        int(x["id"]): x.get("nombre", str(x["id"]))
+        for x in ligas_prioritarias.get("ligas", [])
+        if isinstance(x, dict) and str(x.get("id", "")).isdigit()
+    }
+
+    # Un solo registro por fixture, igual que el criterio conservador del backtest.
+    unicos: dict[str, dict[str, Any]] = {}
+    for p in partidos:
+        if not isinstance(p, dict) or p.get("fixture_id") is None:
+            continue
+        kickoff = fecha_utc(p.get("fecha"))
+        captured = fecha_utc(p.get("capturado_en"))
+        if kickoff is None or captured is None:
+            continue
+        key = str(p["fixture_id"])
+        if key not in unicos:
+            unicos[key] = {**p, "_kickoff": kickoff, "_captured": captured}
+
+    registros = list(unicos.values())
+    capturas = [p["_captured"] for p in registros if isinstance(p.get("estadisticas"), dict)]
+    if not capturas:
+        raise ValueError("No hay registros con estadísticas y captura temporal válida")
+    primera_captura = min(capturas)
+
+    objetivos = [
+        p for p in registros
+        if p.get("liga_id") in prioridad
+        and isinstance(p.get("estadisticas"), dict)
+        and p["_kickoff"] > primera_captura
+    ]
+    objetivos.sort(key=lambda p: (p["_kickoff"], str(p.get("fixture_id"))))
+
+    salida_familias: dict[str, Any] = {}
+    for nombre, campo in FAMILIAS.items():
+        antecedentes: list[dict[str, Any]] = []
+        league_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        home_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
+        away_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
+
+        resumen = Counter()
+        por_liga: dict[int, Counter] = defaultdict(Counter)
+        por_equipo: dict[int, Counter] = defaultdict(Counter)
+
+        for target in objetivos:
+            kickoff = target["_kickoff"]
+            # Solo observaciones capturadas estrictamente antes del kickoff objetivo.
+            prev = [
+                p for p in registros
+                if p["_captured"] < kickoff
+                and p["_kickoff"] < kickoff
+                and p.get("fixture_id") != target.get("fixture_id")
+                and registro_valido(p, campo)
+            ]
+            # Contar muestras de local en rol local y visitante en rol visitante.
+            # La referencia de liga usa partidos completos y válidos de esa familia.
+            league_id = target.get("liga_id")
+            league_n = sum(1 for p in prev if p.get("liga_id") == league_id)
+            home_id, away_id = target.get("local_id"), target.get("visitante_id")
+            home_n = sum(1 for p in prev if p.get("local_id") == home_id)
+            away_n = sum(1 for p in prev if p.get("visitante_id") == away_id)
+            pass_home = home_n >= MIN_EQUIPO
+            pass_away = away_n >= MIN_EQUIPO
+            pass_ref = league_n >= MIN_REFERENCIA
+            passed = pass_home and pass_away and pass_ref
+
+            resumen["objetivos"] += 1
+            resumen["local_minimo"] += int(pass_home)
+            resumen["visitante_minimo"] += int(pass_away)
+            resumen["referencia_minimo"] += int(pass_ref)
+            resumen["ambos_equipos_minimo"] += int(pass_home and pass_away)
+            resumen["cumplen_todos_los_minimos"] += int(passed)
+            resumen["sin_historial_local"] += int(home_n == 0)
+            resumen["sin_historial_visitante"] += int(away_n == 0)
+            resumen["sin_referencia"] += int(league_n == 0)
+
+            lc = por_liga[league_id]
+            lc["objetivos"] += 1
+            lc["cumplen_todos_los_minimos"] += int(passed)
+            lc["sin_historial_suficiente"] += int(not passed)
+
+            for team_id, count, role in (
+                (home_id, home_n, "local"),
+                (away_id, away_n, "visitante"),
+            ):
+                if team_id is None:
+                    continue
+                tc = por_equipo[team_id]
+                tc["apariciones_objetivo"] += 1
+                tc[f"objetivos_{role}_bajo_minimo"] += int(count < MIN_EQUIPO)
+                tc[f"objetivos_{role}_sin_historial"] += int(count == 0)
+                tc[f"max_muestras_{role}"] = max(tc[f"max_muestras_{role}"], count)
+
+        total = resumen["objetivos"]
+        salida_familias[nombre] = {
+            "campo": campo,
+            "minimos": {"muestras_por_equipo": MIN_EQUIPO, "referencia_competicion": MIN_REFERENCIA},
+            "resumen": dict(resumen),
+            "por_competicion": [
+                {
+                    "liga_id": lid,
+                    "liga": nombres_liga.get(lid, str(lid)),
+                    **dict(counts),
+                    "pct_objetivos_que_cumplen": round(100 * counts["cumplen_todos_los_minimos"] / counts["objetivos"], 2)
+                    if counts["objetivos"] else 0.0,
+                }
+                for lid, counts in sorted(por_liga.items(), key=lambda item: (-item[1]["objetivos"], item[0]))
+            ],
+            "equipos_con_mas_objetivos_bajo_minimo": [
+                {"equipo_id": team_id, **dict(counts)}
+                for team_id, counts in sorted(
+                    por_equipo.items(),
+                    key=lambda item: (
+                        -(item[1]["objetivos_local_bajo_minimo"] + item[1]["objetivos_visitante_bajo_minimo"]),
+                        -item[1]["apariciones_objetivo"],
+                        item[0],
+                    ),
+                )[:30]
+            ],
+            "nota": "Mide disponibilidad temporal de muestras; no mide acierto, calibracion, EV ni valida mercados.",
+        }
+
+    return {
+        "version": 1,
+        "fuente": "datos/historico_resultados.json",
+        "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
+        "primera_captura_estadistica_utc": primera_captura.isoformat(),
+        "partidos_unicos_con_timestamps_validos": len(registros),
+        "objetivos_prioritarios_posteriores_a_primera_captura": len(objetivos),
+        "ligas_prioritarias": sorted(prioridad),
+        "familias": salida_familias,
+        "decision_automatica_habilitada": False,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--historico", default="datos/historico_resultados.json")
+    parser.add_argument("--ligas", default="datos/ligas_prioritarias.json")
+    parser.add_argument("--salida", default="diagnostico_cobertura_temporal.json")
+    args = parser.parse_args()
+    datos = json.loads(Path(args.historico).read_text(encoding="utf-8"))
+    ligas = json.loads(Path(args.ligas).read_text(encoding="utf-8"))
+    resultado = diagnosticar(datos, ligas)
+    Path(args.salida).write_text(
+        json.dumps(resultado, ensure_ascii=False, indent=2) + "\\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({
+        "objetivos": resultado["objetivos_prioritarios_posteriores_a_primera_captura"],
+        "familias": {
+            k: {
+                "cumplen": v["resumen"].get("cumplen_todos_los_minimos", 0),
+                "objetivos": v["resumen"].get("objetivos", 0),
+            } for k, v in resultado["familias"].items()
+        },
+        "salida": args.salida,
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
