@@ -2,9 +2,6 @@ name: Alertas VORTEX AI por Telegram
 
 'on':
   workflow_dispatch:
-  schedule:
-    # Respaldo periódico si falla la cadena automática de cuotas.
-    - cron: '5,20,35,50 * * * *'
   workflow_run:
     workflows:
       - Actualizar cuotas reales 1xBet
