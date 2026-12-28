@@ -10,6 +10,7 @@
 |---|---|---|
 | `datos/historico_resultados.json` | `d812d055a9bc40ab319a7b7b7459b8e7dd0e5404` | 2026-12-28 03:11:25 -05:00 |
 | `datos/datos_jugadores.json` | `c4ebc4b1089187b71cb4da9342c283dd114a3f8b` | 2026-12-28 09:46:33 -05:00 |
+| `datos/estadisticas_jugadores_temporada.json` | `888acfe0853da096c64bdd7c7972895406ed09c5` | 2026-12-28 09:01:24 -05:00 |
 
 Los SHA identifican exactamente las versiones leídas durante esta auditoría. Los datos de `main` no se modificaron.
 
@@ -65,7 +66,7 @@ Estados de los registros de fixture:
 
 ### Cifras todavía no reproducidas
 
-La estructura examinada de `datos/datos_jugadores.json` no contiene el desglose de 346 competiciones de temporada (230 completas, 114 reintentables y 2 pendientes), ni permite confirmar las aproximadamente 7.086 filas de jugadores. Esas cifras quedan **pendientes de localizar y auditar en su fuente específica**; no se certifican en este informe.
+El archivo `datos/estadisticas_jugadores_temporada.json` sí permite reproducir el desglose actual. Se encontraron **351 competiciones/equipos-temporada**, con 230 en estado `completo`, 116 en `sin_datos_reintentable` y 5 en `pendiente`. El archivo contiene **7.146 filas de jugadores** en total, distribuidas en 235 registros de competición con jugadores. Frente a la línea base compartida (346 / 230 / 114 / 2 y ~7.086 filas), el estado actual presenta +5 registros, +2 reintentables, +3 pendientes y +60 filas. Estos son conteos del archivo actual; no implican que todas las filas tengan estadísticas completas o minutos jugados.
 
 ## 4. Conclusiones P0
 
@@ -74,13 +75,13 @@ La estructura examinada de `datos/datos_jugadores.json` no contiene el desglose 
 3. **Confirmadas exactamente:** las seis cantidades de observaciones compartidas.
 4. **Confirmado con diferencia:** 93 alineaciones disponibles, frente a 92 en la línea base.
 5. **Confirmado:** 104 bajas y 90 registros de rendimiento individual disponibles.
-6. **Pendiente:** desglose de competiciones/temporadas y total aproximado de filas de jugadores.
-7. **Pendiente:** panel exhaustivo por liga y mercado; esta primera pasada solo establece la auditoría global y muestra las diez ligas con mayor volumen de registros para orientar la siguiente consulta.
+6. **Confirmado con diferencias frente a la línea base:** 351 registros de competición/equipo-temporada, 230 completos, 116 reintentables, 5 pendientes y 7.146 filas de jugadores.
+7. **Pendiente:** panel exhaustivo por liga y mercado; esta primera pasada establece la auditoría global y orienta la siguiente consulta.
 
 ## 5. Siguiente trabajo seguro
 
-- Identificar el archivo exacto que contiene el estado de estadísticas de jugadores por competición/temporada.
 - Construir el inventario por liga y mercado usando los archivos ya almacenados.
+- Distinguir filas de jugadores capturadas de jugadores con minutos/estadísticas útiles para cada variable.
 - Medir por separado registros, observaciones local/visitante, faltantes, estados y fechas.
 - Mantener P1 en sombra: ningún ajuste probabilístico, publicación o cambio en Telegram.
 - No ejecutar API-Football ni workflows de recolección sin autorización explícita.
