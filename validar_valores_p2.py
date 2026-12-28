@@ -16,7 +16,7 @@ def validar_valores_p2(snapshot):
     if not isinstance(snapshot, dict):
         return False, "snapshot_invalido"
     estado = snapshot.get("status")
-    if estado not in ESTADOS:
+    if not isinstance(estado, str) or estado not in ESTADOS:
         return False, "estado_invalido"
     if estado != "available":
         return False, "estado_no_elegible:" + estado
