@@ -88,5 +88,19 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         self.assertIn("puede ser posterior", result["nota_temporal"])
 
 
+    def test_informe_no_falla_si_no_hay_capturas_temporales_validas(self):
+        objetivo = self.partido(20, "2026-01-20T10:00:00Z", None)
+        result = diagnosticar(
+            {"partidos": [objetivo]},
+            {"league_ids": [10], "ligas": []},
+        )
+        self.assertIsNone(result["primera_captura_estadistica_utc"])
+        self.assertEqual(result["partidos_unicos_con_estadisticas_y_timestamps_validos"], 0)
+        self.assertEqual(result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 1)
+        family = result["familias"]["corners"]["resumen"]
+        self.assertEqual(family["cumplen_todos_los_minimos"], 0)
+        self.assertEqual(family["sin_historial_local"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
