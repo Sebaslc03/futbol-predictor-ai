@@ -110,3 +110,78 @@ La clasificación anterior es por ligas con mayor cantidad de partidos estadíst
 - No ejecutar API-Football ni workflows de recolección sin autorización explícita.
 
 **Estado de decisión:** P0 global parcialmente reproducido. No habilita señales nuevas ni cambios en filtros, probabilidades, VORTEX o NÉBULA.
+
+
+## 7. Inventario por equipo, liga y temporada (28-12-2026)
+
+### 7.1 Método y alcance
+
+Se recorrieron los 21.364 partidos del archivo `datos/historico_resultados.json` y se generó una agrupación por `liga_id + temporada + team_id`, contando cada aparición local o visitante. Se excluyeron del agrupamiento los registros que no permiten identificar un equipo mediante ID. Para cada grupo se contaron: partidos registrados, partidos con objeto estadístico y observaciones no nulas por mercado. No se consultó API-Football ni se imputaron valores ausentes.
+
+### 7.2 Resultado global del inventario
+
+| Indicador | Resultado |
+|---|---:|
+| Grupos equipo-liga-temporada identificables | 10.232 |
+| IDs de equipo distintos | 6.441 |
+| Pares liga-temporada | 685 |
+| Grupos con al menos 3 partidos registrados | 4.684 |
+| Grupos con al menos 3 partidos con bloque estadístico | 1.207 |
+| Grupos con cobertura estadística completa (bloque presente en todos sus partidos) | 1.581 |
+| Grupos sin ningún bloque estadístico | 8.308 |
+| Grupos con cobertura parcial | 343 |
+
+Los grupos con al menos tres observaciones por mercado son: córners 1.199; amarillas 1.200; faltas 1.092; tiros totales 1.191; tiros a puerta 1.199; rojas 719. El umbral de tres se usa aquí solo como descriptor de inventario, no como tamaño muestral suficiente para publicar predicciones.
+
+**Lectura importante:** la presencia de un objeto `estadisticas` no garantiza que todos sus campos estén completos. La disponibilidad se debe evaluar por mercado y por lado del partido. En particular, las tarjetas rojas tienen menos observaciones que los demás mercados. Un grupo con cero registros estadísticos no debe convertirse en una media cero.
+
+### 7.3 Primera A de Colombia — temporada 2026
+
+El archivo contiene 20 grupos equipo-temporada para Primera A 2026. En todos, el bloque estadístico está presente en cada partido registrado en el histórico consultado. La tabla siguiente muestra el número de partidos del equipo y las observaciones no nulas por mercado:
+
+| Equipo | Partidos | Córners | Amarillas | Faltas | Tiros | A puerta | Rojas |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Santa Fe | 15 | 15 | 15 | 15 | 15 | 15 | 6 |
+| Deportivo Cali | 15 | 15 | 15 | 13 | 15 | 15 | 7 |
+| Atlético Nacional | 15 | 15 | 15 | 15 | 15 | 15 | 6 |
+| Once Caldas | 14 | 14 | 14 | 14 | 14 | 14 | 6 |
+| América de Cali | 13 | 13 | 13 | 11 | 13 | 13 | 7 |
+| Bucaramanga | 13 | 13 | 13 | 11 | 13 | 13 | 5 |
+| Millonarios | 12 | 12 | 12 | 10 | 12 | 12 | 4 |
+| Independiente Medellín | 11 | 11 | 11 | 11 | 11 | 11 | 5 |
+| Alianza Valledupar | 10 | 10 | 10 | 10 | 10 | 10 | 5 |
+| Cúcuta | 10 | 10 | 10 | 10 | 10 | 10 | 3 |
+| Deportivo Pasto | 10 | 10 | 10 | 10 | 10 | 10 | 3 |
+| Deportes Tolima | 10 | 10 | 10 | 10 | 10 | 10 | 4 |
+| Chicó | 10 | 10 | 10 | 10 | 10 | 10 | 2 |
+| Jaguares | 10 | 10 | 10 | 10 | 10 | 10 | 3 |
+| Águilas Doradas | 10 | 10 | 10 | 10 | 10 | 10 | 2 |
+| Deportivo Pereira | 10 | 10 | 10 | 10 | 10 | 10 | 6 |
+| Llaneros | 9 | 9 | 9 | 9 | 9 | 9 | 4 |
+| Fortaleza FC | 9 | 9 | 9 | 9 | 9 | 9 | 4 |
+| Internacional de Bogotá | 7 | 7 | 7 | 7 | 7 | 7 | 3 |
+| Junior | 7 | 7 | 7 | 7 | 7 | 7 | 1 |
+
+**Interpretación:** la cobertura de Primera A 2026 es prometedora para explorar córners, amarillas, tiros totales y tiros a puerta en este subconjunto histórico. Faltas tiene faltantes puntuales en Deportivo Cali, América, Bucaramanga y Millonarios. Rojas tiene una muestra mucho menor por equipo. Esto no demuestra cobertura equivalente en otras temporadas ni valida ningún modelo o mercado.
+
+### 7.4 Reconciliación del bloque de jugadores
+
+Se revisaron de nuevo los 1.617 fixtures de `datos/datos_jugadores.json`:
+
+| Sección | Disponible | Consultado sin datos | Sin bloque/registro |
+|---|---:|---:|---:|
+| Alineaciones | 93 | 117 | 1.407 |
+| Bajas | 104 | 1.422 | 91 |
+| Rendimiento individual | 90 | 195 | 1.332 |
+
+En `datos/estadisticas_jugadores_temporada.json` se mantienen 351 registros equipo-competición-temporada: 230 completos, 116 reintentables y 5 pendientes. Hay 7.146 filas de jugadores distribuidas en 235 registros con jugadores. Estas filas no equivalen por sí solas a 7.146 jugadores con minutos o estadísticas útiles; esa calidad debe medirse campo por campo.
+
+### 7.5 Resultado y límites
+
+- **Completado:** inventario por equipo, liga y temporada para los datos históricos ya almacenados.
+- **Completado:** desglose de mercados por equipo para Primera A 2026.
+- **Pendiente:** exportación exhaustiva de todos los 10.232 grupos a un artefacto tabular y evaluación de cobertura por temporada en cada competición prioritaria.
+- **Pendiente:** cruzar la cobertura de equipos con la calidad temporal y la disponibilidad prepartido; la cobertura retrospectiva no prueba que el dato estuviera disponible antes del inicio.
+- **Sin cambios operativos:** no se modificaron motor, filtros, probabilidades, cuotas, Telegram, workflows ni los módulos VORTEX/NÉBULA. No se hicieron llamadas API.
+
+**Estado P0 actualizado:** inventario histórico por equipo-liga-temporada completado a nivel agregado; la fase de validación y cualquier habilitación de señales siguen bloqueadas hasta pruebas cronológicas fuera de muestra.
