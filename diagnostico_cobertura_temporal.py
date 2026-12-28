@@ -80,9 +80,9 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
 
     registros = list(unicos.values())
     capturas = [p["_captured"] for p in registros]
-    if not capturas:
-        raise ValueError("No hay registros con estadísticas y captura temporal válida")
-    primera_captura = min(capturas)
+    # Un histórico sin capturas válidas también debe producir un diagnóstico:
+    # significa cero antecedentes temporalmente demostrables, no un fallo del script.
+    primera_captura = min(capturas) if capturas else None
 
     # Los objetivos son etiquetas/resultados a evaluar: su captura puede ser
     # posterior al kickoff. Solo los ANTECEDENTES necesitan captura prepartido.
@@ -213,7 +213,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "version": 1,
         "fuente": "datos/historico_resultados.json",
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
-        "primera_captura_estadistica_utc": primera_captura.isoformat(),
+        "primera_captura_estadistica_utc": primera_captura.isoformat() if primera_captura else None,
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
         "fixtures_prioritarios_unicos_con_kickoff_valido": len(todos_prioritarios),
         "fixtures_prioritarios_con_estadisticas_objetivo": len(objetivos),
