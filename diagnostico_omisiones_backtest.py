@@ -113,6 +113,7 @@ def ejecutar(datos):
 
     resumen = {}
     objetivos_sin_llamadas = 0
+    llamadas_faltantes_por_familia = Counter()
     for familia, (nombre, campo) in FAMILIAS.items():
         resumen[familia] = {
             "nombre": nombre, "objetivos_evaluados": 0,
@@ -131,6 +132,9 @@ def ejecutar(datos):
         llamadas_objetivo = grupos.pop(0) if grupos else {}
         if not llamadas_objetivo:
             objetivos_sin_llamadas += 1
+        for familia_esperada in FAMILIAS:
+            if familia_esperada not in llamadas_objetivo:
+                llamadas_faltantes_por_familia[familia_esperada] += 1
         liga = str(partido.get("liga_id") or "sin_liga")
         est = partido.get("estadisticas") or {}
         for familia, (_, campo) in FAMILIAS.items():
@@ -207,6 +211,7 @@ def ejecutar(datos):
         "tipo": "diagnostico_offline_solo_lectura",
         "partidos_con_estadisticas_normalizados": len(objetivos),
         "objetivos_sin_llamadas_motor": objetivos_sin_llamadas,
+        "llamadas_faltantes_por_familia": dict(llamadas_faltantes_por_familia),
         "llamadas_motor_sin_objetivo": sum(len(grupos) for grupos in llamadas.values()),
         "partidos_con_pronostico_backtest": informe.get("partidos_con_pronosticos_generados", 0),
         "partidos_sin_pronostico_backtest": informe.get("partidos_sin_muestra_suficiente", 0),
