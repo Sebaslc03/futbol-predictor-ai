@@ -30,6 +30,30 @@ class AuditoriaP2Tests(unittest.TestCase):
         s["values"]["home"] = 7
         self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
 
+    def test_metadatos_criticos_alterados_no_pasan(self):
+        cambios = {
+            "fixture_id": 12,
+            "league_id": 23,
+            "season": 2025,
+            "home_team_id": 9,
+            "away_team_id": 8,
+            "kickoff_at": "2027-01-02T18:00:00Z",
+            "family": "yellows",
+            "source": "otra_fuente",
+            "source_record_id": "registro-2",
+            "retrieved_at": "2026-01-02T18:00:00Z",
+            "observed_at": "2026-01-01T12:00:00Z",
+            "window": "T-12h",
+            "status": "partial",
+            "timestamp_quality": "provider_observed",
+            "request_id": "req-2",
+        }
+        for campo, valor in cambios.items():
+            with self.subTest(campo=campo):
+                s = self.snapshot()
+                s[campo] = valor
+                self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
+
     def test_timestamp_igual_o_despues_rechazado(self):
         for ts in ("2027-01-01T18:00:00Z", "2027-01-01T18:01:00Z"):
             s = self.snapshot()
