@@ -33,7 +33,8 @@ def validar_snapshot(snapshot: Any, fixture_id_objetivo: Any) -> tuple[bool, str
     if missing:
         return False, "campos_obligatorios_ausentes:" + ",".join(sorted(missing))
 
-    if snapshot.get("schema_version") != 1:
+    version = snapshot.get("schema_version")
+    if type(version) is not int or version != 1:
         return False, "version_esquema_no_soportada"
     if fixture_id_objetivo is None or str(snapshot.get("fixture_id")) != str(fixture_id_objetivo):
         return False, "fixture_no_coincide"
@@ -62,10 +63,11 @@ def validar_snapshot(snapshot: Any, fixture_id_objetivo: Any) -> tuple[bool, str
         return False, "tipo_dato_ausente"
 
     status = snapshot.get("status")
-    if status not in ESTADOS:
+    # Validar el tipo antes de consultar el set evita TypeError con listas/dicts.
+    if not isinstance(status, str) or status not in ESTADOS:
         return False, "estado_no_reconocido"
     if status != "available":
-        return False, "estado_no_utilizable:" + str(status)
+        return False, "estado_no_utilizable:" + status
 
     payload = snapshot.get("payload")
     if payload is None or payload == {} or payload == [] or payload == "":
