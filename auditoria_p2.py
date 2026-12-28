@@ -1,4 +1,4 @@
-"""Auditoria e idempotencia P2 offline; no persiste ni realiza consultas."""
+""""Auditoria e idempotencia P2 offline; no persiste ni realiza consultas."""
 import hashlib
 import json
 from adaptador_reloj_p2 import instante
@@ -40,6 +40,8 @@ def validar_auditoria_p2(snapshot):
         return False, "entidad_o_familia_invalida"
     if not isinstance(snapshot["source"], str) or not snapshot["source"].strip():
         return False, "fuente_invalida"
+    if not isinstance(snapshot["request_id"], str) or not snapshot["request_id"].strip():
+        return False, "solicitud_invalida"
     if snapshot["window"] not in VENTANAS or snapshot["status"] not in ESTADOS:
         return False, "ventana_o_estado_invalido"
     k, r = instante(snapshot["kickoff_at"]), instante(snapshot["retrieved_at"])
