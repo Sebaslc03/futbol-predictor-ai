@@ -113,7 +113,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         rows = [{
             "modelo_version": cerebro.VERSION, "resultado": 1,
-            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00"
+            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00",
             "fixture_id": str(i), "probabilidad_base_cerebro": 70,
             "capturado_en": "2026-12-16T11:00:00+00:00", "evaluado_en": "2026-12-16T14:00:00+00:00",
         } for i in range(19)]
