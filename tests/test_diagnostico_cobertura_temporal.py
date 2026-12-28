@@ -32,8 +32,9 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         family = result["familias"]["corners"]["resumen"]
         self.assertEqual(family["objetivos"], 4)
         self.assertEqual(family["cumplen_todos_los_minimos"], 0)
-        self.assertEqual(family["falla_local"], 4)
-        self.assertEqual(family["falla_visitante"], 4)
+        self.assertEqual(family["falla_local"], 3)
+        self.assertEqual(family["falla_visitante"], 3)
+        self.assertEqual(family["ambos_equipos_minimo"], 1)
         self.assertEqual(family["falla_referencia"], 4)
         self.assertEqual(family["dato_completo_objetivo"], 4)
         self.assertEqual(result["fixtures_prioritarios_con_estadisticas_objetivo"], 4)
