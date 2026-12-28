@@ -1,4 +1,4 @@
-"""Puerta de historial P2 para antecedentes ya validados."""
+""""Puerta de historial P2 para antecedentes ya validados."""
 from adaptador_reloj_p2 import instante
 from validar_valores_p2 import validar_valores_p2
 
@@ -18,12 +18,23 @@ def evaluar_historial_p2(objetivo, antecedentes):
         return False, "objetivo_invalido"
     if not corte or any(not id_valido(objetivo.get(c)) for c in campos) or objetivo["home_team_id"] == objetivo["away_team_id"]:
         return False, "objetivo_invalido"
-    locales, visitantes, referencia, vistos = set(), set(), set(), {}
+    locales, visitantes, referencia, vistos, duplicados = set(), set(), set(), {}, {}
     for a in antecedentes:
-        if not isinstance(a, dict) or a.get("status") != "available":
+        if not isinstance(a, dict):
             continue
         fid = a.get("fixture_id")
         if not id_valido(fid) or fid == objetivo["fixture_id"] or a.get("family") != familia:
+            continue
+        # Detectar conflictos antes de filtrar status o timestamps: una copia
+        # incompleta/no disponible no debe ocultar otra versión del mismo fixture.
+        huella_bruta = tuple(repr(a.get(c)) for c in (
+            "home_team_id", "away_team_id", "league_id", "status", "kickoff_at",
+            "finished_at", "retrieved_at", "observed_at", "values"
+        ))
+        if fid in duplicados and duplicados[fid] != huella_bruta:
+            return False, "fixture_duplicado_conflictivo"
+        duplicados[fid] = huella_bruta
+        if a.get("status") != "available":
             continue
         inicio, fin, recuperado = (instante(a.get(c)) for c in ("kickoff_at", "finished_at", "retrieved_at"))
         observado = instante(a.get("observed_at")) if a.get("observed_at") is not None else None
@@ -46,3 +57,4 @@ def evaluar_historial_p2(objetivo, antecedentes):
             referencia.add(fid)
     return (len(locales) >= 3 and len(visitantes) >= 3 and len(referencia) >= 8,
             {"local": len(locales), "visitante": len(visitantes), "referencia": len(referencia)})
+"
