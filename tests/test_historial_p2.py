@@ -46,6 +46,13 @@ class HistorialP2Tests(unittest.TestCase):
         b = self.base() + [self.registro(1, home=5)]
         self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
 
+    def test_familia_no_textual_bloquea_sin_excepcion(self):
+        for familia in (None, {}, [], 1, True):
+            with self.subTest(familia=familia):
+                objetivo = self.objetivo()
+                objetivo["family"] = familia
+                self.assertEqual(evaluar_historial_p2(objetivo, self.base()), (False, "objetivo_invalido"))
+
 
 if __name__ == "__main__":
     unittest.main()
