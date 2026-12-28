@@ -7,10 +7,14 @@ def evaluar_historial_p2(objetivo, antecedentes):
     if not isinstance(objetivo, dict) or not isinstance(antecedentes, list):
         return False, "entrada_invalida"
     corte = instante(objetivo.get("kickoff_at"))
+
     def id_valido(v):
         return type(v) is int and v > 0
+
     campos = ("fixture_id", "home_team_id", "away_team_id", "league_id")
-    if objetivo.get("family") not in {"corners", "yellows", "shots_on_target", "total_shots", "fouls"}:
+    familia = objetivo.get("family")
+    familias = {"corners", "yellows", "shots_on_target", "total_shots", "fouls"}
+    if not isinstance(familia, str) or familia not in familias:
         return False, "objetivo_invalido"
     if not corte or any(not id_valido(objetivo.get(c)) for c in campos) or objetivo["home_team_id"] == objetivo["away_team_id"]:
         return False, "objetivo_invalido"
@@ -19,7 +23,7 @@ def evaluar_historial_p2(objetivo, antecedentes):
         if not isinstance(a, dict) or a.get("status") != "available":
             continue
         fid = a.get("fixture_id")
-        if not id_valido(fid) or fid == objetivo["fixture_id"] or a.get("family") != objetivo.get("family"):
+        if not id_valido(fid) or fid == objetivo["fixture_id"] or a.get("family") != familia:
             continue
         inicio, fin, recuperado = (instante(a.get(c)) for c in ("kickoff_at", "finished_at", "retrieved_at"))
         observado = instante(a.get("observed_at")) if a.get("observed_at") is not None else None
