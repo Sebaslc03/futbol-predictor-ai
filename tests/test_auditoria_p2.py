@@ -34,6 +34,22 @@ class AuditoriaP2Tests(unittest.TestCase):
         s["timestamp_quality"] = "provider_observed"
         self.assertEqual(validar_auditoria_p2(s), (False, "calidad_temporal_inconsistente"))
 
+    def test_rechaza_version_booleano(self):
+        s = self.snapshot()
+        s["schema_version"] = True
+        self.assertEqual(validar_auditoria_p2(s), (False, "identificador_o_version_invalido"))
+
+    def test_rechaza_familia_de_tipo_incorrecto(self):
+        s = self.snapshot()
+        s["family"] = []
+        self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
+
+    def test_rechaza_ventana_y_estado_de_tipo_incorrecto(self):
+        for campo in ("window", "status", "timestamp_quality", "payload_hash"):
+            s = self.snapshot()
+            s[campo] = []
+            self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
+
     def test_no_acepta_id_booleano(self):
         s = self.snapshot()
         s["fixture_id"] = True
