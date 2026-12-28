@@ -23,7 +23,7 @@ def evaluar_historial_p2(objetivo, antecedentes):
             continue
         inicio, fin, recuperado = (instante(a.get(c)) for c in ("kickoff_at", "finished_at", "retrieved_at"))
         observado = instante(a.get("observed_at")) if a.get("observed_at") is not None else None
-        if not inicio or not fin or not recuperado or not inicio < fin <= corte or not inicio < recuperado < corte:
+        if not inicio or not fin or not recuperado or not inicio < fin <= recuperado < corte:
             continue
         if a.get("observed_at") is not None and (not observado or not inicio < observado <= recuperado):
             continue
