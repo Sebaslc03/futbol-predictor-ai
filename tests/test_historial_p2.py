@@ -17,6 +17,14 @@ class HistorialP2Tests(unittest.TestCase):
     def test_338(self):
         self.assertEqual(evaluar_historial_p2(self.objetivo(), self.base()), (True, dict(local=3, visitante=3, referencia=8)))
 
+    def test_duplicado_equivalente_con_orden_distinto_no_bloquea(self):
+        b = self.base()
+        duplicado = dict(b[0])
+        duplicado["values"] = {"away": 1, "home": 0}
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b + [duplicado])
+        self.assertTrue(ok)
+        self.assertEqual(conteos["referencia"], 8)
+
     def test_duplicados_no_inflan(self):
         b = self.base()
         ok, conteos = evaluar_historial_p2(self.objetivo(), b + b)
