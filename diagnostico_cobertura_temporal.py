@@ -64,7 +64,11 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
     # Un solo registro por fixture, igual que el criterio conservador del backtest.
     unicos: dict[str, dict[str, Any]] = {}
     for p in partidos:
-        if not isinstance(p, dict) or p.get("fixture_id") is None:
+        if (
+            not isinstance(p, dict)
+            or p.get("fixture_id") is None
+            or not isinstance(p.get("estadisticas"), dict)
+        ):
             continue
         kickoff = fecha_utc(p.get("fecha"))
         captured = fecha_utc(p.get("capturado_en"))
@@ -75,7 +79,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             unicos[key] = {**p, "_kickoff": kickoff, "_captured": captured}
 
     registros = list(unicos.values())
-    capturas = [p["_captured"] for p in registros if isinstance(p.get("estadisticas"), dict)]
+    capturas = [p["_captured"] for p in registros]
     if not capturas:
         raise ValueError("No hay registros con estadísticas y captura temporal válida")
     primera_captura = min(capturas)
@@ -182,7 +186,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "fuente": "datos/historico_resultados.json",
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat(),
-        "partidos_unicos_con_timestamps_validos": len(registros),
+        "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
         "objetivos_prioritarios_posteriores_a_primera_captura": len(objetivos),
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
