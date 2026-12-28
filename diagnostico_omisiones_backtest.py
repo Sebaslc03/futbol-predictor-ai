@@ -87,7 +87,9 @@ def ejecutar(datos):
             "estadistica_ambos_lados": 0, "estadistica_solo_local": 0,
             "estadistica_solo_visitante": 0, "estadistica_ningun_lado": 0,
             "modelo_disponible": 0, "modelo_no_disponible": 0,
+            "fallback_equipo_otras_competiciones": 0, "fallback_referencia_global": 0,
             "motivos_modelo": Counter(), "por_competicion": defaultdict(Counter),
+            "por_equipo": defaultdict(Counter),
         }
 
     for k, partido in objetivos.items():
@@ -115,22 +117,37 @@ def ejecutar(datos):
             if resultado.get("disponible"):
                 fila["modelo_disponible"] += 1
                 cont["modelo_disponible"] += 1
+                muestras = resultado.get("muestras") or {}
+                if muestras.get("origen_equipo") == "otras_competiciones_mismo_rol":
+                    fila["fallback_equipo_otras_competiciones"] += 1
+                    cont["fallback_equipo_otras_competiciones"] += 1
+                if muestras.get("origen_referencia") == "global":
+                    fila["fallback_referencia_global"] += 1
+                    cont["fallback_referencia_global"] += 1
             else:
                 fila["modelo_no_disponible"] += 1
                 cont["modelo_no_disponible"] += 1
                 for motivo in motivos_muestra(resultado):
                     fila["motivos_modelo"][motivo] += 1
                     cont[motivo] += 1
+                fila["por_equipo"][k[0]]["local_objetivo"] += 1
+                fila["por_equipo"][k[1]]["visitante_objetivo"] += 1
+                for motivo in motivos_muestra(resultado):
+                    fila["por_equipo"][k[0]][f"local_{motivo}"] += 1
+                    fila["por_equipo"][k[1]][f"visitante_{motivo}"] += 1
 
     familias = {}
     for familia, fila in resumen.items():
         familias[familia] = {
             k: v for k, v in fila.items()
-            if k not in ("motivos_modelo", "por_competicion")
+            if k not in ("motivos_modelo", "por_competicion", "por_equipo")
         }
         familias[familia]["motivos_modelo"] = dict(fila["motivos_modelo"])
         familias[familia]["por_competicion"] = {
             liga: dict(contadores) for liga, contadores in fila["por_competicion"].items()
+        }
+        familias[familia]["por_equipo"] = {
+            equipo: dict(contadores) for equipo, contadores in fila["por_equipo"].items()
         }
 
     return {
@@ -139,6 +156,7 @@ def ejecutar(datos):
         "partidos_con_estadisticas_normalizados": len(objetivos),
         "partidos_con_pronostico_backtest": informe.get("partidos_con_pronosticos_generados", 0),
         "partidos_sin_pronostico_backtest": informe.get("partidos_sin_muestra_suficiente", 0),
+        "partidos_excluidos_antes_del_backtest_por_sin_estadisticas": max(0, len(brutos) - len(objetivos)),
         "familias": familias,
         "limitaciones": [
             "Las llamadas del motor solo se registran para objetivos que entran al backtest con estadísticas.",
