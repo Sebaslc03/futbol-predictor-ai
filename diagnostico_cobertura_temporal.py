@@ -101,12 +101,18 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
                 "_kickoff": kickoff,
                 "_captured_objetivo": fecha_utc(p.get("capturado_en")),
             }
-    todos_prioritarios = {
-        str(p["fixture_id"]): p
-        for p in partidos
-        if isinstance(p, dict) and p.get("fixture_id") is not None
-        and p.get("liga_id") in prioridad and fecha_utc(p.get("fecha")) is not None
-    }
+    fixtures_prioritarios: set[str] = set()
+    fixtures_prioritarios_con_estadisticas: set[str] = set()
+    for p in partidos:
+        if (
+            not isinstance(p, dict) or p.get("fixture_id") is None
+            or p.get("liga_id") not in prioridad or fecha_utc(p.get("fecha")) is None
+        ):
+            continue
+        key = str(p["fixture_id"])
+        fixtures_prioritarios.add(key)
+        if isinstance(p.get("estadisticas"), dict):
+            fixtures_prioritarios_con_estadisticas.add(key)
     objetivos = list(objetivos_unicos.values())
     objetivos.sort(key=lambda p: (p["_kickoff"], str(p.get("fixture_id"))))
 
@@ -240,10 +246,10 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat() if primera_captura else None,
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
-        "fixtures_prioritarios_unicos_con_kickoff_valido": len(todos_prioritarios),
+        "fixtures_prioritarios_unicos_con_kickoff_valido": len(fixtures_prioritarios),
         "fixtures_prioritarios_con_estadisticas_objetivo": len(objetivos),
-        "fixtures_prioritarios_sin_estadisticas_objetivo": sum(
-            1 for p in todos_prioritarios.values() if not isinstance(p.get("estadisticas"), dict)
+        "fixtures_prioritarios_sin_estadisticas_objetivo": len(
+            fixtures_prioritarios - fixtures_prioritarios_con_estadisticas
         ),
         "objetivos_con_captura_propia_valida": sum(1 for p in objetivos if p["_captured_objetivo"] is not None),
         "objetivos_con_captura_propia_ausente_o_invalida": sum(1 for p in objetivos if p["_captured_objetivo"] is None),
