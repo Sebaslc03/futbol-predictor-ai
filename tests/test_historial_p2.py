@@ -1,4 +1,5 @@
 import unittest
+from auditoria_p2 import hash_payload, contenido_integridad
 from historial_p2 import evaluar_historial_p2
 
 
@@ -7,8 +8,15 @@ class HistorialP2Tests(unittest.TestCase):
         return dict(fixture_id=100, home_team_id=1, away_team_id=2, league_id=10, family="corners", kickoff_at="2026-01-10T00:00:00Z")
 
     def registro(self, fid, home=3, away=4, liga=10, **cambios):
-        a = dict(fixture_id=fid, home_team_id=home, away_team_id=away, league_id=liga, family="corners", status="available", values=dict(home=0, away=1), kickoff_at="2026-01-01T00:00:00Z", finished_at="2026-01-01T02:00:00Z", retrieved_at="2026-01-02T00:00:00Z")
+        a = dict(fixture_id=fid, home_team_id=home, away_team_id=away, league_id=liga,
+                 family="corners", status="available", values=dict(home=0, away=1),
+                 kickoff_at="2026-01-01T00:00:00Z", finished_at="2026-01-01T02:00:00Z",
+                 retrieved_at="2026-01-02T00:00:00Z", source="synthetic",
+                 source_record_id=f"record-{fid}", request_id=f"request-{fid}",
+                 payload={"provider_fixture": fid}, observed_at=None,
+                 timestamp_quality="retrieval_only", payload_hash="")
         a.update(cambios)
+        a["payload_hash"] = hash_payload(contenido_integridad(a))
         return a
 
     def base(self):
@@ -21,6 +29,7 @@ class HistorialP2Tests(unittest.TestCase):
         b = self.base()
         duplicado = dict(b[0])
         duplicado["values"] = {"away": 1, "home": 0}
+        duplicado["payload_hash"] = hash_payload(contenido_integridad(duplicado))
         ok, conteos = evaluar_historial_p2(self.objetivo(), b + [duplicado])
         self.assertTrue(ok)
         self.assertEqual(conteos["referencia"], 8)
@@ -58,6 +67,7 @@ class HistorialP2Tests(unittest.TestCase):
     def test_recuperacion_antes_de_finalizar_se_excluye(self):
         b = self.base()
         b[0]["retrieved_at"] = "2026-01-01T01:00:00Z"
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
         ok, conteos = evaluar_historial_p2(self.objetivo(), b)
         self.assertFalse(ok)
         self.assertEqual(conteos["referencia"], 7)
@@ -77,6 +87,46 @@ class HistorialP2Tests(unittest.TestCase):
                 objetivo = self.objetivo()
                 objetivo["family"] = familia
                 self.assertEqual(evaluar_historial_p2(objetivo, self.base()), (False, "objetivo_invalido"))
+
+    def test_sin_procedencia_no_cuenta(self):
+        for campo in ("source", "request_id", "payload", "payload_hash"):
+            with self.subTest(campo=campo):
+                b = self.base()
+                del b[0][campo]
+                ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+                self.assertFalse(ok)
+                self.assertEqual(conteos["referencia"], 7)
+
+    def test_valor_historico_modificado_sin_actualizar_hash_no_cuenta(self):
+        b = self.base()
+        b[0]["values"]["home"] = 99
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
+    def test_metadato_historico_modificado_sin_actualizar_hash_no_cuenta(self):
+        b = self.base()
+        b[0]["source"] = "forged-source"
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
+    def test_finalizacion_posterior_a_recepcion_no_cuenta(self):
+        b = self.base()
+        b[0]["finished_at"] = "2026-01-03T00:00:00Z"
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
+    def test_observacion_fuera_del_intervalo_no_cuenta(self):
+        b = self.base()
+        b[0]["observed_at"] = "2026-01-01T01:00:00Z"
+        b[0]["timestamp_quality"] = "provider_observed"
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
 
 
 if __name__ == "__main__":
