@@ -185,3 +185,16 @@ En `datos/estadisticas_jugadores_temporada.json` se mantienen 351 registros equi
 - **Sin cambios operativos:** no se modificaron motor, filtros, probabilidades, cuotas, Telegram, workflows ni los módulos VORTEX/NÉBULA. No se hicieron llamadas API.
 
 **Estado P0 actualizado:** inventario histórico por equipo-liga-temporada completado a nivel agregado; la fase de validación y cualquier habilitación de señales siguen bloqueadas hasta pruebas cronológicas fuera de muestra.
+
+
+### 7.6 Artefacto tabular exhaustivo
+
+Se generó `docs/auditoria_p0_cobertura_equipo_temporada.csv` con 10.232 filas de datos y 22 columnas. Cada fila representa una combinación liga-temporada-equipo e incluye identificadores, nombre, partidos registrados, partidos con bloque estadístico, porcentaje de cobertura del bloque, observaciones y faltantes para los seis mercados, y estado de cobertura.
+
+El CSV se generó exclusivamente desde `datos/historico_resultados.json` de `main`. Se verificó que no hubo apariciones excluidas por falta de identificadores. La suma de observaciones reproduce las cifras históricas auditadas: córners 9.286; amarillas 9.278; faltas 8.286; tiros totales 9.258; tiros a puerta 9.288; rojas 4.536.
+
+El porcentaje corresponde únicamente a la presencia del bloque estadístico, no a la calidad de cada mercado ni a la disponibilidad prepartido. Los faltantes son partidos registrados menos observaciones no nulas por mercado. El archivo no incluye cuotas, datos personales ni valores imputados.
+
+**Commit del artefacto:** `4cba711263ce16c1e179d7a0703a343966ba4ca2`.
+
+El inventario tabular exhaustivo queda completado. Quedan pendientes la validación temporal de los datos, la cobertura prepartido y la validación de modelos.
