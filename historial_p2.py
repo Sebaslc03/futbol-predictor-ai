@@ -27,7 +27,7 @@ def evaluar_historial_p2(objetivo, antecedentes):
             continue
         # Detectar conflictos antes de filtrar status o timestamps: una copia
         # incompleta/no disponible no debe ocultar otra versión del mismo fixture.
-        huella_bruta = tuple(repr(a.get(c)) for c in (
+        huella_bruta = tuple(a.get(c) for c in (
             "home_team_id", "away_team_id", "league_id", "status", "kickoff_at",
             "finished_at", "retrieved_at", "observed_at", "values"
         ))
