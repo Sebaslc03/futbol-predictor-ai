@@ -10,6 +10,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
                 "local_id": local_id, "visitante_id": visitante_id,
                 "local": f"Equipo {local_id}", "visitante": f"Equipo {visitante_id}",
                 "goles_local": 1, "goles_visitante": 0,
+                "capturado_en": (fecha + timedelta(hours=1)).isoformat(),
                 "estadisticas": {"local": {k:v[0] for k,v in valores.items()},
                                  "visitante": {k:v[1] for k,v in valores.items()}}}
 
@@ -18,6 +19,18 @@ class BacktestEstadisticasTests(unittest.TestCase):
         for i in range(4):ps.append(self.partido(i+1,start+timedelta(days=i),1,100+i))
         for i in range(4):ps.append(self.partido(i+5,start+timedelta(days=4+i),200+i,2))
         return ps,start+timedelta(days=8)
+
+    def test_historial_prepartido_excluye_capturas_tardias_o_ausentes(self):
+        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        filas = [
+            {"fixture_id": 1, "capturado_en": "2026-01-04T20:00:00Z"},
+            {"fixture_id": 2, "capturado_en": "2026-01-05T00:00:00Z"},
+            {"fixture_id": 3},
+            {"fixture_id": 4, "capturado_en": "2026-01-06T00:00:00Z"},
+            {"fixture_id": 5, "capturado_en": "2026-01-04T20:00:00"},
+        ]
+        validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
+        self.assertEqual([x["fixture_id"] for x in validas], [1])
 
     def test_genera_mercados_con_datos_previos(self):
         ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
