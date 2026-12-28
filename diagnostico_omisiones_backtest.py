@@ -44,9 +44,15 @@ def motivos_muestra(resultado):
 def ejecutar(datos):
     brutos = datos if isinstance(datos, list) else datos.get("partidos", [])
     objetivos = {}
+    normalizados_sin_estadisticas = 0
+    registros_no_normalizables = 0
     for bruto in brutos:
         partido = motor.normalizar_historico(bruto)
-        if partido is None or not partido.get("estadisticas"):
+        if partido is None:
+            registros_no_normalizables += 1
+            continue
+        if not partido.get("estadisticas"):
+            normalizados_sin_estadisticas += 1
             continue
         k = clave(partido["local_id"], partido["visitante_id"],
                   partido["fecha"], partido.get("liga_id"))
@@ -156,7 +162,8 @@ def ejecutar(datos):
         "partidos_con_estadisticas_normalizados": len(objetivos),
         "partidos_con_pronostico_backtest": informe.get("partidos_con_pronosticos_generados", 0),
         "partidos_sin_pronostico_backtest": informe.get("partidos_sin_muestra_suficiente", 0),
-        "partidos_excluidos_antes_del_backtest_por_sin_estadisticas": max(0, len(brutos) - len(objetivos)),
+        "registros_fuente_no_normalizables": registros_no_normalizables,
+        "partidos_normalizados_sin_estadisticas": normalizados_sin_estadisticas,
         "familias": familias,
         "limitaciones": [
             "Las llamadas del motor solo se registran para objetivos que entran al backtest con estadísticas.",
