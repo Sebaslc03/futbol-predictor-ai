@@ -140,11 +140,11 @@ def ejecutar(datos):
         familias[clave] = {
             "nombre": fila["nombre"],
             "evaluados": fila["evaluados"],
-            "disponibles": fila["disponibles"],
+            "modelo_disponible": fila["modelo_disponible"],\n            "objetivo_completo": fila["objetivo_completo"],\n            "evaluable": fila["evaluable"],
             "sin_estadistica_ambos_lados": fila["sin_estadistica_ambos_lados"],
             "solo_local": fila["solo_local"],
             "solo_visitante": fila["solo_visitante"],
-            "no_disponibles_por_modelo": max(0, fila["evaluados"] - fila["disponibles"]),
+            "no_disponibles_por_modelo": max(0, fila["evaluados"] - fila["modelo_disponible"]),
             "motivos": dict(fila["fallos"]),
             "por_competicion": {liga: dict(contadores)
                                 for liga, contadores in fila["por_competicion"].items()},
