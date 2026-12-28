@@ -52,11 +52,23 @@ class ValidarSnapshotsPrepartidoTests(unittest.TestCase):
         self.assertEqual(validar_snapshot(item, 77)[1], "fuente_observada_despues_de_captura")
 
     def test_rechaza_payload_vacio_y_estados_no_disponibles(self):
-        self.assertEqual(validar_snapshot(self.snapshot(payload={}), 77)[1], "payload_vacio")
+        self.assertEqual(validar_snapshot(self.snapshot(payload={}), 77)[1], "payload_vacio_o_no_estructurado")
         self.assertEqual(
             validar_snapshot(self.snapshot(status="no_data", payload=None), 77)[1],
             "estado_no_utilizable:no_data",
         )
+
+    def test_rechaza_payloads_no_estructurados(self):
+        for payload in (None, "", "   ", True, False, 0, 4.5, b"datos"):
+            with self.subTest(payload=payload):
+                self.assertEqual(
+                    validar_snapshot(self.snapshot(payload=payload), 77),
+                    (False, "payload_vacio_o_no_estructurado"),
+                )
+
+    def test_acepta_lista_o_mapeo_no_vacio(self):
+        self.assertTrue(validar_snapshot(self.snapshot(payload=[{"corners": 4}]), 77)[0])
+        self.assertTrue(validar_snapshot(self.snapshot(payload={"home": [4]}), 77)[0])
 
     def test_rechaza_estado_con_tipo_no_valido_sin_lanzar_error(self):
         for value in (None, [], {}, 7):
