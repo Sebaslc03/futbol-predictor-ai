@@ -43,6 +43,25 @@ jobs:
           python -m py_compile sistema-cuotas/proveedores.py sistema-cuotas/integrar_snapshots.py
           python -m unittest discover -s sistema-cuotas/tests -v
 
+      - name: Probar integración con snapshots reales sin consultar API
+        run: |
+          python sistema-cuotas/integrar_snapshots.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          ruta = Path("datos/cuotas_seleccionadas_sombra.json")
+          resultado = json.loads(ruta.read_text(encoding="utf-8"))
+          print("Estado:", resultado["estado"])
+          print("Partidos:", resultado["total_partidos"])
+          print("Cuotas seleccionadas:", resultado["total_cuotas_seleccionadas"])
+          print("Por proveedor:", resultado["cuotas_seleccionadas_por_casa"])
+          print("Modo:", resultado["modo"])
+          assert resultado["proveedor_principal"] == "Betano"
+          assert resultado["proveedor_respaldo"] == "1xBet"
+          assert resultado["modo"] == "sombra_sin_consultas_api_ni_publicacion"
+          PY
+
       - name: Validar JavaScript de la página
         run: |
           python - <<'PY'
