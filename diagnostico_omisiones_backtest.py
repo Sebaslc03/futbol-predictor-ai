@@ -176,8 +176,8 @@ def main():
     print("Diagnóstico P0 generado:", SALIDA)
     print("Partidos con estadísticas:", resultado["partidos_con_estadisticas_normalizados"])
     for fila in resultado["familias"].values():
-        print(f"{fila['nombre']}: {fila['disponibles']}/{fila['evaluados']} disponibles; "
-              f"{fila['no_disponibles_por_modelo']} no disponibles")
+        print(f"{fila['nombre']}: modelo disponible {fila['modelo_disponible']}/{fila['evaluados']}; "
+              f"objetivo completo {fila['objetivo_completo']}; evaluable {fila['evaluable']}")
 
 
 if __name__ == "__main__":
