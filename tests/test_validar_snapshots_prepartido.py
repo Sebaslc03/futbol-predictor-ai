@@ -58,6 +58,20 @@ class ValidarSnapshotsPrepartidoTests(unittest.TestCase):
             "estado_no_utilizable:no_data",
         )
 
+    def test_rechaza_estado_con_tipo_no_valido_sin_lanzar_error(self):
+        for value in (None, [], {}, 7):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    validar_snapshot(self.snapshot(status=value), 77),
+                    (False, "estado_no_reconocido"),
+                )
+
+    def test_rechaza_version_boolean_como_version_1(self):
+        self.assertEqual(
+            validar_snapshot(self.snapshot(schema_version=True), 77),
+            (False, "version_esquema_no_soportada"),
+        )
+
     def test_rechaza_campos_obligatorios_ausentes(self):
         item = self.snapshot()
         item.pop("source")
