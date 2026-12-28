@@ -1,0 +1,99 @@
+{
+  "plan": "contexto_completo_vortex_sin_relajar_validacion",
+  "version": 1,
+  "tipo": "especificacion_referencia_no_configuracion_runtime",
+  "separacion_fuentes": {
+    "betano": "precio y mercado de apuestas; no es fuente tecnica",
+    "one_x_bet": "precio de respaldo con timestamp; no es fuente tecnica",
+    "api_football": "fixtures, estadisticas, lineups, injuries, players, events, h2h y standings segun cobertura",
+    "vortex": "modelo y filtro de decision",
+    "nebula": "motor independiente en sombra; sin influencia en VORTEX hasta validacion independiente"
+  },
+  "cobertura_historica_equipo": {
+    "registros_cerrados_revisados": 21364,
+    "registros_con_bloque_estadisticas": 4721,
+    "observaciones_equipo": {
+      "corners": 9286,
+      "amarillas": 9278,
+      "faltas": 8286,
+      "tiros_totales": 9258,
+      "tiros_a_puerta": 9288,
+      "rojas": 4536
+    },
+    "estado_verificacion": "cifras aportadas como linea base; pendientes de reproduccion automatizada desde los archivos historicos"
+  },
+  "cobertura_contexto_jugadores": {
+    "fixtures_registrados": 1617,
+    "alineaciones_disponibles": 92,
+    "bajas_disponibles": 104,
+    "rendimiento_individual_disponible": 90,
+    "competiciones_temporada": {
+      "total": 346,
+      "completas": 230,
+      "reintentables": 114,
+      "pendientes": 2
+    },
+    "filas_jugadores_aprox": 7086,
+    "estado_verificacion": "cifras aportadas como linea base; pendientes de auditoria local"
+  },
+  "huecos_prioritarios": [
+    {
+      "tema": "arbitro",
+      "estado": "solo nombre en fixture; sin modelo historico disciplinar validado"
+    },
+    {
+      "tema": "faltas",
+      "estado": "cobertura inferior a corners y amarillas; requiere completar recoleccion solo con fuentes y presupuesto autorizados"
+    },
+    {
+      "tema": "alineaciones",
+      "estado": "parcial; se capturan cerca del inicio pero aun no ajustan probabilidad"
+    },
+    {
+      "tema": "bajas",
+      "estado": "parcial; deben ponderarse por posicion e importancia antes de cualquier factor"
+    },
+    {
+      "tema": "refuerzo_contextual",
+      "estado": "contexto capturado en sombra; ajuste_probabilidades.aplicado=false"
+    }
+  ],
+  "validacion_obligatoria": {
+    "criterios": [
+      "Brier",
+      "Log Loss",
+      "ECE",
+      "skill_brier_vs_base",
+      "acierto_por_banda",
+      "walk_forward_cronologico"
+    ],
+    "principio": "ningun factor entra a senal publica si no mejora la prueba temporal fuera de muestra",
+    "filtros_no_relajar": {
+      "cuota_minima": 1.5,
+      "ev_minimo_pct": 3.0,
+      "probabilidad_minima_pct": 65.0,
+      "edad_maxima_cuota_minutos": 10,
+      "ventana_maxima_horas": 72
+    },
+    "controles_adicionales": [
+      "mercado y linea exacta validados",
+      "margen de la casa descontado al estimar probabilidad implicita",
+      "correlacion entre selecciones controlada",
+      "datos ausentes tratados como desconocidos, nunca como cero",
+      "cuotas siempre con proveedor y timestamp; nunca reutilizar cuota historica como vigente"
+    ]
+  },
+  "etapas": [
+    "P0 inventario y panel de cobertura por liga y mercado",
+    "P1 dossier de contexto en sombra sin modificar probabilidades",
+    "P2 backtest walk-forward por corners, amarillas, faltas y tiros",
+    "P3 incorporar solo factores con mejora demostrada de Brier/ECE fuera de muestra",
+    "P4 cruzar probabilidad validada con cuota fresca, EV positivo y control de correlacion y stake"
+  ],
+  "restricciones_operativas": [
+    "no modificar produccion ni fusionar esta PR sin aprobacion explicita",
+    "no ejecutar colectores, workflows ni solicitudes API-Football adicionales sin explicar consumo y obtener aprobacion",
+    "no cambiar filtros, motor de decisiones, Telegram ni publicacion durante P0-P2",
+    "VORTEX y NEBULA conservan historiales, modelos y decisiones independientes"
+  ]
+}
