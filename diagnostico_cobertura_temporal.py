@@ -84,6 +84,11 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         raise ValueError("No hay registros con estadísticas y captura temporal válida")
     primera_captura = min(capturas)
 
+    todos_prioritarios = [
+        p for p in partidos
+        if isinstance(p, dict) and p.get("liga_id") in prioridad
+        and fecha_utc(p.get("fecha")) is not None
+    ]
     objetivos = [
         p for p in registros
         if p.get("liga_id") in prioridad
@@ -131,6 +136,11 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             resumen["referencia_minimo"] += int(pass_ref)
             resumen["ambos_equipos_minimo"] += int(pass_home and pass_away)
             resumen["cumplen_todos_los_minimos"] += int(passed)
+            resumen["falla_local"] += int(not pass_home)
+            resumen["falla_visitante"] += int(not pass_away)
+            resumen["falla_referencia"] += int(not pass_ref)
+            resumen["fallan_local_y_visitante"] += int(not pass_home and not pass_away)
+            resumen["fallan_equipos_y_referencia"] += int(not pass_home and not pass_away and not pass_ref)
             resumen["sin_historial_local"] += int(home_n == 0)
             resumen["sin_historial_visitante"] += int(away_n == 0)
             resumen["sin_referencia"] += int(league_n == 0)
@@ -189,7 +199,10 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat(),
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
-        "objetivos_prioritarios_con_estadisticas": len(objetivos),
+        "registros_prioritarios_con_kickoff_valido": len(todos_prioritarios),
+        "registros_prioritarios_con_estadisticas": sum(1 for p in todos_prioritarios if isinstance(p.get("estadisticas"), dict)),
+        "registros_prioritarios_sin_estadisticas": sum(1 for p in todos_prioritarios if not isinstance(p.get("estadisticas"), dict)),
+        "objetivos_prioritarios_con_estadisticas_y_timestamps_validos": len(objetivos),
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
