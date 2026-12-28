@@ -38,6 +38,30 @@ jobs:
           python -m py_compile descargar_partidos.py recolector_historico.py recolector_datos_jugadores.py recolector_estadisticas_jugadores.py diagnostico_estadisticas.py contexto_jugadores.py motor_predicciones.py motor_en_directo.py actualizar_cuotas_bet365.py detectar_errores_cuota.py seguimiento_predicciones.py calibrar_probabilidades.py analisis_rendimiento.py analisis_valor_cuotas.py resultados_telegram.py alertas_telegram.py backtest_historico.py backtest_impacto_jugadores.py captura_snapshots_jugadores.py cerebro_sombra.py
 
 
+      - name: Validar integrador aislado Betano y 1xBet
+        run: |
+          python -m py_compile sistema-cuotas/proveedores.py sistema-cuotas/integrar_snapshots.py
+          python -m unittest discover -s sistema-cuotas/tests -v
+
+      - name: Probar integración con snapshots reales sin consultar API
+        run: |
+          python sistema-cuotas/integrar_snapshots.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          ruta = Path("datos/cuotas_seleccionadas_sombra.json")
+          resultado = json.loads(ruta.read_text(encoding="utf-8"))
+          print("Estado:", resultado["estado"])
+          print("Partidos:", resultado["total_partidos"])
+          print("Cuotas seleccionadas:", resultado["total_cuotas_seleccionadas"])
+          print("Por proveedor:", resultado["cuotas_seleccionadas_por_casa"])
+          print("Modo:", resultado["modo"])
+          assert resultado["proveedor_principal"] == "Betano"
+          assert resultado["proveedor_respaldo"] == "1xBet"
+          assert resultado["modo"] == "sombra_sin_consultas_api_ni_publicacion"
+          PY
+
       - name: Validar JavaScript de la página
         run: |
           python - <<'PY'

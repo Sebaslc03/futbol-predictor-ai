@@ -2,20 +2,9 @@ name: Actualizar cuotas reales 1xBet
 
 'on':
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/actualizar-cuotas-1xbet.yml'
-      - 'actualizar_cuotas_1xbet.py'
-      - 'seguimiento_cuotas_telegram.py'
-      - 'tests/test_actualizar_cuotas_1xbet.py'
-      - 'tests/test_seguimiento_cuotas_telegram.py'
-  schedule:
-    # Respaldo horario; el ciclo principal llega al completar la actualización en directo.
-    - cron: '0,15,30,45 * * * *'
   workflow_run:
     workflows:
-      - Ejecutar motor VORTEX AI
+      - Actualizar cuotas Betano (principal)
     types: [completed]
 permissions:
   contents: write
@@ -23,7 +12,7 @@ permissions:
 
 jobs:
   actualizar-cuotas:
-    if: false # PAUSA TEMPORAL: conservar el workflow y sus datos; no consultar cuotas.
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -47,7 +36,7 @@ jobs:
       - name: Consultar cuotas reales 1xBet
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '12'
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '5'
           VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '5'
         run: python -u actualizar_cuotas_1xbet.py
 
