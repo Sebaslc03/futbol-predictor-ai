@@ -136,11 +136,21 @@ def ejecutar(datos):
                 for motivo in motivos_muestra(resultado):
                     fila["motivos_modelo"][motivo] += 1
                     cont[motivo] += 1
-                fila["por_equipo"][k[0]]["local_objetivo"] += 1
-                fila["por_equipo"][k[1]]["visitante_objetivo"] += 1
-                for motivo in motivos_muestra(resultado):
-                    fila["por_equipo"][k[0]][f"local_{motivo}"] += 1
-                    fila["por_equipo"][k[1]][f"visitante_{motivo}"] += 1
+                muestras = resultado.get("muestras") or {}
+                local_n = int(muestras.get("local") or 0)
+                visitante_n = int(muestras.get("visitante") or 0)
+                referencia_n = int(muestras.get("referencia") or 0)
+                fila["por_equipo"][k[0]]["objetivo_local"] += 1
+                fila["por_equipo"][k[1]]["objetivo_visitante"] += 1
+                fila["por_equipo"][k[0]]["muestras_local_acumuladas"] += local_n
+                fila["por_equipo"][k[1]]["muestras_visitante_acumuladas"] += visitante_n
+                if local_n < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+                    fila["por_equipo"][k[0]]["local_insuficiente"] += 1
+                if visitante_n < motor.MIN_PARTIDOS_CORNERS_EQUIPO:
+                    fila["por_equipo"][k[1]]["visitante_insuficiente"] += 1
+                if referencia_n < motor.MIN_PARTIDOS_CORNERS_REFERENCIA:
+                    fila["por_equipo"][k[0]]["referencia_insuficiente_en_partido"] += 1
+                    fila["por_equipo"][k[1]]["referencia_insuficiente_en_partido"] += 1
 
     familias = {}
     for familia, fila in resumen.items():
