@@ -16,6 +16,25 @@ CAMPOS={
  "faltas":("faltas","faltas",(18.5,20.5,22.5,24.5,26.5,28.5,30.5)),
 }
 
+def fecha_utc(valor):
+ if isinstance(valor, datetime):
+  dato=valor
+ else:
+  try:dato=datetime.fromisoformat(str(valor).replace("Z","+00:00"))
+  except (TypeError,ValueError,OverflowError):return None
+ if dato.tzinfo is None:dato=dato.replace(tzinfo=timezone.utc)
+ return dato.astimezone(timezone.utc)
+
+def historial_prepartido(historial,kickoff):
+ """Solo incorpora estadísticas capturadas estrictamente antes del kickoff."""
+ salida=[]
+ for fila in historial:
+  if not isinstance(fila,dict):continue
+  capturado=fecha_utc(fila.get("capturado_en"))
+  if capturado is not None and capturado < kickoff:
+   salida.append(fila)
+ return salida
+
 def valores(partido,campo):
  est=partido.get("estadisticas") or {}
  a=motor.numero((est.get("local") or {}).get(campo))
@@ -27,9 +46,9 @@ def agregar(equipos,ligas,partido,campo):
  if v is None:return
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid})
- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid})
- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b}
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"capturado_en":partido.get("capturado_en")}
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
@@ -83,6 +102,7 @@ def ejecutar_backtest(datos):
  for bruto in brutos:
   p=motor.normalizar_historico(bruto)
   if p is None or not p.get("estadisticas"):continue
+  p["capturado_en"]=fecha_utc(bruto.get("capturado_en")) if isinstance(bruto,dict) else None
   fid=p.get("fixture_id")
   if fid is not None and str(fid) in vistos:continue
   if fid is not None:vistos.add(str(fid))
@@ -98,7 +118,9 @@ def ejecutar_backtest(datos):
   # Se evalúa todo el bloque antes de añadir resultados de esa fecha.
   for p in bloque:
    probs={};reales={};muestras={}
-   ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos,corners_ligas)
+   corners_equipos_pre={k:historial_prepartido(v,fecha) for k,v in corners_equipos.items()}
+   corners_ligas_pre={k:historial_prepartido(v,fecha) for k,v in corners_ligas.items()}
+   ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos_pre,corners_ligas_pre)
    est_corners=p.get("estadisticas") or {}
    corners_local=motor.numero((est_corners.get("local") or {}).get("corners"))
    corners_visitante=motor.numero((est_corners.get("visitante") or {}).get("corners"))
@@ -122,7 +144,9 @@ def ejecutar_backtest(datos):
       nombre=f"{lado} {linea:g} córners del {equipo.lower()}"
       probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
    for key,(campo,nombre_base,lineas) in CAMPOS.items():
-    analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos[key],ligas[key],lineas)
+    equipos_pre={k:historial_prepartido(v,fecha) for k,v in equipos[key].items()}
+    ligas_pre={k:historial_prepartido(v,fecha) for k,v in ligas[key].items()}
+    analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos_pre,ligas_pre,lineas)
     v=valores(p,campo)
     if not analisis.get("disponible") or not v:continue
     total=sum(v);muestras[key]=analisis.get("muestras",{})
@@ -150,7 +174,8 @@ def ejecutar_backtest(datos):
     x=float(prob)/100
     if math.isfinite(x) and 0<=x<=1:obs.append((x,int(ok)))
   resumen[nombre]=metricas(obs)
- return {"version":1,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas de fechas anteriores","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad."]}
+ sin_captura=sum(1 for p in partidos if p.get("capturado_en") is None)
+ return {"version":2,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas capturadas estrictamente antes del kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si capturado_en es verificable y estrictamente anterior al kickoff objetivo; los timestamps ausentes se excluyen.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad."]}
 
 def main():
  if not ENTRADA.exists():raise SystemExit(f"Falta {ENTRADA}")
