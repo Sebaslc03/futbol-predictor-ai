@@ -40,9 +40,6 @@ def validar_auditoria_p2(snapshot):
             not isinstance(snapshot["timestamp_quality"], str) or
             not isinstance(snapshot["payload_hash"], str)):
         return False, "tipo_campo_invalido"
-    # Verificar integridad antes de interpretar metadatos cuyo contenido pudo alterarse.
-    if hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
-        return False, "hash_payload_invalido"
     ids = ("fixture_id", "league_id", "season", "home_team_id", "away_team_id")
     if any(type(snapshot[k]) is not int or snapshot[k] <= 0 for k in ids):
         return False, "identificador_o_version_invalido"
@@ -58,6 +55,10 @@ def validar_auditoria_p2(snapshot):
         return False, "solicitud_invalida"
     if snapshot["window"] not in VENTANAS or snapshot["status"] not in ESTADOS:
         return False, "ventana_o_estado_invalido"
+    # Primero se descartan estructuras imposibles; luego se comprueba el sello
+    # antes de interpretar fechas y calidad temporal susceptibles de manipulación.
+    if hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
+        return False, "hash_payload_invalido"
     k, r = instante(snapshot["kickoff_at"]), instante(snapshot["retrieved_at"])
     raw = snapshot.get("observed_at")
     o = instante(raw) if raw is not None else None
