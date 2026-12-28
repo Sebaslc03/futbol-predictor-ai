@@ -127,5 +127,21 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         self.assertEqual(family["referencia_minimo"], 0)
 
 
+    def test_denominador_prioritario_deduplica_fixtures_con_registros_mixtos(self):
+        sin_stats = self.partido(
+            30, "2026-01-30T10:00:00Z", None, stats=False
+        )
+        con_stats = self.partido(
+            30, "2026-01-30T10:00:00Z", "2026-01-30T11:00:00Z", stats=True
+        )
+        result = diagnosticar(
+            {"partidos": [sin_stats, con_stats]},
+            {"league_ids": [10], "ligas": []},
+        )
+        self.assertEqual(result["fixtures_prioritarios_unicos_con_kickoff_valido"], 1)
+        self.assertEqual(result["fixtures_prioritarios_con_estadisticas_objetivo"], 1)
+        self.assertEqual(result["fixtures_prioritarios_sin_estadisticas_objetivo"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
