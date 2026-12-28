@@ -706,7 +706,7 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
     # de goles; no se amplía el límite de consultas ni se alteran los filtros.
     grupos = {}
     for fila in pendientes:
-        meta = fila[8]
+        meta = fila[9]
         mercados = [str(x).casefold() for x in meta.get("mercados_solicitados", [])]
         if any("faltas" in x for x in mercados):
             categoria = "faltas"
@@ -727,7 +727,7 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
         seleccion.append(grupos[elegida].pop(0))
         usados[elegida] += 1
 
-    return {fila[7]: fila[8] for fila in seleccion}
+    return {fila[8]: fila[9] for fila in seleccion}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
