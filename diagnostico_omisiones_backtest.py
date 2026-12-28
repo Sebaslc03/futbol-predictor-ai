@@ -46,6 +46,8 @@ def ejecutar(datos):
     objetivos = {}
     normalizados_sin_estadisticas = 0
     registros_no_normalizables = 0
+    registros_duplicados_fixture_omitidos = 0
+    fixtures_vistos = set()
     for bruto in brutos:
         partido = motor.normalizar_historico(bruto)
         if partido is None:
@@ -54,6 +56,13 @@ def ejecutar(datos):
         if not partido.get("estadisticas"):
             normalizados_sin_estadisticas += 1
             continue
+        fixture_id = partido.get("fixture_id")
+        if fixture_id is not None:
+            fixture_key = str(fixture_id)
+            if fixture_key in fixtures_vistos:
+                registros_duplicados_fixture_omitidos += 1
+                continue
+            fixtures_vistos.add(fixture_key)
         k = clave(partido["local_id"], partido["visitante_id"],
                   partido["fecha"], partido.get("liga_id"))
         objetivos[k] = partido
@@ -174,6 +183,7 @@ def ejecutar(datos):
         "partidos_sin_pronostico_backtest": informe.get("partidos_sin_muestra_suficiente", 0),
         "registros_fuente_no_normalizables": registros_no_normalizables,
         "partidos_normalizados_sin_estadisticas": normalizados_sin_estadisticas,
+        "registros_duplicados_fixture_omitidos": registros_duplicados_fixture_omitidos,
         "familias": familias,
         "limitaciones": [
             "Las llamadas del motor solo se registran para objetivos que entran al backtest con estadísticas.",
