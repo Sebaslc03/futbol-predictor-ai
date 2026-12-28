@@ -9,6 +9,9 @@ import motor_predicciones as motor
 
 ENTRADA=Path("datos/historico_resultados.json")
 SALIDA=Path("datos/backtest_estadisticas.json")
+MUESTRA_MINIMA_MERCADO=100
+BRIER_MAXIMO_MERCADO=0.20
+ECE_MAXIMO_MERCADO=0.08
 CAMPOS={
  "tarjetas_amarillas":("amarillas","Tarjetas amarillas",(3.5,4.5,5.5,6.5,7.5)),
  "tiros_a_puerta":("tiros_arco","disparos a puerta",(7.5,8.5,9.5,10.5,11.5,12.5)),
@@ -76,11 +79,29 @@ def metadata_publicacion(muestras, probabilidad):
         "confianza_modelo": confianza,
         "probabilidad_original": round(float(probabilidad), 1),
         "probabilidad_conservadora": ajustada,
-        "elegible_publicacion": bool(elegible),
-        "motivo_elegibilidad": "Cumple confianza y umbral del motor." if elegible
+        "cumple_umbral_individual": bool(elegible),
+        "motivo_umbral_individual": "Cumple confianza y probabilidad conservadora mínima de 65%." if elegible
             else "No cumple confianza Media/Alta y probabilidad conservadora mínima de 65%.",
     }
 
+
+def validar_mercado(resultado):
+    """Valida el mercado completo; un umbral individual nunca sustituye esta puerta."""
+    resultado = resultado if isinstance(resultado, dict) else {}
+    muestra = int(resultado.get("muestra") or 0)
+    brier = resultado.get("brier")
+    ece = resultado.get("error_calibracion_ece")
+    muestra_ok = muestra >= MUESTRA_MINIMA_MERCADO
+    brier_ok = isinstance(brier, (int, float)) and math.isfinite(float(brier)) and brier <= BRIER_MAXIMO_MERCADO
+    ece_ok = isinstance(ece, (int, float)) and math.isfinite(float(ece)) and ece <= ECE_MAXIMO_MERCADO
+    validado = muestra_ok and brier_ok and ece_ok
+    motivos = []
+    if not muestra_ok: motivos.append("muestra " + str(muestra) + " < " + str(MUESTRA_MINIMA_MERCADO))
+    if not brier_ok: motivos.append("Brier ausente o > " + str(BRIER_MAXIMO_MERCADO))
+    if not ece_ok: motivos.append("ECE ausente o > " + str(ECE_MAXIMO_MERCADO))
+    return {"validado": bool(validado), "muestra_minima_requerida": MUESTRA_MINIMA_MERCADO,
+            "brier_maximo": BRIER_MAXIMO_MERCADO, "ece_maximo": ECE_MAXIMO_MERCADO,
+            "motivo": "Cumple todas las puertas estadísticas del mercado." if validado else "; ".join(motivos)}
 
 def metricas(obs):
  if not obs:return {"muestra":0,"aciertos":0,"fallos":0,"acierto_pct":None,"brier":None,"log_loss":None,"error_calibracion_ece":None,"bandas_fiabilidad":[],"muestra_suficiente_para_estudio":False}
@@ -174,8 +195,16 @@ def ejecutar_backtest(datos):
     x=float(prob)/100
     if math.isfinite(x) and 0<=x<=1:obs.append((x,int(ok)))
   resumen[nombre]=metricas(obs)
+  resumen[nombre]["validacion_mercado"]=validar_mercado(resumen[nombre])
+ # La elegibilidad final exige simultáneamente umbral individual y mercado validado.
+ for registro in registros:
+  for mercado, dato in registro["elegibilidad_publicacion"].items():
+   validacion=resumen.get(mercado,{}).get("validacion_mercado",validar_mercado({}))
+   dato["mercado_validado"]=bool(validacion["validado"])
+   dato["elegible_publicacion"]=bool(dato.get("cumple_umbral_individual") and validacion["validado"])
+   dato["motivo_elegibilidad"]=("Umbral individual y validación estadística del mercado cumplidos." if dato["elegible_publicacion"] else ("Mercado no validado: " + validacion["motivo"] if not validacion["validado"] else "No cumple el umbral individual del motor."))
  sin_captura=sum(1 for p in partidos if p.get("capturado_en") is None)
- return {"version":2,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas capturadas estrictamente antes del kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si capturado_en es verificable y estrictamente anterior al kickoff objetivo; los timestamps ausentes se excluyen.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad."]}
+ return {"version":3,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas capturadas estrictamente antes del kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si capturado_en es verificable y estrictamente anterior al kickoff objetivo; los timestamps ausentes se excluyen.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad.", "elegible_publicacion solo es verdadero cuando coinciden el umbral individual y la validación completa del mercado (muestra >=100, Brier <=0.20 y ECE <=0.08)."]}
 
 def main():
  if not ENTRADA.exists():raise SystemExit(f"Falta {ENTRADA}")
