@@ -1,17 +1,19 @@
 import unittest
-from auditoria_p2 import validar_auditoria_p2, clave_idempotencia, hash_payload
+from auditoria_p2 import validar_auditoria_p2, clave_idempotencia, hash_payload, contenido_integridad
 
 
 class AuditoriaP2Tests(unittest.TestCase):
     def snapshot(self):
         payload = {"statistics": {"corners": {"home": 0, "away": 4}}}
-        return dict(schema_version=1, fixture_id=11, league_id=22, season=2026,
-                    home_team_id=1, away_team_id=2, kickoff_at="2027-01-01T18:00:00Z",
-                    family="corners", source="api_football", source_record_id=None,
-                    observed_at=None, retrieved_at="2026-01-01T18:00:00Z", window="T-24h",
-                    status="available", values={"home": 0, "away": 4},
-                    timestamp_quality="retrieval_only", payload=payload,
-                    payload_hash=hash_payload(payload), request_id="req-1")
+        snapshot = dict(schema_version=1, fixture_id=11, league_id=22, season=2026,
+                        home_team_id=1, away_team_id=2, kickoff_at="2027-01-01T18:00:00Z",
+                        family="corners", source="api_football", source_record_id=None,
+                        observed_at=None, retrieved_at="2026-01-01T18:00:00Z", window="T-24h",
+                        status="available", values={"home": 0, "away": 4},
+                        timestamp_quality="retrieval_only", payload=payload,
+                        payload_hash="", request_id="req-1")
+        snapshot["payload_hash"] = hash_payload(contenido_integridad(snapshot))
+        return snapshot
 
     def test_snapshot_valido_y_clave_determinista(self):
         s = self.snapshot()
@@ -21,6 +23,11 @@ class AuditoriaP2Tests(unittest.TestCase):
     def test_payload_alterado_no_pasa(self):
         s = self.snapshot()
         s["payload"]["statistics"]["corners"]["home"] = 1
+        self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
+
+    def test_valor_normalizado_alterado_no_pasa(self):
+        s = self.snapshot()
+        s["values"]["home"] = 7
         self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
 
     def test_timestamp_igual_o_despues_rechazado(self):
@@ -50,7 +57,6 @@ class AuditoriaP2Tests(unittest.TestCase):
             s[campo] = []
             self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
 
-
     def test_requiere_campos_aunque_puedan_ser_nulos(self):
         for campo in ("source_record_id", "observed_at", "request_id"):
             s = self.snapshot()
@@ -62,6 +68,13 @@ class AuditoriaP2Tests(unittest.TestCase):
         s = self.snapshot()
         s["request_id"] = "  "
         self.assertEqual(validar_auditoria_p2(s), (False, "solicitud_invalida"))
+
+    def test_source_record_id_debe_ser_texto_o_nulo(self):
+        for valor in ("  ", [], {}, 0):
+            s = self.snapshot()
+            s["source_record_id"] = valor
+            with self.subTest(valor=valor):
+                self.assertEqual(validar_auditoria_p2(s), (False, "registro_fuente_invalido"))
 
     def test_no_acepta_id_booleano(self):
         s = self.snapshot()
