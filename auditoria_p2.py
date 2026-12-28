@@ -1,4 +1,4 @@
-""""Auditoria e idempotencia P2 offline; no persiste ni realiza consultas."""
+"""Auditoria e idempotencia P2 offline; no persiste ni realiza consultas."""
 import hashlib
 import json
 from adaptador_reloj_p2 import instante
