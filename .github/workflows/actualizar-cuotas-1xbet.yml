@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   actualizar-cuotas:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
