@@ -58,7 +58,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         ]
         result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
         self.assertEqual(result["partidos_unicos_con_estadisticas_y_timestamps_validos"], 1)
-        self.assertEqual(result["objetivos_prioritarios_con_estadisticas"], 1)
+        self.assertEqual(result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 1)
 
     def test_exige_estadisticas_numericas_en_ambos_lados(self):
         bad = self.partido(1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z")
@@ -67,6 +67,25 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         result = diagnosticar({"partidos": [bad, target]}, {"league_ids": [10], "ligas": []})
         family = result["familias"]["faltas"]["resumen"]
         self.assertEqual(family["sin_historial_local"], 2)
+
+
+    def test_captura_del_objetivo_puede_ser_posterior_o_ausente(self):
+        objetivo = self.partido(
+            10, "2026-01-10T10:00:00Z", "2026-01-11T10:00:00Z"
+        )
+        objetivo_sin_captura = self.partido(
+            11, "2026-01-11T10:00:00Z", None
+        )
+        result = diagnosticar(
+            {"partidos": [objetivo, objetivo_sin_captura]},
+            {"league_ids": [10], "ligas": []},
+        )
+        self.assertEqual(
+            result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 2
+        )
+        self.assertEqual(result["objetivos_con_captura_propia_posterior_al_kickoff"], 1)
+        self.assertEqual(result["objetivos_con_captura_propia_ausente_o_invalida"], 1)
+        self.assertIn("puede ser posterior", result["nota_temporal"])
 
 
 if __name__ == "__main__":
