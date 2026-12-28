@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   enviar-alertas:
-    if: false # PAUSA TEMPORAL: no enviar alertas dependientes de cuotas.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -28,6 +28,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
+      - name: Seleccionar Betano principal y 1xBet de respaldo
+        run: python -u sistema-cuotas/integrar_snapshots.py --salida datos/cuotas_seleccionadas_sombra.json --max-edad-min 10
 
       - name: Validar filtros de alertas
         run: python -m unittest discover -s tests -p 'test_alertas_telegram.py' -v
@@ -42,8 +45,8 @@ jobs:
           # Solo se envían probabilidades validadas fuera de muestra.
           VORTEX_ALERTA_PERMITIR_EXPERIMENTALES: '0'
           VORTEX_ALERTA_CUOTA_MINIMA: '1.50'
-          VORTEX_ALERTA_MAX_DIARIAS: '12'
-          VORTEX_MAX_COMBOS_DIARIOS: '4'
+          VORTEX_ALERTA_MAX_DIARIAS: '9'
+          VORTEX_MAX_COMBOS_DIARIOS: '3'
           VORTEX_ALERTA_VALOR_ESPERADO_MINIMO: '0.03'
           VORTEX_ALERTA_MAX_EDAD_CUOTA_MINUTOS: '10'
           VORTEX_ALERTA_MAX_EDAD_HORAS: '36'
