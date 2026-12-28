@@ -84,16 +84,30 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         raise ValueError("No hay registros con estadísticas y captura temporal válida")
     primera_captura = min(capturas)
 
-    todos_prioritarios = [
-        p for p in partidos
-        if isinstance(p, dict) and p.get("liga_id") in prioridad
-        and fecha_utc(p.get("fecha")) is not None
-    ]
-    objetivos = [
-        p for p in registros
-        if p.get("liga_id") in prioridad
-        and isinstance(p.get("estadisticas"), dict)
-    ]
+    # Los objetivos son etiquetas/resultados a evaluar: su captura puede ser
+    # posterior al kickoff. Solo los ANTECEDENTES necesitan captura prepartido.
+    # Deduplicamos también este universo por fixture, incluso si falta captura.
+    objetivos_unicos: dict[str, dict[str, Any]] = {}
+    for p in partidos:
+        if not isinstance(p, dict) or p.get("fixture_id") is None:
+            continue
+        kickoff = fecha_utc(p.get("fecha"))
+        if kickoff is None or p.get("liga_id") not in prioridad:
+            continue
+        key = str(p["fixture_id"])
+        if key not in objetivos_unicos and isinstance(p.get("estadisticas"), dict):
+            objetivos_unicos[key] = {
+                **p,
+                "_kickoff": kickoff,
+                "_captured_objetivo": fecha_utc(p.get("capturado_en")),
+            }
+    todos_prioritarios = {
+        str(p["fixture_id"]): p
+        for p in partidos
+        if isinstance(p, dict) and p.get("fixture_id") is not None
+        and p.get("liga_id") in prioridad and fecha_utc(p.get("fecha")) is not None
+    }
+    objetivos = list(objetivos_unicos.values())
     objetivos.sort(key=lambda p: (p["_kickoff"], str(p.get("fixture_id"))))
 
     salida_familias: dict[str, Any] = {}
@@ -201,11 +215,19 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat(),
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
-        "registros_prioritarios_con_kickoff_valido": len(todos_prioritarios),
-        "registros_prioritarios_con_estadisticas": sum(1 for p in todos_prioritarios if isinstance(p.get("estadisticas"), dict)),
-        "registros_prioritarios_sin_estadisticas": sum(1 for p in todos_prioritarios if not isinstance(p.get("estadisticas"), dict)),
-        "registros_prioritarios_sin_captura_valida": sum(1 for p in todos_prioritarios if fecha_utc(p.get("capturado_en")) is None),
-        "objetivos_prioritarios_con_estadisticas_y_timestamps_validos": len(objetivos),
+        "fixtures_prioritarios_unicos_con_kickoff_valido": len(todos_prioritarios),
+        "fixtures_prioritarios_con_estadisticas_objetivo": len(objetivos),
+        "fixtures_prioritarios_sin_estadisticas_objetivo": sum(
+            1 for p in todos_prioritarios.values() if not isinstance(p.get("estadisticas"), dict)
+        ),
+        "objetivos_con_captura_propia_valida": sum(1 for p in objetivos if p["_captured_objetivo"] is not None),
+        "objetivos_con_captura_propia_ausente_o_invalida": sum(1 for p in objetivos if p["_captured_objetivo"] is None),
+        "objetivos_con_captura_propia_posterior_al_kickoff": sum(
+            1 for p in objetivos
+            if p["_captured_objetivo"] is not None and p["_captured_objetivo"] >= p["_kickoff"]
+        ),
+        "objetivos_prioritarios_con_estadisticas_y_kickoff_valido": len(objetivos),
+        "nota_temporal": "La captura del objetivo es la etiqueta estadistica del partido y puede ser posterior al kickoff. Para los antecedentes usados como evidencia, capturado_en y kickoff deben ser estrictamente anteriores al kickoff objetivo."
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
@@ -226,7 +248,7 @@ def main() -> None:
         encoding="utf-8",
     )
     print(json.dumps({
-        "objetivos": resultado["objetivos_prioritarios_con_estadisticas"],
+        "objetivos": resultado["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"],
         "familias": {
             k: {
                 "cumplen": v["resumen"].get("cumplen_todos_los_minimos", 0),
