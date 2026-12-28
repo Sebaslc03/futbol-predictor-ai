@@ -1,11 +1,65 @@
-name: LEGACY — cuotas Betano desactivadas
-'on':
+name: Actualizar cuotas Betano (principal)
+
+on:
   workflow_dispatch:
+  schedule:
+    - cron: '0,15,30,45 * * * *'
+  workflow_run:
+    workflows:
+      - Ejecutar motor VORTEX AI
+    types: [completed]
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: vortex-cuotas-betano
+  cancel-in-progress: false
+  queue: max
+
 jobs:
-  desactivado:
-    if: false
+  actualizar-betano:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - run: echo "Proceso histórico desactivado; el proveedor activo es Bet365."
+      - name: Descargar versión oficial
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Validar colector Betano
+        run: python -m unittest discover -s tests -p 'test_actualizar_cuotas_betano.py' -v
+
+      - name: Consultar Betano como proveedor principal
+        env:
+          API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+          VORTEX_CUOTAS_MAX_FIXTURAS_POR_EJECUCION: '5'
+          VORTEX_CUOTAS_MAX_ANTIGUEDAD_RECONSULTA_MINUTOS: '5'
+        run: python -u actualizar_cuotas_betano.py
+
+      - name: Guardar captura Betano
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/cuotas_betano.json datos/referencias_cuotas.json
+          if git diff --cached --quiet; then
+            echo "No hay cuotas Betano nuevas."
+            exit 0
+          fi
+          git commit -m "Actualizar cuotas confirmadas Betano"
+          for intento in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "CAPTURA BETANO PUBLICADA."
+              exit 0
+            fi
+            git pull --rebase origin main || { git rebase --abort || true; exit 1; }
+            sleep 2
+          done
+          echo "No fue posible publicar la captura Betano."
+          exit 1
