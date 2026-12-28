@@ -41,8 +41,9 @@ class PuertaIntegradaP2Tests(unittest.TestCase):
     def test_valores_incompletos_bloquean(self):
         s = self.snapshot()
         s["values"]["away"] = None
+        s["payload_hash"] = hash_payload(contenido_integridad(s))
         r = evaluar_snapshot_p2(s, self.antecedentes())
-        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "audit", "hash_payload_invalido"))
+        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "values", "valor_ausente:away"))
 
     def test_historial_insuficiente_bloquea(self):
         r = evaluar_snapshot_p2(self.snapshot(), self.antecedentes()[:7])
