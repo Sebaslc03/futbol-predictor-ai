@@ -23,8 +23,13 @@ class PuertaIntegradaP2Tests(unittest.TestCase):
                 away_team_id=2 if 4 <= i <= 6 else 4, league_id=10, family="corners",
                 status="available", values={"home": 2, "away": 3},
                 kickoff_at="2026-01-01T00:00:00Z", finished_at="2026-01-01T02:00:00Z",
-                retrieved_at="2026-01-01T02:05:00Z", source="synthetic",\n                source_record_id=f"record-{i}", request_id=f"request-{i}",\n                payload={"provider_fixture": i}, observed_at=None,\n                timestamp_quality="retrieval_only", payload_hash=""))
-        for row in rows:\n            row["payload_hash"] = hash_payload(contenido_integridad(row))\n        return rows
+                retrieved_at="2026-01-01T02:05:00Z", source="synthetic",
+                source_record_id=f"record-{i}", request_id=f"request-{i}",
+                payload={"provider_fixture": i}, observed_at=None,
+                timestamp_quality="retrieval_only", payload_hash=""))
+        for row in rows:
+            row["payload_hash"] = hash_payload(contenido_integridad(row))
+        return rows
 
     def test_todas_las_puertas_en_sombra(self):
         r = evaluar_snapshot_p2(self.snapshot(), self.antecedentes())
