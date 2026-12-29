@@ -39,8 +39,7 @@ def numero_valido(valor: Any) -> bool:
     return (
         isinstance(valor, (int, float))
         and not isinstance(valor, bool)
-        and math.isfinite(float(valor))
-        and float(valor) >= 0
+        and _numero_finito_no_negativo(valor)
     )
 
 
@@ -59,8 +58,12 @@ def fecha_disponibilidad_campo(partido: dict[str, Any], campo: str) -> datetime 
     """Momento en que ambos lados del campo concreto estuvieron disponibles."""
     mapa = partido.get("estadisticas_disponibilidad")
     if isinstance(mapa, dict):
-        local = fecha_utc((mapa.get("local") or {}).get(campo))
-        visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
+        local_map = mapa.get("local")
+        visitante_map = mapa.get("visitante")
+        if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
+            return None
+        local = fecha_utc(local_map.get(campo))
+        visitante = fecha_utc(visitante_map.get(campo))
         if local is not None and visitante is not None:
             return max(local, visitante)
         # Mapa parcial: falta evidencia para uno de los lados, se excluye.
