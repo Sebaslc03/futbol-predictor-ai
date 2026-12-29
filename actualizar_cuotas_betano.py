@@ -507,8 +507,8 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             # cuya cuota justa permite competir con el piso 1.50. Los de
             # 72-168 h quedan solo como referencia y nunca desplazan alertas próximas.
             pendientes.append((
-                int(meta.get("prioridad_horizonte_cuota", 3)),
                 0 if meta.get("prioridad_cuota_compatible") else 1,
+                int(meta.get("prioridad_horizonte_cuota", 3)),
                 -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
                 snapshot, -prioridad_liga, fecha_partido, str(fixture_id), meta
             ))
