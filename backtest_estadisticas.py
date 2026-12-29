@@ -40,7 +40,7 @@ def timestamp_disponibilidad_estadisticas(fila):
   return None
  # No usar capturado_en como sustituto: puede ser la ingesta inicial
  # del fixture y no demuestra cuándo llegaron las estadísticas.
- valor = fila.get("estadisticas_consultadas_en")
+ valor = fila.get("estadisticas_disponibles_desde") or fila.get("estadisticas_consultadas_en")
  return fecha_utc(valor)
 
 
