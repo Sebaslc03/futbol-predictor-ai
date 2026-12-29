@@ -39,8 +39,12 @@ def timestamp_disponibilidad_estadisticas(fila, campo=None):
   return None
  mapa = fila.get("estadisticas_disponibilidad")
  if campo and isinstance(mapa, dict):
-  local = fecha_utc((mapa.get("local") or {}).get(campo))
-  visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
+  local_map = mapa.get("local")
+  visitante_map = mapa.get("visitante")
+  if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
+   return None
+  local = fecha_utc(local_map.get(campo))
+  visitante = fecha_utc(visitante_map.get(campo))
   if local is not None and visitante is not None:
    return max(local, visitante)
   # Un mapa presente pero incompleto no se puede completar con una fecha genérica.
