@@ -121,7 +121,7 @@ def mapear_mercado(nombre, valor):
         return {"yes": "Ambos marcan: Sí", "no": "Ambos marcan: No"}.get(vl)
     return None
 
-MAX_EDAD_CUOTA_MINUTOS = 10
+MAX_EDAD_CUOTA_MINUTOS = 60
 
 
 def marcar_cuotas_caducadas(resultado, ahora=None):
