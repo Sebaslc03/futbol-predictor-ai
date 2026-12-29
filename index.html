@@ -4915,7 +4915,12 @@ function mostrarCentroOportunidades(){
   // Este registro es la fuente persistente de las tarjetas; no depende de que
   // el motor vuelva a generar la oportunidad ni de que el partido siga futuro.
   (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).filter(esVersionFiltroVigente).forEach(p=>{
-    // Solo considerar envíos confirmados bajo la configuración vigente.
+    // En el panel activo solo se cargan partidos en juego o próximos dentro de 72 horas.
+    const partidoActual=partidosPorId.get(String(p.fixture_id));
+    const fechaActual=Date.parse(partidoActual?.fixture?.date||p.fecha||"");
+    const estadoActual=tipoEstado(String(partidoActual?.fixture?.status?.short||p.estado_fuente||"").toUpperCase(),partidoActual?.fixture?.date||p.fecha);
+    const partidoActivo=estadoActual==="vivos"||(Number.isFinite(fechaActual)&&fechaActual>ahora&&fechaActual<=ahora+72*60*60*1000);
+    if(!partidoActivo)return;
     if(!p?.enviada_en||!Number.isFinite(new Date(p.enviada_en).getTime()))return;
     const clave=claveOportunidad(p);
     const auditoria=auditoriaPorClave.get(clave);
@@ -4942,8 +4947,7 @@ function mostrarCentroOportunidades(){
     const partido=partidosPorId.get(String(r.fixture_id));
     const codigo=String(partido?.fixture?.status?.short||r.estado_fuente||"").toUpperCase();
     const enVivo=tipoEstado(codigo,partido?.fixture?.date)==="vivos";
-    const finalizado=tipoEstado(codigo)==="finalizados"||["Acertada","Fallida","Sin datos para evaluar"].includes(r.estado);
-    if(enVivo||finalizado){
+    if(enVivo){
       const telegram=mapa.get(clave);
       const telegramLiquidado=telegram?._seguimientoTelegram&&["Acertada","Fallida"].includes(String(telegram.estado||""));
       // Una liquidación confirmada por Telegram tiene prioridad sobre la auditoría
@@ -5056,8 +5060,8 @@ function mostrarCentroOportunidades(){
     }
   });
   try{localStorage.setItem(CLAVE_ARCHIVO_OPORTUNIDADES,JSON.stringify(archivoOportunidades));}catch(_){}
-  mapa.clear();
-  Object.entries(archivoOportunidades).forEach(([clave,o])=>mapa.set(clave,o));
+  // No rehidratar el archivo local en el panel activo. El archivo se conserva
+  // para trazabilidad, pero no puede resucitar tarjetas antiguas o ya finalizadas.
   // Selección principal: máximo tres mercados por partido, priorizados por probabilidad.
   // Los registros completos permanecen en auditoría e historial; aquí solo se muestran los mejores.
   // Solo publicar oportunidades con probabilidad >= 65%, cuota 1xBet desde 1.50, sin máximo, y EV >= 3%.
@@ -5066,6 +5070,11 @@ function mostrarCentroOportunidades(){
     .filter(([clave,o])=>{
       // Respetar siempre la acción QUITAR guardada en este navegador.
       if(ocultas[clave])return false;
+      // Solo tarjetas activas: partidos en juego o próximos dentro de 72 horas.
+      const partidoActivo=partidosPorId.get(String(o.fixture_id));
+      const fechaActiva=Date.parse(partidoActivo?.fixture?.date||o.fecha||"");
+      const tipoActivo=tipoEstado(String(partidoActivo?.fixture?.status?.short||o.estado_fuente||"").toUpperCase(),partidoActivo?.fixture?.date||o.fecha);
+      if(!(tipoActivo==="vivos"||(Number.isFinite(fechaActiva)&&fechaActiva>ahora&&fechaActiva<=ahora+72*60*60*1000)))return false;
       // Los pronósticos abiertos no validados nunca se presentan como oportunidades.
       // Si ya fueron enviados a Telegram o están liquidados, se conserva su seguimiento histórico.
       const cerrado=["Acertada","Fallida","Sin datos para evaluar"].includes(String(o.estado||""));
@@ -5155,19 +5164,8 @@ function mostrarCentroOportunidades(){
   // Recuperar las últimas 12 tarjetas archivadas directamente del almacenamiento local.
   // No depender de vigentes ni de la fecha del partido: ambos filtros podían excluir
   // precisamente las tarjetas recientes que el usuario dejó de ver.
-  const tarjetasArchivadasLocales=Object.values(archivoOportunidades)
-    .filter(o=>o&&o._archivada===true)
-    .sort((a,b)=>{
-      const na=Number(a._numeroTarjeta)||0,nb=Number(b._numeroTarjeta)||0;
-      if(na!==nb)return nb-na;
-      const ta=Date.parse(a.generada_en||a.enviada_en||a.created_at||a.fecha||"")||0;
-      const tb=Date.parse(b.generada_en||b.enviada_en||b.created_at||b.fecha||"")||0;
-      return tb-ta;
-    })
-    .slice(0,12);
-  const resultadosCerradosRecientes=resultadosCerrados.filter(esTarjetaReciente);
   const tarjetasVisiblesPorClave=new Map();
-  [...tarjetasArchivadasLocales,...tarjetasTelegramOficiales,...resultadosCerradosRecientes,...oportunidadesPrincipales]
+  [...tarjetasTelegramOficiales,...oportunidadesPrincipales]
     .forEach(o=>{
       const clave=claveOportunidad(o);
       if(!ocultas[clave])tarjetasVisiblesPorClave.set(clave,o);
@@ -5197,6 +5195,25 @@ function mostrarCentroOportunidades(){
   // Agrupar las tarjetas oficiales por combo_id, exactamente como fueron enviadas a Telegram.
   // Los registros antiguos sin combo_id se conservan como tarjetas individuales.
   const gruposCombos=new Map(),seleccionesSueltas=[];
+  const registrosPorCombo=new Map();
+  (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[]).forEach(p=>{
+    if(!p?.combo_id||!p?.enviada_en)return;
+    const id=String(p.combo_id);
+    if(!registrosPorCombo.has(id))registrosPorCombo.set(id,[]);
+    registrosPorCombo.get(id).push(p);
+  });
+  const combosActivos=new Set();
+  registrosPorCombo.forEach((items,id)=>{
+    const fixtures=new Set(items.map(p=>String(p.fixture_id??"")).filter(Boolean));
+    if(items.length!==3||fixtures.size!==3)return;
+    const tienePartidoActivo=items.some(p=>{
+      const partido=partidosPorId.get(String(p.fixture_id));
+      const fecha=Date.parse(partido?.fixture?.date||p.fecha||"");
+      const tipo=tipoEstado(String(partido?.fixture?.status?.short||p.estado_fuente||"").toUpperCase(),partido?.fixture?.date||p.fecha);
+      return tipo==="vivos"||(Number.isFinite(fecha)&&fecha>ahora&&fecha<=ahora+72*60*60*1000);
+    });
+    if(tienePartidoActivo)combosActivos.add(id);
+  });
   let combosOcultos={};
   try{combosOcultos=JSON.parse(localStorage.getItem("vortex_combos_ocultos_v1")||"{}")||{};}catch(_){combosOcultos={};}
   // Mostrar una vez el combo recuperado desde el archivo histórico de GitHub.
@@ -5237,7 +5254,7 @@ function mostrarCentroOportunidades(){
   // Una selección no debe desaparecer del combo porque falte en auditoría,
   // en el fixture del día o en el archivo local de oportunidades.
   (Array.isArray(listaSeguimientoTelegram)?listaSeguimientoTelegram:[])
-    .filter(p=>p?.combo_id&&esVersionFiltroVigente(p)&&p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime()))
+    .filter(p=>p?.combo_id&&combosActivos.has(String(p.combo_id))&&esVersionFiltroVigente(p)&&p?.enviada_en&&Number.isFinite(new Date(p.enviada_en).getTime()))
     .forEach(p=>{
       const id=String(p.combo_id);
       if(!gruposCombos.has(id))gruposCombos.set(id,[]);
@@ -5270,7 +5287,10 @@ function mostrarCentroOportunidades(){
       }
     });
   const tarjetasCombos=[...gruposCombos.entries()]
-    .filter(([id,items])=>items.length>=2&&!combosOcultos[id])
+    .filter(([id,items])=>{
+      const fixtures=new Set(items.map(x=>String(x.fixture_id??"")).filter(Boolean));
+      return combosActivos.has(String(id))&&items.length===3&&fixtures.size===3&&!combosOcultos[id];
+    })
     .map(([id,items])=>{
       const estados=items.map(x=>String(x.estado||"Pendiente"));
       const estado=estados.includes("Fallida")?"Fallida":estados.every(x=>x==="Acertada")?"Acertada":"Pendiente";
@@ -5280,8 +5300,8 @@ function mostrarCentroOportunidades(){
       return {id,items,estado,enviada,cuota,casa};
     })
     .sort((a,b)=>b.enviada-a.enviada);
-  // Si por datos históricos hay un grupo incompleto, no se inventa un combo: se conserva por selección.
-  gruposCombos.forEach((items,id)=>{if(items.length!==3)seleccionesSueltas.push(...items);});
+  // Los combos incompletos o con partidos repetidos no se muestran como tarjetas.
+  // Sus registros originales permanecen intactos en el archivo de seguimiento.
   const estadoCombo=(estado)=>estado==="Acertada"
     ?'<span class="oportunidad-resultado">✓ COMBO GANADO</span>'
     :estado==="Fallida"
@@ -5291,10 +5311,9 @@ function mostrarCentroOportunidades(){
   // Límite estricto: seleccionar primero 12 objetos reales y filtrar por
   // identidad. Así los registros duplicados con la misma clave tampoco pueden
   // saltarse el límite. Solo afecta la vista; no elimina ni modifica el historial.
-  const entradasTarjetas=[
-    ...tarjetasCombos.map(g=>({tipo:"combo",item:g,fecha:Number(g.enviada)||Date.parse(g.enviada)||0,prob:Math.max(...g.items.map(x=>Number(x.probabilidad)||0))})),
-    ...seleccionesSueltas.map(o=>({tipo:"seleccion",item:o,fecha:Date.parse(o.enviada_en||o.generada_en||o.fecha||"")||0,prob:Number(o.probabilidad)||0}))
-  ].sort((a,b)=>b.fecha-a.fecha||b.prob-a.prob);
+  const entradasTarjetas=tarjetasCombos
+    .map(g=>({tipo:"combo",item:g,fecha:Number(g.enviada)||Date.parse(g.enviada)||0,prob:Math.max(...g.items.map(x=>Number(x.probabilidad)||0))}))
+    .sort((a,b)=>b.fecha-a.fecha||b.prob-a.prob);
   const seleccionadasTarjetas=entradasTarjetas.slice(0,12);
   const combosPermitidos=new Set(seleccionadasTarjetas.filter(x=>x.tipo==="combo").map(x=>x.item));
   const seleccionesPermitidas=new Set(seleccionadasTarjetas.filter(x=>x.tipo==="seleccion").map(x=>x.item));
@@ -5312,7 +5331,8 @@ function mostrarCentroOportunidades(){
       if(!Number.isFinite(inicio)||inicio<ahora-24*60*60*1000||inicio>ahora+7*24*60*60*1000)return false;
       const partido=partidosPorId.get(String(o.fixture_id));
       const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
-      if(inicio<=ahora&&tipo!=="vivos"&&tipo!=="finalizados")return false;
+      if(tipo==="finalizados"||tipo==="desactualizados")return false;
+      if(inicio<=ahora&&tipo!=="vivos")return false;
       const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
       const vigente=cuota1xBetVigente(cuota);
       const precio=Number(cuota?.cuota);
@@ -5341,7 +5361,7 @@ function mostrarCentroOportunidades(){
           '<div class="meta">Cuota 1xBet vigente: <strong>@'+(Number.isFinite(precio)?precio.toFixed(2):"—")+'</strong> · EV: <strong>'+(Number.isFinite(ev)?ev.toFixed(1)+"%":"—")+'</strong></div>'+
         '</article>';
       }).join("")+'</div></section>'
-    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · 1xBet</h3><p class="rendimiento-nota">No hay oportunidades que cumplan todos los filtros actuales.</p></section>';
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · 1xBet</h3><p class="rendimiento-nota">No hay oportunidades activas que cumplan todos los filtros actuales.</p></section>';
   const bloqueResultadosCerrados=resultadosCerrados.length
     ?'<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">📚 HISTORIAL · '+resultadosCerrados.length+' resultados cerrados</summary>'+
       '<p class="rendimiento-nota">Resultados conservados; no cuentan como oportunidades activas ni como envíos a Telegram.</p>'+
@@ -5395,11 +5415,10 @@ function mostrarCentroOportunidades(){
   // Los paneles auxiliares quedan plegados: la vista principal conserva un máximo de 12 tarjetas.
   // No se borra ni modifica ningún registro; los paneles siguen disponibles al desplegarlos.
   const auxiliaresPlegados='<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">⏳ Oportunidades sin cuota válida · '+candidatosMotorPendientes.length+' pendientes</summary>'+bloqueMotorPendiente+'</details>'+
-    '<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · '+oportunidadesPrincipales.length+' registros</summary>'+bloqueOportunidadesConfirmadas+'</details>'+
-    bloqueResultadosCerrados;
+    '<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · '+oportunidadesPrincipales.length+' registros</summary>'+bloqueOportunidadesConfirmadas+'</details>';
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
-      '<div class="mensaje">Todavía no hay combos registrados como enviados a Telegram.</div>'+
+      '<div class="mensaje">No hay combos activos para mostrar. Las tarjetas antiguas, duplicadas y finalizadas se conservan en el historial, pero no aparecen en el panel activo.</div>'+
       auxiliaresPlegados;
     return;
   }
@@ -5412,7 +5431,7 @@ function mostrarCentroOportunidades(){
   }).length;
   destino.innerHTML=resumenCupoDiario+
     '<div class="panel-kpis">'+
-    '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos en historial</span></div>'+
+    '<div class="kpi-pro"><strong>'+tarjetasCombos.length+'</strong><span>Combos activos</span></div>'+
     '<div class="kpi-pro"><strong>'+combosHoy+'</strong><span>Enviados hoy</span></div>'+
     '<div class="kpi-pro"><strong>'+combosGanados+'</strong><span>Ganados</span></div>'+
     '<div class="kpi-pro"><strong>'+combosPerdidos+'</strong><span>Perdidos</span></div>'+
