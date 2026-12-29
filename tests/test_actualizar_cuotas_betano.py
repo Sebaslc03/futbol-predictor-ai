@@ -285,9 +285,36 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         }}}}
         resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)
         dato = resultado["partidos"]["1"]["cuotas"]["Menos de 3.5 goles"]
-        self.assertEqual(dato["estado"], "caducada")
+        self.assertEqual(dato["estado"], "en_cuarentena")
         self.assertEqual(dato["cuota"], 1.85)
+        self.assertEqual(dato["vigencia"], "requiere_reconfirmacion")
 
+
+    def test_cuota_en_cuarentena_pasa_a_sin_reconfirmar_si_no_aparece(self):
+        anterior = {"Menos de 3.5 goles": {
+            "estado": "en_cuarentena", "cuota": 1.91,
+            "confirmada_en": (self.ahora - timedelta(hours=1)).isoformat(),
+        }}
+        resultado = cuotas.marcar_cuotas_no_reconfirmadas(
+            anterior, ["Menos de 3.5 goles"], set(),
+            self.ahora.isoformat(), "Betano no devolvió el mercado",
+        )
+        self.assertEqual(resultado["Menos de 3.5 goles"]["estado"], "sin_reconfirmar")
+        self.assertEqual(resultado["Menos de 3.5 goles"]["cuota"], 1.91)
+
+    def test_cambio_de_cuota_conserva_el_precio_anterior(self):
+        anterior = {"Menos de 3.5 goles": {
+            "estado": "confirmada", "cuota": 1.91,
+            "confirmada_en": (self.ahora - timedelta(minutes=5)).isoformat(),
+        }}
+        nueva = {"Menos de 3.5 goles": {
+            "estado": "confirmada", "cuota": 1.75,
+            "confirmada_en": self.ahora.isoformat(),
+        }}
+        fusionadas = cuotas.fusionar_cuotas_con_historial(anterior, nueva)
+        dato = fusionadas["Menos de 3.5 goles"]
+        self.assertEqual(dato["cuota"], 1.75)
+        self.assertEqual(dato["historial_cuotas"][0]["cuota"], 1.91)
 
     def test_guardar_cuotas_no_incluye_referencias_externas(self):
         with tempfile.TemporaryDirectory() as carpeta:
