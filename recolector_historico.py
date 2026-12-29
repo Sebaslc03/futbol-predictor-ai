@@ -189,38 +189,58 @@ def ordenar_por_antiguedad_reintento(candidatos):
     return sorted(candidatos, key=clave)
 
 
-def registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora):
-    """Registra la primera respuesta que contiene al menos un valor estadístico real.
+def fusionar_disponibilidad_estadisticas(anterior, nuevo):
+    """Fusiona primeras fechas por lado y campo, conservando la evidencia más antigua."""
+    resultado = {"local": {}, "visitante": {}}
+    for lado in ("local", "visitante"):
+        viejo = (anterior or {}).get(lado) if isinstance(anterior, dict) else {}
+        reciente = (nuevo or {}).get(lado) if isinstance(nuevo, dict) else {}
+        viejo = viejo if isinstance(viejo, dict) else {}
+        reciente = reciente if isinstance(reciente, dict) else {}
+        for campo in set(viejo) | set(reciente):
+            valor = viejo.get(campo) or reciente.get(campo)
+            if valor:
+                resultado[lado][campo] = valor
+    return resultado if any(resultado[lado] for lado in resultado) else None
 
-    No asigna disponibilidad a respuestas vacías, sin bloques o con todos los
-    campos ausentes. El timestamp queda inmutable tras la primera evidencia.
+
+def registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora):
+    """Registra cuándo apareció por primera vez cada valor de cada lado.
+
+    Cero es un valor real. Las respuestas vacías, ausentes o parciales no
+    adelantan la disponibilidad de campos que todavía no llegaron.
     """
     if not isinstance(registro, dict) or not isinstance(nuevas_stats, dict):
         return
-    if registro.get("estadisticas_disponibles_desde"):
-        return
+    disponibilidad = registro.get("estadisticas_disponibilidad") or {
+        "local": {}, "visitante": {}
+    }
+    disponibilidad = fusionar_disponibilidad_estadisticas(
+        disponibilidad, {"local": {}, "visitante": {}}
+    ) or {"local": {}, "visitante": {}}
     for lado in ("local", "visitante"):
         valores = nuevas_stats.get(lado)
         if not isinstance(valores, dict):
             continue
-        if any(numero(valor) is not None for valor in valores.values()):
-            registro["estadisticas_disponibles_desde"] = ahora
-            return
+        disponibilidad.setdefault(lado, {})
+        for campo, valor in valores.items():
+            if numero(valor) is not None and not disponibilidad[lado].get(campo):
+                disponibilidad[lado][campo] = ahora
+    if any(disponibilidad[lado] for lado in ("local", "visitante")):
+        registro["estadisticas_disponibilidad"] = disponibilidad
 
 
 def combinar_registros(anterior, nuevo):
     resultado = dict(anterior or {})
     for campo, valor in (nuevo or {}).items():
-        if campo not in {"estadisticas", "estadisticas_disponibles_desde"} and valor is not None:
+        if campo not in {"estadisticas", "estadisticas_disponibilidad"} and valor is not None:
             resultado[campo] = valor
-    # La primera disponibilidad demostrada es inmutable: una consulta posterior
-    # vacía o parcial no debe reescribir cuándo llegaron por primera vez los datos.
-    disponible_desde = (
-        (anterior or {}).get("estadisticas_disponibles_desde")
-        or (nuevo or {}).get("estadisticas_disponibles_desde")
+    disponibilidad = fusionar_disponibilidad_estadisticas(
+        (anterior or {}).get("estadisticas_disponibilidad"),
+        (nuevo or {}).get("estadisticas_disponibilidad"),
     )
-    if disponible_desde:
-        resultado["estadisticas_disponibles_desde"] = disponible_desde
+    if disponibilidad:
+        resultado["estadisticas_disponibilidad"] = disponibilidad
     estadisticas = fusionar_estadisticas(
         (anterior or {}).get("estadisticas"),
         (nuevo or {}).get("estadisticas")
