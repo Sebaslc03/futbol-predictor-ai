@@ -304,9 +304,10 @@ def estimate(rows, fixture, metric, side):
     return max(0.05, expected_home + expected_away)
 
 
-def learn_from_errors(base_probability, market, kickoff, previous):
+def learn_from_errors(base_probability, market, kickoff, previous, observed_at=None):
     """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
     prior = []
+    cutoff = observed_at or kickoff
     market_key = key(market)
     for item in previous:
         if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
@@ -315,7 +316,8 @@ def learn_from_errors(base_probability, market, kickoff, previous):
             continue
         old_date = dt(item.get("fecha"))
         old_probability = number(item.get("probabilidad_base_cerebro"))
-        if old_date and old_date < kickoff and old_probability is not None:
+        resolved_at = dt(item.get("evaluado_en"))
+        if old_date and old_date < cutoff and resolved_at and resolved_at <= cutoff and old_probability is not None:
             prior.append((old_probability / 100.0, int(item["resultado"])))
     if len(prior) < 20:
         return round(base_probability, 1), 0.0, len(prior)
@@ -552,6 +554,9 @@ def run():
         elif version_anterior != VERSION:
             item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
+    # Cerrar primero: los resultados ya disponibles pueden entrenar candidatos nuevos
+    # en esta misma ejecución, sin usar resultados posteriores al instante de captura.
+    resolve_old(list(current.values()), seguimiento.construir_resultados())
     counters = {
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
         "mercado_no_soportado": 0, "estadisticas_insuficientes": 0,
@@ -610,7 +615,7 @@ def run():
             base_probability_pct = round(probability * 100, 1)
             probability_pct, learning_adjustment, learning_sample = learn_from_errors(
                 base_probability_pct, market, fixture["kickoff"],
-                [p for p in current.values() if p.get("modelo_version") == VERSION]
+                [p for p in current.values() if p.get("modelo_version") == VERSION], observed_at=now
             )
             if probability_pct < PROB_MIN:
                 counters["probabilidad_inferior_65"] += 1
@@ -697,6 +702,8 @@ def run():
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
         "aprendizaje_muestras_por_mercado": learning_samples,
         "mercados_con_aprendizaje_disponible": learning_ready,
+        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= 20 for p in predictions if p.get("capturado_en") == now.isoformat()),
+        "ajustes_no_cero_ejecucion": sum(p.get("ajuste_aprendizaje_pp", 0) != 0 for p in predictions if p.get("capturado_en") == now.isoformat()),
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],

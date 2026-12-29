@@ -237,6 +237,21 @@ class AlertasTelegramTests(unittest.TestCase):
         }}}}}
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
+    def test_rechaza_probabilidad_no_finita_o_fuera_de_rango(self):
+        self.assertTrue(self.seleccionar([dict(self.base, probabilidad=100)]))
+        for probabilidad in (float("nan"), float("inf"), float("-inf"), 101):
+            with self.subTest(probabilidad=probabilidad):
+                self.assertEqual(self.seleccionar([dict(self.base, probabilidad=probabilidad)]), [])
+
+    def test_rechaza_cuota_no_finita(self):
+        for precio in (float("nan"), float("inf"), float("-inf")):
+            cuotas = {"partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": precio, "estado": "confirmada",
+                "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat()
+            }}}}}
+            with self.subTest(precio=precio):
+                self.assertEqual(self.seleccionar(cuotas=cuotas), [])
+
     def test_rechaza_probabilidad_inferior_al_65(self):
         item = dict(self.base, probabilidad=64.9)
         self.assertEqual(self.seleccionar([item]), [])

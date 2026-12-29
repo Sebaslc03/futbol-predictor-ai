@@ -57,6 +57,7 @@ class CerebroIndependienteTests(unittest.TestCase):
             "resultado": 1,
             "mercado": "Más de 1.5 goles",
             "fecha": "2026-01-01T12:00:00+00:00",
+            "evaluado_en": "2026-01-01T14:00:00+00:00",
             "probabilidad_base_cerebro": 70.0,
         } for _ in range(25)]
         kickoff = datetime(2026, 2, 1, tzinfo=timezone.utc)
@@ -66,6 +67,22 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertGreater(adjusted, 70.0)
         self.assertLessEqual(points, 5.0)
         self.assertEqual(sample, 25)
+
+
+    def test_learning_excludes_results_not_available_at_capture(self):
+        capture = datetime(2026, 1, 10, tzinfo=timezone.utc)
+        kickoff = capture + timedelta(days=2)
+        row = {"modelo_version": cerebro.VERSION, "resultado": 1,
+               "mercado": "Más de 1.5 goles",
+               "fecha": "2026-01-09T12:00:00+00:00",
+               "probabilidad_base_cerebro": 70.0}
+        unavailable = [dict(row, evaluado_en="2026-01-11T00:00:00+00:00") for _ in range(25)]
+        missing = [dict(row) for _ in range(25)]
+        for rows in (unavailable, missing):
+            adjusted, points, sample = cerebro.learn_from_errors(70, "Más de 1.5 goles", kickoff, rows, observed_at=capture)
+            self.assertEqual((adjusted, points, sample), (70, 0.0, 0))
+        available = [dict(row, evaluado_en="2026-01-10T00:00:00+00:00") for _ in range(20)]
+        self.assertEqual(cerebro.learn_from_errors(70, "Más de 1.5 goles", kickoff, available, observed_at=capture)[2], 20)
 
     def test_learning_coverage_excludes_legacy_pending_and_future_results(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
