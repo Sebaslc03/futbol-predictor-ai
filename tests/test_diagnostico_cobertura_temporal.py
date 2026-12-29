@@ -9,6 +9,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             "fixture_id": fixture,
             "fecha": kickoff,
             "capturado_en": captured,
+            "estadisticas_consultadas_en": captured,
             "liga_id": league,
             "local_id": home,
             "visitante_id": away,
@@ -88,6 +89,22 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         self.assertEqual(result["objetivos_con_captura_propia_ausente_o_invalida"], 1)
         self.assertIn("puede ser posterior", result["nota_temporal"])
 
+
+
+    def test_no_usa_capturado_en_como_disponibilidad_de_estadisticas(self):
+        antecedente = self.partido(
+            1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z"
+        )
+        antecedente.pop("estadisticas_consultadas_en")
+        objetivo = self.partido(
+            2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
+        )
+        result = diagnosticar(
+            {"partidos": [antecedente, objetivo]},
+            {"league_ids": [10], "ligas": []},
+        )
+        family = result["familias"]["corners"]["resumen"]
+        self.assertEqual(family["sin_historial_local"], 2)
 
     def test_informe_no_falla_si_no_hay_capturas_temporales_validas(self):
         objetivo = self.partido(20, "2026-01-20T10:00:00Z", None)
