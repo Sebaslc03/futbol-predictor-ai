@@ -151,14 +151,17 @@ def marcar_cuotas_caducadas(resultado, ahora=None):
                 round(max(0, edad), 1) if edad != float("inf") else None
             )
             if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
-                dato["estado"] = "caducada"
-                dato["caducada_en"] = ahora.isoformat()
+                dato["estado"] = "en_cuarentena"
+                dato.setdefault("cuarentena_desde", ahora.isoformat())
+                dato["vigencia"] = "requiere_reconfirmacion"
                 dato["motivo_estado"] = (
-                    "La última confirmación supera el límite de vigencia; "
-                    "se conserva el precio solo como dato histórico."
+                    "La cuota se conserva como oportunidad histórica, pero no es "
+                    "publicable hasta que Betano la confirme nuevamente."
                 )
             else:
+                dato["estado"] = "confirmada"
                 dato["vigencia"] = "dentro_del_limite_temporal"
+                dato.pop("cuarentena_desde", None)
     return resultado
 
 
@@ -344,7 +347,7 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
         if mercado in confirmados:
             continue
         dato = salida.get(mercado)
-        if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        if not isinstance(dato, dict) or dato.get("estado") not in {"confirmada", "en_cuarentena"}:
             continue
         actualizado = dict(dato)
         actualizado["estado"] = "sin_reconfirmar"
@@ -353,6 +356,25 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
         salida[mercado] = actualizado
     return salida
 
+
+
+def fusionar_cuotas_con_historial(cuotas_anteriores, cuotas_nuevas, max_historial=30):
+    """Actualiza la cuota vigente sin perder los precios anteriores del mercado."""
+    fusionadas = dict(cuotas_anteriores) if isinstance(cuotas_anteriores, dict) else {}
+    for mercado, nueva in (cuotas_nuevas or {}).items():
+        anterior = fusionadas.get(mercado)
+        registro = dict(nueva) if isinstance(nueva, dict) else nueva
+        historial = list(anterior.get("historial_cuotas", [])) if isinstance(anterior, dict) else []
+        if isinstance(anterior, dict):
+            cuota_anterior = anterior.get("cuota")
+            cuota_nueva = registro.get("cuota") if isinstance(registro, dict) else None
+            if cuota_anterior is not None and cuota_anterior != cuota_nueva:
+                snapshot = {k: v for k, v in anterior.items() if k != "historial_cuotas"}
+                historial.append(snapshot)
+        if isinstance(registro, dict) and historial:
+            registro["historial_cuotas"] = historial[-max_historial:]
+        fusionadas[mercado] = registro
+    return fusionadas
 
 
 def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
@@ -487,7 +509,7 @@ def puntuacion_historica_liga(meta, anteriores):
         cuotas = previo.get("cuotas", {})
         if any(
             isinstance(dato, dict) and dato.get("bookmaker_id") is not None
-            and dato.get("estado") in {"confirmada", "caducada", "sin_reconfirmar"}
+            and dato.get("estado") in {"confirmada", "en_cuarentena", "caducada", "sin_reconfirmar"}
             for dato in (cuotas.values() if isinstance(cuotas, dict) else [])
         ):
             exitos += 1
@@ -797,8 +819,9 @@ def main():
                             })
                             nombres_referencia.add(bname)
 
-        fusionadas = dict(previo.get("cuotas", {}))
-        fusionadas.update(nuevas_betano)
+        fusionadas = fusionar_cuotas_con_historial(
+            previo.get("cuotas", {}), nuevas_betano
+        )
         fusionadas = marcar_cuotas_no_reconfirmadas(
             fusionadas,
             meta.get("mercados_solicitados", []),
