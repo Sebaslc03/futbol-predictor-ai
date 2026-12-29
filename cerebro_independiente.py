@@ -615,7 +615,7 @@ def run():
             base_probability_pct = round(probability * 100, 1)
             probability_pct, learning_adjustment, learning_sample = learn_from_errors(
                 base_probability_pct, market, fixture["kickoff"],
-                [p for p in current.values() if p.get("modelo_version") == VERSION]
+                [p for p in current.values() if p.get("modelo_version") == VERSION], observed_at=now
             )
             if probability_pct < PROB_MIN:
                 counters["probabilidad_inferior_65"] += 1
