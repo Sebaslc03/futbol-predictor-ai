@@ -62,11 +62,27 @@ class BacktestEstadisticasTests(unittest.TestCase):
         kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
         filas = [{
             "fixture_id": 30,
-            "estadisticas_disponibles_desde": "2026-01-02T10:00:00Z",
+            "estadisticas_disponibilidad": {
+                "local": {"corners": "2026-01-02T10:00:00Z"},
+                "visitante": {"corners": "2026-01-03T10:00:00Z"},
+            },
             "estadisticas_consultadas_en": "2026-01-06T10:00:00Z",
         }]
         validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
         self.assertEqual([x["fixture_id"] for x in validas], [30])
+
+    def test_no_reutiliza_timestamp_de_corners_para_otro_mercado(self):
+        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        filas = [{
+            "fixture_id": 31,
+            "estadisticas_disponibilidad": {
+                "local": {"corners": "2026-01-02T10:00:00Z"},
+                "visitante": {"corners": "2026-01-02T10:00:00Z"},
+            },
+            "estadisticas_consultadas_en": "2026-01-03T10:00:00Z",
+        }]
+        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "faltas")
+        self.assertEqual(validas, [])
 
     def test_excluye_estadisticas_sin_timestamp_de_disponibilidad(self):
         kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
