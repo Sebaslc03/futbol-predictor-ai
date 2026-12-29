@@ -24,6 +24,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_PRED = ROOT / "datos" / "predicciones.json"
 ARCHIVO_CUOTAS = ROOT / "datos" / "cuotas_1xbet.json"
+ARCHIVO_CUOTAS_BETANO = ROOT / "datos" / "cuotas_betano.json"
 ARCHIVO_CUOTAS_SELECCIONADAS = ROOT / "datos" / "cuotas_seleccionadas_sombra.json"
 ARCHIVO_REFERENCIAS = ROOT / "datos" / "referencias_cuotas_1xbet.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "alertas_telegram_enviadas.json"
@@ -99,6 +100,63 @@ def fecha_iso(valor):
         return fecha.astimezone(timezone.utc)
     except (TypeError, ValueError):
         return None
+
+
+def construir_snapshot_cuotas_unificado(datos_betano, datos_1xbet, ahora=None):
+    """Combina cuotas confirmadas: Betano principal y 1xBet como respaldo.
+
+    Solo incorpora precios con bookmaker verificado, fixture/mercado exactos,
+    cuota mínima y captura fresca. No consulta APIs ni modifica archivos.
+    """
+    ahora = ahora or datetime.now(timezone.utc)
+    proveedores = (
+        ("Betano", "32", datos_betano),
+        ("1xBet", "11", datos_1xbet),
+    )
+    partidos = {}
+    for casa, bookmaker_esperado, snapshot in proveedores:
+        if not isinstance(snapshot, dict):
+            continue
+        casa_api = str(snapshot.get("casa_confirmada_por_api") or snapshot.get("casa") or "").strip()
+        bookmaker_global = str(snapshot.get("bookmaker_id") or "")
+        if casa_api.casefold() != casa.casefold() or bookmaker_global != bookmaker_esperado:
+            continue
+        for fixture_id, partido in (snapshot.get("partidos") or {}).items():
+            if not isinstance(partido, dict):
+                continue
+            for mercado, dato in (partido.get("cuotas") or {}).items():
+                if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+                    continue
+                if str(dato.get("bookmaker_id") or bookmaker_global) != bookmaker_esperado:
+                    continue
+                if dato.get("fixture_id") is not None and str(dato.get("fixture_id")) != str(fixture_id):
+                    continue
+                try:
+                    cuota = float(dato.get("cuota"))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                sello = dato.get("capturada_en") or dato.get("confirmada_en") or dato.get("actualizada_en")
+                capturada = fecha_iso(sello)
+                if not math.isfinite(cuota) or cuota < CUOTA_MINIMA or capturada is None:
+                    continue
+                edad = (ahora - capturada).total_seconds() / 60
+                if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
+                    continue
+                # Betano se procesa primero. Solo se usa 1xBet si Betano no
+                # tiene una cuota confirmada, fresca y admisible para ese mercado.
+                destino = partidos.setdefault(str(fixture_id), {"cuotas": {}})
+                if mercado in destino["cuotas"]:
+                    continue
+                normalizado = dict(dato)
+                normalizado.update({
+                    "cuota": cuota,
+                    "casa": casa,
+                    "bookmaker_id": int(bookmaker_esperado),
+                    "fixture_id": str(fixture_id),
+                    "capturada_en": sello,
+                })
+                destino["cuotas"][mercado] = normalizado
+    return {"proveedor_principal": "Betano", "partidos": partidos}
 
 
 def clave_oportunidad(item):
@@ -251,7 +309,11 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         if ARCHIVO_CUOTAS_SELECCIONADAS.exists():
             datos_cuotas = leer_json(ARCHIVO_CUOTAS_SELECCIONADAS, {})
         else:
-            datos_cuotas = leer_json(ARCHIVO_CUOTAS, {})
+            datos_betano = leer_json(ARCHIVO_CUOTAS_BETANO, {})
+            datos_1xbet = leer_json(ARCHIVO_CUOTAS, {})
+            datos_cuotas = construir_snapshot_cuotas_unificado(
+                datos_betano, datos_1xbet, ahora=ahora
+            )
     generado = fecha_iso(datos.get("generado_en"))
     if generado is None:
         raise ValueError("predicciones.json no contiene generado_en válido.")
