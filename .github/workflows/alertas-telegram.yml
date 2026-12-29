@@ -37,7 +37,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOTTOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          # Fuente oficial: solo cuotas reales confirmadas de 1xBet.
+          # Fuente oficial: Betano principal; 1xBet solo como respaldo cuando la cuota Betano no sea admisible.
           VORTEX_ALERTAS_PAUSADAS: '0'
           VORTEX_ALERTA_MIN_PROBABILIDAD: '65'
           # Solo se envían probabilidades validadas fuera de muestra.
