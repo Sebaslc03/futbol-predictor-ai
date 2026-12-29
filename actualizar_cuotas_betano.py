@@ -525,18 +525,27 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
             prioridad_liga = puntuacion_historica_liga(meta, anteriores)
-            # Primero la ventana oficial 0-72 h; dentro de ella, mercados
-            # cuya cuota justa permite competir con el piso 1.50. Los de
-            # 72-168 h quedan solo como referencia y nunca desplazan alertas próximas.
+            # Dentro de cada ventana temporal, primero se reconfirman los
+            # partidos que ya tienen alguna cuota Betano guardada (confirmada,
+            # en cuarentena o sin reconfirmar); después se buscan partidos nuevos.
+            # Así se aprovecha el histórico sin dejar que partidos lejanos
+            # desplacen encuentros próximos ni publicar precios antiguos.
+            cuotas_guardadas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+            tiene_cuota_registrada = any(
+                isinstance(dato, dict) and dato.get("cuota") is not None
+                and dato.get("bookmaker_id") is not None
+                for dato in (cuotas_guardadas.values() if isinstance(cuotas_guardadas, dict) else [])
+            )
             pendientes.append((
-                0 if meta.get("prioridad_cuota_compatible") else 1,
                 int(meta.get("prioridad_horizonte_cuota", 3)),
+                0 if tiene_cuota_registrada else 1,
+                0 if meta.get("prioridad_cuota_compatible") else 1,
                 -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
                 snapshot, -prioridad_liga, fecha_partido, str(fixture_id), meta
             ))
-    pendientes.sort(key=lambda fila: fila[:6])
+    pendientes.sort(key=lambda fila: fila[:7])
     maximo = max(1, min(10, int(limite)))
-    return {fila[6]: fila[7] for fila in pendientes[:maximo]}
+    return {fila[7]: fila[8] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
