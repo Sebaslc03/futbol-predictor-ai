@@ -552,6 +552,9 @@ def run():
         elif version_anterior != VERSION:
             item.setdefault("tipo_registro", "LEGADO_NO_INDEPENDIENTE")
     current = {p.get("id"): p for p in all_predictions if p.get("id")}
+    # Cerrar primero: los resultados ya disponibles pueden entrenar candidatos nuevos
+    # en esta misma ejecución, sin usar resultados posteriores al instante de captura.
+    resolve_old(list(current.values()), seguimiento.construir_resultados())
     counters = {
         "fixtures_futuros": len(fixtures), "mercados_revisados": 0,
         "mercado_no_soportado": 0, "estadisticas_insuficientes": 0,
@@ -697,6 +700,8 @@ def run():
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
         "aprendizaje_muestras_por_mercado": learning_samples,
         "mercados_con_aprendizaje_disponible": learning_ready,
+        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= 20 for p in predictions if p.get("capturado_en") == now.isoformat()),
+        "ajustes_no_cero_ejecucion": sum(p.get("ajuste_aprendizaje_pp", 0) != 0 for p in predictions if p.get("capturado_en") == now.isoformat()),
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
