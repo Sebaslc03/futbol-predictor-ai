@@ -391,7 +391,8 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "mercados_solicitados": [],
             "prioridad_cuota_justa": 0.0,
             "prioridad_cuota_compatible": False,
-            "prioridad_ventana_telegram": 1,
+            "prioridad_ventana_telegram": 3,
+            "prioridad_horizonte_cuota": 3,
             "elegible_telegram": False,
             "modo_captura": "solo_referencia_72_168h",
         })
@@ -403,7 +404,16 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             cuota_justa = 0.0
         meta["prioridad_cuota_justa"] = max(meta["prioridad_cuota_justa"], cuota_justa)
         meta["prioridad_cuota_compatible"] = meta["prioridad_cuota_compatible"] or cuota_justa >= 1.50
-        if fecha_partido <= ahora + timedelta(hours=72):
+        horas_hasta_partido = (fecha_partido - ahora).total_seconds() / 3600
+        # Escalonar la urgencia sin perder la rotación: primero la ventana
+        # más cercana; dentro de ella se atienden los snapshots más antiguos.
+        if horas_hasta_partido <= 24:
+            meta["prioridad_horizonte_cuota"] = 0
+        elif horas_hasta_partido <= 48:
+            meta["prioridad_horizonte_cuota"] = 1
+        elif horas_hasta_partido <= 72:
+            meta["prioridad_horizonte_cuota"] = 2
+        if horas_hasta_partido <= 72:
             meta["prioridad_ventana_telegram"] = 0
             meta["elegible_telegram"] = True
             meta["modo_captura"] = "telegram_0_72h"
@@ -497,10 +507,10 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             # cuya cuota justa permite competir con el piso 1.50. Los de
             # 72-168 h quedan solo como referencia y nunca desplazan alertas próximas.
             pendientes.append((
-                int(meta.get("prioridad_ventana_telegram", 1)),
+                int(meta.get("prioridad_horizonte_cuota", 3)),
                 0 if meta.get("prioridad_cuota_compatible") else 1,
                 -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
-                -prioridad_liga, snapshot, fecha_partido, str(fixture_id), meta
+                snapshot, -prioridad_liga, fecha_partido, str(fixture_id), meta
             ))
     pendientes.sort(key=lambda fila: fila[:6])
     maximo = max(1, min(10, int(limite)))
