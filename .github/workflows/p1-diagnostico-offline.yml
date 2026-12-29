@@ -1,0 +1,43 @@
+name: P1 diagnostico de cobertura temporal offline
+
+on:
+  push:
+    branches:
+      - fix/consolidacion-temporal-main-20261229
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "diagnostico_cobertura_temporal.py"
+      - "datos/historico_resultados.json"
+      - "datos/ligas_prioritarias.json"
+      - ".github/workflows/p1-diagnostico-offline.yml"
+      - "tests/test_diagnostico_cobertura_temporal.py"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar diagnostico sin API
+        run: |
+          python diagnostico_cobertura_temporal.py \
+            --historico datos/historico_resultados.json \
+            --ligas datos/ligas_prioritarias.json \
+            --salida diagnostico_cobertura_temporal.json
+      - name: Publicar informe como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagnostico-p1-cobertura-temporal
+          path: diagnostico_cobertura_temporal.json
+          if-no-files-found: error
+          retention-days: 30
