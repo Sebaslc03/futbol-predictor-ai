@@ -292,7 +292,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             if p["_captured_objetivo"] is not None and p["_captured_objetivo"] >= p["_kickoff"]
         ),
         "objetivos_prioritarios_con_estadisticas_y_kickoff_valido": len(objetivos),
-        "nota_temporal": "La disponibilidad de cada familia se evalúa por campo y lado; se exige que ambos valores existan antes del kickoff objetivo. La última consulta solo es respaldo conservador para históricos sin mapa de disponibilidad.",
+        "nota_temporal": "La disponibilidad de cada familia se evalúa por campo y lado; se exige que ambos valores existan antes del kickoff objetivo. La captura propia del objetivo puede ser posterior al kickoff; la última consulta es respaldo conservador para históricos sin mapa completo de disponibilidad.",
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
