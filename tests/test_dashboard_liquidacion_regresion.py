@@ -34,7 +34,7 @@ class DashboardLiquidacionRegressionTests(unittest.TestCase):
 
     def test_unpriced_pending_opportunities_are_hidden_from_main_panel(self):
         start = self.html.index("const auxiliaresPlegados=")
-        end = self.html.index(";\n  if(!totalTarjetas)", start)
+        end = self.html.index("\n  if(!totalTarjetas)", start)
         panel = self.html[start:end]
         self.assertNotIn("Oportunidades sin cuota válida ·", panel)
         self.assertIn("Oportunidades confirmadas ·", panel)
