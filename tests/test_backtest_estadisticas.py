@@ -68,7 +68,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
             },
             "estadisticas_consultadas_en": "2026-01-06T10:00:00Z",
         }]
-        validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
+        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "corners")
         self.assertEqual([x["fixture_id"] for x in validas], [30])
 
     def test_no_reutiliza_timestamp_de_corners_para_otro_mercado(self):
