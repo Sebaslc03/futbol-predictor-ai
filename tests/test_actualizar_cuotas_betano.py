@@ -455,10 +455,10 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertTrue(archivo["oportunidades"][0]["vigente"])
         self.assertEqual(archivo["oportunidades"][0]["precio"], 1.80)
 
+        registro_guardado = archivo["oportunidades"][0]
         archivo_vencido = cuotas.construir_archivo_oportunidades_confirmadas(
             [], ["Menos de 3.5 goles"], {"partidos": {}},
-            {archivo["oportunidades_por_clave"]["77|menos de 3.5 goles"]["clave"]:
-             archivo["oportunidades_por_clave"]["77|menos de 3.5 goles"]},
+            {registro_guardado["clave"]: registro_guardado},
             self.ahora + timedelta(minutes=70)
         )
         self.assertEqual(archivo_vencido["total"], 1)
