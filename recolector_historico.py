@@ -20,7 +20,7 @@ import sys
 import time
 import shutil
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
@@ -189,11 +189,62 @@ def ordenar_por_antiguedad_reintento(candidatos):
     return sorted(candidatos, key=clave)
 
 
+def _fecha_disponibilidad_utc(valor):
+    if not isinstance(valor, str) or not valor.strip():
+        return None
+    try:
+        fecha = datetime.fromisoformat(valor.strip().replace("Z", "+00:00"))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if fecha.tzinfo is None or fecha.utcoffset() is None:
+        return None
+    return fecha.astimezone(timezone.utc)
+
+
+def fusionar_disponibilidad_estadisticas(anterior, nuevo):
+    """Conserva la evidencia cronológicamente más antigua por lado y campo."""
+    resultado = {"local": {}, "visitante": {}}
+    for lado in ("local", "visitante"):
+        viejo = (anterior or {}).get(lado) if isinstance(anterior, dict) else {}
+        reciente = (nuevo or {}).get(lado) if isinstance(nuevo, dict) else {}
+        viejo = viejo if isinstance(viejo, dict) else {}
+        reciente = reciente if isinstance(reciente, dict) else {}
+        for campo in set(viejo) | set(reciente):
+            candidatos = [x for x in (viejo.get(campo), reciente.get(campo)) if _fecha_disponibilidad_utc(x)]
+            if candidatos:
+                resultado[lado][campo] = min(candidatos, key=lambda x: _fecha_disponibilidad_utc(x))
+    return resultado if any(resultado[lado] for lado in resultado) else None
+
+
+def registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora):
+    """Registra primera disponibilidad por lado/campo; cero es un valor válido."""
+    if not isinstance(registro, dict) or not isinstance(nuevas_stats, dict):
+        return
+    disponibilidad = fusionar_disponibilidad_estadisticas(
+        registro.get("estadisticas_disponibilidad"), None
+    ) or {"local": {}, "visitante": {}}
+    for lado in ("local", "visitante"):
+        valores = nuevas_stats.get(lado)
+        if not isinstance(valores, dict):
+            continue
+        for campo, valor in valores.items():
+            if numero(valor) is not None and not disponibilidad[lado].get(campo):
+                disponibilidad[lado][campo] = ahora
+    if any(disponibilidad[lado] for lado in disponibilidad):
+        registro["estadisticas_disponibilidad"] = disponibilidad
+
+
 def combinar_registros(anterior, nuevo):
     resultado = dict(anterior or {})
     for campo, valor in (nuevo or {}).items():
-        if campo not in {"estadisticas"} and valor is not None:
+        if campo not in {"estadisticas", "estadisticas_disponibilidad"} and valor is not None:
             resultado[campo] = valor
+    disponibilidad = fusionar_disponibilidad_estadisticas(
+        (anterior or {}).get("estadisticas_disponibilidad"),
+        (nuevo or {}).get("estadisticas_disponibilidad"),
+    )
+    if disponibilidad:
+        resultado["estadisticas_disponibilidad"] = disponibilidad
     estadisticas = fusionar_estadisticas(
         (anterior or {}).get("estadisticas"),
         (nuevo or {}).get("estadisticas")
@@ -726,6 +777,7 @@ def main():
                 registro["estadisticas"] = fusionar_estadisticas(
                     anteriores_stats, nuevas_stats
                 )
+                registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora)
                 registro["estadisticas_estado"] = estado_estadisticas(
                     registro.get("estadisticas")
                 )
