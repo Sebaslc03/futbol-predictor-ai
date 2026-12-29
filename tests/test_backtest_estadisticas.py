@@ -41,7 +41,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
                 "visitante": {"corners": "2026-01-06T00:00:00Z"}}},
             {"fixture_id": 5, "estadisticas_disponibilidad": {
                 "local": {"corners": "2026-01-04T20:00:00"},
-                "visitante": {"corners": "2026-01-04T20:30:00"}},
+                "visitante": {"corners": "2026-01-04T20:30:00"}}},
         ]
         validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "corners")
         self.assertEqual([x["fixture_id"] for x in validas], [1])
