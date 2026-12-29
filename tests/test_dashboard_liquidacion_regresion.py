@@ -22,6 +22,15 @@ class DashboardLiquidacionRegressionTests(unittest.TestCase):
         self.assertIn('tipo==="desactualizados"', self.html)
         self.assertIn("ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN", self.html)
 
+    def test_archived_cards_do_not_inherit_unverified_telegram_flags(self):
+        self.assertIn("_seguimientoTelegram:Boolean(actual._seguimientoTelegram)", self.html)
+        self.assertIn("_seguimientoTelegram:false", self.html)
+        self.assertIn("_auditoriaMotor:false", self.html)
+
+    def test_archived_live_state_requires_a_current_feed(self):
+        self.assertIn("_estadoFeedNoConfirmado:estadoVivoAnterior||Boolean(guardada?._enVivo)", self.html)
+        self.assertIn('o._estadoFeedNoConfirmado?"desactualizados":tipoEstado(codigo,fixture.date)', self.html)
+
 
 if __name__ == "__main__":
     unittest.main()
