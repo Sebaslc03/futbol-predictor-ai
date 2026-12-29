@@ -5387,6 +5387,26 @@ function mostrarCentroOportunidades(){
       fixturesEnBandeja.add(fixture);
       oportunidadesConfirmadasBetano.push(o);
     });
+  // Precombo informativo: tres partidos distintos con cuota Betano confirmada <=60 min.
+  // No calcula probabilidad combinada ni envía a Telegram.
+  const seleccionesPrecomboBetano=oportunidadesConfirmadasBetano.slice(0,3);
+  const cuotaTotalPrecomboBetano=seleccionesPrecomboBetano.length===3
+    ?seleccionesPrecomboBetano.reduce((total,o)=>total*Number(o.precio),1):null;
+  const bloquePrecomboBetano=seleccionesPrecomboBetano.length===3
+    ?'<section class="panel" style="margin-top:16px;border-color:#285b76">'+
+      '<h3 style="margin:0 0 6px;color:#65d9ff">🧩 PRECOMBO BETANO · 3 PARTIDOS DISTINTOS</h3>'+
+      '<p class="rendimiento-nota">Propuesta preliminar construida con las tres oportunidades mejor clasificadas por EV. Cuota combinada indicativa: <strong>@'+cuotaTotalPrecomboBetano.toFixed(2)+'</strong>. No es un combo oficial ni se ha enviado. Reconfirmar las tres cuotas justo antes de cualquier decisión.</p>'+
+      '<div class="lista-oportunidades">'+seleccionesPrecomboBetano.map((o,i)=>
+        '<article class="oportunidad-pro">'+
+          '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
+          '<div class="meta">SELECCIÓN '+(i+1)+' · BETANO · CONFIRMADA HACE '+Math.max(0,Math.floor((Date.now()-Date.parse(o.dato.confirmada_en))/60000))+' MIN</div>'+
+          '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
+          '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
+          '<div class="meta">Cuota: <strong>@'+o.precio.toFixed(2)+'</strong> · Probabilidad: '+o.prob.toFixed(1)+'% · EV: '+o.ev.toFixed(1)+'%</div>'+
+        '</article>'
+      ).join("")+'</div>'+
+      '<p class="rendimiento-nota">Estado: PRECOMBO · pendiente de reconfirmación final · sin envío a Telegram.</p></section>'
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🧩 PRECOMBO BETANO · EN FORMACIÓN</h3><p class="rendimiento-nota">Se necesitan 3 partidos distintos con cuota confirmada vigente. Actualmente hay '+seleccionesPrecomboBetano.length+' de 3; no se inventan selecciones ni cuotas.</p></section>';
   const faltanParaCombo=Math.max(0,3-oportunidadesConfirmadasBetano.length);
   const estadoBandeja=oportunidadesConfirmadasBetano.length>=3
     ?"Hay al menos 3 partidos distintos; se puede evaluar un combo tras reconfirmar sus cuotas."
@@ -5463,7 +5483,7 @@ function mostrarCentroOportunidades(){
   // Los paneles auxiliares quedan plegados: la vista principal conserva un máximo de 12 tarjetas.
   // No se borra ni modifica ningún registro; los paneles siguen disponibles al desplegarlos.
   // Las oportunidades sin cuota no se muestran en el panel principal; sus registros permanecen en los archivos de auditoría. Las confirmadas siguen disponibles en su panel independiente.
-  const auxiliaresPlegados='<details class="panel" open style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · Betano · '+oportunidadesConfirmadasBetano.length+' registros en espera</summary>'+bloqueOportunidadesConfirmadas+'</details>'
+  const auxiliaresPlegados=bloquePrecomboBetano+'<details class="panel" open style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · Betano · '+oportunidadesConfirmadasBetano.length+' registros en espera</summary>'+bloqueOportunidadesConfirmadas+'</details>'
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">No hay combos activos para mostrar. Las tarjetas antiguas, duplicadas y finalizadas se conservan en el historial, pero no aparecen en el panel activo.</div>'+
