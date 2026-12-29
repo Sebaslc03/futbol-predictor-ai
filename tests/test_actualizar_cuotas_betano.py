@@ -413,7 +413,8 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
                   "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True,
                   "mercados_solicitados": ["Menos de 3.5 goles"]},
             "2": {"fixture_id": 2, "fecha": (ahora + timedelta(hours=4)).isoformat(),
-                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True},
+                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True,
+                  "mercados_solicitados": ["Menos de 3.5 goles"]},
         }
         anteriores = {"2": {"cuotas": {"Menos de 3.5 goles": {
             "cuota": 1.8, "bookmaker_id": 32, "estado": "en_cuarentena"
