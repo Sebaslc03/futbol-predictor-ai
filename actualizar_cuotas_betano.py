@@ -151,14 +151,17 @@ def marcar_cuotas_caducadas(resultado, ahora=None):
                 round(max(0, edad), 1) if edad != float("inf") else None
             )
             if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
-                dato["estado"] = "caducada"
-                dato["caducada_en"] = ahora.isoformat()
+                dato["estado"] = "en_cuarentena"
+                dato.setdefault("cuarentena_desde", ahora.isoformat())
+                dato["vigencia"] = "requiere_reconfirmacion"
                 dato["motivo_estado"] = (
-                    "La última confirmación supera el límite de vigencia; "
-                    "se conserva el precio solo como dato histórico."
+                    "La cuota se conserva como oportunidad histórica, pero no es "
+                    "publicable hasta que Betano la confirme nuevamente."
                 )
             else:
+                dato["estado"] = "confirmada"
                 dato["vigencia"] = "dentro_del_limite_temporal"
+                dato.pop("cuarentena_desde", None)
     return resultado
 
 
@@ -344,7 +347,7 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
         if mercado in confirmados:
             continue
         dato = salida.get(mercado)
-        if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+        if not isinstance(dato, dict) or dato.get("estado") not in {"confirmada", "en_cuarentena"}:
             continue
         actualizado = dict(dato)
         actualizado["estado"] = "sin_reconfirmar"
@@ -353,6 +356,24 @@ def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confir
         salida[mercado] = actualizado
     return salida
 
+
+
+def fusionar_cuotas_con_historial(cuotas_anteriores, cuotas_nuevas, max_historial=30):
+    """Conserva snapshots previos cuando cambia una cuota confirmada."""
+    fusionadas = dict(cuotas_anteriores) if isinstance(cuotas_anteriores, dict) else {}
+    for mercado, nueva in (cuotas_nuevas or {}).items():
+        anterior = fusionadas.get(mercado)
+        registro = dict(nueva) if isinstance(nueva, dict) else nueva
+        historial = list(anterior.get("historial_cuotas", [])) if isinstance(anterior, dict) else []
+        if isinstance(anterior, dict):
+            vieja = anterior.get("cuota")
+            nueva_cuota = registro.get("cuota") if isinstance(registro, dict) else None
+            if vieja is not None and vieja != nueva_cuota:
+                historial.append({k: v for k, v in anterior.items() if k != "historial_cuotas"})
+        if isinstance(registro, dict) and historial:
+            registro["historial_cuotas"] = historial[-max_historial:]
+        fusionadas[mercado] = registro
+    return fusionadas
 
 
 def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
@@ -503,18 +524,24 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             fecha_partido = fecha_utc(meta.get("fecha")) or datetime.max.replace(tzinfo=timezone.utc)
             snapshot = antiguedad_snapshot_minima(meta, anterior)
             prioridad_liga = puntuacion_historica_liga(meta, anteriores)
-            # Primero la ventana oficial 0-72 h; dentro de ella, mercados
-            # cuya cuota justa permite competir con el piso 1.50. Los de
-            # 72-168 h quedan solo como referencia y nunca desplazan alertas próximas.
+            # Primero se respeta la ventana temporal; dentro de ella se
+            # reconfirman cuotas ya guardadas antes de consultar partidos nuevos.
+            cuotas_guardadas = anterior.get("cuotas", {}) if isinstance(anterior, dict) else {}
+            tiene_cuota_registrada = any(
+                isinstance(dato, dict) and dato.get("cuota") is not None
+                and dato.get("bookmaker_id") is not None
+                for dato in (cuotas_guardadas.values() if isinstance(cuotas_guardadas, dict) else [])
+            )
             pendientes.append((
-                0 if meta.get("prioridad_cuota_compatible") else 1,
                 int(meta.get("prioridad_horizonte_cuota", 3)),
+                0 if tiene_cuota_registrada else 1,
+                0 if meta.get("prioridad_cuota_compatible") else 1,
                 -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
                 snapshot, -prioridad_liga, fecha_partido, str(fixture_id), meta
             ))
-    pendientes.sort(key=lambda fila: fila[:6])
+    pendientes.sort(key=lambda fila: fila[:7])
     maximo = max(1, min(10, int(limite)))
-    return {fila[6]: fila[7] for fila in pendientes[:maximo]}
+    return {fila[7]: fila[8] for fila in pendientes[:maximo]}
 
 
 def actualizar_estado_cobertura(anterior, diagnosticos):
@@ -797,8 +824,9 @@ def main():
                             })
                             nombres_referencia.add(bname)
 
-        fusionadas = dict(previo.get("cuotas", {}))
-        fusionadas.update(nuevas_betano)
+        fusionadas = fusionar_cuotas_con_historial(
+            previo.get("cuotas", {}), nuevas_betano
+        )
         fusionadas = marcar_cuotas_no_reconfirmadas(
             fusionadas,
             meta.get("mercados_solicitados", []),
