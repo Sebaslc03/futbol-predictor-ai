@@ -5350,8 +5350,8 @@ function mostrarCentroOportunidades(){
       const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
       if(tipo==="finalizados"||tipo==="desactualizados")return false;
       if(inicio<=ahora&&tipo!=="vivos")return false;
-      const cuota=obtenerCuota1xBet(o.fixture_id,o.mercado);
-      const vigente=cuota1xBetVigente(cuota);
+      const cuota=obtenerCuotaBetano(o.fixture_id,o.mercado);
+      const vigente=cuotaBetanoVigente(cuota);
       const precio=Number(cuota?.cuota);
       const ev=vigente&&Number.isFinite(precio)&&Number.isFinite(prob)?(prob/100*precio-1)*100:-Infinity;
       return !vigente||!Number.isFinite(precio)||precio<1.50||ev<3;
@@ -5507,7 +5507,7 @@ function mostrarCentroOportunidades(){
     :'<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">📚 HISTORIAL · 0 resultados cerrados</summary><p class="rendimiento-nota">Todavía no hay resultados cerrados en esta sección.</p></details>';
   const bloqueMotorPendiente=candidatosMotorPendientes.length
     ?'<section class="panel" style="margin-top:16px;border-color:#8a6b2c;background:linear-gradient(145deg,#241d12,#111827)">'+
-      '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ OPORTUNIDADES SIN CUOTA VÁLIDA 1xBet (≥1.50)</h3>'+
+      '<h3 style="margin:0 0 6px;color:#ffd27a">⏳ OPORTUNIDADES SIN CUOTA VÁLIDA Betano (≥1.50)</h3>'+
       '<p class="rendimiento-nota">Análisis validados que esperan una cuota real vigente. No se consideran enviados ni oportunidades aprobadas. Al confirmarse una cuota válida pasan automáticamente al cuadro principal.</p>'+
       '<div class="lista-oportunidades">'+candidatosMotorPendientes.map((o,i)=>{
         const partido=partidosPorId.get(String(o.fixture_id));
