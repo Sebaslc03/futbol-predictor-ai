@@ -2845,6 +2845,7 @@ const URL_ESTADO_DIRECTO="https://raw.githubusercontent.com/Sebaslc03/futbol-pre
 const URL_CUOTAS_BET365="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_bet365.json";
 const URL_CUOTAS_1XBET="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_1xbet.json";
 const URL_CUOTAS_BETANO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_betano.json";
+const URL_OPORTUNIDADES_CONFIRMADAS_BETANO="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/oportunidades_confirmadas_betano.json";
 const URL_ALERTAS_CUOTA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/alertas_errores_cuota.json";
 const URL_AUDITORIA="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/auditoria_predicciones.json";
 const URL_SEGUIMIENTO_TELEGRAM="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_telegram_enviadas.json";
@@ -2875,6 +2876,7 @@ let datosDiagnosticoEstadisticas={};
 let datosCuotasBet365={};
 let datosCuotas1xBet={};
 let datosCuotasBetano={};
+let datosOportunidadesConfirmadasBetano={};
 let datosAlertasCuota={};
 
 let filtroActual="todos";
@@ -5396,6 +5398,20 @@ function mostrarCentroOportunidades(){
     const guardado=JSON.parse(localStorage.getItem(CLAVE_BANDEJA_BETANO)||"{}");
     if(guardado&&typeof guardado==="object"&&!Array.isArray(guardado))archivoBandejaBetano=guardado;
   }catch(_){archivoBandejaBetano={};}
+  // La copia central de GitHub es la fuente persistente entre navegadores y sesiones.
+  // Se fusiona con la copia local sin reemplazar una actualización local más reciente.
+  const oportunidadesPersistidasBetano=Array.isArray(datosOportunidadesConfirmadasBetano.oportunidades)
+    ?datosOportunidadesConfirmadasBetano.oportunidades:[];
+  oportunidadesPersistidasBetano.forEach(registro=>{
+    if(!registro||registro.fixture_id==null||!registro.mercado)return;
+    const clave=String(registro.fixture_id)+"|"+normalizarTexto(registro.mercado);
+    const local=archivoBandejaBetano[clave];
+    const fechaServidor=Date.parse(registro.actualizado_en||datosOportunidadesConfirmadasBetano.actualizado_en||"");
+    const fechaLocal=Date.parse(local?.actualizado_en||local?.capturada_en||"");
+    if(!local||!Number.isFinite(fechaLocal)||!Number.isFinite(fechaServidor)||fechaServidor>=fechaLocal){
+      archivoBandejaBetano[clave]={...(local||{}),...registro,dato:registro.dato||local?.dato||null};
+    }
+  });
   oportunidadesConfirmadasBetano.forEach(o=>{
     const clave=String(o.fixture_id)+"|"+normalizarTexto(o.mercado||"");
     archivoBandejaBetano[clave]={...o,capturada_en:archivoBandejaBetano[clave]?.capturada_en||new Date().toISOString()};
@@ -6349,6 +6365,7 @@ async function iniciar(){
       cuotasBet365,
       cuotas1xBet,
       cuotasBetano,
+      oportunidadesBetano,
       alertasCuota,
       auditoria,
       estadoRecolector,
@@ -6372,6 +6389,7 @@ async function iniciar(){
       cargarJson(URL_CUOTAS_BET365,false),
       cargarJson(URL_CUOTAS_1XBET,false),
       cargarJson(URL_CUOTAS_BETANO,false),
+      cargarJson(URL_OPORTUNIDADES_CONFIRMADAS_BETANO,false),
 
       cargarJson(URL_ALERTAS_CUOTA,false),
 
@@ -6432,6 +6450,9 @@ async function iniciar(){
       datosCuotasBetano=cuotasBetano;
     }
 
+    datosOportunidadesConfirmadasBetano=oportunidadesBetano&&typeof oportunidadesBetano==="object"
+      ?oportunidadesBetano
+      :{};
     datosAlertasCuota=alertasCuota&&typeof alertasCuota==="object"
       ?alertasCuota
       :{};
