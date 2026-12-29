@@ -62,6 +62,16 @@ def evaluar_oportunidad(item, ahora=None, edad_maxima_minutos=EDAD_MAXIMA_CUOTA_
     if categoria == "INVALIDA":
         return {"estado": "DESCARTADA", "motivo": "CUOTA_INVALIDA"}
 
+    casa = str(item.get("casa") or "").strip()
+    bookmaker_id = str(item.get("bookmaker_id") or "")
+    proveedores = {"betano": "32", "1xbet": "11"}
+    if proveedores.get(casa.casefold()) != bookmaker_id:
+        return {"estado": "DESCARTADA", "motivo": "PROVEEDOR_NO_ADMITIDO",
+                "categoria_cuota": categoria}
+    if not item.get("fixture_id") or not item.get("mercado"):
+        return {"estado": "DESCARTADA", "motivo": "IDENTIDAD_MERCADO_INCOMPLETA",
+                "categoria_cuota": categoria}
+
     if item.get("estado_cuota") != "confirmada":
         return {"estado": "DESCARTADA", "motivo": "CUOTA_NO_CONFIRMADA",
                 "categoria_cuota": categoria}
@@ -116,8 +126,8 @@ def evaluar_oportunidad(item, ahora=None, edad_maxima_minutos=EDAD_MAXIMA_CUOTA_
         "probabilidad": prob,
         "valor_esperado_pct": round(ev * 100, 2),
         "fixture_id": str(item.get("fixture_id") or ""),
-        "casa": str(item.get("casa") or "").strip(),
-        "bookmaker_id": str(item.get("bookmaker_id") or ""),
+        "casa": casa,
+        "bookmaker_id": bookmaker_id,
         "mercado": str(item.get("mercado") or ""),
         "cuota_capturada_en": capturada.isoformat(),
     }
