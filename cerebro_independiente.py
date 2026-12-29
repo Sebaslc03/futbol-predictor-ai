@@ -304,9 +304,10 @@ def estimate(rows, fixture, metric, side):
     return max(0.05, expected_home + expected_away)
 
 
-def learn_from_errors(base_probability, market, kickoff, previous):
+def learn_from_errors(base_probability, market, kickoff, previous, observed_at=None):
     """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
     prior = []
+    cutoff = observed_at or kickoff
     market_key = key(market)
     for item in previous:
         if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
@@ -315,7 +316,8 @@ def learn_from_errors(base_probability, market, kickoff, previous):
             continue
         old_date = dt(item.get("fecha"))
         old_probability = number(item.get("probabilidad_base_cerebro"))
-        if old_date and old_date < kickoff and old_probability is not None:
+        resolved_at = dt(item.get("evaluado_en"))
+        if old_date and old_date < cutoff and resolved_at and resolved_at <= cutoff and old_probability is not None:
             prior.append((old_probability / 100.0, int(item["resultado"])))
     if len(prior) < 20:
         return round(base_probability, 1), 0.0, len(prior)
