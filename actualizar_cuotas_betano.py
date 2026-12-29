@@ -649,6 +649,142 @@ def estado_actualizacion_cuotas(confirmadas, referencias, rate_limited=False):
     return "sin_cuotas_betano_nuevas_memoria_conservada"
 
 
+
+SALIDA_OPORTUNIDADES_BETANO = Path("datos/oportunidades_confirmadas_betano.json")
+RETENCION_OPORTUNIDADES_DIAS = 30
+HORIZONTE_OPORTUNIDADES_HORAS = 72
+
+
+def construir_archivo_oportunidades_confirmadas(
+    oportunidades, mercados_validados, cuotas_resultado, archivo_anterior=None,
+    ahora=None, max_edad_minutos=MAX_EDAD_CUOTA_MINUTOS,
+):
+    """Genera un archivo central persistente; conserva históricos sin habilitar cuotas vencidas."""
+    ahora = fecha_utc(ahora or datetime.now(timezone.utc))
+    mercados_validados = {str(x).strip().casefold() for x in (mercados_validados or [])}
+    anteriores = archivo_anterior if isinstance(archivo_anterior, dict) else {}
+    registros = {}
+    partidos_cuotas = (cuotas_resultado or {}).get("partidos", {})
+    limite = ahora + timedelta(hours=HORIZONTE_OPORTUNIDADES_HORAS)
+
+    for oportunidad in oportunidades if isinstance(oportunidades, list) else []:
+        if not isinstance(oportunidad, dict):
+            continue
+        if oportunidad.get("validacion_predictiva_activa") is not True:
+            continue
+        if oportunidad.get("probabilidad_validada") is not True:
+            continue
+        mercado = str(oportunidad.get("mercado") or "").strip()
+        if not mercado or mercado.casefold() not in mercados_validados:
+            continue
+        try:
+            prob = float(oportunidad.get("probabilidad"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if not 65 <= prob <= 100:
+            continue
+        fecha_partido = fecha_utc(oportunidad.get("fecha"))
+        if fecha_partido is None or not ahora < fecha_partido <= limite:
+            continue
+        fixture_id = str(oportunidad.get("fixture_id") or "")
+        partido_cuotas = partidos_cuotas.get(fixture_id, {})
+        dato = (partido_cuotas.get("cuotas") or {}).get(mercado)
+        if not isinstance(dato, dict) or dato.get("estado") != "confirmada":
+            continue
+        confirmada = fecha_utc(dato.get("confirmada_en") or dato.get("actualizada_en"))
+        if confirmada is None:
+            continue
+        edad = (ahora - confirmada).total_seconds() / 60
+        try:
+            precio = float(dato.get("cuota"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        ev = (prob / 100 * precio - 1) * 100
+        if edad < 0 or edad > max_edad_minutos or precio < 1.50 or ev < 3:
+            continue
+        clave = fixture_id + "|" + mercado.casefold()
+        previo = anteriores.get(clave, {}) if isinstance(anteriores, dict) else {}
+        registros[clave] = {
+            **(previo if isinstance(previo, dict) else {}),
+            **{k: oportunidad.get(k) for k in (
+                "fixture_id", "fecha", "liga", "pais", "local", "visitante", "mercado",
+                "probabilidad", "validacion_predictiva_activa", "probabilidad_validada",
+            )},
+            "dato": dato,
+            "precio": precio,
+            "prob": prob,
+            "ev": round(ev, 4),
+            "vigente": True,
+            "requiere_reconfirmacion": False,
+            "capturada_en": (previo.get("capturada_en") if isinstance(previo, dict) else None) or ahora.isoformat(),
+            "actualizado_en": ahora.isoformat(),
+            "clave": clave,
+        }
+
+    # No borrar una oportunidad guardada si deja de aparecer en el feed actual.
+    # Se conserva durante 30 días / hasta 7 días después del inicio, siempre como histórico.
+    for clave, previo in (anteriores.items() if isinstance(anteriores, dict) else []):
+        if clave in registros or not isinstance(previo, dict):
+            continue
+        capturada = fecha_utc(previo.get("capturada_en") or previo.get("actualizado_en"))
+        fecha_partido = fecha_utc(previo.get("fecha"))
+        if capturada is None or fecha_partido is None:
+            continue
+        if (ahora - capturada).total_seconds() > RETENCION_OPORTUNIDADES_DIAS * 86400:
+            continue
+        if fecha_partido < ahora - timedelta(days=7):
+            continue
+        registros[clave] = {
+            **previo,
+            "vigente": False,
+            "requiere_reconfirmacion": True,
+            "actualizado_en": ahora.isoformat(),
+            "clave": clave,
+        }
+
+    return {
+        "version": 1,
+        "fuente": "VORTEX · Betano / API-Football",
+        "actualizado_en": ahora.isoformat(),
+        "retencion_dias": RETENCION_OPORTUNIDADES_DIAS,
+        "total": len(registros),
+        "oportunidades": list(registros.values()),
+    }
+
+
+def guardar_archivo_oportunidades_confirmadas(motor, cuotas_resultado, ahora=None):
+    """Publica el archivo central que consume el panel; no realiza llamadas API."""
+    anterior = {}
+    if SALIDA_OPORTUNIDADES_BETANO.exists():
+        try:
+            anterior = json.loads(SALIDA_OPORTUNIDADES_BETANO.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            anterior = {}
+    calibracion_path = Path("datos/calibracion_probabilidades.json")
+    mercados_validados = []
+    if calibracion_path.exists():
+        try:
+            calibracion = json.loads(calibracion_path.read_text(encoding="utf-8"))
+            mercados_validados = calibracion.get("mercados_validados_predictivamente", [])
+        except (OSError, json.JSONDecodeError):
+            mercados_validados = []
+    archivo = construir_archivo_oportunidades_confirmadas(
+        (motor or {}).get("oportunidades", []),
+        mercados_validados,
+        cuotas_resultado,
+        anterior.get("oportunidades_por_clave", {}) if isinstance(anterior, dict) else {},
+        ahora,
+    )
+    # El archivo público usa una lista; se reconstruye el índice internamente para fusionar.
+    archivo["oportunidades_por_clave"] = {
+        str(item.get("clave")): item for item in archivo["oportunidades"]
+        if isinstance(item, dict) and item.get("clave")
+    }
+    temporal = SALIDA_OPORTUNIDADES_BETANO.with_suffix(".tmp")
+    temporal.write_text(json.dumps(archivo, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    temporal.replace(SALIDA_OPORTUNIDADES_BETANO)
+
+
 def main():
     key = os.environ.get("API_FOOTBALL_KEY", "").strip()
     if not key:
@@ -687,7 +823,7 @@ def main():
     if not fixtures:
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar_referencias({"partidos": referencias_partidos})
-        guardar(resultado)
+        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)\n        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)\n    guardar(resultado)
         print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
         return
 
