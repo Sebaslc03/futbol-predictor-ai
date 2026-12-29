@@ -434,5 +434,38 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=1)
         self.assertEqual(list(lote), ["2"])
 
+
+    def test_archivo_central_persiste_oportunidad_confirmada_y_caduca_sin_borrarla(self):
+        oportunidad = {
+            "fixture_id": 77,
+            "fecha": (self.ahora + timedelta(hours=4)).isoformat(),
+            "local": "Local 77", "visitante": "Visitante 77", "liga": "Liga",
+            "mercado": "Menos de 3.5 goles", "probabilidad": 70.0,
+            "validacion_predictiva_activa": True, "probabilidad_validada": True,
+        }
+        cuota = {
+            "cuota": 1.80, "estado": "confirmada",
+            "confirmada_en": (self.ahora - timedelta(minutes=10)).isoformat(),
+        }
+        cuotas_resultado = {"partidos": {"77": {"cuotas": {"Menos de 3.5 goles": cuota}}}}
+        archivo = cuotas.construir_archivo_oportunidades_confirmadas(
+            [oportunidad], ["Menos de 3.5 goles"], cuotas_resultado, {}, self.ahora
+        )
+        self.assertEqual(archivo["total"], 1)
+        self.assertTrue(archivo["oportunidades"][0]["vigente"])
+        self.assertEqual(archivo["oportunidades"][0]["precio"], 1.80)
+
+        archivo_vencido = cuotas.construir_archivo_oportunidades_confirmadas(
+            [], ["Menos de 3.5 goles"], {"partidos": {}},
+            {archivo["oportunidades_por_clave"]["77|menos de 3.5 goles"]["clave"]:
+             archivo["oportunidades_por_clave"]["77|menos de 3.5 goles"]},
+            self.ahora + timedelta(minutes=70)
+        )
+        self.assertEqual(archivo_vencido["total"], 1)
+        self.assertFalse(archivo_vencido["oportunidades"][0]["vigente"])
+        self.assertTrue(archivo_vencido["oportunidades"][0]["requiere_reconfirmacion"])
+        self.assertEqual(archivo_vencido["oportunidades"][0]["precio"], 1.80)
+
+
 if __name__ == "__main__":
     unittest.main()
