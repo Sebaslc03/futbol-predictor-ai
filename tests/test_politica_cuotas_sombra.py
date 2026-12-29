@@ -79,6 +79,12 @@ class PoliticaCuotasSombraTests(unittest.TestCase):
         self.assertEqual(len(combos[0]["selecciones"]), 3)
         self.assertAlmostEqual(combos[0]["cuota_total"], 4.096)
 
+    def test_limite_cero_no_genera_combos(self):
+        items = [{"estado": "PREFERENTE_APTA", "fixture_id": str(i),
+                  "cuota": 1.7, "casa": "1xBet", "bookmaker_id": "11"}
+                 for i in (1, 2, 3)]
+        self.assertEqual(politica.construir_combos_sombra(items, max_combos=0), [])
+
     def test_no_combo_con_dos_partidos(self):
         items = [{"estado": "PREFERENTE_APTA", "fixture_id": str(i),
                   "cuota": 1.7, "casa": "1xBet", "bookmaker_id": "11"}
