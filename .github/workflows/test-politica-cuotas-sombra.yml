@@ -1,0 +1,31 @@
+name: Validar política de cuotas en sombra
+
+on:
+  pull_request:
+    paths:
+      - "politica_cuotas_sombra.py"
+      - "tests/test_politica_cuotas_sombra.py"
+      - ".github/workflows/test-politica-cuotas-sombra.yml"
+  push:
+    branches:
+      - "feat/politica-cuotas-sombra-final"
+    paths:
+      - "politica_cuotas_sombra.py"
+      - "tests/test_politica_cuotas_sombra.py"
+      - ".github/workflows/test-politica-cuotas-sombra.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas-politica-sombra:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar pruebas de política
+        run: python -m unittest discover -s tests -p "test_politica_cuotas_sombra.py" -v
