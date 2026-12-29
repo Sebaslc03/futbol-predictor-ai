@@ -4851,9 +4851,12 @@ function mostrarCentroOportunidades(){
     const mercado=normalizarTexto(o?.mercado||"");
     const total=Number(local)+Number(visitante);
     if(!Number.isFinite(total))return null;
-    let m=mercado.match(/(?:mas de|over)\\s*(\\d+(?:[.,]\\d+)?)/);
+    if(/doble oportunidad 1x|double chance 1x/.test(mercado))return local>=visitante?"Acertada":"Fallida";
+    if(/doble oportunidad x2|double chance x2/.test(mercado))return visitante>=local?"Acertada":"Fallida";
+    if(/doble oportunidad 12|double chance 12/.test(mercado))return local!==visitante?"Acertada":"Fallida";
+    let m=mercado.match(/(?:mas de|over)\s*(\d+(?:[.,]\d+)?)/);
     if(m)return total>Number(m[1].replace(",","."))?"Acertada":"Fallida";
-    m=mercado.match(/(?:menos de|under)\\s*(\\d+(?:[.,]\\d+)?)/);
+    m=mercado.match(/(?:menos de|under)\s*(\d+(?:[.,]\d+)?)/);
     if(m)return total<Number(m[1].replace(",","."))?"Acertada":"Fallida";
     if(/ambos equipos marcan|ambos marcan|btts|anotan ambos/.test(mercado))return local>0&&visitante>0?"Acertada":"Fallida";
     if(/ambos equipos no marcan|al menos un equipo no marca|no ambos marcan/.test(mercado))return local===0||visitante===0?"Acertada":"Fallida";
@@ -5467,9 +5470,11 @@ function mostrarCentroOportunidades(){
         :(o.resultado_real?String(o.resultado_real.goles_local??"—")+" - "+String(o.resultado_real.goles_visitante??"—"):"Por confirmar");
       const estadoPartido=tipo==="vivos"
         ?'<span class="estado-en-vivo">🔴 EN VIVO'+(status.elapsed!=null?' · '+escapar(calcularMinutoVisible(codigo,status.elapsed).texto):'')+'</span>'
-        :tipo==="finalizados"
-          ?'<span class="oportunidad-resultado">FINALIZADO</span>'
-          :'<span class="estado-pendiente">PENDIENTE</span>';
+        :tipo==="desactualizados"
+          ?'<span class="estado-pendiente">ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN</span>'
+          :tipo==="finalizados"
+            ?'<span class="oportunidad-resultado">FINALIZADO</span>'
+            :'<span class="estado-pendiente">PENDIENTE</span>';
       const selloEnvio=o.enviada_en||o.generada_en||o.created_at||null;
       const etiquetaEnvio=o._seguimientoTelegram?"Enviado a Telegram":"Generado por VORTEX";
       const estadoPick=ganado
