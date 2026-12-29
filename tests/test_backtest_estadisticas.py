@@ -51,7 +51,15 @@ class BacktestEstadisticasTests(unittest.TestCase):
             },
         ]
         validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
-        self.assertEqual([x["fixture_id"] for x in validas], [11, 12])
+        self.assertEqual([x["fixture_id"] for x in validas], [11])
+
+    def test_excluye_estadisticas_sin_timestamp_de_disponibilidad(self):
+        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        filas = [
+            {"fixture_id": 20, "capturado_en": "2026-01-04T10:00:00Z"},
+        ]
+        validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
+        self.assertEqual(validas, [])
 
     def test_genera_mercados_con_datos_previos(self):
         ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
