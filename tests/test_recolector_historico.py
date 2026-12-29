@@ -234,6 +234,10 @@ class PruebasReintentosEstadisticas(unittest.TestCase):
 
 
 class PruebasEstadisticasAmpliadas(unittest.TestCase):
+    def fecha(self, dias):
+        return (datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+                + timedelta(days=dias)).isoformat()
+
     def test_extrae_estadisticas_avanzadas_y_decimales(self):
         respuesta = [
             {"team": {"id": 10}, "statistics": [
