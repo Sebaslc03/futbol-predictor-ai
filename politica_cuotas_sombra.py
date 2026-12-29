@@ -125,6 +125,9 @@ def evaluar_oportunidad(item, ahora=None, edad_maxima_minutos=EDAD_MAXIMA_CUOTA_
 
 def construir_combos_sombra(evaluadas, max_combos=4):
     """Crea combos de tres preferentes, fixtures distintos y misma casa/bookmaker."""
+    limite = max(0, int(max_combos))
+    if limite == 0:
+        return []
     aptas = [
         dict(x) for x in evaluadas
         if isinstance(x, dict) and x.get("estado") == "PREFERENTE_APTA"
@@ -152,7 +155,7 @@ def construir_combos_sombra(evaluadas, max_combos=4):
             "cuota_total": round(math.prod(float(x["cuota"]) for x in grupo), 4),
         })
         usados.update(fixtures)
-        if len(combos) >= max(0, int(max_combos)):
+        if len(combos) >= limite:
             break
     return combos
 
