@@ -100,6 +100,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z"
         )
         antecedente.pop("estadisticas_consultadas_en")
+        antecedente.pop("estadisticas_disponibilidad")
         objetivo = self.partido(
             2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
         )
