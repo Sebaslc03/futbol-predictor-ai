@@ -71,7 +71,9 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         ):
             continue
         kickoff = fecha_utc(p.get("fecha"))
-        captured = fecha_utc(p.get("capturado_en"))
+        # La fecha de ingesta inicial del fixture no demuestra cuándo llegaron
+        # las estadísticas. Solo se admite la fecha específica de consulta.
+        captured = fecha_utc(p.get("estadisticas_consultadas_en"))
         if kickoff is None or captured is None:
             continue
         key = str(p["fixture_id"])
@@ -99,7 +101,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             objetivos_unicos[key] = {
                 **p,
                 "_kickoff": kickoff,
-                "_captured_objetivo": fecha_utc(p.get("capturado_en")),
+                "_captured_objetivo": fecha_utc(p.get("estadisticas_consultadas_en")),
             }
     fixtures_prioritarios: set[str] = set()
     fixtures_prioritarios_con_estadisticas: set[str] = set()
