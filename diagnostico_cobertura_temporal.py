@@ -55,10 +55,10 @@ def fecha_disponibilidad_campo(partido: dict[str, Any], campo: str) -> datetime 
     if isinstance(mapa, dict):
         local = fecha_utc((mapa.get("local") or {}).get(campo))
         visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
-        if local is None or visitante is None:
-            return None
-        return max(local, visitante)
-    # Compatibilidad conservadora para históricos sin mapa por campo.
+        if local is not None and visitante is not None:
+            return max(local, visitante)
+        # Para campos sin mapa completo, la última consulta es un límite
+        # conservador de los valores previos que se conservaron al fusionar.
     return fecha_utc(partido.get("estadisticas_consultadas_en"))
 
 
