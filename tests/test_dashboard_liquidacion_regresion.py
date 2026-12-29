@@ -32,5 +32,26 @@ class DashboardLiquidacionRegressionTests(unittest.TestCase):
         self.assertIn('o._estadoFeedNoConfirmado?"desactualizados":tipoEstado(codigo,fixture.date)', self.html)
 
 
+    def test_active_cards_exclude_old_archives_and_keep_them_only_for_history(self):
+        self.assertIn("No rehidratar el archivo local en el panel activo", self.html)
+        self.assertNotIn("[...tarjetasArchivadasLocales,...tarjetasTelegramOficiales", self.html)
+
+    def test_active_cards_are_limited_to_live_or_next_72_hours(self):
+        self.assertIn('fechaActual<=ahora+72*60*60*1000', self.html)
+        self.assertIn('fechaActiva<=ahora+72*60*60*1000', self.html)
+
+    def test_combo_cards_require_three_distinct_fixtures(self):
+        self.assertIn("items.length===3&&fixtures.size===3", self.html)
+        self.assertIn("combosActivos.has(String(id))", self.html)
+
+    def test_standalone_selections_are_not_rendered_as_combo_cards(self):
+        self.assertIn("const entradasTarjetas=tarjetasCombos", self.html)
+        self.assertIn("No hay combos activos para mostrar", self.html)
+
+    def test_finished_results_are_not_added_to_active_audit_cards(self):
+        self.assertIn("if(enVivo){", self.html)
+        self.assertIn('if(tipo==="finalizados"||tipo==="desactualizados")return false;', self.html)
+
+
 if __name__ == "__main__":
     unittest.main()
