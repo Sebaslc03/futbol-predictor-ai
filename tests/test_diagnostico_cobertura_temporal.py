@@ -120,7 +120,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             {"league_ids": [10], "ligas": []},
         )
         family = result["familias"]["corners"]["resumen"]
-        self.assertEqual(family["local_muestras_mismo_rol"], 1)
+        self.assertEqual(family["local_muestras_misma_competicion"], 1)
 
     def test_informe_no_falla_si_no_hay_capturas_temporales_validas(self):
         objetivo = self.partido(20, "2026-01-20T10:00:00Z", None)
