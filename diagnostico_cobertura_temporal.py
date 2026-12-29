@@ -91,6 +91,8 @@ def primera_disponibilidad_registro(partido: dict[str, Any]) -> datetime | None:
         return None
     pares = []
     for campo in FAMILIAS:
+        if not registro_valido(partido, campo):
+            continue
         local = fecha_utc(local_map.get(campo))
         visitante = fecha_utc(visitante_map.get(campo))
         if local is not None and visitante is not None:
