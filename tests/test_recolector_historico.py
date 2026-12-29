@@ -260,6 +260,43 @@ class PruebasEstadisticasAmpliadas(unittest.TestCase):
         self.assertEqual(datos["local"]["paradas_portero"], 3.0)
         self.assertEqual(datos["visitante"]["xg"], 0.82)
 
+    def test_primera_disponibilidad_se_registra_solo_con_valores_y_no_se_reescribe(self):
+        registro = {}
+        recolector.registrar_disponibilidad_estadisticas(
+            registro,
+            {"local": {"corners": None}, "visitante": {"corners": None}},
+            self.fecha(0),
+        )
+        self.assertNotIn("estadisticas_disponibles_desde", registro)
+        recolector.registrar_disponibilidad_estadisticas(
+            registro,
+            {"local": {"corners": 0}, "visitante": {"corners": 0}},
+            self.fecha(1),
+        )
+        self.assertEqual(registro["estadisticas_disponibles_desde"], self.fecha(1))
+        recolector.registrar_disponibilidad_estadisticas(
+            registro,
+            {"local": {"corners": 5}, "visitante": {"corners": 4}},
+            self.fecha(5),
+        )
+        self.assertEqual(registro["estadisticas_disponibles_desde"], self.fecha(1))
+
+    def test_combinar_registros_preserva_primera_disponibilidad(self):
+        anterior = {
+            "fixture_id": 77,
+            "estadisticas_disponibles_desde": self.fecha(1),
+            "estadisticas": {"local": {"corners": 3}, "visitante": {"corners": 2}},
+        }
+        nuevo = {
+            "fixture_id": 77,
+            "estadisticas_disponibles_desde": self.fecha(4),
+            "estadisticas_consultadas_en": self.fecha(4),
+            "estadisticas": {"local": {"corners": 4}, "visitante": {"corners": 2}},
+        }
+        resultado = recolector.combinar_registros(anterior, nuevo)
+        self.assertEqual(resultado["estadisticas_disponibles_desde"], self.fecha(1))
+        self.assertEqual(resultado["estadisticas_consultadas_en"], self.fecha(4))
+
     def test_fusiona_campos_nuevos_sin_perder_los_anteriores(self):
         anteriores = {
             "local": {"corners": 5, "xg": None},
