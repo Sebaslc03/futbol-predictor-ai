@@ -79,7 +79,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
                 "local": {"corners": "2026-01-02T10:00:00Z"},
                 "visitante": {"corners": "2026-01-02T10:00:00Z"},
             },
-            "estadisticas_consultadas_en": "2026-01-03T10:00:00Z",
+            "estadisticas_consultadas_en": "2026-01-06T10:00:00Z",
         }]
         validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "faltas")
         self.assertEqual(validas, [])
