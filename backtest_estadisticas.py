@@ -76,9 +76,11 @@ def agregar(equipos,ligas,partido,campo):
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
  disponibilidad = timestamp_disponibilidad_estadisticas(partido,campo)
- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"estadisticas_consultadas_en":disponibilidad})
- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"estadisticas_consultadas_en":disponibilidad})
- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"estadisticas_consultadas_en":disponibilidad}
+ mapa_disponibilidad = partido.get("estadisticas_disponibilidad")
+ evidencia = {"estadisticas_disponibilidad": mapa_disponibilidad}
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,**evidencia})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,**evidencia})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,**evidencia}
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
