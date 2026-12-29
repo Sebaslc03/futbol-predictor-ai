@@ -1,0 +1,33 @@
+name: Auditoría offline de cuotas en sombra
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditar-snapshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar pruebas de integración offline
+        run: |
+          python -m unittest discover -s tests -p "test_auditoria_cuotas_sombra.py" -v
+          python -m unittest discover -s tests -p "test_politica_cuotas_sombra.py" -v
+      - name: Generar auditoría desde snapshots existentes
+        run: |
+          python auditar_politica_cuotas_sombra.py > auditoria_cuotas_sombra.json
+      - name: Publicar informe como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-cuotas-sombra
+          path: auditoria_cuotas_sombra.json
+          if-no-files-found: error
+          retention-days: 14
