@@ -49,6 +49,35 @@ def registro_valido(partido: dict[str, Any], campo: str) -> bool:
     )
 
 
+def fecha_disponibilidad_campo(partido: dict[str, Any], campo: str) -> datetime | None:
+    """Momento en que ambos lados del campo concreto estuvieron disponibles."""
+    mapa = partido.get("estadisticas_disponibilidad")
+    if isinstance(mapa, dict):
+        local = fecha_utc((mapa.get("local") or {}).get(campo))
+        visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
+        if local is None or visitante is None:
+            return None
+        return max(local, visitante)
+    # Compatibilidad conservadora para históricos sin mapa por campo.
+    return fecha_utc(partido.get("estadisticas_consultadas_en"))
+
+
+def primera_disponibilidad_registro(partido: dict[str, Any]) -> datetime | None:
+    fechas = []
+    mapa = partido.get("estadisticas_disponibilidad")
+    if isinstance(mapa, dict):
+        for lado in ("local", "visitante"):
+            valores = mapa.get(lado)
+            if isinstance(valores, dict):
+                fechas.extend(
+                    fecha for fecha in (fecha_utc(x) for x in valores.values())
+                    if fecha is not None
+                )
+    if fechas:
+        return min(fechas)
+    return fecha_utc(partido.get("estadisticas_consultadas_en"))
+
+
 def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> dict[str, Any]:
     partidos = datos.get("partidos")
     if not isinstance(partidos, list):
@@ -71,13 +100,10 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         ):
             continue
         kickoff = fecha_utc(p.get("fecha"))
-        # La fecha de ingesta inicial del fixture no demuestra cuándo llegaron
-        # las estadísticas. Solo se admite la fecha específica de consulta.
-        captured = fecha_utc(
-            p.get("estadisticas_disponibles_desde")
-            or p.get("estadisticas_consultadas_en")
-        )
-        if kickoff is None or captured is None:
+        # El timestamp de referencia se usa solo para resumen; cada familia
+        # filtra antecedentes con su disponibilidad por lado y campo.
+        captured = primera_disponibilidad_registro(p)
+        if kickoff is None:
             continue
         key = str(p["fixture_id"])
         if key not in unicos:
@@ -104,10 +130,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             objetivos_unicos[key] = {
                 **p,
                 "_kickoff": kickoff,
-                "_captured_objetivo": fecha_utc(
-                    p.get("estadisticas_disponibles_desde")
-                    or p.get("estadisticas_consultadas_en")
-                ),
+                "_captured_objetivo": primera_disponibilidad_registro(p),
             }
     fixtures_prioritarios: set[str] = set()
     fixtures_prioritarios_con_estadisticas: set[str] = set()
@@ -141,7 +164,8 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             # Solo observaciones capturadas estrictamente antes del kickoff objetivo.
             prev = [
                 p for p in registros
-                if p["_captured"] < kickoff
+                if fecha_disponibilidad_campo(p, campo) is not None
+                and fecha_disponibilidad_campo(p, campo) < kickoff
                 and p["_kickoff"] < kickoff
                 and p.get("fixture_id") != target.get("fixture_id")
                 and registro_valido(p, campo)
@@ -251,7 +275,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
     return {
         "version": 1,
         "fuente": "datos/historico_resultados.json",
-        "criterio_temporal": "capturado_en y kickoff con zona horaria; antecedente solo si capturado_en < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
+        "criterio_temporal": "disponibilidad de ambos lados por familia/campo y kickoff con zona horaria; antecedente solo si disponibilidad_campo < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat() if primera_captura else None,
         "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
         "fixtures_prioritarios_unicos_con_kickoff_valido": len(fixtures_prioritarios),
@@ -266,7 +290,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             if p["_captured_objetivo"] is not None and p["_captured_objetivo"] >= p["_kickoff"]
         ),
         "objetivos_prioritarios_con_estadisticas_y_kickoff_valido": len(objetivos),
-        "nota_temporal": "La captura del objetivo es la etiqueta estadistica del partido y puede ser posterior al kickoff. Para los antecedentes usados como evidencia, capturado_en y kickoff deben ser estrictamente anteriores al kickoff objetivo.",
+        "nota_temporal": "La disponibilidad de cada familia se evalúa por campo y lado; se exige que ambos valores existan antes del kickoff objetivo. La última consulta solo es respaldo conservador para históricos sin mapa de disponibilidad.",
         "ligas_prioritarias": sorted(prioridad),
         "familias": salida_familias,
         "decision_automatica_habilitada": False,
