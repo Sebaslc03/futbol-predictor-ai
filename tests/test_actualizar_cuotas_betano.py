@@ -299,8 +299,9 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         }}}}
         resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)
         dato = resultado["partidos"]["1"]["cuotas"]["Menos de 3.5 goles"]
-        self.assertEqual(dato["estado"], "caducada")
+        self.assertEqual(dato["estado"], "en_cuarentena")
         self.assertEqual(dato["cuota"], 1.85)
+        self.assertEqual(dato["vigencia"], "requiere_reconfirmacion")
 
 
     def test_guardar_cuotas_no_incluye_referencias_externas(self):
@@ -409,7 +410,8 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         ahora = self.ahora
         fixtures = {
             "1": {"fixture_id": 1, "fecha": (ahora + timedelta(hours=3)).isoformat(),
-                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True},
+                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True,
+                  "mercados_solicitados": ["Menos de 3.5 goles"]},
             "2": {"fixture_id": 2, "fecha": (ahora + timedelta(hours=4)).isoformat(),
                   "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True},
         }
