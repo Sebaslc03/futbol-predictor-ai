@@ -25,6 +25,13 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             }
         return value
 
+    def test_captura_resumen_no_cuenta_timestamp_si_el_valor_es_invalido(self):
+        objetivo = self.partido(1, "2026-01-05T10:00:00Z", "2026-01-04T10:00:00Z")
+        objetivo["estadisticas"]["local"]["corners"] = float("nan")
+        result = diagnosticar({"partidos": [objetivo]}, {"league_ids": [10], "ligas": []})
+        self.assertEqual(result["objetivos_con_captura_propia_valida"], 0)
+        self.assertEqual(result["objetivos_con_captura_propia_ausente_o_invalida"], 1)
+
     def test_mapa_parcial_no_usa_timestamp_generico(self):
         kickoff = "2026-01-05T10:00:00Z"
         antecedente = self.partido(1, "2026-01-04T10:00:00Z", "2026-01-03T10:00:00Z")
