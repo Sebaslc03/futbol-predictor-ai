@@ -5387,9 +5387,70 @@ function mostrarCentroOportunidades(){
       fixturesEnBandeja.add(fixture);
       oportunidadesConfirmadasBetano.push(o);
     });
+  // Persistencia local de la bandeja Betano: conserva las oportunidades capturadas
+  // aunque se cierre/recargue la página o el motor deje de publicarlas temporalmente.
+  // La copia local es solo memoria de seguimiento; nunca convierte una cuota vieja en vigente.
+  const CLAVE_BANDEJA_BETANO="vortex_bandeja_betano_v1";
+  let archivoBandejaBetano={};
+  try{
+    const guardado=JSON.parse(localStorage.getItem(CLAVE_BANDEJA_BETANO)||"{}");
+    if(guardado&&typeof guardado==="object"&&!Array.isArray(guardado))archivoBandejaBetano=guardado;
+  }catch(_){archivoBandejaBetano={};}
+  oportunidadesConfirmadasBetano.forEach(o=>{
+    const clave=String(o.fixture_id)+"|"+normalizarTexto(o.mercado||"");
+    archivoBandejaBetano[clave]={...o,capturada_en:archivoBandejaBetano[clave]?.capturada_en||new Date().toISOString()};
+  });
+  const limiteArchivo=Date.now()-30*24*60*60*1000;
+  Object.entries(archivoBandejaBetano).forEach(([clave,o])=>{
+    const fechaCaptura=Date.parse(o?.capturada_en||"");
+    const fechaPartido=Date.parse(o?.fecha||"");
+    if(!o||!Number.isFinite(fechaCaptura)||fechaCaptura<limiteArchivo||
+       !Number.isFinite(fechaPartido)||fechaPartido<Date.now()-7*24*60*60*1000){
+      delete archivoBandejaBetano[clave];
+      return;
+    }
+    if(o.estado==="Acertada"||o.estado==="Fallida"||o.estado==="Cancelado"){
+      delete archivoBandejaBetano[clave];
+    }
+  });
+  // Actualiza datos con la fuente actual; si ya no hay confirmación fresca,
+  // mantiene la tarjeta visible con estado de reconfirmación, sin habilitar combo.
+  Object.entries(archivoBandejaBetano).forEach(([clave,guardada])=>{
+    const actual=oportunidadesConfirmadasBetano.find(o=>String(o.fixture_id)+"|"+normalizarTexto(o.mercado||"")===clave);
+    if(actual){
+      archivoBandejaBetano[clave]={...guardada,...actual,capturada_en:guardada.capturada_en};
+      return;
+    }
+    const datoActual=obtenerCuotaBetano(guardada.fixture_id,guardada.mercado);
+    const vigente=cuotaBetanoVigente(datoActual);
+    const precio=Number(datoActual?.cuota);
+    const prob=Number(guardada.probabilidad??guardada.prob);
+    const ev=vigente&&Number.isFinite(precio)&&Number.isFinite(prob)?(prob/100*precio-1)*100:null;
+    const inicio=Date.parse(guardada.fecha||"");
+    const partido=partidosPorId.get(String(guardada.fixture_id));
+    const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
+    const cumpleFiltros=esOportunidadValidadaVortex(guardada)&&Number.isFinite(prob)&&prob>=65&&
+      Number.isFinite(inicio)&&inicio>ahora&&inicio<=ahora+72*60*60*1000&&
+      tipo!=="vivos"&&tipo!=="finalizados"&&tipo!=="desactualizados";
+    const sigueVigente=Boolean(cumpleFiltros&&vigente&&Number.isFinite(precio)&&precio>=1.50&&Number.isFinite(ev)&&ev>=3);
+    archivoBandejaBetano[clave]={...guardada,dato:datoActual||guardada.dato,precio:Number.isFinite(precio)?precio:Number(guardada.precio),
+      prob,ev,vigente:sigueVigente,requiereReconfirmacion:!sigueVigente};
+  });
+  try{localStorage.setItem(CLAVE_BANDEJA_BETANO,JSON.stringify(archivoBandejaBetano));}catch(error){console.warn("No se pudo guardar la bandeja Betano en este navegador:",error);}
+  const oportunidadesGuardadasBetano=Object.values(archivoBandejaBetano)
+    .sort((a,b)=>Date.parse(a.fecha||0)-Date.parse(b.fecha||0));
   // Precombo informativo: tres partidos distintos con cuota Betano confirmada <=60 min.
   // No calcula probabilidad combinada ni envía a Telegram.
-  const seleccionesPrecomboBetano=oportunidadesConfirmadasBetano.slice(0,3);
+  const fixturesPrecomboBetano=new Set();
+  const seleccionesPrecomboBetano=oportunidadesGuardadasBetano
+    .filter(o=>{
+      const id=String(o.fixture_id??"");
+      if(o.vigente!==true||!id||fixturesPrecomboBetano.has(id))return false;
+      fixturesPrecomboBetano.add(id);
+      return true;
+    })
+    .sort((a,b)=>Number(b.ev)-Number(a.ev))
+    .slice(0,3);
   const cuotaTotalPrecomboBetano=seleccionesPrecomboBetano.length===3
     ?seleccionesPrecomboBetano.reduce((total,o)=>total*Number(o.precio),1):null;
   const bloquePrecomboBetano=seleccionesPrecomboBetano.length===3
@@ -5407,26 +5468,26 @@ function mostrarCentroOportunidades(){
       ).join("")+'</div>'+
       '<p class="rendimiento-nota">Estado: PRECOMBO · pendiente de reconfirmación final · sin envío a Telegram.</p></section>'
     :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🧩 PRECOMBO BETANO · EN FORMACIÓN</h3><p class="rendimiento-nota">Se necesitan 3 partidos distintos con cuota confirmada vigente. Actualmente hay '+seleccionesPrecomboBetano.length+' de 3; no se inventan selecciones ni cuotas.</p></section>';
-  const faltanParaCombo=Math.max(0,3-oportunidadesConfirmadasBetano.length);
-  const estadoBandeja=oportunidadesConfirmadasBetano.length>=3
+  const faltanParaCombo=Math.max(0,3-seleccionesPrecomboBetano.length);
+  const estadoBandeja=seleccionesPrecomboBetano.length>=3
     ?"Hay al menos 3 partidos distintos; se puede evaluar un combo tras reconfirmar sus cuotas."
     :"Faltan "+faltanParaCombo+" oportunidad(es) confirmada(s) de partidos distintos para reunir 3.";
-  const bloqueOportunidadesConfirmadas=oportunidadesConfirmadasBetano.length
+  const bloqueOportunidadesConfirmadas=oportunidadesGuardadasBetano.length
     ?'<section class="panel" style="margin-top:16px;border-color:#285b76">'+
       '<h3 style="margin:0 0 6px;color:#65d9ff">🎯 OPORTUNIDADES CONFIRMADAS · BETANO</h3>'+
-      '<p class="rendimiento-nota">'+oportunidadesConfirmadasBetano.length+' oportunidades de partidos distintos en espera de combo. '+estadoBandeja+' Las cuotas deben reconfirmarse antes de formar o enviar un combo.</p>'+
-      '<div class="lista-oportunidades">'+oportunidadesConfirmadasBetano.map((o,i)=>{
+      '<p class="rendimiento-nota">'+oportunidadesGuardadasBetano.length+' oportunidades guardadas. '+seleccionesPrecomboBetano.length+' siguen vigentes y elegibles. '+estadoBandeja+' Las cuotas deben reconfirmarse antes de formar o enviar un combo.</p>'+
+      '<div class="lista-oportunidades">'+oportunidadesGuardadasBetano.map((o,i)=>{
         const partido=partidosPorId.get(String(o.fixture_id)),fixture=partido?.fixture||{};
         const fechaConfirmacion=o.dato?.confirmada_en?fechaHora(o.dato.confirmada_en):"Sin sello";
         return '<article class="oportunidad-pro">'+
           '<div class="oportunidad-identificador">'+(i+1)+'</div>'+
-          '<div class="meta">CONFIRMADA · EN ESPERA DE COMBO · NO ENVIADA</div>'+
+          '<div class="meta">'+(o.vigente?'CONFIRMADA · EN ESPERA DE COMBO · NO ENVIADA':'GUARDADA · REQUIERE RECONFIRMACIÓN · NO ELEGIBLE')+'</div>'+
           '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
-          '<div class="probabilidad">'+o.prob.toFixed(1)+'%</div>'+
+          '<div class="probabilidad">'+(Number.isFinite(Number(o.prob))?Number(o.prob).toFixed(1)+'%':'—')+'</div>'+
           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
-          '<div class="meta">Betano confirmado: <strong>@'+o.precio.toFixed(2)+'</strong> · EV: <strong>'+o.ev.toFixed(1)+'%</strong></div>'+
-          '<div class="meta">Última confirmación: '+escapar(fechaConfirmacion)+' · Vigencia máxima: 60 min</div>'+
+          '<div class="meta">Última cuota guardada: <strong>@'+(Number.isFinite(Number(o.precio))?Number(o.precio).toFixed(2):'—')+'</strong> · EV: <strong>'+(Number.isFinite(Number(o.ev))?Number(o.ev).toFixed(1)+'%':'—')+'</strong></div>'+
+          '<div class="meta">Última confirmación: '+escapar(fechaConfirmacion)+' · '+(o.vigente?'Vigente (máx. 60 min)':'No vigente: debe reconfirmarse')+'</div>'+
         '</article>';
       }).join("")+'</div></section>'
     :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · BETANO · 0 REGISTROS</h3><p class="rendimiento-nota">Todavía no hay oportunidades con cuota Betano confirmada en los últimos 60 minutos que superen los filtros de VORTEX. Las cuotas en cuarentena o históricas no se muestran como vigentes. '+estadoBandeja+'</p></section>';
@@ -6365,9 +6426,11 @@ async function iniciar(){
       ?cuotas1xBet
       :{};
 
-    datosCuotasBetano=cuotasBetano&&typeof cuotasBetano==="object"
-      ?cuotasBetano
-      :{};
+    // Una respuesta vacía por error de red no debe borrar la última copia válida.
+    if(cuotasBetano&&typeof cuotasBetano==="object"&&
+       cuotasBetano.partidos&&typeof cuotasBetano.partidos==="object"){
+      datosCuotasBetano=cuotasBetano;
+    }
 
     datosAlertasCuota=alertasCuota&&typeof alertasCuota==="object"
       ?alertasCuota
@@ -6752,7 +6815,7 @@ async function refrescarCuotasBetano(){
   actualizandoCuotasBetano=true;
   try{
     const nuevas=await cargarJson(URL_CUOTAS_BETANO,false);
-    if(!nuevas||typeof nuevas!=="object")return;
+    if(!nuevas||typeof nuevas!=="object"||!nuevas.partidos||typeof nuevas.partidos!=="object")return;
     const sello=nuevas.actualizado_en||null;
     if(sello&&sello===actualizacionCuotasVistaBetano)return;
     datosCuotasBetano=nuevas;
