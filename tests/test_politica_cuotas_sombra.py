@@ -46,6 +46,10 @@ class PoliticaCuotasSombraTests(unittest.TestCase):
         self.assertEqual(r["estado"], "PREFERENTE_APTA")
         self.assertGreaterEqual(r["valor_esperado_pct"], 3)
 
+    def test_rechaza_proveedor_no_autorizado(self):
+        self.assertEqual(self.evaluar(casa="Bet365", bookmaker_id=3)["motivo"],
+                         "PROVEEDOR_NO_ADMITIDO")
+
     def test_rechaza_cuota_no_confirmada(self):
         self.assertEqual(self.evaluar(estado_cuota="guardada")["motivo"],
                          "CUOTA_NO_CONFIRMADA")
