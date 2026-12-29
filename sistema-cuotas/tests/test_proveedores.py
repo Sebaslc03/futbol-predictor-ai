@@ -31,6 +31,22 @@ class TestPrioridadProveedores(unittest.TestCase):
         elegida = seleccionar_cuotas(datos, ahora=self.ahora)
         self.assertEqual(elegida[("123", "Más de 1.5 goles")]["casa"], "1xBet")
 
+    def test_1xbet_respalda_si_betano_esta_por_debajo_de_150(self):
+        datos = [self.cuota("Betano", 1.30), self.cuota("1xBet", 1.70)]
+        elegida = seleccionar_cuotas(datos, ahora=self.ahora)
+        self.assertEqual(elegida[("123", "Más de 1.5 goles")]["casa"], "1xBet")
+        self.assertEqual(elegida[("123", "Más de 1.5 goles")]["cuota"], 1.70)
+
+    def test_rechaza_cuota_inferior_a_150_si_no_hay_respaldo(self):
+        self.assertEqual(
+            seleccionar_cuotas([self.cuota("Betano", 1.49)], ahora=self.ahora),
+            {},
+        )
+
+    def test_acepta_cuota_exacta_de_150(self):
+        elegida = seleccionar_cuotas([self.cuota("Betano", 1.50)], ahora=self.ahora)
+        self.assertEqual(elegida[("123", "Más de 1.5 goles")]["cuota"], 1.50)
+
     def test_rechaza_captura_sin_zona_horaria(self):
         dato = self.cuota("Betano", 1.80)
         dato["capturada_en"] = "2026-12-28T12:00:00"
