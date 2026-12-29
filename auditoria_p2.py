@@ -47,6 +47,8 @@ def validar_auditoria_p2(snapshot):
         return False, "entidad_o_familia_invalida"
     if not isinstance(snapshot["source"], str) or not snapshot["source"].strip():
         return False, "fuente_invalida"
+    if not isinstance(snapshot["payload"], dict):
+        return False, "payload_invalido"
     if snapshot["source_record_id"] is not None and (
         not isinstance(snapshot["source_record_id"], str) or not snapshot["source_record_id"].strip()
     ):
