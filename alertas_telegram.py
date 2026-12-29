@@ -9,6 +9,7 @@ ejecución, para que las que queden pendientes puedan enviarse en ciclos futuros
 import hashlib
 import html
 import json
+import math
 import os
 import sys
 import time
@@ -151,7 +152,7 @@ def _cuota_1xbet_confirmada(item, datos_cuotas, ahora):
         return None
     sello = dato.get("confirmada_en") or dato.get("actualizada_en")
     confirmada = fecha_iso(sello)
-    if cuota < CUOTA_MINIMA or confirmada is None:
+    if not math.isfinite(cuota) or cuota < CUOTA_MINIMA or confirmada is None:
         return None
     edad = (ahora - confirmada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
@@ -188,7 +189,7 @@ def _cuota_1xbet_referencia(item, ahora):
         return None
     sello = dato.get("actualizada_en")
     capturada = fecha_iso(sello)
-    if cuota < CUOTA_MINIMA or capturada is None:
+    if not math.isfinite(cuota) or cuota < CUOTA_MINIMA or capturada is None:
         return None
     edad = (ahora - capturada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
@@ -228,7 +229,7 @@ def _cuota_proveedor_seleccionado(item, datos_cuotas, ahora):
         return None
     sello = dato.get("capturada_en") or dato.get("confirmada_en") or dato.get("actualizada_en")
     capturada = fecha_iso(sello)
-    if cuota < CUOTA_MINIMA or capturada is None:
+    if not math.isfinite(cuota) or cuota < CUOTA_MINIMA or capturada is None:
         return None
     edad = (ahora - capturada).total_seconds() / 60
     if edad < -2 or edad > MAX_EDAD_CUOTA_MINUTOS:
@@ -293,7 +294,7 @@ def seleccionar_oportunidades(datos, ahora=None, datos_cuotas=None):
         except (TypeError, ValueError):
             descartadas_probabilidad += 1
             continue
-        if prob < UMBRAL_PROBABILIDAD:
+        if not math.isfinite(prob) or not 0 <= prob <= 100 or prob < UMBRAL_PROBABILIDAD:
             descartadas_probabilidad += 1
             continue
 
@@ -521,7 +522,7 @@ def construir_combos(oportunidades, tamano=SELECCIONES_POR_COMBO):
         cuota_total = 1.0
         for item in grupo:
             cuota = float(item.get("cuota", item.get("cuota_1xbet", 0)))
-            if cuota <= 1:
+            if not math.isfinite(cuota) or cuota <= 1:
                 raise ValueError("Combo contiene una cuota inválida.")
             cuota_total *= cuota
         combos.append({
