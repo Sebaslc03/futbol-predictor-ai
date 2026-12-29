@@ -28,13 +28,27 @@ def fecha_utc(valor):
  if dato.tzinfo is None or dato.utcoffset() is None:return None
  return dato.astimezone(timezone.utc)
 
+def timestamp_disponibilidad_estadisticas(fila):
+ """Momento en que las estadísticas estuvieron disponibles para el sistema.
+
+    Si existe una consulta específica de estadísticas, tiene prioridad sobre
+    capturado_en (que puede corresponder a la primera ingesta del fixture).
+    El fallback conserva compatibilidad con registros que ya traían estadísticas
+    en su primera captura.
+    """
+    if not isinstance(fila, dict):
+        return None
+    valor = fila.get("estadisticas_consultadas_en") or fila.get("capturado_en")
+    return fecha_utc(valor)
+
+
 def historial_prepartido(historial,kickoff):
- """Solo incorpora estadísticas capturadas estrictamente antes del kickoff."""
+ """Solo incorpora estadísticas que ya estaban disponibles antes del kickoff."""
  salida=[]
  for fila in historial:
   if not isinstance(fila,dict):continue
-  capturado=fecha_utc(fila.get("capturado_en"))
-  if capturado is not None and capturado < kickoff:
+  disponible=timestamp_disponibilidad_estadisticas(fila)
+  if disponible is not None and disponible < kickoff:
    salida.append(fila)
  return salida
 
