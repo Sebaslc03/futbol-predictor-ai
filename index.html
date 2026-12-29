@@ -5462,7 +5462,7 @@ function mostrarCentroOportunidades(){
   // Los paneles auxiliares quedan plegados: la vista principal conserva un máximo de 12 tarjetas.
   // No se borra ni modifica ningún registro; los paneles siguen disponibles al desplegarlos.
   // Las oportunidades sin cuota no se muestran en el panel principal; sus registros permanecen en los archivos de auditoría. Las confirmadas siguen disponibles en su panel independiente.
-  const auxiliaresPlegados='<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · Betano · '+oportunidadesConfirmadasBetano.length+' registros en espera</summary>'+bloqueOportunidadesConfirmadas+'</details>'
+  const auxiliaresPlegados='<details class="panel" open style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">🎯 Oportunidades confirmadas · Betano · '+oportunidadesConfirmadasBetano.length+' registros en espera</summary>'+bloqueOportunidadesConfirmadas+'</details>'
   if(!totalTarjetas){
     destino.innerHTML=resumenCupoDiario+
       '<div class="mensaje">No hay combos activos para mostrar. Las tarjetas antiguas, duplicadas y finalizadas se conservan en el historial, pero no aparecen en el panel activo.</div>'+
