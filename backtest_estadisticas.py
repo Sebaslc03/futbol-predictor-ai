@@ -28,15 +28,37 @@ def fecha_utc(valor):
  if dato.tzinfo is None or dato.utcoffset() is None:return None
  return dato.astimezone(timezone.utc)
 
-def historial_prepartido(historial,kickoff):
- """Solo incorpora estadísticas capturadas estrictamente antes del kickoff."""
+def timestamp_disponibilidad_estadisticas(fila, campo=None):
+ """Devuelve cuándo estuvieron disponibles los dos valores de un mercado.
+
+ La disponibilidad se registra por lado y campo. Si hay mapa por campo pero
+ falta uno de los lados, no se sustituye por una fecha genérica. En registros
+ antiguos sin mapa se usa la última consulta como límite conservador.
+ """
+ if not isinstance(fila, dict):
+  return None
+ mapa = fila.get("estadisticas_disponibilidad")
+ if campo and isinstance(mapa, dict):
+  local = fecha_utc((mapa.get("local") or {}).get(campo))
+  visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
+  if local is not None and visitante is not None:
+   return max(local, visitante)
+  # Un mapa presente pero incompleto no se puede completar con una fecha genérica.
+  return None
+ # Los registros heredados sin mapa tampoco prueban disponibilidad por campo.
+ return None
+
+
+def historial_prepartido(historial,kickoff,campo=None):
+ """Solo incorpora muestras disponibles por ambos lados antes del kickoff."""
  salida=[]
  for fila in historial:
   if not isinstance(fila,dict):continue
-  capturado=fecha_utc(fila.get("capturado_en"))
-  if capturado is not None and capturado < kickoff:
+  disponible=timestamp_disponibilidad_estadisticas(fila,campo)
+  if disponible is not None and disponible < kickoff:
    salida.append(fila)
  return salida
+
 
 def valores(partido,campo):
  est=partido.get("estadisticas") or {}
@@ -49,9 +71,10 @@ def agregar(equipos,ligas,partido,campo):
  if v is None:return
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"capturado_en":partido.get("capturado_en")}
+ disponibilidad = timestamp_disponibilidad_estadisticas(partido,campo)
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"estadisticas_consultadas_en":disponibilidad})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"estadisticas_consultadas_en":disponibilidad})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"estadisticas_consultadas_en":disponibilidad}
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
@@ -124,6 +147,8 @@ def ejecutar_backtest(datos):
   p=motor.normalizar_historico(bruto)
   if p is None or not p.get("estadisticas"):continue
   p["capturado_en"]=fecha_utc(bruto.get("capturado_en")) if isinstance(bruto,dict) else None
+  p["estadisticas_consultadas_en"]=fecha_utc(bruto.get("estadisticas_consultadas_en")) if isinstance(bruto,dict) else None
+  p["estadisticas_disponibilidad"]=bruto.get("estadisticas_disponibilidad") if isinstance(bruto,dict) else None
   fid=p.get("fixture_id")
   if fid is not None and str(fid) in vistos:continue
   if fid is not None:vistos.add(str(fid))
@@ -139,8 +164,8 @@ def ejecutar_backtest(datos):
   # Se evalúa todo el bloque antes de añadir resultados de esa fecha.
   for p in bloque:
    probs={};reales={};muestras={}
-   corners_equipos_pre={k:historial_prepartido(v,fecha) for k,v in corners_equipos.items()}
-   corners_ligas_pre={k:historial_prepartido(v,fecha) for k,v in corners_ligas.items()}
+   corners_equipos_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_equipos.items()}
+   corners_ligas_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_ligas.items()}
    ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos_pre,corners_ligas_pre)
    est_corners=p.get("estadisticas") or {}
    corners_local=motor.numero((est_corners.get("local") or {}).get("corners"))
@@ -165,8 +190,8 @@ def ejecutar_backtest(datos):
       nombre=f"{lado} {linea:g} córners del {equipo.lower()}"
       probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
    for key,(campo,nombre_base,lineas) in CAMPOS.items():
-    equipos_pre={k:historial_prepartido(v,fecha) for k,v in equipos[key].items()}
-    ligas_pre={k:historial_prepartido(v,fecha) for k,v in ligas[key].items()}
+    equipos_pre={k:historial_prepartido(v,fecha,campo) for k,v in equipos[key].items()}
+    ligas_pre={k:historial_prepartido(v,fecha,campo) for k,v in ligas[key].items()}
     analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos_pre,ligas_pre,lineas)
     v=valores(p,campo)
     if not analisis.get("disponible") or not v:continue
