@@ -10,6 +10,7 @@ import math
 from datetime import datetime, timezone
 
 PRIORIDAD = {"betano": 0, "1xbet": 1}
+CUOTA_MINIMA_COMBINABLE = 1.50
 
 
 def _normalizar_casa(valor: object) -> str:
@@ -34,8 +35,9 @@ def seleccionar_cuotas(cuotas: list[dict], *, ahora: datetime | None = None,
                        max_edad_min: int = 15) -> dict[tuple[str, str], dict]:
     """Retorna {(fixture_id, mercado): captura}; Betano gana ante 1xBet.
 
-    Una captura inválida/desactualizada se descarta antes de aplicar prioridad,
-    permitiendo que 1xBet actúe como respaldo cuando Betano no esté disponible.
+    Una captura inválida, inferior a 1.50 o desactualizada se descarta antes
+    de aplicar prioridad, permitiendo que 1xBet respalde a Betano cuando el
+    precio principal no alcanza el mínimo operativo.
     """
     ahora = ahora or datetime.now(timezone.utc)
     if ahora.tzinfo is None or ahora.utcoffset() is None:
@@ -51,7 +53,9 @@ def seleccionar_cuotas(cuotas: list[dict], *, ahora: datetime | None = None,
             valor = float(item.get("cuota"))
         except (TypeError, ValueError):
             continue
-        if not math.isfinite(valor) or valor <= 1:
+        # Aplicar el mínimo antes de priorizar la casa: una cuota Betano
+        # inferior a 1.50 no debe bloquear una 1xBet admisible.
+        if not math.isfinite(valor) or valor < CUOTA_MINIMA_COMBINABLE:
             continue
         if not _captura_valida(item.get("capturada_en"), ahora, max_edad_min):
             continue
