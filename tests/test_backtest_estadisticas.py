@@ -11,6 +11,7 @@ class BacktestEstadisticasTests(unittest.TestCase):
                 "local": f"Equipo {local_id}", "visitante": f"Equipo {visitante_id}",
                 "goles_local": 1, "goles_visitante": 0,
                 "capturado_en": (fecha + timedelta(hours=1)).isoformat(),
+                "estadisticas_consultadas_en": (fecha + timedelta(minutes=30)).isoformat(),
                 "estadisticas": {"local": {k:v[0] for k,v in valores.items()},
                                  "visitante": {k:v[1] for k,v in valores.items()}}}
 
@@ -23,11 +24,15 @@ class BacktestEstadisticasTests(unittest.TestCase):
     def test_historial_prepartido_excluye_capturas_tardias_o_ausentes(self):
         kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
         filas = [
-            {"fixture_id": 1, "capturado_en": "2026-01-04T20:00:00Z"},
-            {"fixture_id": 2, "capturado_en": "2026-01-05T00:00:00Z"},
+            {"fixture_id": 1, "capturado_en": "2026-01-04T20:00:00Z",
+             "estadisticas_consultadas_en": "2026-01-04T20:30:00Z"},
+            {"fixture_id": 2, "capturado_en": "2026-01-04T20:00:00Z",
+             "estadisticas_consultadas_en": "2026-01-05T00:00:00Z"},
             {"fixture_id": 3},
-            {"fixture_id": 4, "capturado_en": "2026-01-06T00:00:00Z"},
-            {"fixture_id": 5, "capturado_en": "2026-01-04T20:00:00"},
+            {"fixture_id": 4, "capturado_en": "2026-01-04T20:00:00Z",
+             "estadisticas_consultadas_en": "2026-01-06T00:00:00Z"},
+            {"fixture_id": 5, "capturado_en": "2026-01-04T20:00:00",
+             "estadisticas_consultadas_en": "2026-01-04T20:30:00"},
         ]
         validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
         self.assertEqual([x["fixture_id"] for x in validas], [1])
