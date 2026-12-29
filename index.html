@@ -5434,7 +5434,16 @@ function mostrarCentroOportunidades(){
     .sort((a,b)=>Date.parse(a.fecha||0)-Date.parse(b.fecha||0));
   // Precombo informativo: tres partidos distintos con cuota Betano confirmada <=60 min.
   // No calcula probabilidad combinada ni envía a Telegram.
-  const seleccionesPrecomboBetano=oportunidadesGuardadasBetano.filter(o=>o.vigente===true).slice(0,3);
+  const fixturesPrecomboBetano=new Set();
+  const seleccionesPrecomboBetano=oportunidadesGuardadasBetano
+    .filter(o=>{
+      const id=String(o.fixture_id??"");
+      if(o.vigente!==true||!id||fixturesPrecomboBetano.has(id))return false;
+      fixturesPrecomboBetano.add(id);
+      return true;
+    })
+    .sort((a,b)=>Number(b.ev)-Number(a.ev))
+    .slice(0,3);
   const cuotaTotalPrecomboBetano=seleccionesPrecomboBetano.length===3
     ?seleccionesPrecomboBetano.reduce((total,o)=>total*Number(o.precio),1):null;
   const bloquePrecomboBetano=seleccionesPrecomboBetano.length===3
@@ -6410,9 +6419,11 @@ async function iniciar(){
       ?cuotas1xBet
       :{};
 
-    datosCuotasBetano=cuotasBetano&&typeof cuotasBetano==="object"
-      ?cuotasBetano
-      :{};
+    // Una respuesta vacía por error de red no debe borrar la última copia válida.
+    if(cuotasBetano&&typeof cuotasBetano==="object"&&
+       cuotasBetano.partidos&&typeof cuotasBetano.partidos==="object"){
+      datosCuotasBetano=cuotasBetano;
+    }
 
     datosAlertasCuota=alertasCuota&&typeof alertasCuota==="object"
       ?alertasCuota
@@ -6797,7 +6808,7 @@ async function refrescarCuotasBetano(){
   actualizandoCuotasBetano=true;
   try{
     const nuevas=await cargarJson(URL_CUOTAS_BETANO,false);
-    if(!nuevas||typeof nuevas!=="object")return;
+    if(!nuevas||typeof nuevas!=="object"||!nuevas.partidos||typeof nuevas.partidos!=="object")return;
     const sello=nuevas.actualizado_en||null;
     if(sello&&sello===actualizacionCuotasVistaBetano)return;
     datosCuotasBetano=nuevas;
