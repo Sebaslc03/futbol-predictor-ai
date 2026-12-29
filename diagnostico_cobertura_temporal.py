@@ -81,19 +81,21 @@ def fecha_disponibilidad_campo(partido: dict[str, Any], campo: str) -> datetime 
 
 
 def primera_disponibilidad_registro(partido: dict[str, Any]) -> datetime | None:
-    fechas = []
+    """Primera disponibilidad demostrada de al menos un campo en ambos lados."""
     mapa = partido.get("estadisticas_disponibilidad")
-    if isinstance(mapa, dict):
-        for lado in ("local", "visitante"):
-            valores = mapa.get(lado)
-            if isinstance(valores, dict):
-                fechas.extend(
-                    fecha for fecha in (fecha_utc(x) for x in valores.values())
-                    if fecha is not None
-                )
-    if len(fechas) >= 2:
-        return min(fechas)
-    return None
+    if not isinstance(mapa, dict):
+        return None
+    local_map = mapa.get("local")
+    visitante_map = mapa.get("visitante")
+    if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
+        return None
+    pares = []
+    for campo in FAMILIAS:
+        local = fecha_utc(local_map.get(campo))
+        visitante = fecha_utc(visitante_map.get(campo))
+        if local is not None and visitante is not None:
+            pares.append(max(local, visitante))
+    return min(pares) if pares else None
 
 
 def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> dict[str, Any]:
