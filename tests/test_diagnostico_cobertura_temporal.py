@@ -137,7 +137,7 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
             "local": {"corners": "2026-01-02T10:00:00Z"},
             "visitante": {"corners": "2026-01-02T10:00:00Z"},
         }
-        antecedente["estadisticas_consultadas_en"] = "2026-01-03T10:00:00Z"
+        antecedente["estadisticas_consultadas_en"] = "2026-01-11T10:00:00Z"
         objetivo = self.partido(
             2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
         )
