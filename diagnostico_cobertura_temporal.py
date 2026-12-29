@@ -110,7 +110,7 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             unicos[key] = {**p, "_kickoff": kickoff, "_captured": captured}
 
     registros = list(unicos.values())
-    capturas = [p["_captured"] for p in registros]
+    capturas = [p["_captured"] for p in registros if p["_captured"] is not None]
     # Un histórico sin capturas válidas también debe producir un diagnóstico:
     # significa cero antecedentes temporalmente demostrables, no un fallo del script.
     primera_captura = min(capturas) if capturas else None
