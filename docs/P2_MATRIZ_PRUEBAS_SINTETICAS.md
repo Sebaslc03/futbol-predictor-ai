@@ -1,6 +1,6 @@
 # P2 — Matriz de pruebas sintéticas (offline)
 
-Estado: diseño; no ejecutado. No usar datos reales ni consultar proveedores.
+Estado: matriz de diseño de casos sintéticos. Los casos correspondientes están implementados en pruebas automatizadas offline; no usan datos reales ni consultan proveedores.
 
 ## Reloj temporal
 
@@ -50,4 +50,4 @@ Kickoff objetivo K = 2027-01-10T20:00:00Z.
 
 ## Límites
 
-Esta matriz es un diseño de pruebas, no una implementación ejecutada. Los tests automáticos deben incorporarse únicamente después de definir el adaptador del esquema P2 y su relación con el validador del PR #121. No autoriza API, cron, Telegram ni producción.
+Esta matriz define los casos que deben cubrir los tests offline de `adaptador_reloj_p2.py`, `auditoria_p2.py`, `validar_valores_p2.py`, `historial_p2.py` y `puerta_integrada_p2.py`. La ejecución efectiva se confirma en GitHub Actions; no autoriza API, cron, Telegram ni producción.
