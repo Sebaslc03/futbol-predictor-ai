@@ -47,9 +47,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/cuotas_betano.json datos/referencias_cuotas.json
+          git add datos/cuotas_betano.json datos/referencias_cuotas.json datos/oportunidades_confirmadas_betano.json
           if git diff --cached --quiet; then
-            echo "No hay cuotas Betano nuevas."
+            echo "No hay cambios de cuotas ni de la bandeja persistente."
             exit 0
           fi
           git commit -m "Actualizar cuotas confirmadas Betano"
