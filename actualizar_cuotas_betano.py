@@ -853,6 +853,7 @@ def main():
         resultado["estado"] = "cuotas_recientes_sin_consultas"
         resultado["total_partidos_consultados"] = 0
         guardar_referencias({"partidos": referencias_partidos})
+        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)
         guardar(resultado)
         print("Todas las cuotas solicitadas tienen snapshots recientes; no se consume API-Football.")
         return
@@ -871,6 +872,7 @@ def main():
     except Exception as exc:
         resultado["estado"] = "betano_no_verificado_cuotas_conservadas"
         resultado["detalle_error"] = str(exc)
+        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)
         guardar(resultado)
         print("RADAR BETANO: no se pudo verificar Betano en el catálogo; cuotas anteriores conservadas:", str(exc))
         return
@@ -1062,6 +1064,7 @@ def main():
         resultado["errores_consulta"] = errores
     else:
         resultado.pop("errores_consulta", None)
+    guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)
     guardar(resultado)
     print("==============================================")
     print("VORTEX AI - RADAR BETANO MULTI-CASA")
