@@ -41,9 +41,10 @@ def timestamp_disponibilidad_estadisticas(fila, campo=None):
  if campo and isinstance(mapa, dict):
   local = fecha_utc((mapa.get("local") or {}).get(campo))
   visitante = fecha_utc((mapa.get("visitante") or {}).get(campo))
-  if local is None or visitante is None:
-   return None
-  return max(local, visitante)
+  if local is not None and visitante is not None:
+   return max(local, visitante)
+  # Si el mapa por campo es parcial, la última consulta es un límite
+  # conservador para los valores históricos que se conservaron al fusionar.
  valor = fila.get("estadisticas_consultadas_en")
  return fecha_utc(valor)
 
