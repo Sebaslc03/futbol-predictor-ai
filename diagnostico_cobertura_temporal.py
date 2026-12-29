@@ -35,6 +35,14 @@ def fecha_utc(valor: Any) -> datetime | None:
     return dt.astimezone(timezone.utc)
 
 
+def _numero_finito_no_negativo(valor: Any) -> bool:
+    try:
+        convertido = float(valor)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return math.isfinite(convertido) and convertido >= 0
+
+
 def numero_valido(valor: Any) -> bool:
     return (
         isinstance(valor, (int, float))
