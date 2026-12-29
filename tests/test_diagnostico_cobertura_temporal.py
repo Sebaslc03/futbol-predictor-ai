@@ -106,6 +106,22 @@ class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
         family = result["familias"]["corners"]["resumen"]
         self.assertEqual(family["sin_historial_local"], 2)
 
+    def test_prioriza_primera_disponibilidad_sobre_ultima_consulta(self):
+        antecedente = self.partido(
+            1, "2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z"
+        )
+        antecedente["estadisticas_disponibles_desde"] = "2026-01-02T10:00:00Z"
+        antecedente["estadisticas_consultadas_en"] = "2026-01-11T10:00:00Z"
+        objetivo = self.partido(
+            2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
+        )
+        result = diagnosticar(
+            {"partidos": [antecedente, objetivo]},
+            {"league_ids": [10], "ligas": []},
+        )
+        family = result["familias"]["corners"]["resumen"]
+        self.assertEqual(family["local_muestras_mismo_rol"], 1)
+
     def test_informe_no_falla_si_no_hay_capturas_temporales_validas(self):
         objetivo = self.partido(20, "2026-01-20T10:00:00Z", None)
         result = diagnosticar(
