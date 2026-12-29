@@ -31,15 +31,15 @@ def fecha_utc(valor):
 def timestamp_disponibilidad_estadisticas(fila):
  """Momento en que las estadísticas estuvieron disponibles para el sistema.
 
-    Si existe una consulta específica de estadísticas, tiene prioridad sobre
-    capturado_en (que puede corresponder a la primera ingesta del fixture).
-    El fallback conserva compatibilidad con registros que ya traían estadísticas
-    en su primera captura.
-    """
-    if not isinstance(fila, dict):
-        return None
-    valor = fila.get("estadisticas_consultadas_en") or fila.get("capturado_en")
-    return fecha_utc(valor)
+ Si existe una consulta específica de estadísticas, tiene prioridad sobre
+ capturado_en (que puede corresponder a la primera ingesta del fixture).
+ El fallback conserva compatibilidad con registros que ya traían estadísticas
+ en su primera captura.
+ """
+ if not isinstance(fila, dict):
+  return None
+ valor = fila.get("estadisticas_consultadas_en") or fila.get("capturado_en")
+ return fecha_utc(valor)
 
 
 def historial_prepartido(historial,kickoff):
