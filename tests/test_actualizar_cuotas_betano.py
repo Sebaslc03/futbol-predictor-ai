@@ -63,6 +63,21 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertTrue(fixtures["11"]["elegible_telegram"])
         self.assertEqual(fixtures["11"]["modo_captura"], "telegram_0_72h")
 
+    def test_prioriza_partidos_mas_proximos_antes_de_los_de_48_a_72_horas(self):
+        cercano = self.oportunidad(21, horas=12)
+        cercano["cuota_justa"] = 1.60
+        posterior = self.oportunidad(22, horas=50)
+        posterior["cuota_justa"] = 2.10
+        fixtures = cuotas.construir_fixtures_candidatos(
+            [posterior, cercano], self.ahora
+        )
+        lote = cuotas.seleccionar_lote_cuotas(
+            fixtures, {}, self.ahora, limite=1
+        )
+        self.assertEqual(list(lote), ["21"])
+        self.assertEqual(fixtures["21"]["prioridad_horizonte_cuota"], 0)
+        self.assertEqual(fixtures["22"]["prioridad_horizonte_cuota"], 2)
+
     def test_entre_72_y_168_horas_solo_es_referencia(self):
         oportunidad = self.oportunidad(14, horas=100)
         oportunidad["cuota_justa"] = 1.90
