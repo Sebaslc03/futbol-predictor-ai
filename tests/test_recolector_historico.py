@@ -264,42 +264,56 @@ class PruebasEstadisticasAmpliadas(unittest.TestCase):
         self.assertEqual(datos["local"]["paradas_portero"], 3.0)
         self.assertEqual(datos["visitante"]["xg"], 0.82)
 
-    def test_primera_disponibilidad_se_registra_solo_con_valores_y_no_se_reescribe(self):
+    def test_disponibilidad_se_registra_por_lado_y_campo_y_no_se_reescribe(self):
         registro = {}
         recolector.registrar_disponibilidad_estadisticas(
             registro,
-            {"local": {"corners": None}, "visitante": {"corners": None}},
+            {"local": {"corners": None, "faltas": None},
+             "visitante": {"corners": None, "faltas": None}},
             self.fecha(0),
         )
-        self.assertNotIn("estadisticas_disponibles_desde", registro)
+        self.assertNotIn("estadisticas_disponibilidad", registro)
         recolector.registrar_disponibilidad_estadisticas(
             registro,
-            {"local": {"corners": 0}, "visitante": {"corners": 0}},
+            {"local": {"corners": 0, "faltas": None},
+             "visitante": {"corners": 0, "faltas": None}},
             self.fecha(1),
         )
-        self.assertEqual(registro["estadisticas_disponibles_desde"], self.fecha(1))
         recolector.registrar_disponibilidad_estadisticas(
             registro,
-            {"local": {"corners": 5}, "visitante": {"corners": 4}},
+            {"local": {"corners": 5, "faltas": 8},
+             "visitante": {"corners": 4, "faltas": 9}},
             self.fecha(5),
         )
-        self.assertEqual(registro["estadisticas_disponibles_desde"], self.fecha(1))
+        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["corners"], self.fecha(1))
+        self.assertEqual(registro["estadisticas_disponibilidad"]["visitante"]["corners"], self.fecha(1))
+        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["faltas"], self.fecha(5))
+        self.assertEqual(registro["estadisticas_disponibilidad"]["visitante"]["faltas"], self.fecha(5))
 
-    def test_combinar_registros_preserva_primera_disponibilidad(self):
+    def test_combinar_registros_preserva_primera_disponibilidad_por_campo(self):
         anterior = {
             "fixture_id": 77,
-            "estadisticas_disponibles_desde": self.fecha(1),
+            "estadisticas_disponibilidad": {
+                "local": {"corners": self.fecha(1)},
+                "visitante": {"corners": self.fecha(2)},
+            },
             "estadisticas": {"local": {"corners": 3}, "visitante": {"corners": 2}},
         }
         nuevo = {
             "fixture_id": 77,
-            "estadisticas_disponibles_desde": self.fecha(4),
-            "estadisticas_consultadas_en": self.fecha(4),
+            "estadisticas_disponibilidad": {
+                "local": {"corners": self.fecha(4), "faltas": self.fecha(4)},
+                "visitante": {"corners": self.fecha(4), "faltas": self.fecha(5)},
+            },
+            "estadisticas_consultadas_en": self.fecha(5),
             "estadisticas": {"local": {"corners": 4}, "visitante": {"corners": 2}},
         }
         resultado = recolector.combinar_registros(anterior, nuevo)
-        self.assertEqual(resultado["estadisticas_disponibles_desde"], self.fecha(1))
-        self.assertEqual(resultado["estadisticas_consultadas_en"], self.fecha(4))
+        self.assertEqual(resultado["estadisticas_disponibilidad"]["local"]["corners"], self.fecha(1))
+        self.assertEqual(resultado["estadisticas_disponibilidad"]["visitante"]["corners"], self.fecha(2))
+        self.assertEqual(resultado["estadisticas_disponibilidad"]["local"]["faltas"], self.fecha(4))
+        self.assertEqual(resultado["estadisticas_disponibilidad"]["visitante"]["faltas"], self.fecha(5))
+        self.assertEqual(resultado["estadisticas_consultadas_en"], self.fecha(5))
 
     def test_fusiona_campos_nuevos_sin_perder_los_anteriores(self):
         anteriores = {
