@@ -274,13 +274,27 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
         self.assertEqual(list(lote), ["2"])
 
-    def test_cuota_confirmada_caduca_despues_de_diez_minutos(self):
+    def test_cuota_confirmada_sigue_vigente_hasta_sesenta_minutos(self):
         ahora = self.ahora
         payload = {"partidos": {"1": {"cuotas": {
             "Menos de 3.5 goles": {
                 "estado": "confirmada",
                 "cuota": 1.85,
-                "confirmada_en": (ahora - timedelta(minutes=11)).isoformat(),
+                "confirmada_en": (ahora - timedelta(minutes=59)).isoformat(),
+            }
+        }}}}
+        resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)
+        dato = resultado["partidos"]["1"]["cuotas"]["Menos de 3.5 goles"]
+        self.assertEqual(dato["estado"], "confirmada")
+        self.assertEqual(dato["cuota"], 1.85)
+
+    def test_cuota_confirmada_caduca_despues_de_sesenta_minutos(self):
+        ahora = self.ahora
+        payload = {"partidos": {"1": {"cuotas": {
+            "Menos de 3.5 goles": {
+                "estado": "confirmada",
+                "cuota": 1.85,
+                "confirmada_en": (ahora - timedelta(minutes=61)).isoformat(),
             }
         }}}}
         resultado = cuotas.marcar_cuotas_caducadas(payload, ahora)

@@ -4739,7 +4739,8 @@ function cuotaBetanoVigente(dato){
   if(!dato||dato.estado!=="confirmada"||!dato.confirmada_en)return false;
   const t=Date.parse(dato.confirmada_en);
   const edad=Date.now()-t;
-  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=10*60*1000;
+  // Betano: vigencia operativa de hasta 60 minutos, según criterio del usuario.
+  return Number.isFinite(t)&&edad>=-2*60*1000&&edad<=60*60*1000;
 }
 
 function cuota1xBetVigente(dato){
@@ -5405,10 +5406,10 @@ function mostrarCentroOportunidades(){
           '<div class="probabilidad">'+o.prob.toFixed(1)+'%</div>'+
           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
           '<div class="meta">Betano confirmado: <strong>@'+o.precio.toFixed(2)+'</strong> · EV: <strong>'+o.ev.toFixed(1)+'%</strong></div>'+
-          '<div class="meta">Última confirmación: '+escapar(fechaConfirmacion)+' · Vigencia máxima: 10 min</div>'+
+          '<div class="meta">Última confirmación: '+escapar(fechaConfirmacion)+' · Vigencia máxima: 60 min</div>'+
         '</article>';
       }).join("")+'</div></section>'
-    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · BETANO · 0 REGISTROS</h3><p class="rendimiento-nota">Todavía no hay oportunidades con cuota Betano confirmada en los últimos 10 minutos que superen los filtros de VORTEX. Las cuotas en cuarentena o históricas no se muestran como vigentes. '+estadoBandeja+'</p></section>';
+    :'<section class="panel" style="margin-top:16px"><h3 style="margin:0 0 6px">🎯 OPORTUNIDADES CONFIRMADAS · BETANO · 0 REGISTROS</h3><p class="rendimiento-nota">Todavía no hay oportunidades con cuota Betano confirmada en los últimos 60 minutos que superen los filtros de VORTEX. Las cuotas en cuarentena o históricas no se muestran como vigentes. '+estadoBandeja+'</p></section>';
   const bloqueResultadosCerrados=resultadosCerrados.length
     ?'<details class="panel" style="margin-top:16px"><summary style="cursor:pointer;font-weight:800">📚 HISTORIAL · '+resultadosCerrados.length+' resultados cerrados</summary>'+
       '<p class="rendimiento-nota">Resultados conservados; no cuentan como oportunidades activas ni como envíos a Telegram.</p>'+
