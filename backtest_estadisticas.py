@@ -65,9 +65,9 @@ def agregar(equipos,ligas,partido,campo):
  if v is None:return
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"capturado_en":partido.get("capturado_en")}
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"estadisticas_consultadas_en":partido.get("estadisticas_consultadas_en")})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"estadisticas_consultadas_en":partido.get("estadisticas_consultadas_en")})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"estadisticas_consultadas_en":partido.get("estadisticas_consultadas_en")}
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
@@ -140,6 +140,7 @@ def ejecutar_backtest(datos):
   p=motor.normalizar_historico(bruto)
   if p is None or not p.get("estadisticas"):continue
   p["capturado_en"]=fecha_utc(bruto.get("capturado_en")) if isinstance(bruto,dict) else None
+  p["estadisticas_consultadas_en"]=fecha_utc(bruto.get("estadisticas_consultadas_en")) if isinstance(bruto,dict) else None
   fid=p.get("fixture_id")
   if fid is not None and str(fid) in vistos:continue
   if fid is not None:vistos.add(str(fid))
