@@ -202,6 +202,18 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         lote = cuotas.seleccionar_lote_cuotas(fixtures, {}, self.ahora, limite=50)
         self.assertEqual(len(lote), 10)
 
+    def test_diagnostico_refleja_solo_partidos_de_la_ejecucion_actual(self):
+        muestra_actual = [
+            {"fixture_id": "nuevo", "betano_en_respuesta": True,
+             "mercados_betano_mapeados": ["Más de 1.5 goles"]}
+        ]
+        diagnostico = cuotas.construir_diagnostico_ejecucion(
+            muestra_actual, self.ahora.isoformat(), 32
+        )
+        self.assertEqual(diagnostico["partidos_muestreados"], 1)
+        self.assertEqual(diagnostico["partidos_con_betano"], 1)
+        self.assertEqual([x["fixture_id"] for x in diagnostico["partidos"]], ["nuevo"])
+
     def test_cobertura_distingue_una_deteccion_de_recuperacion_confirmada(self):
         primera = cuotas.actualizar_estado_cobertura({}, [
             {"betano_en_respuesta": True, "mercados_betano_mapeados": []}
