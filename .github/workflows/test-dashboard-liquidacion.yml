@@ -1,0 +1,32 @@
+name: Regresiones de liquidación del panel VORTEX
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "tests/test_dashboard_liquidacion_regresion.py"
+      - ".github/workflows/test-dashboard-liquidacion.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "tests/test_dashboard_liquidacion_regresion.py"
+      - ".github/workflows/test-dashboard-liquidacion.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  regresiones-panel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar pruebas de regresión
+        run: python -m unittest discover -s tests -p "test_dashboard_liquidacion_regresion.py" -v
