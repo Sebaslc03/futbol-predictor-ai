@@ -189,11 +189,38 @@ def ordenar_por_antiguedad_reintento(candidatos):
     return sorted(candidatos, key=clave)
 
 
+def registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora):
+    """Registra la primera respuesta que contiene al menos un valor estadístico real.
+
+    No asigna disponibilidad a respuestas vacías, sin bloques o con todos los
+    campos ausentes. El timestamp queda inmutable tras la primera evidencia.
+    """
+    if not isinstance(registro, dict) or not isinstance(nuevas_stats, dict):
+        return
+    if registro.get("estadisticas_disponibles_desde"):
+        return
+    for lado in ("local", "visitante"):
+        valores = nuevas_stats.get(lado)
+        if not isinstance(valores, dict):
+            continue
+        if any(numero(valor) is not None for valor in valores.values()):
+            registro["estadisticas_disponibles_desde"] = ahora
+            return
+
+
 def combinar_registros(anterior, nuevo):
     resultado = dict(anterior or {})
     for campo, valor in (nuevo or {}).items():
-        if campo not in {"estadisticas"} and valor is not None:
+        if campo not in {"estadisticas", "estadisticas_disponibles_desde"} and valor is not None:
             resultado[campo] = valor
+    # La primera disponibilidad demostrada es inmutable: una consulta posterior
+    # vacía o parcial no debe reescribir cuándo llegaron por primera vez los datos.
+    disponible_desde = (
+        (anterior or {}).get("estadisticas_disponibles_desde")
+        or (nuevo or {}).get("estadisticas_disponibles_desde")
+    )
+    if disponible_desde:
+        resultado["estadisticas_disponibles_desde"] = disponible_desde
     estadisticas = fusionar_estadisticas(
         (anterior or {}).get("estadisticas"),
         (nuevo or {}).get("estadisticas")
@@ -726,6 +753,7 @@ def main():
                 registro["estadisticas"] = fusionar_estadisticas(
                     anteriores_stats, nuevas_stats
                 )
+                registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora)
                 registro["estadisticas_estado"] = estado_estadisticas(
                     registro.get("estadisticas")
                 )
