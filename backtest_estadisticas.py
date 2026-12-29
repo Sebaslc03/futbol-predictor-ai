@@ -31,9 +31,9 @@ def fecha_utc(valor):
 def timestamp_disponibilidad_estadisticas(fila, campo=None):
  """Devuelve cuándo estuvieron disponibles los dos valores de un mercado.
 
- La disponibilidad se registra por lado y campo. Si hay mapa por campo pero
- falta uno de los lados, no se sustituye por una fecha genérica. En registros
- antiguos sin mapa se usa la última consulta como límite conservador.
+ La disponibilidad se registra por lado y campo. Si falta un lado, el campo
+ o el mapa completo, la muestra se excluye: una fecha genérica no demuestra
+ cuándo estuvieron disponibles ambos valores.
  """
  if not isinstance(fila, dict):
   return None
@@ -75,7 +75,6 @@ def agregar(equipos,ligas,partido,campo):
  if v is None:return
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
- disponibilidad = timestamp_disponibilidad_estadisticas(partido,campo)
  mapa_disponibilidad = partido.get("estadisticas_disponibilidad")
  evidencia = {"estadisticas_disponibilidad": mapa_disponibilidad}
  equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,**evidencia})
