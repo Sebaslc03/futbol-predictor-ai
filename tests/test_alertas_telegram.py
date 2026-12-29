@@ -144,6 +144,68 @@ class AlertasTelegramTests(unittest.TestCase):
             }}}},
         }
 
+    def test_construye_snapshot_unificado_con_betano_principal(self):
+        sello = (self.ahora - timedelta(minutes=2)).isoformat()
+        betano = {
+            "casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.72, "estado": "confirmada",
+                "confirmada_en": sello, "bookmaker_id": 32, "fixture_id": "123",
+            }}}},
+        }
+        xbet = {
+            "casa_confirmada_por_api": "1xBet", "bookmaker_id": 11,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.91, "estado": "confirmada",
+                "confirmada_en": sello, "bookmaker_id": 11, "fixture_id": "123",
+            }}}},
+        }
+        snapshot = alertas_telegram.construir_snapshot_cuotas_unificado(
+            betano, xbet, ahora=self.ahora
+        )
+        dato = snapshot["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]
+        self.assertEqual(dato["casa"], "Betano")
+        self.assertEqual(dato["bookmaker_id"], 32)
+        self.assertEqual(dato["cuota"], 1.72)
+
+    def test_snapshot_unificado_usa_1xbet_si_betano_no_reconfirma(self):
+        sello = (self.ahora - timedelta(minutes=2)).isoformat()
+        betano = {
+            "casa_confirmada_por_api": "Betano", "bookmaker_id": 32,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.72, "estado": "caducada",
+                "confirmada_en": sello, "bookmaker_id": 32, "fixture_id": "123",
+            }}}},
+        }
+        xbet = {
+            "casa_confirmada_por_api": "1xBet", "bookmaker_id": 11,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.91, "estado": "confirmada",
+                "confirmada_en": sello, "bookmaker_id": 11, "fixture_id": "123",
+            }}}},
+        }
+        snapshot = alertas_telegram.construir_snapshot_cuotas_unificado(
+            betano, xbet, ahora=self.ahora
+        )
+        dato = snapshot["partidos"]["123"]["cuotas"]["Más de 1.5 goles"]
+        self.assertEqual(dato["casa"], "1xBet")
+        self.assertEqual(dato["bookmaker_id"], 11)
+        self.assertEqual(dato["cuota"], 1.91)
+
+    def test_snapshot_unificado_rechaza_bookmaker_no_verificado(self):
+        sello = (self.ahora - timedelta(minutes=2)).isoformat()
+        betano = {
+            "casa_confirmada_por_api": "Betano", "bookmaker_id": 11,
+            "partidos": {"123": {"cuotas": {"Más de 1.5 goles": {
+                "cuota": 1.72, "estado": "confirmada",
+                "confirmada_en": sello, "bookmaker_id": 11, "fixture_id": "123",
+            }}}},
+        }
+        snapshot = alertas_telegram.construir_snapshot_cuotas_unificado(
+            betano, {}, ahora=self.ahora
+        )
+        self.assertEqual(snapshot["partidos"], {})
+
     def test_betano_principal_se_usa_desde_snapshot_unificado(self):
         datos = self.snapshot_seleccionado("Betano", 1.72)
         seleccionadas = self.seleccionar(cuotas=datos)
