@@ -20,6 +20,12 @@ class AuditoriaP2Tests(unittest.TestCase):
         self.assertEqual(validar_auditoria_p2(s), (True, "snapshot_auditable"))
         self.assertEqual(clave_idempotencia(s), clave_idempotencia(dict(s)))
 
+    def test_rechaza_payload_que_no_es_objeto(self):
+        s = self.snapshot()
+        s["payload"] = ["respuesta"]
+        s["payload_hash"] = hash_payload(contenido_integridad(s))
+        self.assertEqual(validar_auditoria_p2(s), (False, "payload_invalido"))
+
     def test_payload_alterado_no_pasa(self):
         s = self.snapshot()
         s["payload"]["statistics"]["corners"]["home"] = 1
