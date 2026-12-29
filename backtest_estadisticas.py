@@ -38,7 +38,9 @@ def timestamp_disponibilidad_estadisticas(fila):
  """
  if not isinstance(fila, dict):
   return None
- valor = fila.get("estadisticas_consultadas_en") or fila.get("capturado_en")
+ # No usar capturado_en como sustituto: puede ser la ingesta inicial
+ # del fixture y no demuestra cuándo llegaron las estadísticas.
+ valor = fila.get("estadisticas_consultadas_en")
  return fecha_utc(valor)
 
 
