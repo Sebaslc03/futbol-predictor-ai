@@ -544,6 +544,20 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
     return {fila[7]: fila[8] for fila in pendientes[:maximo]}
 
 
+def construir_diagnostico_ejecucion(partidos, sello, bookmaker_id):
+    """Construye una muestra exclusiva de la ejecución actual, sin arrastrar históricos."""
+    muestra = list(partidos or [])
+    return {
+        "capturado_en": sello,
+        "bookmaker_id_verificado": bookmaker_id,
+        "partidos_muestreados": len(muestra),
+        "partidos_con_betano": sum(
+            1 for item in muestra if item.get("betano_en_respuesta")
+        ),
+        "partidos": muestra,
+    }
+
+
 def actualizar_estado_cobertura(anterior, diagnosticos):
     """Distingue Betano visible de cuotas nuevas y exige dos ejecuciones para recuperación."""
     previo = anterior.get("cobertura_betano", {}) if isinstance(anterior, dict) else {}
@@ -729,6 +743,7 @@ def main():
     errores = confirmados = referencias_nuevas = consultados = 0
     rate_limited = False
     detalle_rate_limit = None
+    diagnosticos_ejecucion = []
 
     for fid, meta in fixtures.items():
         consultados += 1
@@ -858,8 +873,7 @@ def main():
             "mercados_solicitados": sorted(mercados_solicitados),
             "mercados_betano_mapeados": sorted(nuevas_betano),
         }
-        resultado.setdefault("diagnostico_disponibilidad_betano", {})
-        resultado["diagnostico_disponibilidad_betano"].setdefault("partidos", []).append(diagnostico_partido)
+        diagnosticos_ejecucion.append(diagnostico_partido)
 
         print("Cuotas Betano nuevas:", len(nuevas_betano),
               "| referencias de otras casas:", sum(len(v) for v in referencias.values()))
@@ -872,16 +886,12 @@ def main():
               "| mercados Betano:", len(mercados_betano_fuente),
               "| mercados mapeados:", len(nuevas_betano))
 
-    diagnostico = resultado.get("diagnostico_disponibilidad_betano", {})
-    diagnostico["capturado_en"] = sello
-    diagnostico["bookmaker_id_verificado"] = bookmaker_id
-    diagnostico["partidos_muestreados"] = len(diagnostico.get("partidos", []))
-    diagnostico["partidos_con_betano"] = sum(
-        1 for item in diagnostico.get("partidos", []) if item.get("betano_en_respuesta")
+    diagnostico = construir_diagnostico_ejecucion(
+        diagnosticos_ejecucion, sello, bookmaker_id
     )
     resultado["diagnostico_disponibilidad_betano"] = diagnostico
     resultado["cobertura_betano"] = actualizar_estado_cobertura(
-        anterior, diagnostico.get("partidos", [])
+        anterior, diagnostico["partidos"]
     )
 
     guardar_referencias({"partidos": referencias_partidos})
