@@ -1,0 +1,234 @@
+{
+  "pr": {
+    "number": 141,
+    "title": "Consolidación temporal estricta P1/P2 sobre main actual",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "mergeable": null,
+    "mergeable_state": "unknown",
+    "additions": 1732,
+    "deletions": 19,
+    "changed_files": 19,
+    "commits": 23,
+    "created_at": "2026-12-29T02:23:23Z",
+    "updated_at": "2026-12-29T02:24:08Z",
+    "body": "## Consolidación reconstruida desde el main actual\n\nEsta versión reemplaza la rama de trabajo anterior, que había quedado 4 commits detrás de `main`. La rama actual parte del SHA vigente de `main`; comparación actual: 23 commits en la rama y 0 commits por detrás. No sobrescribe los cinco archivos de datos en directo que cambiaron en `main`.\n\n## Cambios\n- **Backtest:** evidencia temporal específica por campo y ambos equipos; excluye mapas parciales y registros históricos sin marcas verificables. Los metadatos del informe reflejan el criterio real.\n- **Recolector:** registra primera disponibilidad por equipo/campo, conserva la fecha cronológicamente más antigua y admite cero como valor real.\n- **Diagnóstico P1:** exige evidencia por campo y ambos lados; no usa `capturado_en` ni `estadisticas_consultadas_en` como sustitutos; rechaza booleanos, negativos, NaN e infinitos. El resumen solo cuenta capturas de campos con valores válidos.\n- **P2 aislado:** adaptador de reloj, auditoría/hash, validación de valores, historial 3/3/8 y puerta integrada en sombra, sin conexión al motor.\n- Pruebas de regresión, contrato documental y diagnóstico offline. La matriz documental ya refleja que los tests sintéticos están implementados.\n\n## Verificación en GitHub\n- **Validar código VORTEX AI:** success; **554 pruebas aprobadas**.\n- **Diagnóstico P1 offline:** success; artefacto generado.\n- Resultado estricto: **0 de 1.406 objetivos** cumplen 3 local + 3 visitante + 8 de competición en cada uno de los cinco mercados estadísticos. El histórico guardado no conserva suficiente evidencia temporal por campo para acreditarlo.\n- Los checks se ejecutaron sobre el commit de código `9f8aff1e1d61b2415f202695a71c35e56fa12143`; el último commit posterior solo actualiza documentación de la matriz P2.\n\n## Seguridad y alcance\n- No modifica Pages, Telegram, cron, workflows de producción ni decisiones automáticas.\n- P2 sigue desconectado y en sombra.\n- No se consultó API-Football.\n- Los registros históricos sin marcas por campo se excluyen de la evidencia prepartido.\n\nPR en borrador y sin fusionar. La integración en producción requiere autorización expresa."
+  },
+  "base": {
+    "ref": "main",
+    "sha": "8388f9d9fffdae94e27736959a1c0a6ad936d764"
+  },
+  "head": {
+    "ref": "fix/consolidacion-temporal-main-20261229",
+    "sha": "d16a22d6f660ceb4a791cc2023019667b1a4d8b5"
+  },
+  "files": [
+    {
+      "filename": ".github/workflows/p1-diagnostico-offline.yml",
+      "status": "added",
+      "additions": 43,
+      "deletions": 0
+    },
+    {
+      "filename": "adaptador_reloj_p2.py",
+      "status": "added",
+      "additions": 33,
+      "deletions": 0
+    },
+    {
+      "filename": "auditoria_p2.py",
+      "status": "added",
+      "additions": 79,
+      "deletions": 0
+    },
+    {
+      "filename": "backtest_estadisticas.py",
+      "status": "modified",
+      "additions": 42,
+      "deletions": 12
+    },
+    {
+      "filename": "diagnostico_cobertura_temporal.py",
+      "status": "added",
+      "additions": 358,
+      "deletions": 0
+    },
+    {
+      "filename": "docs/P2_CONTRATO_CAPTURA_PROSPECTIVA.md",
+      "status": "added",
+      "additions": 144,
+      "deletions": 0
+    },
+    {
+      "filename": "docs/P2_MATRIZ_PRUEBAS_SINTETICAS.md",
+      "status": "added",
+      "additions": 53,
+      "deletions": 0
+    },
+    {
+      "filename": "historial_p2.py",
+      "status": "added",
+      "additions": 99,
+      "deletions": 0
+    },
+    {
+      "filename": "puerta_integrada_p2.py",
+      "status": "added",
+      "additions": 27,
+      "deletions": 0
+    },
+    {
+      "filename": "recolector_historico.py",
+      "status": "modified",
+      "additions": 54,
+      "deletions": 2
+    },
+    {
+      "filename": "tests/test_adaptador_reloj_p2.py",
+      "status": "added",
+      "additions": 35,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_auditoria_p2.py",
+      "status": "added",
+      "additions": 111,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_backtest_estadisticas.py",
+      "status": "modified",
+      "additions": 92,
+      "deletions": 5
+    },
+    {
+      "filename": "tests/test_diagnostico_cobertura_temporal.py",
+      "status": "added",
+      "additions": 233,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_historial_p2.py",
+      "status": "added",
+      "additions": 165,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_puerta_integrada_p2.py",
+      "status": "added",
+      "additions": 60,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_recolector_historico.py",
+      "status": "modified",
+      "additions": 29,
+      "deletions": 0
+    },
+    {
+      "filename": "tests/test_validar_valores_p2.py",
+      "status": "added",
+      "additions": 44,
+      "deletions": 0
+    },
+    {
+      "filename": "validar_valores_p2.py",
+      "status": "added",
+      "additions": 31,
+      "deletions": 0
+    }
+  ],
+  "check_runs_head": [
+    {
+      "name": "validar",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Sebaslc03/futbol-predictor-ai/actions/runs/52432722499/job/162196040665",
+      "head_sha": "d16a22d6f660ceb4a791cc2023019667b1a4d8b5"
+    },
+    {
+      "name": "diagnostico",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Sebaslc03/futbol-predictor-ai/actions/runs/52432722467/job/162196040632",
+      "head_sha": "d16a22d6f660ceb4a791cc2023019667b1a4d8b5"
+    },
+    {
+      "name": "diagnostico",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/Sebaslc03/futbol-predictor-ai/actions/runs/52432716536/job/162196020566",
+      "head_sha": "d16a22d6f660ceb4a791cc2023019667b1a4d8b5"
+    }
+  ],
+  "revision_local": {
+    "suite_completa_pruebas": 554,
+    "resultado": "OK",
+    "llamadas_api_durante_revision_local": 0,
+    "patch_aplica_sobre_main_limpio": true,
+    "commits_main_no_en_pr": 2,
+    "solapamiento_de_archivos_con_main_solo": [],
+    "nota": "Los dos commits de main pendientes solo toman datos en directo y estado Telegram; no hay superposición con los archivos de código del PR."
+  },
+  "resultado_diagnostico_stricto": {
+    "objetivos_prioritarios_con_estadisticas": 1406,
+    "registros_con_timestamp_verificable": 0,
+    "registros_sin_timestamp_verificable": 4778,
+    "por_familia": {
+      "corners": {
+        "objetivos": 1406,
+        "cumplen": 0,
+        "falla_local": 1406,
+        "falla_visitante": 1406,
+        "falla_referencia": 1406,
+        "dato_incompleto": 25
+      },
+      "amarillas": {
+        "objetivos": 1406,
+        "cumplen": 0,
+        "falla_local": 1406,
+        "falla_visitante": 1406,
+        "falla_referencia": 1406,
+        "dato_incompleto": 24
+      },
+      "tiros_arco": {
+        "objetivos": 1406,
+        "cumplen": 0,
+        "falla_local": 1406,
+        "falla_visitante": 1406,
+        "falla_referencia": 1406,
+        "dato_incompleto": 24
+      },
+      "tiros_totales": {
+        "objetivos": 1406,
+        "cumplen": 0,
+        "falla_local": 1406,
+        "falla_visitante": 1406,
+        "falla_referencia": 1406,
+        "dato_incompleto": 25
+      },
+      "faltas": {
+        "objetivos": 1406,
+        "cumplen": 0,
+        "falla_local": 1406,
+        "falla_visitante": 1406,
+        "falla_referencia": 1406,
+        "dato_incompleto": 94
+      }
+    },
+    "decision_automatica_habilitada": false
+  },
+  "guardantes": {
+    "min_rol_local": 3,
+    "min_rol_visitante": 3,
+    "min_referencia": 8,
+    "min_muestra_mercado": 100,
+    "brier_max": 0.2,
+    "ece_max": 0.08,
+    "p2_modo": "offline_sombra",
+    "activacion_telegram": false,
+    "activacion_nebula": false,
+    "fusion_recomendada_sin_autorizacion": false
+  }
+}

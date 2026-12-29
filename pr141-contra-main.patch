@@ -1,0 +1,1955 @@
+diff --git a/.github/workflows/p1-diagnostico-offline.yml b/.github/workflows/p1-diagnostico-offline.yml
+new file mode 100644
+index 0000000..dbdc3c4
+--- /dev/null
++++ b/.github/workflows/p1-diagnostico-offline.yml
+@@ -0,0 +1,43 @@
++name: P1 diagnostico de cobertura temporal offline
++
++on:
++  push:
++    branches:
++      - fix/consolidacion-temporal-main-20261229
++  pull_request:
++    branches:
++      - main
++    paths:
++      - "diagnostico_cobertura_temporal.py"
++      - "datos/historico_resultados.json"
++      - "datos/ligas_prioritarias.json"
++      - ".github/workflows/p1-diagnostico-offline.yml"
++      - "tests/test_diagnostico_cobertura_temporal.py"
++
++permissions:
++  contents: read
++
++jobs:
++  diagnostico:
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    steps:
++      - name: Obtener codigo
++        uses: actions/checkout@v4
++      - name: Preparar Python
++        uses: actions/setup-python@v5
++        with:
++          python-version: "3.12"
++      - name: Ejecutar diagnostico sin API
++        run: |
++          python diagnostico_cobertura_temporal.py \
++            --historico datos/historico_resultados.json \
++            --ligas datos/ligas_prioritarias.json \
++            --salida diagnostico_cobertura_temporal.json
++      - name: Publicar informe como artefacto
++        uses: actions/upload-artifact@v4
++        with:
++          name: diagnostico-p1-cobertura-temporal
++          path: diagnostico_cobertura_temporal.json
++          if-no-files-found: error
++          retention-days: 30
+diff --git a/adaptador_reloj_p2.py b/adaptador_reloj_p2.py
+new file mode 100644
+index 0000000..e784b0b
+--- /dev/null
++++ b/adaptador_reloj_p2.py
+@@ -0,0 +1,33 @@
++"""Adaptador offline del reloj P2. No consulta ni persiste datos."""
++from datetime import datetime, timezone
++
++
++def instante(valor):
++    if not isinstance(valor, str) or not valor.strip():
++        return None
++    try:
++        dt = datetime.fromisoformat(valor.strip().replace("Z", "+00:00"))
++    except ValueError:
++        return None
++    if dt.tzinfo is None or dt.utcoffset() is None:
++        return None
++    return dt.astimezone(timezone.utc)
++
++
++def reloj_p2(snapshot):
++    """Devuelve calidad temporal y motivo; no habilita decisiones."""
++    if not isinstance(snapshot, dict):
++        return "invalid", "snapshot_invalido"
++    k = instante(snapshot.get("kickoff_at"))
++    r = instante(snapshot.get("retrieved_at"))
++    if k is None or r is None:
++        return "invalid", "timestamp_invalido"
++    raw = snapshot.get("observed_at")
++    o = instante(raw) if raw is not None else None
++    if raw is not None and o is None:
++        return "invalid", "observacion_invalida"
++    if o is not None and o > r:
++        return "invalid", "observacion_posterior_recuperacion"
++    if r >= k or (o is not None and o >= k):
++        return "invalid", "no_prepartido"
++    return ("provider_observed" if o is not None else "retrieval_only"), "prepartido"
+diff --git a/auditoria_p2.py b/auditoria_p2.py
+new file mode 100644
+index 0000000..102896e
+--- /dev/null
++++ b/auditoria_p2.py
+@@ -0,0 +1,79 @@
++"""Auditoria e idempotencia P2 offline; no persiste ni realiza consultas."""
++import hashlib
++import json
++from adaptador_reloj_p2 import instante
++
++FAMILIAS = {"corners", "yellows", "shots_on_target", "total_shots", "fouls"}
++VENTANAS = {"T-168h", "T-72h", "T-24h", "T-12h", "T-6h", "T-1h"}
++ESTADOS = {"available", "partial", "empty", "not_queried", "error", "invalid"}
++
++
++def hash_payload(payload):
++    try:
++        serializado = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
++    except (TypeError, ValueError):
++        return None
++    return "sha256:" + hashlib.sha256(serializado.encode("utf-8")).hexdigest()
++
++
++def contenido_integridad(snapshot):
++    """Sella todos los campos del snapshot excepto el propio hash."""
++    if not isinstance(snapshot, dict):
++        return None
++    return {k: v for k, v in snapshot.items() if k != "payload_hash"}
++
++
++def validar_auditoria_p2(snapshot):
++    if not isinstance(snapshot, dict):
++        return False, "snapshot_invalido"
++    requeridos = ("schema_version", "fixture_id", "league_id", "season", "home_team_id",
++                  "away_team_id", "kickoff_at", "family", "source", "retrieved_at",
++                  "window", "status", "values", "timestamp_quality", "payload_hash",
++                  "source_record_id", "observed_at", "request_id", "payload")
++    if any(k not in snapshot for k in requeridos):
++        return False, "campo_requerido_ausente"
++    if type(snapshot["schema_version"]) is not int or snapshot["schema_version"] != 1:
++        return False, "identificador_o_version_invalido"
++    if (not isinstance(snapshot["family"], str) or
++            not isinstance(snapshot["window"], str) or
++            not isinstance(snapshot["status"], str) or
++            not isinstance(snapshot["timestamp_quality"], str) or
++            not isinstance(snapshot["payload_hash"], str)):
++        return False, "tipo_campo_invalido"
++    ids = ("fixture_id", "league_id", "season", "home_team_id", "away_team_id")
++    if any(type(snapshot[k]) is not int or snapshot[k] <= 0 for k in ids):
++        return False, "identificador_o_version_invalido"
++    if snapshot["home_team_id"] == snapshot["away_team_id"] or snapshot["family"] not in FAMILIAS:
++        return False, "entidad_o_familia_invalida"
++    if not isinstance(snapshot["source"], str) or not snapshot["source"].strip():
++        return False, "fuente_invalida"
++    if not isinstance(snapshot["payload"], dict):
++        return False, "payload_invalido"
++    if snapshot["source_record_id"] is not None and (
++        not isinstance(snapshot["source_record_id"], str) or not snapshot["source_record_id"].strip()
++    ):
++        return False, "registro_fuente_invalido"
++    if not isinstance(snapshot["request_id"], str) or not snapshot["request_id"].strip():
++        return False, "solicitud_invalida"
++    if snapshot["window"] not in VENTANAS or snapshot["status"] not in ESTADOS:
++        return False, "ventana_o_estado_invalido"
++    # Primero se descartan estructuras imposibles; luego se comprueba el sello
++    # antes de interpretar fechas y calidad temporal susceptibles de manipulación.
++    if hash_payload(contenido_integridad(snapshot)) != snapshot["payload_hash"]:
++        return False, "hash_payload_invalido"
++    k, r = instante(snapshot["kickoff_at"]), instante(snapshot["retrieved_at"])
++    raw = snapshot.get("observed_at")
++    o = instante(raw) if raw is not None else None
++    if not k or not r or (raw is not None and not o) or r >= k or (o and (o > r or o >= k)):
++        return False, "reloj_invalido"
++    calidad = "provider_observed" if o else "retrieval_only"
++    if snapshot["timestamp_quality"] != calidad:
++        return False, "calidad_temporal_inconsistente"
++    return True, "snapshot_auditable"
++
++
++def clave_idempotencia(snapshot):
++    valido, motivo = validar_auditoria_p2(snapshot)
++    if not valido:
++        return None, motivo
++    return "|".join(str(snapshot[k]) for k in ("fixture_id", "family", "window", "source", "payload_hash")), "clave_generada"
+diff --git a/backtest_estadisticas.py b/backtest_estadisticas.py
+index 3f9ff2a..9f7497f 100644
+--- a/backtest_estadisticas.py
++++ b/backtest_estadisticas.py
+@@ -28,16 +28,42 @@ def fecha_utc(valor):
+  if dato.tzinfo is None or dato.utcoffset() is None:return None
+  return dato.astimezone(timezone.utc)
+ 
+-def historial_prepartido(historial,kickoff):
+- """Solo incorpora estadísticas capturadas estrictamente antes del kickoff."""
++def timestamp_disponibilidad_estadisticas(fila, campo=None):
++ """Devuelve cuándo estuvieron disponibles los dos valores de un mercado.
++
++ La disponibilidad se registra por lado y campo. Si falta un lado, el campo
++ o el mapa completo, la muestra se excluye: una fecha genérica no demuestra
++ cuándo estuvieron disponibles ambos valores.
++ """
++ if not isinstance(fila, dict):
++  return None
++ mapa = fila.get("estadisticas_disponibilidad")
++ if campo and isinstance(mapa, dict):
++  local_map = mapa.get("local")
++  visitante_map = mapa.get("visitante")
++  if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
++   return None
++  local = fecha_utc(local_map.get(campo))
++  visitante = fecha_utc(visitante_map.get(campo))
++  if local is not None and visitante is not None:
++   return max(local, visitante)
++  # Un mapa presente pero incompleto no se puede completar con una fecha genérica.
++  return None
++ # Los registros heredados sin mapa tampoco prueban disponibilidad por campo.
++ return None
++
++
++def historial_prepartido(historial,kickoff,campo=None):
++ """Solo incorpora muestras disponibles por ambos lados antes del kickoff."""
+  salida=[]
+  for fila in historial:
+   if not isinstance(fila,dict):continue
+-  capturado=fecha_utc(fila.get("capturado_en"))
+-  if capturado is not None and capturado < kickoff:
++  disponible=timestamp_disponibilidad_estadisticas(fila,campo)
++  if disponible is not None and disponible < kickoff:
+    salida.append(fila)
+  return salida
+ 
++
+ def valores(partido,campo):
+  est=partido.get("estadisticas") or {}
+  a=motor.numero((est.get("local") or {}).get(campo))
+@@ -49,9 +75,11 @@ def agregar(equipos,ligas,partido,campo):
+  if v is None:return
+  a,b=v;fecha=partido["fecha"]
+  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
+- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
+- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
+- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"capturado_en":partido.get("capturado_en")}
++ mapa_disponibilidad = partido.get("estadisticas_disponibilidad")
++ evidencia = {"estadisticas_disponibilidad": mapa_disponibilidad}
++ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,**evidencia})
++ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,**evidencia})
++ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,**evidencia}
+  if lid is not None:ligas[lid].append(fila)
+  ligas["__global__"].append(fila)
+ 
+@@ -124,6 +152,8 @@ def ejecutar_backtest(datos):
+   p=motor.normalizar_historico(bruto)
+   if p is None or not p.get("estadisticas"):continue
+   p["capturado_en"]=fecha_utc(bruto.get("capturado_en")) if isinstance(bruto,dict) else None
++  p["estadisticas_consultadas_en"]=fecha_utc(bruto.get("estadisticas_consultadas_en")) if isinstance(bruto,dict) else None
++  p["estadisticas_disponibilidad"]=bruto.get("estadisticas_disponibilidad") if isinstance(bruto,dict) else None
+   fid=p.get("fixture_id")
+   if fid is not None and str(fid) in vistos:continue
+   if fid is not None:vistos.add(str(fid))
+@@ -139,8 +169,8 @@ def ejecutar_backtest(datos):
+   # Se evalúa todo el bloque antes de añadir resultados de esa fecha.
+   for p in bloque:
+    probs={};reales={};muestras={}
+-   corners_equipos_pre={k:historial_prepartido(v,fecha) for k,v in corners_equipos.items()}
+-   corners_ligas_pre={k:historial_prepartido(v,fecha) for k,v in corners_ligas.items()}
++   corners_equipos_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_equipos.items()}
++   corners_ligas_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_ligas.items()}
+    ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos_pre,corners_ligas_pre)
+    est_corners=p.get("estadisticas") or {}
+    corners_local=motor.numero((est_corners.get("local") or {}).get("corners"))
+@@ -165,8 +195,8 @@ def ejecutar_backtest(datos):
+       nombre=f"{lado} {linea:g} córners del {equipo.lower()}"
+       probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
+    for key,(campo,nombre_base,lineas) in CAMPOS.items():
+-    equipos_pre={k:historial_prepartido(v,fecha) for k,v in equipos[key].items()}
+-    ligas_pre={k:historial_prepartido(v,fecha) for k,v in ligas[key].items()}
++    equipos_pre={k:historial_prepartido(v,fecha,campo) for k,v in equipos[key].items()}
++    ligas_pre={k:historial_prepartido(v,fecha,campo) for k,v in ligas[key].items()}
+     analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos_pre,ligas_pre,lineas)
+     v=valores(p,campo)
+     if not analisis.get("disponible") or not v:continue
+@@ -204,7 +234,7 @@ def ejecutar_backtest(datos):
+    dato["elegible_publicacion"]=bool(dato.get("cumple_umbral_individual") and validacion["validado"])
+    dato["motivo_elegibilidad"]=("Umbral individual y validación estadística del mercado cumplidos." if dato["elegible_publicacion"] else ("Mercado no validado: " + validacion["motivo"] if not validacion["validado"] else "No cumple el umbral individual del motor."))
+  sin_captura=sum(1 for p in partidos if p.get("capturado_en") is None)
+- return {"version":3,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas capturadas estrictamente antes del kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si capturado_en es verificable y estrictamente anterior al kickoff objetivo; los timestamps ausentes se excluyen.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad.", "elegible_publicacion solo es verdadero cuando coinciden el umbral individual y la validación completa del mercado (muestra >=100, Brier <=0.20 y ECE <=0.08)."]}
++ return {"version":3,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada antecedente se incorpora solo cuando los timestamps de disponibilidad del campo para ambos equipos son válidos y estrictamente anteriores al kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si existe evidencia de disponibilidad por campo para ambos equipos, con timestamps válidos y estrictamente anteriores al kickoff objetivo; capturado_en y estadisticas_consultadas_en no sustituyen esa evidencia.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad.", "elegible_publicacion solo es verdadero cuando coinciden el umbral individual y la validación completa del mercado (muestra >=100, Brier <=0.20 y ECE <=0.08)."]}
+ 
+ def main():
+  if not ENTRADA.exists():raise SystemExit(f"Falta {ENTRADA}")
+diff --git a/diagnostico_cobertura_temporal.py b/diagnostico_cobertura_temporal.py
+new file mode 100644
+index 0000000..b8b0058
+--- /dev/null
++++ b/diagnostico_cobertura_temporal.py
+@@ -0,0 +1,358 @@
++"""Diagnostico offline de cobertura historica estrictamente prepartido.
++
++No consulta APIs, no modifica datos de origen y no valida rendimiento predictivo.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++from collections import Counter, defaultdict
++from datetime import datetime, timezone
++import math
++from pathlib import Path
++from typing import Any
++
++FAMILIAS = {
++    "corners": "corners",
++    "amarillas": "amarillas",
++    "tiros_arco": "tiros_arco",
++    "tiros_totales": "tiros_totales",
++    "faltas": "faltas",
++}
++MIN_EQUIPO = 3
++MIN_REFERENCIA = 8
++
++
++def fecha_utc(valor: Any) -> datetime | None:
++    if not isinstance(valor, str) or not valor.strip():
++        return None
++    try:
++        dt = datetime.fromisoformat(valor.strip().replace("Z", "+00:00"))
++    except ValueError:
++        return None
++    if dt.tzinfo is None or dt.utcoffset() is None:
++        return None
++    return dt.astimezone(timezone.utc)
++
++
++def _numero_finito_no_negativo(valor: Any) -> bool:
++    try:
++        convertido = float(valor)
++    except (TypeError, ValueError, OverflowError):
++        return False
++    return math.isfinite(convertido) and convertido >= 0
++
++
++def numero_valido(valor: Any) -> bool:
++    return (
++        isinstance(valor, (int, float))
++        and not isinstance(valor, bool)
++        and _numero_finito_no_negativo(valor)
++    )
++
++
++def registro_valido(partido: dict[str, Any], campo: str) -> bool:
++    stats = partido.get("estadisticas")
++    if not isinstance(stats, dict):
++        return False
++    local, visitante = stats.get("local"), stats.get("visitante")
++    return (
++        isinstance(local, dict) and isinstance(visitante, dict)
++        and numero_valido(local.get(campo)) and numero_valido(visitante.get(campo))
++    )
++
++
++def fecha_disponibilidad_campo(partido: dict[str, Any], campo: str) -> datetime | None:
++    """Momento en que ambos lados del campo concreto estuvieron disponibles."""
++    mapa = partido.get("estadisticas_disponibilidad")
++    if isinstance(mapa, dict):
++        local_map = mapa.get("local")
++        visitante_map = mapa.get("visitante")
++        if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
++            return None
++        local = fecha_utc(local_map.get(campo))
++        visitante = fecha_utc(visitante_map.get(campo))
++        if local is not None and visitante is not None:
++            return max(local, visitante)
++        # Mapa parcial: falta evidencia para uno de los lados, se excluye.
++        return None
++    # Los registros heredados sin mapa no prueban disponibilidad por campo.
++    return None
++
++
++def primera_disponibilidad_registro(partido: dict[str, Any]) -> datetime | None:
++    """Primera disponibilidad demostrada de al menos un campo en ambos lados."""
++    mapa = partido.get("estadisticas_disponibilidad")
++    if not isinstance(mapa, dict):
++        return None
++    local_map = mapa.get("local")
++    visitante_map = mapa.get("visitante")
++    if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
++        return None
++    pares = []
++    for campo in FAMILIAS:
++        if not registro_valido(partido, campo):
++            continue
++        local = fecha_utc(local_map.get(campo))
++        visitante = fecha_utc(visitante_map.get(campo))
++        if local is not None and visitante is not None:
++            pares.append(max(local, visitante))
++    return min(pares) if pares else None
++
++
++def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> dict[str, Any]:
++    partidos = datos.get("partidos")
++    if not isinstance(partidos, list):
++        raise ValueError("historico_resultados.partidos debe ser una lista")
++
++    prioridad = {int(x) for x in ligas_prioritarias.get("league_ids", [])}
++    nombres_liga = {
++        int(x["id"]): x.get("nombre", str(x["id"]))
++        for x in ligas_prioritarias.get("ligas", [])
++        if isinstance(x, dict) and str(x.get("id", "")).isdigit()
++    }
++
++    # Un solo registro por fixture, igual que el criterio conservador del backtest.
++    unicos: dict[str, dict[str, Any]] = {}
++    for p in partidos:
++        if (
++            not isinstance(p, dict)
++            or p.get("fixture_id") is None
++            or not isinstance(p.get("estadisticas"), dict)
++        ):
++            continue
++        kickoff = fecha_utc(p.get("fecha"))
++        # El timestamp de referencia se usa solo para resumen; cada familia
++        # filtra antecedentes con su disponibilidad por lado y campo.
++        captured = primera_disponibilidad_registro(p)
++        if kickoff is None:
++            continue
++        key = str(p["fixture_id"])
++        if key not in unicos:
++            unicos[key] = {
++                **p,
++                "_kickoff": kickoff,
++                "_captured": captured,
++                "_disponibilidad_campo": {
++                    campo: fecha_disponibilidad_campo(p, campo)
++                    for campo in FAMILIAS
++                },
++            }
++
++    registros = list(unicos.values())
++    registros_con_timestamp = [p for p in registros if p["_captured"] is not None]
++    capturas = [p["_captured"] for p in registros_con_timestamp]
++    # Un histórico sin capturas válidas también debe producir un diagnóstico:
++    # significa cero antecedentes temporalmente demostrables, no un fallo del script.
++    primera_captura = min(capturas) if capturas else None
++
++    # Los objetivos son etiquetas/resultados a evaluar: su captura puede ser
++    # posterior al kickoff. Solo los ANTECEDENTES necesitan captura prepartido.
++    # Deduplicamos también este universo por fixture, incluso si falta captura.
++    objetivos_unicos: dict[str, dict[str, Any]] = {}
++    for p in partidos:
++        if not isinstance(p, dict) or p.get("fixture_id") is None:
++            continue
++        kickoff = fecha_utc(p.get("fecha"))
++        if kickoff is None or p.get("liga_id") not in prioridad:
++            continue
++        key = str(p["fixture_id"])
++        if key not in objetivos_unicos and isinstance(p.get("estadisticas"), dict):
++            objetivos_unicos[key] = {
++                **p,
++                "_kickoff": kickoff,
++                "_captured_objetivo": primera_disponibilidad_registro(p),
++            }
++    fixtures_prioritarios: set[str] = set()
++    fixtures_prioritarios_con_estadisticas: set[str] = set()
++    for p in partidos:
++        if (
++            not isinstance(p, dict) or p.get("fixture_id") is None
++            or p.get("liga_id") not in prioridad or fecha_utc(p.get("fecha")) is None
++        ):
++            continue
++        key = str(p["fixture_id"])
++        fixtures_prioritarios.add(key)
++        if isinstance(p.get("estadisticas"), dict):
++            fixtures_prioritarios_con_estadisticas.add(key)
++    objetivos = list(objetivos_unicos.values())
++    objetivos.sort(key=lambda p: (p["_kickoff"], str(p.get("fixture_id"))))
++
++    salida_familias: dict[str, Any] = {}
++    for nombre, campo in FAMILIAS.items():
++        antecedentes: list[dict[str, Any]] = []
++        league_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
++        home_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
++        away_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
++
++        resumen = Counter()
++        por_liga: dict[int, Counter] = defaultdict(Counter)
++        por_equipo: dict[int, Counter] = defaultdict(Counter)
++        nombres_equipo: dict[int, str] = {}
++
++        for target in objetivos:
++            kickoff = target["_kickoff"]
++            # Solo observaciones capturadas estrictamente antes del kickoff objetivo.
++            prev = [
++                p for p in registros
++                if p["_disponibilidad_campo"].get(campo) is not None
++                and p["_disponibilidad_campo"][campo] < kickoff
++                and p["_kickoff"] < kickoff
++                and p.get("fixture_id") != target.get("fixture_id")
++                and registro_valido(p, campo)
++            ]
++            # Contar muestras de local en rol local y visitante en rol visitante.
++            # La referencia de liga usa partidos completos y válidos de esa familia.
++            league_id = target.get("liga_id")
++            league_n = sum(1 for p in prev if p.get("liga_id") == league_id)
++            home_id, away_id = target.get("local_id"), target.get("visitante_id")
++            home_prev = [p for p in prev if p.get("local_id") == home_id]
++            away_prev = [p for p in prev if p.get("visitante_id") == away_id]
++            home_n, away_n = len(home_prev), len(away_prev)
++            home_same_league = sum(1 for p in home_prev if p.get("liga_id") == league_id)
++            away_same_league = sum(1 for p in away_prev if p.get("liga_id") == league_id)
++            home_other_league = home_n - home_same_league
++            away_other_league = away_n - away_same_league
++            pass_home = home_n >= MIN_EQUIPO
++            pass_away = away_n >= MIN_EQUIPO
++            pass_ref = league_n >= MIN_REFERENCIA
++            passed = pass_home and pass_away and pass_ref
++
++            resumen["objetivos"] += 1
++            resumen["dato_completo_objetivo"] += int(registro_valido(target, campo))
++            resumen["dato_incompleto_objetivo"] += int(not registro_valido(target, campo))
++            resumen["local_minimo"] += int(pass_home)
++            resumen["visitante_minimo"] += int(pass_away)
++            resumen["referencia_minimo"] += int(pass_ref)
++            resumen["ambos_equipos_minimo"] += int(pass_home and pass_away)
++            resumen["cumplen_todos_los_minimos"] += int(passed)
++            resumen["falla_local"] += int(not pass_home)
++            resumen["falla_visitante"] += int(not pass_away)
++            resumen["falla_referencia"] += int(not pass_ref)
++            resumen["fallan_local_y_visitante"] += int(not pass_home and not pass_away)
++            resumen["fallan_equipos_y_referencia"] += int(not pass_home and not pass_away and not pass_ref)
++            resumen["sin_historial_local"] += int(home_n == 0)
++            resumen["sin_historial_visitante"] += int(away_n == 0)
++            resumen["sin_referencia"] += int(league_n == 0)
++            resumen["local_muestras_misma_competicion"] += home_same_league
++            resumen["local_muestras_otra_competicion_mismo_rol"] += home_other_league
++            resumen["visitante_muestras_misma_competicion"] += away_same_league
++            resumen["visitante_muestras_otra_competicion_mismo_rol"] += away_other_league
++            resumen["objetivos_local_con_apoyo_otra_competicion"] += int(home_other_league > 0)
++            resumen["objetivos_visitante_con_apoyo_otra_competicion"] += int(away_other_league > 0)
++            resumen["objetivos_local_que_solo_alcanzan_minimo_con_otra_competicion"] += int(
++                home_n >= MIN_EQUIPO and home_same_league < MIN_EQUIPO
++            )
++            resumen["objetivos_visitante_que_solo_alcanzan_minimo_con_otra_competicion"] += int(
++                away_n >= MIN_EQUIPO and away_same_league < MIN_EQUIPO
++            )
++
++            lc = por_liga[league_id]
++            lc["objetivos"] += 1
++            lc["cumplen_todos_los_minimos"] += int(passed)
++            lc["sin_historial_suficiente"] += int(not passed)
++            lc["objetivos_local_con_apoyo_otra_competicion"] += int(home_other_league > 0)
++            lc["objetivos_visitante_con_apoyo_otra_competicion"] += int(away_other_league > 0)
++            lc["local_solo_cumple_con_otra_competicion"] += int(
++                home_n >= MIN_EQUIPO and home_same_league < MIN_EQUIPO
++            )
++            lc["visitante_solo_cumple_con_otra_competicion"] += int(
++                away_n >= MIN_EQUIPO and away_same_league < MIN_EQUIPO
++            )
++
++            for team_id, team_name, count, role in (
++                (home_id, target.get("local"), home_n, "local"),
++                (away_id, target.get("visitante"), away_n, "visitante"),
++            ):
++                if team_id is None:
++                    continue
++                if team_name:
++                    nombres_equipo.setdefault(team_id, str(team_name))
++                tc = por_equipo[team_id]
++                tc["apariciones_objetivo"] += 1
++                tc[f"objetivos_{role}_bajo_minimo"] += int(count < MIN_EQUIPO)
++                tc[f"objetivos_{role}_sin_historial"] += int(count == 0)
++                tc[f"max_muestras_{role}"] = max(tc[f"max_muestras_{role}"], count)
++
++        total = resumen["objetivos"]
++        salida_familias[nombre] = {
++            "campo": campo,
++            "minimos": {"muestras_por_equipo": MIN_EQUIPO, "referencia_competicion": MIN_REFERENCIA},
++            "resumen": dict(resumen),
++            "por_competicion": [
++                {
++                    "liga_id": lid,
++                    "liga": nombres_liga.get(lid, str(lid)),
++                    **dict(counts),
++                    "pct_objetivos_que_cumplen": round(100 * counts["cumplen_todos_los_minimos"] / counts["objetivos"], 2)
++                    if counts["objetivos"] else 0.0,
++                }
++                for lid, counts in sorted(por_liga.items(), key=lambda item: (-item[1]["objetivos"], item[0]))
++            ],
++            "equipos_con_mas_objetivos_bajo_minimo": [
++                {"equipo_id": team_id, "equipo": nombres_equipo.get(team_id, str(team_id)), **dict(counts)}
++                for team_id, counts in sorted(
++                    por_equipo.items(),
++                    key=lambda item: (
++                        -(item[1]["objetivos_local_bajo_minimo"] + item[1]["objetivos_visitante_bajo_minimo"]),
++                        -item[1]["apariciones_objetivo"],
++                        item[0],
++                    ),
++                )[:30]
++            ],
++            "nota": "Mide disponibilidad temporal de muestras; no mide acierto, calibracion, EV ni valida mercados.",
++        }
++
++    return {
++        "version": 1,
++        "fuente": "datos/historico_resultados.json",
++        "criterio_temporal": "disponibilidad de ambos lados por familia/campo y kickoff con zona horaria; antecedente solo si disponibilidad_campo < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
++        "primera_captura_estadistica_utc": primera_captura.isoformat() if primera_captura else None,
++        "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros_con_timestamp),
++        "partidos_unicos_con_estadisticas_sin_timestamp_verificable": len(registros) - len(registros_con_timestamp),
++        "fixtures_prioritarios_unicos_con_kickoff_valido": len(fixtures_prioritarios),
++        "fixtures_prioritarios_con_estadisticas_objetivo": len(objetivos),
++        "fixtures_prioritarios_sin_estadisticas_objetivo": len(
++            fixtures_prioritarios - fixtures_prioritarios_con_estadisticas
++        ),
++        "objetivos_con_captura_propia_valida": sum(1 for p in objetivos if p["_captured_objetivo"] is not None),
++        "objetivos_con_captura_propia_ausente_o_invalida": sum(1 for p in objetivos if p["_captured_objetivo"] is None),
++        "objetivos_con_captura_propia_posterior_al_kickoff": sum(
++            1 for p in objetivos
++            if p["_captured_objetivo"] is not None and p["_captured_objetivo"] >= p["_kickoff"]
++        ),
++        "objetivos_prioritarios_con_estadisticas_y_kickoff_valido": len(objetivos),
++        "nota_temporal": "La disponibilidad de cada familia se evalúa por campo y por ambos lados; se exige que ambos timestamps sean válidos y anteriores al kickoff objetivo. La captura propia del objetivo puede ser posterior al kickoff, pero no acredita la disponibilidad prepartido de sus estadísticas. Los registros sin evidencia por campo se excluyen.",
++        "ligas_prioritarias": sorted(prioridad),
++        "familias": salida_familias,
++        "decision_automatica_habilitada": False,
++    }
++
++
++def main() -> None:
++    parser = argparse.ArgumentParser()
++    parser.add_argument("--historico", default="datos/historico_resultados.json")
++    parser.add_argument("--ligas", default="datos/ligas_prioritarias.json")
++    parser.add_argument("--salida", default="diagnostico_cobertura_temporal.json")
++    args = parser.parse_args()
++    datos = json.loads(Path(args.historico).read_text(encoding="utf-8"))
++    ligas = json.loads(Path(args.ligas).read_text(encoding="utf-8"))
++    resultado = diagnosticar(datos, ligas)
++    Path(args.salida).write_text(
++        json.dumps(resultado, ensure_ascii=False, indent=2) + "\n",
++        encoding="utf-8",
++    )
++    print(json.dumps({
++        "objetivos": resultado["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"],
++        "familias": {
++            k: {
++                "cumplen": v["resumen"].get("cumplen_todos_los_minimos", 0),
++                "objetivos": v["resumen"].get("objetivos", 0),
++            } for k, v in resultado["familias"].items()
++        },
++        "salida": args.salida,
++    }, ensure_ascii=False))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/docs/P2_CONTRATO_CAPTURA_PROSPECTIVA.md b/docs/P2_CONTRATO_CAPTURA_PROSPECTIVA.md
+new file mode 100644
+index 0000000..c9da7b6
+--- /dev/null
++++ b/docs/P2_CONTRATO_CAPTURA_PROSPECTIVA.md
+@@ -0,0 +1,144 @@
++# P2 — Contrato de captura prospectiva (diseño, no activado)
++
++## Estado y alcance
++
++Este documento define el contrato de datos para una futura captura prospectiva de estadísticas prepartido. Es una especificación documental: **no implementa un recolector, no programa tareas, no consulta API-Football y no activa ninguna captura**.
++
++Depende del diagnóstico P1 de cobertura temporal. El objetivo es construir evidencia observable antes del inicio de cada partido y poder demostrar, después, qué información estaba realmente disponible en cada instante.
++
++## Principios no negociables
++
++1. **Inmutabilidad:** cada observación es un snapshot nuevo. Nunca sobrescribir una captura anterior ni completar retrospectivamente sus campos.
++2. **Dos relojes distintos:** guardar `observed_at` (momento de observación declarado por la fuente, si existe) y `retrieved_at` (momento UTC en que el sistema recibió la respuesta). No confundirlos con `kickoff_at`.
++3. **Prueba temporal estricta:** un snapshot solo puede alimentar una predicción objetivo si su timestamp de disponibilidad verificable es estrictamente anterior al kickoff objetivo. Igualdad, timestamp ausente, inválido o sin zona horaria = no elegible.
++4. **Sin retrodatación:** si la fuente no entrega `observed_at`, `retrieved_at` demuestra cuándo el sistema lo conoció; no demuestra cuándo el proveedor produjo originalmente el dato. Registrar la limitación explícitamente.
++5. **Separación por fuente:** estadísticas técnicas provienen de la fuente estadística autorizada; cuotas y precios nunca rellenan estadísticas técnicas. Mantener `source`, `source_record_id` y `payload_hash`.
++6. **Desconocido no es cero:** ausente, nulo, no consultado, respuesta vacía y valor numérico cero son estados diferentes.
++7. **Sin extrapolación silenciosa:** historial de otro torneo puede ser una señal auxiliar del mismo equipo y rol, pero se etiqueta `otra_competicion_mismo_rol`; nunca cuenta como referencia oficial de la competición objetivo.
++8. **Sombra únicamente:** snapshots y diagnósticos no publican picks, no modifican VORTEX/NÉBULA, no cambian filtros y no envían mensajes.
++
++## Ventanas propuestas
++
++Las ventanas son objetivos de observación relativos al kickoff, no una autorización para programar ni ejecutar llamadas:
++
++| Ventana | Objetivo |
++|---|---|
++| T-168 h | Primera línea base |
++| T-72 h | Actualización temprana |
++| T-24 h | Revisión de disponibilidad |
++| T-12 h | Actualización intermedia |
++| T-6 h | Actualización próxima |
++| T-1 h | Última observación prepartido |
++
++- Cada ventana debe tener tolerancia y política de reintento configuradas explícitamente antes de implementarse.
++- Reintentos sugeridos para una ventana fallida: +15 min y +60 min, siempre cancelando al alcanzar el límite de seguridad prepartido definido.
++- No hacer polling continuo ni llamadas duplicadas por fixture/familia/ventana.
++- Si el partido cambia de kickoff, conservar el kickoff observado anteriormente y registrar la nueva versión; recalcular ventanas sin alterar snapshots previos.
++- Un partido iniciado o con kickoff pasado queda cerrado para captura prepartido.
++
++## Esquema mínimo de cada snapshot
++
++```json
++{
++  "schema_version": 1,
++  "fixture_id": 0,
++  "league_id": 0,
++  "season": 0,
++  "home_team_id": 0,
++  "away_team_id": 0,
++  "kickoff_at": "2027-01-01T18:00:00Z",
++  "family": "corners",
++  "source": "api_football",
++  "source_record_id": null,
++  "payload": {"raw_provider_response": "redacted_or_minimized"},
++  "observed_at": null,
++  "retrieved_at": "2026-12-31T18:00:00Z",
++  "window": "T-24h",
++  "status": "available",
++  "values": {
++    "home": 0,
++    "away": 0
++  },
++  "timestamp_quality": "retrieval_only",
++  "payload_hash": "sha256:...",
++  "request_id": "req-20270101-0001"
++}
++```
++
++Los valores del ejemplo son ilustrativos, no datos reales. `fixture_id`, IDs de equipos y liga deben ser identificadores válidos del proveedor; nunca inventados.
++
++### Estados permitidos
++
++- `available`: ambos lados tienen valores numéricos válidos.
++- `partial`: existe información para un lado o solo parte de los campos requeridos.
++- `empty`: consulta respondida sin estadísticas.
++- `not_queried`: no se realizó consulta.
++- `error`: error de proveedor o transporte, con código resumido.
++- `invalid`: estructura, identificadores o timestamp no válidos.
++
++### Calidad temporal
++
++- `provider_observed`: existe `observed_at` válido, con zona horaria, y no es posterior a `retrieved_at`.
++- `retrieval_only`: solo se conoce `retrieved_at`; sirve para demostrar cuándo el sistema conoció el dato, no para atribuir antigüedad al proveedor.
++- `invalid`: timestamps ausentes, no parseables, ingenuos (sin zona horaria), contradictorios o imposibles.
++
++## Elegibilidad de evidencia para un objetivo
++
++Para un objetivo con kickoff `K`, un snapshot puede entrar en el conjunto de evidencia solo si:
++
++- fixture distinto del objetivo;
++- mismo equipo y rol compatible para la muestra de equipo;
++- misma competición para la referencia oficial;
++- familia estadística y estructura completas;
++- timestamp verificable con zona horaria;
++- `retrieved_at < K` y, cuando exista, `observed_at < K`;
++- kickoff del partido antecedente también es estrictamente anterior a `K`;
++- el antecedente ya había finalizado antes de `K` si la estadística representa un resultado final.
++
++Si el dato es una estadística en vivo o parcial, debe etiquetarse aparte y nunca mezclarse con resultados finales históricos. Para el backtest principal se recomienda usar solo antecedentes finalizados.
++
++Se conservan los mínimos existentes: 3 partidos previos del equipo en rol local, 3 en rol visitante y 8 referencias de la misma competición. No reducirlos automáticamente. El apoyo de otra competición se reporta por separado.
++
++## Evidencia histórica finalizada (distinta del snapshot objetivo)
++
++Los antecedentes usados para calcular 3 local / 3 visitante / 8 de competición no se validan como snapshots prepartido. Sus estadísticas finales pueden conocerse después del partido, pero solo cuentan si el partido antecedente comenzó antes de finalizar, terminó antes de la recuperación, y la recuperación ocurrió estrictamente antes del kickoff del objetivo: `kickoff_at < finished_at <= retrieved_at < K`. Si existe `observed_at`, debe ser válido y estar entre `finished_at` y `retrieved_at`; la calidad temporal debe concordar con su presencia.
++
++Cada antecedente histórico elegible exige `source` no vacío, `source_record_id` explícito (puede ser null si el proveedor no lo ofrece), `request_id` no vacío, `payload`, `payload_hash` y `timestamp_quality`, además de IDs, estado `available` y valores completos. El hash cubre todos los campos del registro excepto el propio `payload_hash`; cualquier cambio posterior invalida la evidencia.
++
++**Límite de seguridad:** un hash recalculable por quien fabrica el registro solo detecta modificaciones respecto del sello presentado; no autentica que el proveedor haya originado el contenido. La autenticidad requiere conservar la respuesta recibida en un almacenamiento de auditoría confiable e inmutable, con control de acceso y trazabilidad de captura. Hasta que exista ese mecanismo, estos registros sintéticos sirven para probar el contrato, no para afirmar procedencia real.
++
++## Idempotencia, auditoría y límites
++
++- Conservar `payload` bruto minimizado y sin secretos. Calcular `payload_hash` como SHA-256 del snapshot completo (todos sus campos, incluido `payload`, `values` y metadatos de identidad, fuente, ventana y tiempo), excluyendo únicamente el propio campo `payload_hash`. Serializar en JSON canónico (claves ordenadas, separadores compactos, UTF-8 y sin NaN/Infinity). Modificar cualquier campo sellado invalida el hash.
++- Clave lógica de deduplicación: `fixture_id + family + window + source + payload_hash`.
++- Una respuesta nueva con payload distinto genera otro snapshot, no una actualización destructiva.
++- Registrar ventana prevista, hora real de ejecución, duración, estado HTTP resumido, coste/request count y razón de omisión.
++- No guardar secretos, API keys ni cabeceras de autorización en snapshots, logs o artefactos.
++- Retención y límites de peticiones deben definirse antes de activar; el recolector debe tener un presupuesto diario duro y detenerse al alcanzarlo.
++- No repetir consultas para datos ya disponibles y vigentes.
++- Los errores de proveedor no deben provocar fallback a datos inventados ni convertir ausencias en cero.
++
++## Puertas antes de cualquier activación
++
++La futura implementación requiere revisión y aprobación explícita para:
++
++1. proveedor, endpoints, coste y presupuesto máximo;
++2. frecuencia, ventanas, tolerancias y política de reintento;
++3. almacenamiento, retención y límites de artefactos;
++4. pruebas con fixtures sintéticos y validación de timestamps;
++5. ejecución manual controlada en modo sombra;
++6. revisión de cobertura, coste real y calidad temporal antes de considerar automatización.
++
++La puerta offline P2 verifica esquema, hash de integridad, timestamps, valores y mínimos de historial. Su resultado elegible se etiqueta exclusivamente `shadow_only`; no activa llamadas API, cron, Actions programadas, producción ni publicaciones de apuestas.
++
++## Criterios de aceptación para la implementación futura
++
++- [ ] Prueba que rechaza timestamp sin zona horaria.
++- [ ] Prueba que rechaza captura igual o posterior al kickoff.
++- [ ] Prueba que diferencia `observed_at` de `retrieved_at`.
++- [ ] Prueba que preserva snapshots históricos y deduplica reintentos idénticos.
++- [ ] Prueba que distingue `empty`, `not_queried`, `partial` y valor cero.
++- [ ] Prueba que no mezcla roles ni referencias de competiciones distintas.
++- [ ] Prueba que bloquea captura tras el kickoff.
++- [ ] Presupuesto diario y corte duro verificados sin consultar un proveedor real.
++- [ ] Modo sombra sin cambios en motor, cuotas, Telegram ni decisiones automáticas.
+diff --git a/docs/P2_MATRIZ_PRUEBAS_SINTETICAS.md b/docs/P2_MATRIZ_PRUEBAS_SINTETICAS.md
+new file mode 100644
+index 0000000..7005c9c
+--- /dev/null
++++ b/docs/P2_MATRIZ_PRUEBAS_SINTETICAS.md
+@@ -0,0 +1,53 @@
++# P2 — Matriz de pruebas sintéticas (offline)
++
++Estado: matriz de diseño de casos sintéticos. Los casos correspondientes están implementados en pruebas automatizadas offline; no usan datos reales ni consultan proveedores.
++
++## Reloj temporal
++
++Kickoff objetivo K = 2027-01-10T20:00:00Z.
++
++| Caso | Entrada | Resultado esperado |
++|---|---|---|
++| T01 | retrieved_at = K - 1 segundo | elegible temporalmente |
++| T02 | retrieved_at = K | rechazado |
++| T03 | retrieved_at = K + 1 segundo | rechazado |
++| T04 | retrieved_at sin zona | rechazado |
++| T05 | observed_at > retrieved_at | rechazado |
++| T06 | observed_at ausente, retrieved_at < K | retrieval_only |
++| T07 | zona -05:00 equivalente a UTC | comparación por instante |
++
++## Valores y estados
++
++| Caso | Entrada | Resultado esperado |
++|---|---|---|
++| V01 | home=0, away=0, available | valores válidos |
++| V02 | home=null, away=0, partial | no evidencia completa |
++| V03 | empty | ausencia, no cero |
++| V04 | not_queried | desconocido |
++| V05 | error | no elegible |
++| V06 | booleanos como valores | inválido |
++| V07 | valores negativos o no finitos | inválido |
++
++## Historial y deduplicación
++
++| Caso | Entrada | Resultado esperado |
++|---|---|---|
++| H01 | 3 local, 3 visitante, 8 misma liga | cumple mínimos |
++| H02 | 2 local, 3 visitante, 8 misma liga | no cumple |
++| H03 | 3 local, 3 visitante, 7 misma liga | no cumple |
++| H04 | 8 referencias de otra liga | no cuentan como referencia oficial |
++| H05 | fixture duplicado | contar una sola vez |
++| H06 | fixture objetivo incluido en antecedentes | excluir |
++| H07 | antecedente no finalizado antes de K | excluir resultado final |
++
++## Integridad y auditoría
++
++- Dos respuestas idénticas: misma clave lógica, sin doble conteo.
++- Payload distinto: conservar ambos snapshots con trazabilidad.
++- No sobrescribir observaciones anteriores.
++- Registrar fuente, familia, ventana, hash y timestamps.
++- Mantener modo sombra y decisión automática deshabilitada.
++
++## Límites
++
++Esta matriz define los casos que deben cubrir los tests offline de `adaptador_reloj_p2.py`, `auditoria_p2.py`, `validar_valores_p2.py`, `historial_p2.py` y `puerta_integrada_p2.py`. La ejecución efectiva se confirma en GitHub Actions; no autoriza API, cron, Telegram ni producción.
+diff --git a/historial_p2.py b/historial_p2.py
+new file mode 100644
+index 0000000..5513d93
+--- /dev/null
++++ b/historial_p2.py
+@@ -0,0 +1,99 @@
++"""Puerta de historial P2 para evidencia finalizada y trazable."""
++from adaptador_reloj_p2 import instante
++from auditoria_p2 import hash_payload, contenido_integridad
++from validar_valores_p2 import validar_valores_p2
++
++
++def validar_antecedente_historico_p2(a):
++    """Valida evidencia histórica final; el hash detecta cambios, no autentica al proveedor."""
++    requeridos = ("fixture_id", "home_team_id", "away_team_id", "league_id", "family",
++                  "status", "values", "kickoff_at", "finished_at", "retrieved_at",
++                  "source", "source_record_id", "request_id", "payload",
++                  "payload_hash", "timestamp_quality", "observed_at")
++    if not isinstance(a, dict) or any(k not in a for k in requeridos):
++        return False, "procedencia_historica_incompleta"
++    if not isinstance(a["source"], str) or not a["source"].strip():
++        return False, "fuente_historica_invalida"
++    if a["source_record_id"] is not None and (
++        not isinstance(a["source_record_id"], str) or not a["source_record_id"].strip()
++    ):
++        return False, "registro_fuente_historico_invalido"
++    if not isinstance(a["request_id"], str) or not a["request_id"].strip():
++        return False, "solicitud_historica_invalida"
++    if not isinstance(a["payload"], dict) or not isinstance(a["payload_hash"], str):
++        return False, "evidencia_historica_invalida"
++    if hash_payload(contenido_integridad(a)) != a["payload_hash"]:
++        return False, "hash_historico_invalido"
++    if not validar_valores_p2(a)[0]:
++        return False, "valores_historicos_invalidos"
++    if any(type(a.get(c)) is not int or a[c] <= 0 for c in
++           ("fixture_id", "home_team_id", "away_team_id", "league_id")):
++        return False, "identificadores_historicos_invalidos"
++    if a["home_team_id"] == a["away_team_id"]:
++        return False, "equipos_historicos_invalidos"
++    inicio, fin, recuperado = (instante(a.get(c)) for c in
++                               ("kickoff_at", "finished_at", "retrieved_at"))
++    raw = a.get("observed_at")
++    observado = instante(raw) if raw is not None else None
++    if not inicio or not fin or not recuperado or not inicio < fin <= recuperado:
++        return False, "reloj_historico_invalido"
++    calidad = "provider_observed" if raw is not None else "retrieval_only"
++    if a["timestamp_quality"] != calidad:
++        return False, "calidad_temporal_historica_inconsistente"
++    if raw is not None and (not observado or not fin <= observado <= recuperado):
++        return False, "observacion_historica_invalida"
++    return True, "antecedente_historico_auditable"
++
++
++def evaluar_historial_p2(objetivo, antecedentes):
++    if not isinstance(objetivo, dict) or not isinstance(antecedentes, list):
++        return False, "entrada_invalida"
++    corte = instante(objetivo.get("kickoff_at"))
++
++    def id_valido(v):
++        return type(v) is int and v > 0
++
++    campos = ("fixture_id", "home_team_id", "away_team_id", "league_id")
++    familia = objetivo.get("family")
++    familias = {"corners", "yellows", "shots_on_target", "total_shots", "fouls"}
++    if not isinstance(familia, str) or familia not in familias:
++        return False, "objetivo_invalido"
++    if not corte or any(not id_valido(objetivo.get(c)) for c in campos) or objetivo["home_team_id"] == objetivo["away_team_id"]:
++        return False, "objetivo_invalido"
++    locales, visitantes, referencia, vistos, duplicados = set(), set(), set(), {}, {}
++    for a in antecedentes:
++        if not isinstance(a, dict):
++            continue
++        fid = a.get("fixture_id")
++        if not id_valido(fid) or fid == objetivo["fixture_id"] or a.get("family") != familia:
++            continue
++        huella_bruta = tuple(a.get(c) for c in (
++            "home_team_id", "away_team_id", "league_id", "status", "kickoff_at",
++            "finished_at", "retrieved_at", "observed_at", "values", "source",
++            "source_record_id", "request_id", "payload", "payload_hash", "timestamp_quality"
++        ))
++        if fid in duplicados and duplicados[fid] != huella_bruta:
++            return False, "fixture_duplicado_conflictivo"
++        duplicados[fid] = huella_bruta
++        if a.get("status") != "available":
++            continue
++        valido, _ = validar_antecedente_historico_p2(a)
++        if not valido:
++            continue
++        inicio, fin, recuperado = (instante(a.get(c)) for c in ("kickoff_at", "finished_at", "retrieved_at"))
++        if recuperado >= corte:
++            continue
++        huella = (a["home_team_id"], a["away_team_id"], a["league_id"], inicio, fin,
++                  a["values"]["home"], a["values"]["away"])
++        if fid in vistos and vistos[fid] != huella:
++            return False, "fixture_duplicado_conflictivo"
++        vistos[fid] = huella
++    for fid, (local, visitante, liga, *_) in vistos.items():
++        if local == objetivo["home_team_id"]:
++            locales.add(fid)
++        if visitante == objetivo["away_team_id"]:
++            visitantes.add(fid)
++        if liga == objetivo["league_id"]:
++            referencia.add(fid)
++    return (len(locales) >= 3 and len(visitantes) >= 3 and len(referencia) >= 8,
++            {"local": len(locales), "visitante": len(visitantes), "referencia": len(referencia)})
+diff --git a/puerta_integrada_p2.py b/puerta_integrada_p2.py
+new file mode 100644
+index 0000000..ed383ad
+--- /dev/null
++++ b/puerta_integrada_p2.py
+@@ -0,0 +1,27 @@
++"""Orquestacion offline de puertas P2; nunca activa decisiones ni captura."""
++from adaptador_reloj_p2 import reloj_p2
++from auditoria_p2 import validar_auditoria_p2
++from historial_p2 import evaluar_historial_p2
++from validar_valores_p2 import validar_valores_p2
++
++
++def evaluar_snapshot_p2(snapshot, antecedentes):
++    auditoria = validar_auditoria_p2(snapshot)
++    if not auditoria[0]:
++        return {"eligible": False, "gate": "audit", "reason": auditoria[1]}
++    calidad, motivo_reloj = reloj_p2(snapshot)
++    if calidad == "invalid":
++        return {"eligible": False, "gate": "clock", "reason": motivo_reloj}
++    valores = validar_valores_p2(snapshot)
++    if not valores[0]:
++        return {"eligible": False, "gate": "values", "reason": valores[1]}
++    historial = evaluar_historial_p2(snapshot, antecedentes)
++    if not historial[0]:
++        return {"eligible": False, "gate": "history", "reason": historial[1]}
++    return {
++        "eligible": True,
++        "gate": "shadow_only",
++        "reason": "all_offline_gates_passed",
++        "timestamp_quality": calidad,
++        "history_counts": historial[1],
++    }
+diff --git a/recolector_historico.py b/recolector_historico.py
+index 7fb3b29..6aba572 100644
+--- a/recolector_historico.py
++++ b/recolector_historico.py
+@@ -20,7 +20,7 @@ import sys
+ import time
+ import shutil
+ from pathlib import Path
+-from datetime import datetime, timedelta
++from datetime import datetime, timedelta, timezone
+ from zoneinfo import ZoneInfo
+ from urllib.request import Request, urlopen
+ from urllib.error import HTTPError, URLError
+@@ -189,11 +189,62 @@ def ordenar_por_antiguedad_reintento(candidatos):
+     return sorted(candidatos, key=clave)
+ 
+ 
++def _fecha_disponibilidad_utc(valor):
++    if not isinstance(valor, str) or not valor.strip():
++        return None
++    try:
++        fecha = datetime.fromisoformat(valor.strip().replace("Z", "+00:00"))
++    except (TypeError, ValueError, OverflowError):
++        return None
++    if fecha.tzinfo is None or fecha.utcoffset() is None:
++        return None
++    return fecha.astimezone(timezone.utc)
++
++
++def fusionar_disponibilidad_estadisticas(anterior, nuevo):
++    """Conserva la evidencia cronológicamente más antigua por lado y campo."""
++    resultado = {"local": {}, "visitante": {}}
++    for lado in ("local", "visitante"):
++        viejo = (anterior or {}).get(lado) if isinstance(anterior, dict) else {}
++        reciente = (nuevo or {}).get(lado) if isinstance(nuevo, dict) else {}
++        viejo = viejo if isinstance(viejo, dict) else {}
++        reciente = reciente if isinstance(reciente, dict) else {}
++        for campo in set(viejo) | set(reciente):
++            candidatos = [x for x in (viejo.get(campo), reciente.get(campo)) if _fecha_disponibilidad_utc(x)]
++            if candidatos:
++                resultado[lado][campo] = min(candidatos, key=lambda x: _fecha_disponibilidad_utc(x))
++    return resultado if any(resultado[lado] for lado in resultado) else None
++
++
++def registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora):
++    """Registra primera disponibilidad por lado/campo; cero es un valor válido."""
++    if not isinstance(registro, dict) or not isinstance(nuevas_stats, dict):
++        return
++    disponibilidad = fusionar_disponibilidad_estadisticas(
++        registro.get("estadisticas_disponibilidad"), None
++    ) or {"local": {}, "visitante": {}}
++    for lado in ("local", "visitante"):
++        valores = nuevas_stats.get(lado)
++        if not isinstance(valores, dict):
++            continue
++        for campo, valor in valores.items():
++            if numero(valor) is not None and not disponibilidad[lado].get(campo):
++                disponibilidad[lado][campo] = ahora
++    if any(disponibilidad[lado] for lado in disponibilidad):
++        registro["estadisticas_disponibilidad"] = disponibilidad
++
++
+ def combinar_registros(anterior, nuevo):
+     resultado = dict(anterior or {})
+     for campo, valor in (nuevo or {}).items():
+-        if campo not in {"estadisticas"} and valor is not None:
++        if campo not in {"estadisticas", "estadisticas_disponibilidad"} and valor is not None:
+             resultado[campo] = valor
++    disponibilidad = fusionar_disponibilidad_estadisticas(
++        (anterior or {}).get("estadisticas_disponibilidad"),
++        (nuevo or {}).get("estadisticas_disponibilidad"),
++    )
++    if disponibilidad:
++        resultado["estadisticas_disponibilidad"] = disponibilidad
+     estadisticas = fusionar_estadisticas(
+         (anterior or {}).get("estadisticas"),
+         (nuevo or {}).get("estadisticas")
+@@ -726,6 +777,7 @@ def main():
+                 registro["estadisticas"] = fusionar_estadisticas(
+                     anteriores_stats, nuevas_stats
+                 )
++                registrar_disponibilidad_estadisticas(registro, nuevas_stats, ahora)
+                 registro["estadisticas_estado"] = estado_estadisticas(
+                     registro.get("estadisticas")
+                 )
+diff --git a/tests/test_adaptador_reloj_p2.py b/tests/test_adaptador_reloj_p2.py
+new file mode 100644
+index 0000000..8e1e3e7
+--- /dev/null
++++ b/tests/test_adaptador_reloj_p2.py
+@@ -0,0 +1,35 @@
++import unittest
++from adaptador_reloj_p2 import reloj_p2
++
++
++class RelojP2Tests(unittest.TestCase):
++    def caso(self, retrieved="2027-01-10T19:59:59Z", observed=None):
++        return {"kickoff_at": "2027-01-10T20:00:00Z",
++                "retrieved_at": retrieved, "observed_at": observed}
++
++    def test_un_segundo_antes(self):
++        self.assertEqual(reloj_p2(self.caso()), ("retrieval_only", "prepartido"))
++
++    def test_igualdad_y_posterior(self):
++        for value in ("2027-01-10T20:00:00Z", "2027-01-10T20:00:01Z"):
++            with self.subTest(value=value):
++                self.assertEqual(reloj_p2(self.caso(value)), ("invalid", "no_prepartido"))
++
++    def test_zona_ausente(self):
++        self.assertEqual(reloj_p2(self.caso("2027-01-10T19:59:59"))[0], "invalid")
++
++    def test_observacion_posterior(self):
++        self.assertEqual(reloj_p2(self.caso(observed="2027-01-10T20:00:00Z")),
++                         ("invalid", "observacion_posterior_recuperacion"))
++
++    def test_zona_equivalente(self):
++        self.assertEqual(reloj_p2(self.caso("2027-01-10T14:59:59-05:00",
++                                           "2027-01-10T19:59:58Z")),
++                         ("provider_observed", "prepartido"))
++
++    def test_observacion_invalida(self):
++        self.assertEqual(reloj_p2(self.caso(observed=""))[0], "invalid")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_auditoria_p2.py b/tests/test_auditoria_p2.py
+new file mode 100644
+index 0000000..2e4eb4a
+--- /dev/null
++++ b/tests/test_auditoria_p2.py
+@@ -0,0 +1,111 @@
++import unittest
++from auditoria_p2 import validar_auditoria_p2, clave_idempotencia, hash_payload, contenido_integridad
++
++
++class AuditoriaP2Tests(unittest.TestCase):
++    def snapshot(self):
++        payload = {"statistics": {"corners": {"home": 0, "away": 4}}}
++        snapshot = dict(schema_version=1, fixture_id=11, league_id=22, season=2026,
++                        home_team_id=1, away_team_id=2, kickoff_at="2027-01-01T18:00:00Z",
++                        family="corners", source="api_football", source_record_id=None,
++                        observed_at=None, retrieved_at="2026-01-01T18:00:00Z", window="T-24h",
++                        status="available", values={"home": 0, "away": 4},
++                        timestamp_quality="retrieval_only", payload=payload,
++                        payload_hash="", request_id="req-1")
++        snapshot["payload_hash"] = hash_payload(contenido_integridad(snapshot))
++        return snapshot
++
++    def test_snapshot_valido_y_clave_determinista(self):
++        s = self.snapshot()
++        self.assertEqual(validar_auditoria_p2(s), (True, "snapshot_auditable"))
++        self.assertEqual(clave_idempotencia(s), clave_idempotencia(dict(s)))
++
++    def test_rechaza_payload_que_no_es_objeto(self):
++        s = self.snapshot()
++        s["payload"] = ["respuesta"]
++        s["payload_hash"] = hash_payload(contenido_integridad(s))
++        self.assertEqual(validar_auditoria_p2(s), (False, "payload_invalido"))
++
++    def test_payload_alterado_no_pasa(self):
++        s = self.snapshot()
++        s["payload"]["statistics"]["corners"]["home"] = 1
++        self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
++
++    def test_valor_normalizado_alterado_no_pasa(self):
++        s = self.snapshot()
++        s["values"]["home"] = 7
++        self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
++
++    def test_metadatos_criticos_alterados_no_pasan(self):
++        cambios = {
++            "fixture_id": 12, "league_id": 23, "season": 2025,
++            "home_team_id": 9, "away_team_id": 8,
++            "kickoff_at": "2027-01-02T18:00:00Z", "family": "yellows",
++            "source": "otra_fuente", "source_record_id": "registro-2",
++            "retrieved_at": "2026-01-02T18:00:00Z",
++            "observed_at": "2026-01-01T12:00:00Z", "window": "T-12h",
++            "status": "partial", "timestamp_quality": "provider_observed",
++            "request_id": "req-2",
++        }
++        for campo, valor in cambios.items():
++            with self.subTest(campo=campo):
++                s = self.snapshot()
++                s[campo] = valor
++                self.assertEqual(validar_auditoria_p2(s), (False, "hash_payload_invalido"))
++
++    def test_timestamp_igual_o_despues_rechazado(self):
++        for ts in ("2027-01-01T18:00:00Z", "2027-01-01T18:01:00Z"):
++            s = self.snapshot()
++            s["retrieved_at"] = ts
++            s["payload_hash"] = hash_payload(contenido_integridad(s))
++            self.assertEqual(validar_auditoria_p2(s), (False, "reloj_invalido"))
++
++    def test_calidad_temporal_debe_coincidir(self):
++        s = self.snapshot()
++        s["timestamp_quality"] = "provider_observed"
++        s["payload_hash"] = hash_payload(contenido_integridad(s))
++        self.assertEqual(validar_auditoria_p2(s), (False, "calidad_temporal_inconsistente"))
++
++    def test_rechaza_version_booleano(self):
++        s = self.snapshot()
++        s["schema_version"] = True
++        self.assertEqual(validar_auditoria_p2(s), (False, "identificador_o_version_invalido"))
++
++    def test_rechaza_familia_de_tipo_incorrecto(self):
++        s = self.snapshot()
++        s["family"] = []
++        self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
++
++    def test_rechaza_ventana_y_estado_de_tipo_incorrecto(self):
++        for campo in ("window", "status", "timestamp_quality", "payload_hash"):
++            s = self.snapshot()
++            s[campo] = []
++            self.assertEqual(validar_auditoria_p2(s), (False, "tipo_campo_invalido"))
++
++    def test_requiere_campos_aunque_puedan_ser_nulos(self):
++        for campo in ("source_record_id", "observed_at", "request_id"):
++            s = self.snapshot()
++            del s[campo]
++            with self.subTest(campo=campo):
++                self.assertEqual(validar_auditoria_p2(s), (False, "campo_requerido_ausente"))
++
++    def test_request_id_no_puede_ser_vacio(self):
++        s = self.snapshot()
++        s["request_id"] = "  "
++        self.assertEqual(validar_auditoria_p2(s), (False, "solicitud_invalida"))
++
++    def test_source_record_id_debe_ser_texto_o_nulo(self):
++        for valor in ("  ", [], {}, 0):
++            s = self.snapshot()
++            s["source_record_id"] = valor
++            with self.subTest(valor=valor):
++                self.assertEqual(validar_auditoria_p2(s), (False, "registro_fuente_invalido"))
++
++    def test_no_acepta_id_booleano(self):
++        s = self.snapshot()
++        s["fixture_id"] = True
++        self.assertEqual(validar_auditoria_p2(s), (False, "identificador_o_version_invalido"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_backtest_estadisticas.py b/tests/test_backtest_estadisticas.py
+index cd6f199..528d6d9 100644
+--- a/tests/test_backtest_estadisticas.py
++++ b/tests/test_backtest_estadisticas.py
+@@ -11,6 +11,12 @@ class BacktestEstadisticasTests(unittest.TestCase):
+                 "local": f"Equipo {local_id}", "visitante": f"Equipo {visitante_id}",
+                 "goles_local": 1, "goles_visitante": 0,
+                 "capturado_en": (fecha + timedelta(hours=1)).isoformat(),
++                "estadisticas_consultadas_en": (fecha + timedelta(minutes=30)).isoformat(),
++                "estadisticas_disponibilidad": {
++                    lado: {campo: (fecha + timedelta(minutes=30)).isoformat()
++                           for campo in valores}
++                    for lado in ("local", "visitante")
++                },
+                 "estadisticas": {"local": {k:v[0] for k,v in valores.items()},
+                                  "visitante": {k:v[1] for k,v in valores.items()}}}
+ 
+@@ -23,15 +29,96 @@ class BacktestEstadisticasTests(unittest.TestCase):
+     def test_historial_prepartido_excluye_capturas_tardias_o_ausentes(self):
+         kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
+         filas = [
+-            {"fixture_id": 1, "capturado_en": "2026-01-04T20:00:00Z"},
+-            {"fixture_id": 2, "capturado_en": "2026-01-05T00:00:00Z"},
++            {"fixture_id": 1, "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-04T20:00:00Z"},
++                "visitante": {"corners": "2026-01-04T20:30:00Z"}}},
++            {"fixture_id": 2, "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-04T20:00:00Z"},
++                "visitante": {"corners": "2026-01-05T00:00:00Z"}}},
+             {"fixture_id": 3},
+-            {"fixture_id": 4, "capturado_en": "2026-01-06T00:00:00Z"},
+-            {"fixture_id": 5, "capturado_en": "2026-01-04T20:00:00"},
++            {"fixture_id": 4, "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-04T20:00:00Z"},
++                "visitante": {"corners": "2026-01-06T00:00:00Z"}}},
++            {"fixture_id": 5, "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-04T20:00:00"},
++                "visitante": {"corners": "2026-01-04T20:30:00"}}},
+         ]
+-        validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
++        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "corners")
+         self.assertEqual([x["fixture_id"] for x in validas], [1])
+ 
++    def test_usa_fecha_de_disponibilidad_de_estadisticas_no_primera_ingesta(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [
++            {
++                "fixture_id": 10,
++                "estadisticas_disponibilidad": {
++                    "local": {"corners": "2026-01-06T10:00:00Z"},
++                    "visitante": {"corners": "2026-01-06T10:00:00Z"},
++                },
++            },
++            {
++                "fixture_id": 11,
++                "estadisticas_disponibilidad": {
++                    "local": {"corners": "2026-01-04T10:00:00Z"},
++                    "visitante": {"corners": "2026-01-04T10:30:00Z"},
++                },
++            },
++            {"fixture_id": 12, "estadisticas_consultadas_en": "2026-01-04T10:00:00Z"},
++        ]
++        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "corners")
++        self.assertEqual([x["fixture_id"] for x in validas], [11])
++
++    def test_prioriza_primera_disponibilidad_sobre_ultima_consulta(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [{
++            "fixture_id": 30,
++            "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-02T10:00:00Z"},
++                "visitante": {"corners": "2026-01-03T10:00:00Z"},
++            },
++            "estadisticas_consultadas_en": "2026-01-06T10:00:00Z",
++        }]
++        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "corners")
++        self.assertEqual([x["fixture_id"] for x in validas], [30])
++
++    def test_no_reutiliza_timestamp_de_corners_para_otro_mercado(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [{
++            "fixture_id": 31,
++            "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-02T10:00:00Z"},
++                "visitante": {"corners": "2026-01-02T10:00:00Z"},
++            },
++            "estadisticas_consultadas_en": "2026-01-06T10:00:00Z",
++        }]
++        validas = backtest_estadisticas.historial_prepartido(filas, kickoff, "faltas")
++        self.assertEqual(validas, [])
++
++    def test_mapa_parcial_no_usa_fecha_generica_como_respaldo(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [{
++            "fixture_id": 40,
++            "estadisticas_disponibilidad": {
++                "local": {"corners": "2026-01-02T10:00:00Z"},
++                "visitante": {},
++            },
++            "estadisticas_consultadas_en": "2026-01-03T10:00:00Z",
++        }]
++        self.assertEqual(backtest_estadisticas.historial_prepartido(filas, kickoff, "corners"), [])
++
++    def test_registro_heredado_sin_mapa_no_usa_timestamp_generico(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [{"fixture_id": 41, "estadisticas_consultadas_en": "2026-01-03T10:00:00Z"}]
++        self.assertEqual(backtest_estadisticas.historial_prepartido(filas, kickoff, "corners"), [])
++
++    def test_excluye_estadisticas_sin_timestamp_de_disponibilidad(self):
++        kickoff = datetime(2026, 1, 5, tzinfo=timezone.utc)
++        filas = [
++            {"fixture_id": 20, "capturado_en": "2026-01-04T10:00:00Z"},
++        ]
++        validas = backtest_estadisticas.historial_prepartido(filas, kickoff)
++        self.assertEqual(validas, [])
++
+     def test_genera_mercados_con_datos_previos(self):
+         ps,fecha=self.historial();ps.append(self.partido(999,fecha,1,2))
+         out=backtest_estadisticas.ejecutar_backtest(ps)
+diff --git a/tests/test_diagnostico_cobertura_temporal.py b/tests/test_diagnostico_cobertura_temporal.py
+new file mode 100644
+index 0000000..ed97884
+--- /dev/null
++++ b/tests/test_diagnostico_cobertura_temporal.py
+@@ -0,0 +1,233 @@
++import unittest
++
++from diagnostico_cobertura_temporal import diagnosticar
++
++
++class DiagnosticoCoberturaTemporalTests(unittest.TestCase):
++    def partido(self, fixture, kickoff, captured, league=10, home=1, away=2, stats=True):
++        value = {
++            "fixture_id": fixture,
++            "fecha": kickoff,
++            "capturado_en": captured,
++            "estadisticas_consultadas_en": captured,
++            "estadisticas_disponibilidad": {
++                "local": {campo: captured for campo in ("corners", "amarillas", "tiros_arco", "tiros_totales", "faltas")},
++                "visitante": {campo: captured for campo in ("corners", "amarillas", "tiros_arco", "tiros_totales", "faltas")},
++            } if captured else {},
++            "liga_id": league,
++            "local_id": home,
++            "visitante_id": away,
++        }
++        if stats:
++            value["estadisticas"] = {
++                "local": {"corners": 4, "amarillas": 1, "tiros_arco": 3, "tiros_totales": 9, "faltas": 8},
++                "visitante": {"corners": 5, "amarillas": 2, "tiros_arco": 4, "tiros_totales": 10, "faltas": 9},
++            }
++        return value
++
++    def test_captura_resumen_no_cuenta_timestamp_si_el_valor_es_invalido(self):
++        objetivo = self.partido(1, "2026-01-05T10:00:00Z", "2026-01-04T10:00:00Z")
++        for campo in ("corners", "amarillas", "tiros_arco", "tiros_totales", "faltas"):
++            objetivo["estadisticas"]["local"][campo] = float("nan")
++        result = diagnosticar({"partidos": [objetivo]}, {"league_ids": [10], "ligas": []})
++        self.assertEqual(result["objetivos_con_captura_propia_valida"], 0)
++        self.assertEqual(result["objetivos_con_captura_propia_ausente_o_invalida"], 1)
++
++    def test_mapa_parcial_no_usa_timestamp_generico(self):
++        kickoff = "2026-01-05T10:00:00Z"
++        antecedente = self.partido(1, "2026-01-04T10:00:00Z", "2026-01-03T10:00:00Z")
++        antecedente["estadisticas_disponibilidad"]["visitante"].pop("corners")
++        antecedente["estadisticas_consultadas_en"] = "2026-01-03T10:00:00Z"
++        target = self.partido(2, kickoff, "2026-01-06T10:00:00Z")
++        result = diagnosticar({"partidos": [antecedente, target]}, {"league_ids": [10], "ligas": []})
++        self.assertEqual(result["familias"]["corners"]["resumen"]["ambos_equipos_minimo"], 0)
++
++    def test_rechaza_bool_nan_e_infinito_como_estadisticas(self):
++        for valor in (True, float("nan"), float("inf"), float("-inf")):
++            with self.subTest(valor=valor):
++                p = self.partido(1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z")
++                p["estadisticas"]["local"]["corners"] = valor
++                result = diagnosticar({"partidos": [p]}, {"league_ids": [10], "ligas": []})
++                self.assertEqual(result["familias"]["corners"]["resumen"]["dato_completo_objetivo"], 0)
++
++    def test_cuenta_objetivos_y_exige_minimos_de_equipo_y_liga(self):
++        partidos = [
++            self.partido(i, f"2026-01-{i:02d}T12:00:00Z", f"2026-01-{i:02d}T11:00:00Z")
++            for i in range(1, 5)
++        ]
++        result = diagnosticar(
++            {"partidos": partidos},
++            {"league_ids": [10], "ligas": [{"id": 10, "nombre": "Liga prueba"}]},
++        )
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["objetivos"], 4)
++        self.assertEqual(family["cumplen_todos_los_minimos"], 0)
++        self.assertEqual(family["falla_local"], 3)
++        self.assertEqual(family["falla_visitante"], 3)
++        self.assertEqual(family["ambos_equipos_minimo"], 1)
++        self.assertEqual(family["falla_referencia"], 4)
++        self.assertEqual(family["dato_completo_objetivo"], 4)
++        self.assertEqual(result["fixtures_prioritarios_con_estadisticas_objetivo"], 4)
++        self.assertFalse(result["decision_automatica_habilitada"])
++
++    def test_no_cuenta_captura_igual_al_kickoff_objetivo(self):
++        partidos = [
++            self.partido(1, "2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z"),
++            self.partido(2, "2026-01-02T10:00:00Z", "2026-01-01T09:00:00Z"),
++        ]
++        result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["objetivos"], 2)
++        self.assertEqual(family["sin_historial_local"], 2)
++        self.assertEqual(family["falla_local"], 2)
++
++    def test_rechaza_timestamps_sin_zona_y_deduplica_fixture(self):
++        partidos = [
++            self.partido(1, "2026-01-01T10:00:00", "2026-01-01T09:00:00Z"),
++            self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T09:00:00Z"),
++            self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T09:30:00Z"),
++        ]
++        result = diagnosticar({"partidos": partidos}, {"league_ids": [10], "ligas": []})
++        self.assertEqual(result["partidos_unicos_con_estadisticas_y_timestamps_validos"], 1)
++        self.assertEqual(result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 1)
++
++    def test_exige_estadisticas_numericas_en_ambos_lados(self):
++        bad = self.partido(1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z")
++        bad["estadisticas"]["visitante"]["faltas"] = None
++        target = self.partido(2, "2026-01-02T10:00:00Z", "2026-01-02T09:00:00Z")
++        result = diagnosticar({"partidos": [bad, target]}, {"league_ids": [10], "ligas": []})
++        family = result["familias"]["faltas"]["resumen"]
++        self.assertEqual(family["sin_historial_local"], 2)
++
++
++    def test_captura_del_objetivo_puede_ser_posterior_o_ausente(self):
++        objetivo = self.partido(
++            10, "2026-01-10T10:00:00Z", "2026-01-11T10:00:00Z"
++        )
++        objetivo_sin_captura = self.partido(
++            11, "2026-01-11T10:00:00Z", None
++        )
++        result = diagnosticar(
++            {"partidos": [objetivo, objetivo_sin_captura]},
++            {"league_ids": [10], "ligas": []},
++        )
++        self.assertEqual(
++            result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 2
++        )
++        self.assertEqual(result["objetivos_con_captura_propia_posterior_al_kickoff"], 1)
++        self.assertEqual(result["objetivos_con_captura_propia_ausente_o_invalida"], 1)
++        self.assertIn("puede ser posterior", result["nota_temporal"])
++
++
++
++    def test_no_usa_capturado_en_como_disponibilidad_de_estadisticas(self):
++        antecedente = self.partido(
++            1, "2026-01-01T10:00:00Z", "2026-01-01T09:00:00Z"
++        )
++        antecedente.pop("estadisticas_consultadas_en")
++        antecedente.pop("estadisticas_disponibilidad")
++        objetivo = self.partido(
++            2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
++        )
++        result = diagnosticar(
++            {"partidos": [antecedente, objetivo]},
++            {"league_ids": [10], "ligas": []},
++        )
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["sin_historial_local"], 2)
++
++    def test_prioriza_primera_disponibilidad_sobre_ultima_consulta(self):
++        antecedente = self.partido(
++            1, "2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z"
++        )
++        antecedente["estadisticas_disponibilidad"] = {
++            "local": {"corners": "2026-01-02T10:00:00Z"},
++            "visitante": {"corners": "2026-01-02T10:00:00Z"},
++        }
++        antecedente["estadisticas_consultadas_en"] = "2026-01-11T10:00:00Z"
++        objetivo = self.partido(
++            2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
++        )
++        result = diagnosticar(
++            {"partidos": [antecedente, objetivo]},
++            {"league_ids": [10], "ligas": []},
++        )
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["local_muestras_misma_competicion"], 1)
++
++    def test_disponibilidad_de_corners_no_habilita_faltas(self):
++        antecedente = self.partido(
++            1, "2026-01-01T10:00:00Z", "2026-01-02T10:00:00Z"
++        )
++        antecedente["estadisticas_disponibilidad"] = {
++            "local": {"corners": "2026-01-02T10:00:00Z"},
++            "visitante": {"corners": "2026-01-02T10:00:00Z"},
++        }
++        antecedente["estadisticas_consultadas_en"] = "2026-01-11T10:00:00Z"
++        objetivo = self.partido(
++            2, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z"
++        )
++        result = diagnosticar(
++            {"partidos": [antecedente, objetivo]},
++            {"league_ids": [10], "ligas": []},
++        )
++        family = result["familias"]["faltas"]["resumen"]
++        self.assertEqual(family["sin_historial_local"], 2)
++
++    def test_informe_no_falla_si_no_hay_capturas_temporales_validas(self):
++        objetivo = self.partido(20, "2026-01-20T10:00:00Z", None)
++        result = diagnosticar(
++            {"partidos": [objetivo]},
++            {"league_ids": [10], "ligas": []},
++        )
++        self.assertIsNone(result["primera_captura_estadistica_utc"])
++        self.assertEqual(result["partidos_unicos_con_estadisticas_y_timestamps_validos"], 0)
++        self.assertEqual(result["objetivos_prioritarios_con_estadisticas_y_kickoff_valido"], 1)
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["cumplen_todos_los_minimos"], 0)
++        self.assertEqual(family["sin_historial_local"], 1)
++
++
++    def test_identifica_apoyo_del_equipo_desde_otra_competicion(self):
++        antecedentes = [
++            self.partido(
++                i, f"2026-01-0{i}T10:00:00Z", f"2026-01-0{i}T09:00:00Z",
++                league=20, home=1, away=100 + i
++            )
++            for i in range(1, 4)
++        ]
++        objetivo = self.partido(
++            10, "2026-01-10T10:00:00Z", "2026-01-10T11:00:00Z",
++            league=10, home=1, away=2
++        )
++        result = diagnosticar(
++            {"partidos": antecedentes + [objetivo]},
++            {"league_ids": [10], "ligas": []},
++        )
++        family = result["familias"]["corners"]["resumen"]
++        self.assertEqual(family["local_muestras_otra_competicion_mismo_rol"], 3)
++        self.assertEqual(family["objetivos_local_con_apoyo_otra_competicion"], 1)
++        self.assertEqual(
++            family["objetivos_local_que_solo_alcanzan_minimo_con_otra_competicion"], 1
++        )
++        self.assertEqual(family["referencia_minimo"], 0)
++
++
++    def test_denominador_prioritario_deduplica_fixtures_con_registros_mixtos(self):
++        sin_stats = self.partido(
++            30, "2026-01-30T10:00:00Z", None, stats=False
++        )
++        con_stats = self.partido(
++            30, "2026-01-30T10:00:00Z", "2026-01-30T11:00:00Z", stats=True
++        )
++        result = diagnosticar(
++            {"partidos": [sin_stats, con_stats]},
++            {"league_ids": [10], "ligas": []},
++        )
++        self.assertEqual(result["fixtures_prioritarios_unicos_con_kickoff_valido"], 1)
++        self.assertEqual(result["fixtures_prioritarios_con_estadisticas_objetivo"], 1)
++        self.assertEqual(result["fixtures_prioritarios_sin_estadisticas_objetivo"], 0)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_historial_p2.py b/tests/test_historial_p2.py
+new file mode 100644
+index 0000000..5d0fee7
+--- /dev/null
++++ b/tests/test_historial_p2.py
+@@ -0,0 +1,165 @@
++import unittest
++from auditoria_p2 import hash_payload, contenido_integridad
++from historial_p2 import evaluar_historial_p2
++
++
++class HistorialP2Tests(unittest.TestCase):
++    def objetivo(self):
++        return dict(fixture_id=100, home_team_id=1, away_team_id=2, league_id=10, family="corners", kickoff_at="2026-01-10T00:00:00Z")
++
++    def registro(self, fid, home=3, away=4, liga=10, **cambios):
++        a = dict(fixture_id=fid, home_team_id=home, away_team_id=away, league_id=liga,
++                 family="corners", status="available", values=dict(home=0, away=1),
++                 kickoff_at="2026-01-01T00:00:00Z", finished_at="2026-01-01T02:00:00Z",
++                 retrieved_at="2026-01-02T00:00:00Z", source="synthetic",
++                 source_record_id=f"record-{fid}", request_id=f"request-{fid}",
++                 payload={"provider_fixture": fid}, observed_at=None,
++                 timestamp_quality="retrieval_only", payload_hash="")
++        a.update(cambios)
++        a["payload_hash"] = hash_payload(contenido_integridad(a))
++        return a
++
++    def base(self):
++        return [self.registro(i, home=1 if i <= 3 else 3, away=2 if 4 <= i <= 6 else 4) for i in range(1, 9)]
++
++    def test_338(self):
++        self.assertEqual(evaluar_historial_p2(self.objetivo(), self.base()), (True, dict(local=3, visitante=3, referencia=8)))
++
++    def test_duplicado_equivalente_con_orden_distinto_no_bloquea(self):
++        b = self.base()
++        duplicado = dict(b[0])
++        duplicado["values"] = {"away": 1, "home": 0}
++        duplicado["payload_hash"] = hash_payload(contenido_integridad(duplicado))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b + [duplicado])
++        self.assertTrue(ok)
++        self.assertEqual(conteos["referencia"], 8)
++
++    def test_duplicados_no_inflan(self):
++        b = self.base()
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b + b)
++        self.assertTrue(ok)
++        self.assertEqual(conteos["referencia"], 8)
++
++    def test_rol_y_competicion(self):
++        b = [self.registro(i, home=2, away=1, liga=20) for i in range(1, 9)]
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos, dict(local=0, visitante=0, referencia=0))
++
++    def test_equipo_local_incorrecto_no_aporta_muestra_local(self):
++        b = [self.registro(i, home=9 if i <= 3 else 3, away=2 if 4 <= i <= 6 else 4) for i in range(1, 9)]
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos, dict(local=0, visitante=3, referencia=8))
++
++    def test_competicion_incorrecta_no_aporta_referencia(self):
++        b = [self.registro(i, home=1 if i <= 3 else 3, away=2 if 4 <= i <= 6 else 4, liga=20) for i in range(1, 9)]
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos, dict(local=3, visitante=3, referencia=0))
++
++    def test_objetivo_y_tardio_excluidos(self):
++        b = self.base()[:7] + [self.registro(100), self.registro(8, retrieved_at="2026-01-10T00:00:00Z")]
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_recuperacion_antes_de_finalizar_se_excluye(self):
++        b = self.base()
++        b[0]["retrieved_at"] = "2026-01-01T01:00:00Z"
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_conflicto_duplicado_bloquea(self):
++        b = self.base() + [self.registro(1, home=5)]
++        self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
++
++    def test_duplicado_no_disponible_en_conflicto_tambien_bloquea(self):
++        b = self.base()
++        b.append(self.registro(1, status="error"))
++        self.assertEqual(evaluar_historial_p2(self.objetivo(), b), (False, "fixture_duplicado_conflictivo"))
++
++    def test_familia_no_textual_bloquea_sin_excepcion(self):
++        for familia in (None, {}, [], 1, True):
++            with self.subTest(familia=familia):
++                objetivo = self.objetivo()
++                objetivo["family"] = familia
++                self.assertEqual(evaluar_historial_p2(objetivo, self.base()), (False, "objetivo_invalido"))
++
++    def test_sin_procedencia_no_cuenta(self):
++        for campo in ("source", "request_id", "payload", "payload_hash"):
++            with self.subTest(campo=campo):
++                b = self.base()
++                del b[0][campo]
++                ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++                self.assertFalse(ok)
++                self.assertEqual(conteos["referencia"], 7)
++
++    def test_valor_historico_modificado_sin_actualizar_hash_no_cuenta(self):
++        b = self.base()
++        b[0]["values"]["home"] = 99
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_metadato_historico_modificado_sin_actualizar_hash_no_cuenta(self):
++        b = self.base()
++        b[0]["source"] = "forged-source"
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++
++    def test_source_record_id_debe_existir_aunque_pueda_ser_null(self):
++        b = self.base()
++        del b[0]["source_record_id"]
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_source_record_id_null_explicito_es_admisible(self):
++        b = self.base()
++        b[0]["source_record_id"] = None
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertTrue(ok)
++        self.assertEqual(conteos["referencia"], 8)
++
++    def test_payload_no_diccionario_no_cuenta(self):
++        b = self.base()
++        b[0]["payload"] = ["respuesta", "no", "estructurada"]
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_calidad_temporal_desconocida_no_cuenta(self):
++        b = self.base()
++        b[0]["timestamp_quality"] = "inventada"
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_finalizacion_posterior_a_recepcion_no_cuenta(self):
++        b = self.base()
++        b[0]["finished_at"] = "2026-01-03T00:00:00Z"
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++    def test_observacion_fuera_del_intervalo_no_cuenta(self):
++        b = self.base()
++        b[0]["observed_at"] = "2026-01-01T01:00:00Z"
++        b[0]["timestamp_quality"] = "provider_observed"
++        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
++        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
++        self.assertFalse(ok)
++        self.assertEqual(conteos["referencia"], 7)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_puerta_integrada_p2.py b/tests/test_puerta_integrada_p2.py
+new file mode 100644
+index 0000000..8be5b2a
+--- /dev/null
++++ b/tests/test_puerta_integrada_p2.py
+@@ -0,0 +1,60 @@
++import unittest
++from auditoria_p2 import hash_payload, contenido_integridad
++from puerta_integrada_p2 import evaluar_snapshot_p2
++
++
++class PuertaIntegradaP2Tests(unittest.TestCase):
++    def snapshot(self):
++        payload = {"source_data": "synthetic-fixture"}
++        snapshot = dict(schema_version=1, fixture_id=100, league_id=10, season=2026,
++                        home_team_id=1, away_team_id=2, kickoff_at="2026-01-10T00:00:00Z",
++                        family="corners", source="synthetic", source_record_id="x",
++                        observed_at="2026-01-09T23:00:00Z", retrieved_at="2026-01-09T23:05:00Z",
++                        window="T-1h", status="available", values={"home": 0, "away": 4},
++                        timestamp_quality="provider_observed", payload=payload,
++                        payload_hash="", request_id="synthetic-1")
++        snapshot["payload_hash"] = hash_payload(contenido_integridad(snapshot))
++        return snapshot
++
++    def antecedentes(self):
++        rows = []
++        for i in range(1, 9):
++            rows.append(dict(fixture_id=i, home_team_id=1 if i <= 3 else 3,
++                away_team_id=2 if 4 <= i <= 6 else 4, league_id=10, family="corners",
++                status="available", values={"home": 2, "away": 3},
++                kickoff_at="2026-01-01T00:00:00Z", finished_at="2026-01-01T02:00:00Z",
++                retrieved_at="2026-01-01T02:05:00Z", source="synthetic",
++                source_record_id=f"record-{i}", request_id=f"request-{i}",
++                payload={"provider_fixture": i}, observed_at=None,
++                timestamp_quality="retrieval_only", payload_hash=""))
++        for row in rows:
++            row["payload_hash"] = hash_payload(contenido_integridad(row))
++        return rows
++
++    def test_todas_las_puertas_en_sombra(self):
++        r = evaluar_snapshot_p2(self.snapshot(), self.antecedentes())
++        self.assertTrue(r["eligible"])
++        self.assertEqual(r["gate"], "shadow_only")
++        self.assertEqual(r["history_counts"], {"local": 3, "visitante": 3, "referencia": 8})
++
++    def test_auditoria_bloquea_antes_de_otros_filtros(self):
++        s = self.snapshot()
++        s["payload_hash"] = "sha256:incorrecto"
++        r = evaluar_snapshot_p2(s, self.antecedentes())
++        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "audit", "hash_payload_invalido"))
++
++    def test_valores_incompletos_bloquean(self):
++        s = self.snapshot()
++        s["values"]["away"] = None
++        s["payload_hash"] = hash_payload(contenido_integridad(s))
++        r = evaluar_snapshot_p2(s, self.antecedentes())
++        self.assertEqual((r["eligible"], r["gate"], r["reason"]), (False, "values", "valor_ausente:away"))
++
++    def test_historial_insuficiente_bloquea(self):
++        r = evaluar_snapshot_p2(self.snapshot(), self.antecedentes()[:7])
++        self.assertFalse(r["eligible"])
++        self.assertEqual(r["gate"], "history")
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_recolector_historico.py b/tests/test_recolector_historico.py
+index 5ad9672..36ebdd4 100644
+--- a/tests/test_recolector_historico.py
++++ b/tests/test_recolector_historico.py
+@@ -10,6 +10,35 @@ import recolector_historico as recolector
+ 
+ 
+ 
++class PruebasDisponibilidadEstadisticas(unittest.TestCase):
++    def test_registra_cero_y_preserva_primera_fecha_por_campo(self):
++        registro = {}
++        recolector.registrar_disponibilidad_estadisticas(
++            registro, {"local": {"corners": 0}, "visitante": {"corners": 0}},
++            "2026-01-01T10:00:00+00:00"
++        )
++        recolector.registrar_disponibilidad_estadisticas(
++            registro, {"local": {"corners": 5, "faltas": 8},
++                       "visitante": {"corners": 4, "faltas": 9}},
++            "2026-01-03T10:00:00+00:00"
++        )
++        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["corners"], "2026-01-01T10:00:00+00:00")
++        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["faltas"], "2026-01-03T10:00:00+00:00")
++
++    def test_fusiona_la_fecha_mas_antigua_aunque_llegue_fuera_de_orden(self):
++        combinado = recolector.fusionar_disponibilidad_estadisticas(
++            {"local": {"corners": "2026-01-03T10:00:00+00:00"}, "visitante": {}},
++            {"local": {"corners": "2026-01-01T10:00:00+00:00"}, "visitante": {}},
++        )
++        self.assertEqual(combinado["local"]["corners"], "2026-01-01T10:00:00+00:00")
++
++    def test_ignora_timestamps_sin_zona_horaria(self):
++        combinado = recolector.fusionar_disponibilidad_estadisticas(
++            {"local": {"corners": "2026-01-01T10:00:00"}, "visitante": {}}, None
++        )
++        self.assertIsNone(combinado)
++
++
+ class PruebasVentanaHistorica(unittest.TestCase):
+     @patch.object(recolector, "llamada_api")
+     def test_consulta_veinte_partidos_sin_anadir_llamadas(self, llamada):
+diff --git a/tests/test_validar_valores_p2.py b/tests/test_validar_valores_p2.py
+new file mode 100644
+index 0000000..55d2169
+--- /dev/null
++++ b/tests/test_validar_valores_p2.py
+@@ -0,0 +1,44 @@
++import unittest
++from validar_valores_p2 import validar_valores_p2
++
++
++class ValoresP2Tests(unittest.TestCase):
++    def caso(self, home=0, away=0, status="available"):
++        return {"status": status, "values": {"home": home, "away": away}}
++
++    def test_cero_es_valido(self):
++        self.assertEqual(validar_valores_p2(self.caso()), (True, "valores_completos"))
++
++    def test_nulo_y_ausente_no_son_cero(self):
++        self.assertEqual(validar_valores_p2(self.caso(home=None)), (False, "valor_ausente:home"))
++        self.assertEqual(validar_valores_p2({"status": "available", "values": {"home": 0}}),
++                         (False, "valor_ausente:away"))
++
++    def test_parcial_y_empty_no_son_evidencia(self):
++        for estado in ("partial", "empty", "not_queried", "error", "invalid"):
++            with self.subTest(estado=estado):
++                self.assertEqual(validar_valores_p2(self.caso(status=estado)),
++                                 (False, "estado_no_elegible:" + estado))
++
++    def test_rechaza_booleanos_y_numeros_invalidos(self):
++        for valor in (True, False, -1, float("nan"), float("inf"), float("-inf"), "0"):
++            with self.subTest(valor=valor):
++                self.assertEqual(validar_valores_p2(self.caso(home=valor)),
++                                 (False, "valor_invalido:home"))
++
++    def test_rechaza_estado_desconocido(self):
++        self.assertEqual(validar_valores_p2(self.caso(status="stale")),
++                         (False, "estado_invalido"))
++
++    def test_rechaza_estado_no_textual_sin_excepcion(self):
++        for estado in (None, {}, [], 1, True):
++            with self.subTest(estado=estado):
++                self.assertEqual(validar_valores_p2(self.caso(status=estado)),
++                                 (False, "estado_invalido"))
++
++    def test_acepta_valores_positivos(self):
++        self.assertEqual(validar_valores_p2(self.caso(4, 5)), (True, "valores_completos"))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/validar_valores_p2.py b/validar_valores_p2.py
+new file mode 100644
+index 0000000..bd3ca32
+--- /dev/null
++++ b/validar_valores_p2.py
+@@ -0,0 +1,31 @@
++"""Validación offline de valores técnicos del contrato P2."""
++import math
++
++ESTADOS = {"available", "partial", "empty", "not_queried", "error", "invalid"}
++
++
++def numero_tecnico(valor):
++    """Acepta cero; rechaza nulos, booleanos, negativos y no finitos."""
++    if isinstance(valor, bool) or not isinstance(valor, (int, float)):
++        return False
++    return valor >= 0 and (not isinstance(valor, float) or math.isfinite(valor))
++
++
++def validar_valores_p2(snapshot):
++    """Devuelve (elegible, motivo), sin inferir valores ausentes."""
++    if not isinstance(snapshot, dict):
++        return False, "snapshot_invalido"
++    estado = snapshot.get("status")
++    if not isinstance(estado, str) or estado not in ESTADOS:
++        return False, "estado_invalido"
++    if estado != "available":
++        return False, "estado_no_elegible:" + estado
++    valores = snapshot.get("values")
++    if not isinstance(valores, dict):
++        return False, "valores_ausentes"
++    for lado in ("home", "away"):
++        if lado not in valores or valores[lado] is None:
++            return False, "valor_ausente:" + lado
++        if not numero_tecnico(valores[lado]):
++            return False, "valor_invalido:" + lado
++    return True, "valores_completos"
