@@ -1,0 +1,80 @@
+name: Vigilar actualización automática de cuotas
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: vortex-vigilancia-cuotas
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Descargar datos publicados
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Comprobar antigüedad de la captura Betano
+        id: freshness
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import datetime, timezone
+
+          path = "datos/cuotas_betano.json"
+          try:
+              with open(path, encoding="utf-8") as f:
+                  data = json.load(f)
+              raw = data.get("actualizado_en") or data.get("capturado_en")
+              if not raw:
+                  raise ValueError("El archivo no contiene actualizado_en/capturado_en")
+              captured = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+              if captured.tzinfo is None:
+                  captured = captured.replace(tzinfo=timezone.utc)
+              age = (datetime.now(timezone.utc) - captured).total_seconds() / 60
+              print(f"Captura Betano: {raw}; antigüedad: {age:.1f} minutos")
+              # Una fecha futura anómala también se considera inválida.
+              stale = age > 10 or age < -2
+          except Exception as exc:
+              print(f"No se pudo validar la captura Betano: {exc}")
+              stale = True
+
+          with open(__import__("os").environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"stale={'true' if stale else 'false'}\n")
+          PY
+
+      - name: Evitar ejecuciones duplicadas
+        if: steps.freshness.outputs.stale == 'true'
+        id: active
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          active="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/actualizar-cuotas-betano.yml/runs?branch=main&per_page=20" --jq '[.workflow_runs[] | select(.status == "queued" or .status == "in_progress")] | length')"
+          echo "Ejecuciones Betano activas: $active"
+          if [ "$active" -gt 0 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Reactivar actualización principal de Betano
+        if: steps.freshness.outputs.stale == 'true' && steps.active.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run actualizar-cuotas-betano.yml --ref main
+          echo "Se solicitó una ejecución de Betano por captura vencida. 1xBet continuará mediante workflow_run si Betano termina correctamente."
+
+      - name: Confirmar captura vigente
+        if: steps.freshness.outputs.stale == 'false'
+        run: echo "La captura Betano tiene 10 minutos o menos; no se dispara ninguna consulta adicional."
