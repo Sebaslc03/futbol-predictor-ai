@@ -823,7 +823,8 @@ def main():
     if not fixtures:
         resultado["estado"] = "sin_oportunidades_futuras_cuotas_conservadas"
         guardar_referencias({"partidos": referencias_partidos})
-        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)\n        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)\n    guardar(resultado)
+        guardar_archivo_oportunidades_confirmadas(motor, resultado, ahora)
+        guardar(resultado)
         print("No hay oportunidades futuras validadas y cotizables. Se conservaron cuotas y referencias.")
         return
 
