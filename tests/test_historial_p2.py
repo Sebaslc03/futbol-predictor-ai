@@ -111,6 +111,38 @@ class HistorialP2Tests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(conteos["referencia"], 7)
 
+
+    def test_source_record_id_debe_existir_aunque_pueda_ser_null(self):
+        b = self.base()
+        del b[0]["source_record_id"]
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
+    def test_source_record_id_null_explicito_es_admisible(self):
+        b = self.base()
+        b[0]["source_record_id"] = None
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertTrue(ok)
+        self.assertEqual(conteos["referencia"], 8)
+
+    def test_payload_no_diccionario_no_cuenta(self):
+        b = self.base()
+        b[0]["payload"] = ["respuesta", "no", "estructurada"]
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
+    def test_calidad_temporal_desconocida_no_cuenta(self):
+        b = self.base()
+        b[0]["timestamp_quality"] = "inventada"
+        b[0]["payload_hash"] = hash_payload(contenido_integridad(b[0]))
+        ok, conteos = evaluar_historial_p2(self.objetivo(), b)
+        self.assertFalse(ok)
+        self.assertEqual(conteos["referencia"], 7)
+
     def test_finalizacion_posterior_a_recepcion_no_cuenta(self):
         b = self.base()
         b[0]["finished_at"] = "2026-01-03T00:00:00Z"
