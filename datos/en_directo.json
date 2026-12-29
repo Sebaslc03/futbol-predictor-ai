@@ -1,7 +1,7 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-29T10:45:38.833262-05:00",
-  "estadisticas_actualizadas_en": "2026-12-29T10:45:38.833232-05:00",
+  "actualizado_en": "2026-12-29T10:50:22.695421-05:00",
+  "estadisticas_actualizadas_en": "2026-12-29T10:50:22.331463-05:00",
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-29",
   "total": 11,
@@ -27,8 +27,8 @@
           "city": "Cairo"
         },
         "status": {
-          "long": "First Half",
-          "short": "1H",
+          "long": "Halftime",
+          "short": "HT",
           "elapsed": 45,
           "extra": null
         }
@@ -48,23 +48,23 @@
           "id": 1046,
           "name": "Wadi Degla",
           "logo": "https://media.api-sports.io/football/teams/1046.png",
-          "winner": true
+          "winner": null
         },
         "away": {
           "id": 18021,
           "name": "Asyut Petrol",
           "logo": "https://media.api-sports.io/football/teams/18021.png",
-          "winner": false
+          "winner": null
         }
       },
       "goals": {
         "home": 1,
-        "away": 0
+        "away": 1
       },
       "score": {
         "halftime": {
           "home": 1,
-          "away": 0
+          "away": 1
         },
         "fulltime": {
           "home": null,
@@ -123,6 +123,28 @@
           "type": "Card",
           "detail": "Yellow Card",
           "comments": "Foul"
+        },
+        {
+          "time": {
+            "elapsed": 45,
+            "extra": null
+          },
+          "team": {
+            "id": 18021,
+            "name": "Asyut Petrol",
+            "logo": "https://media.api-sports.io/football/teams/18021.png"
+          },
+          "player": {
+            "id": 561443,
+            "name": "Che Corines Bodne"
+          },
+          "assist": {
+            "id": 680057,
+            "name": "Abdelrahman Medhat"
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
         }
       ],
       "lineups": [
@@ -532,12 +554,8 @@
           },
           "statistics": [
             {
-              "type": "expected_goals",
-              "value": "0.15"
-            },
-            {
               "type": "Passes accurate",
-              "value": 215
+              "value": 219
             },
             {
               "type": "Shots outsidebox",
@@ -565,7 +583,7 @@
             },
             {
               "type": "Total passes",
-              "value": 254
+              "value": 261
             },
             {
               "type": "Total Shots",
@@ -597,7 +615,11 @@
             },
             {
               "type": "Ball Possession",
-              "value": "65%"
+              "value": "64%"
+            },
+            {
+              "type": "expected_goals",
+              "value": "0.15"
             }
           ]
         },
@@ -609,16 +631,12 @@
           },
           "statistics": [
             {
-              "type": "expected_goals",
-              "value": "0.14"
-            },
-            {
               "type": "Passes accurate",
-              "value": 93
+              "value": 100
             },
             {
               "type": "Shots outsidebox",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Free Kicks",
@@ -626,7 +644,7 @@
             },
             {
               "type": "Shots on Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Goalkeeper Saves",
@@ -634,7 +652,7 @@
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -642,11 +660,11 @@
             },
             {
               "type": "Total passes",
-              "value": 133
+              "value": 141
             },
             {
               "type": "Total Shots",
-              "value": 3
+              "value": 5
             },
             {
               "type": "Yellow Cards",
@@ -658,7 +676,7 @@
             },
             {
               "type": "Shots insidebox",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Blocked Shots",
@@ -674,7 +692,11 @@
             },
             {
               "type": "Ball Possession",
-              "value": "35%"
+              "value": "36%"
+            },
+            {
+              "type": "expected_goals",
+              "value": "0.35"
             }
           ]
         }
@@ -1209,10 +1231,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 1,
                     "position": "G",
-                    "rating": "7.28",
+                    "rating": "6.58",
                     "captain": false,
                     "substitute": false
                   },
@@ -1228,9 +1250,9 @@
                     "saves": 1
                   },
                   "passes": {
-                    "total": 26,
+                    "total": 27,
                     "key": 0,
-                    "accuracy": "23"
+                    "accuracy": "24"
                   },
                   "tackles": {
                     "total": 0,
@@ -1273,10 +1295,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 19,
                     "position": "D",
-                    "rating": "6.77",
+                    "rating": "6.33",
                     "captain": false,
                     "substitute": false
                   },
@@ -1292,9 +1314,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 40,
+                    "total": 41,
                     "key": 0,
-                    "accuracy": "36"
+                    "accuracy": "37"
                   },
                   "tackles": {
                     "total": 0,
@@ -1302,7 +1324,7 @@
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 6,
+                    "total": 7,
                     "won": 1
                   },
                   "dribbles": {
@@ -1337,10 +1359,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 28,
                     "position": "D",
-                    "rating": "6.73",
+                    "rating": "6.32",
                     "captain": false,
                     "substitute": false
                   },
@@ -1356,7 +1378,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 30,
+                    "total": 31,
                     "key": 0,
                     "accuracy": "24"
                   },
@@ -1401,10 +1423,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 3,
                     "position": "D",
-                    "rating": "6.93",
+                    "rating": "6.57",
                     "captain": false,
                     "substitute": false
                   },
@@ -1420,7 +1442,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 24,
+                    "total": 25,
                     "key": 0,
                     "accuracy": "22"
                   },
@@ -1431,7 +1453,7 @@
                   },
                   "duels": {
                     "total": 7,
-                    "won": 2
+                    "won": 3
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -1465,10 +1487,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": null,
                     "position": null,
-                    "rating": "6.64",
+                    "rating": "6.23",
                     "captain": false,
                     "substitute": false
                   },
@@ -1484,7 +1506,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 23,
+                    "total": 24,
                     "key": 0,
                     "accuracy": "18"
                   },
@@ -1494,7 +1516,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 6,
+                    "total": 5,
                     "won": 2
                   },
                   "dribbles": {
@@ -1529,10 +1551,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 20,
                     "position": "M",
-                    "rating": "6.47",
+                    "rating": "6.13",
                     "captain": false,
                     "substitute": false
                   },
@@ -1548,7 +1570,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 15,
+                    "total": 14,
                     "key": 0,
                     "accuracy": "12"
                   },
@@ -1593,10 +1615,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 8,
                     "position": "M",
-                    "rating": "6.62",
+                    "rating": "5.86",
                     "captain": false,
                     "substitute": false
                   },
@@ -1612,9 +1634,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 23,
+                    "total": 25,
                     "key": 0,
-                    "accuracy": "18"
+                    "accuracy": "19"
                   },
                   "tackles": {
                     "total": 1,
@@ -1622,7 +1644,7 @@
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 2,
+                    "total": 3,
                     "won": 1
                   },
                   "dribbles": {
@@ -1657,10 +1679,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 7,
                     "position": "M",
-                    "rating": "7.31",
+                    "rating": "6.94",
                     "captain": false,
                     "substitute": false
                   },
@@ -1721,10 +1743,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 14,
                     "position": "M",
-                    "rating": "7.2",
+                    "rating": "6.84",
                     "captain": false,
                     "substitute": false
                   },
@@ -1785,10 +1807,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 22,
                     "position": "M",
-                    "rating": "7.97",
+                    "rating": "7.62",
                     "captain": false,
                     "substitute": false
                   },
@@ -1849,7 +1871,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 32,
                     "position": "F",
                     "rating": "6.55",
@@ -1868,9 +1890,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 2,
+                    "total": 3,
                     "key": 1,
-                    "accuracy": "2"
+                    "accuracy": "3"
                   },
                   "tackles": {
                     "total": 0,
@@ -2499,10 +2521,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 1,
                     "position": "G",
-                    "rating": "6.27",
+                    "rating": "6.24",
                     "captain": false,
                     "substitute": false
                   },
@@ -2518,7 +2540,7 @@
                     "saves": 1
                   },
                   "passes": {
-                    "total": 7,
+                    "total": 8,
                     "key": 0,
                     "accuracy": "4"
                   },
@@ -2563,10 +2585,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": null,
                     "position": null,
-                    "rating": "6.29",
+                    "rating": "6.28",
                     "captain": false,
                     "substitute": false
                   },
@@ -2627,10 +2649,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 20,
                     "position": "D",
-                    "rating": "6.45",
+                    "rating": "6.46",
                     "captain": false,
                     "substitute": false
                   },
@@ -2646,7 +2668,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 13,
+                    "total": 12,
                     "key": 0,
                     "accuracy": "8"
                   },
@@ -2691,10 +2713,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 24,
                     "position": "D",
-                    "rating": "6.15",
+                    "rating": "6.16",
                     "captain": false,
                     "substitute": false
                   },
@@ -2710,9 +2732,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 12,
+                    "total": 14,
                     "key": 0,
-                    "accuracy": "7"
+                    "accuracy": "9"
                   },
                   "tackles": {
                     "total": 0,
@@ -2755,10 +2777,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 30,
                     "position": "M",
-                    "rating": "6.23",
+                    "rating": "6.78",
                     "captain": false,
                     "substitute": false
                   },
@@ -2770,12 +2792,12 @@
                   "goals": {
                     "total": 0,
                     "conceded": null,
-                    "assists": 0,
+                    "assists": 1,
                     "saves": 0
                   },
                   "passes": {
                     "total": 8,
-                    "key": 0,
+                    "key": 1,
                     "accuracy": "4"
                   },
                   "tackles": {
@@ -2819,10 +2841,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 19,
                     "position": "M",
-                    "rating": "6.45",
+                    "rating": "6.47",
                     "captain": false,
                     "substitute": false
                   },
@@ -2838,9 +2860,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 14,
+                    "total": 17,
                     "key": 0,
-                    "accuracy": "11"
+                    "accuracy": "13"
                   },
                   "tackles": {
                     "total": 0,
@@ -2883,10 +2905,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 31,
                     "position": "M",
-                    "rating": "6.41",
+                    "rating": "6.31",
                     "captain": false,
                     "substitute": false
                   },
@@ -2902,9 +2924,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
+                    "total": 13,
                     "key": 0,
-                    "accuracy": "8"
+                    "accuracy": "10"
                   },
                   "tackles": {
                     "total": 2,
@@ -2947,10 +2969,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 26,
                     "position": "M",
-                    "rating": "6.01",
+                    "rating": "6.71",
                     "captain": false,
                     "substitute": false
                   },
@@ -3011,16 +3033,16 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 12,
                     "position": "M",
-                    "rating": "6.14",
+                    "rating": "6.4",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
+                    "total": 1,
                     "on": 0
                   },
                   "goals": {
@@ -3075,28 +3097,28 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 35,
                     "position": "F",
-                    "rating": "6.65",
+                    "rating": "8.14",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
-                    "on": 0
+                    "total": 1,
+                    "on": 1
                   },
                   "goals": {
-                    "total": 0,
+                    "total": 1,
                     "conceded": null,
                     "assists": 0,
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
+                    "total": 13,
                     "key": 1,
-                    "accuracy": "7"
+                    "accuracy": "9"
                   },
                   "tackles": {
                     "total": 1,
@@ -3139,10 +3161,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 43,
+                    "minutes": 45,
                     "number": 7,
                     "position": "F",
-                    "rating": "6.63",
+                    "rating": "6.62",
                     "captain": false,
                     "substitute": false
                   },
@@ -3158,9 +3180,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
-                    "key": 0,
-                    "accuracy": "8"
+                    "total": 10,
+                    "key": 1,
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -3168,12 +3190,12 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 3,
-                    "won": 0
+                    "total": 5,
+                    "won": 1
                   },
                   "dribbles": {
-                    "attempts": 0,
-                    "success": 0,
+                    "attempts": 1,
+                    "success": 1,
                     "past": null
                   },
                   "fouls": {
@@ -3275,7 +3297,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 213
+              "value": 219
             },
             {
               "type": "Shots outsidebox",
@@ -3303,7 +3325,7 @@
             },
             {
               "type": "Total passes",
-              "value": 250
+              "value": 261
             },
             {
               "type": "Total Shots",
@@ -3327,7 +3349,7 @@
             },
             {
               "type": "Fouls",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Red Cards",
@@ -3335,7 +3357,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "66%"
+              "value": "64%"
             }
           ]
         },
@@ -3348,15 +3370,15 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "0.14"
+              "value": "0.15"
             },
             {
               "type": "Passes accurate",
-              "value": 89
+              "value": 100
             },
             {
               "type": "Shots outsidebox",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Free Kicks",
@@ -3364,7 +3386,7 @@
             },
             {
               "type": "Shots on Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Goalkeeper Saves",
@@ -3372,7 +3394,7 @@
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -3380,11 +3402,11 @@
             },
             {
               "type": "Total passes",
-              "value": 129
+              "value": 141
             },
             {
               "type": "Total Shots",
-              "value": 3
+              "value": 5
             },
             {
               "type": "Yellow Cards",
@@ -3396,7 +3418,7 @@
             },
             {
               "type": "Shots insidebox",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Blocked Shots",
@@ -3412,13 +3434,13 @@
             },
             {
               "type": "Ball Possession",
-              "value": "34%"
+              "value": "36%"
             }
           ]
         }
       ],
       "estadisticas_estado": "disponibles",
-      "estadisticas_actualizadas_en": "2026-12-29T10:45:37.777180-05:00"
+      "estadisticas_actualizadas_en": "2026-12-29T10:50:22.101450-05:00"
     },
     {
       "fixture": {
@@ -3437,10 +3459,10 @@
           "city": "Cairo"
         },
         "status": {
-          "long": "First Half",
-          "short": "1H",
+          "long": "Halftime",
+          "short": "HT",
           "elapsed": 45,
-          "extra": 1
+          "extra": null
         }
       },
       "league": {
@@ -3969,7 +3991,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 106
+              "value": 137
             },
             {
               "type": "Shots insidebox",
@@ -3985,7 +4007,7 @@
             },
             {
               "type": "Free Kicks",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Shots on Goal",
@@ -4001,7 +4023,7 @@
             },
             {
               "type": "Total passes",
-              "value": 151
+              "value": 192
             },
             {
               "type": "Total Shots",
@@ -4025,7 +4047,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "44%"
+              "value": "47%"
             }
           ]
         },
@@ -4042,7 +4064,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 155
+              "value": 170
             },
             {
               "type": "Shots insidebox",
@@ -4074,7 +4096,7 @@
             },
             {
               "type": "Total passes",
-              "value": 191
+              "value": 210
             },
             {
               "type": "Total Shots",
@@ -4086,11 +4108,11 @@
             },
             {
               "type": "Corner Kicks",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Fouls",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Red Cards",
@@ -4098,7 +4120,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "56%"
+              "value": "53%"
             }
           ]
         }
@@ -4697,10 +4719,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 1,
                     "position": "G",
-                    "rating": "6.99",
+                    "rating": "7.06",
                     "captain": false,
                     "substitute": false
                   },
@@ -4716,9 +4738,9 @@
                     "saves": 1
                   },
                   "passes": {
-                    "total": 9,
+                    "total": 12,
                     "key": 0,
-                    "accuracy": "4"
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -4726,8 +4748,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 1,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -4735,7 +4757,7 @@
                     "past": null
                   },
                   "fouls": {
-                    "drawn": 0,
+                    "drawn": 1,
                     "committed": 0
                   },
                   "cards": {
@@ -4761,10 +4783,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 24,
                     "position": "D",
-                    "rating": "6.67",
+                    "rating": "6.73",
                     "captain": false,
                     "substitute": false
                   },
@@ -4780,18 +4802,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 17,
+                    "total": 20,
                     "key": 0,
-                    "accuracy": "13"
+                    "accuracy": "16"
                   },
                   "tackles": {
-                    "total": 2,
+                    "total": 3,
                     "blocks": null,
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 3,
-                    "won": 3
+                    "total": 4,
+                    "won": 4
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -4825,10 +4847,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 2,
                     "position": "D",
-                    "rating": "6.35",
+                    "rating": "5.75",
                     "captain": false,
                     "substitute": false
                   },
@@ -4844,9 +4866,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 17,
+                    "total": 22,
                     "key": 0,
-                    "accuracy": "10"
+                    "accuracy": "14"
                   },
                   "tackles": {
                     "total": 0,
@@ -4889,10 +4911,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 4,
                     "position": "D",
-                    "rating": "6.56",
+                    "rating": "6.54",
                     "captain": false,
                     "substitute": false
                   },
@@ -4908,9 +4930,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 18,
+                    "total": 23,
                     "key": 0,
-                    "accuracy": "15"
+                    "accuracy": "18"
                   },
                   "tackles": {
                     "total": 0,
@@ -4953,7 +4975,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 3,
                     "position": "D",
                     "rating": "6.13",
@@ -4972,9 +4994,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 16,
+                    "total": 18,
                     "key": 0,
-                    "accuracy": "8"
+                    "accuracy": "10"
                   },
                   "tackles": {
                     "total": 1,
@@ -5017,10 +5039,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 25,
                     "position": "M",
-                    "rating": "6.7",
+                    "rating": "6.73",
                     "captain": false,
                     "substitute": false
                   },
@@ -5036,9 +5058,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 7,
+                    "total": 12,
                     "key": 1,
-                    "accuracy": "6"
+                    "accuracy": "11"
                   },
                   "tackles": {
                     "total": 0,
@@ -5081,10 +5103,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 22,
                     "position": "M",
-                    "rating": "6.44",
+                    "rating": "6.49",
                     "captain": false,
                     "substitute": false
                   },
@@ -5100,9 +5122,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 26,
+                    "total": 29,
                     "key": 0,
-                    "accuracy": "20"
+                    "accuracy": "23"
                   },
                   "tackles": {
                     "total": 0,
@@ -5110,8 +5132,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 2,
-                    "won": 0
+                    "total": 3,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -5145,10 +5167,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 30,
                     "position": "M",
-                    "rating": "6.76",
+                    "rating": "7.04",
                     "captain": false,
                     "substitute": false
                   },
@@ -5164,9 +5186,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 12,
+                    "total": 16,
                     "key": 1,
-                    "accuracy": "6"
+                    "accuracy": "8"
                   },
                   "tackles": {
                     "total": 0,
@@ -5209,10 +5231,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 12,
                     "position": "F",
-                    "rating": "6.89",
+                    "rating": "6.75",
                     "captain": false,
                     "substitute": false
                   },
@@ -5228,18 +5250,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 10,
+                    "total": 13,
                     "key": 0,
-                    "accuracy": "6"
+                    "accuracy": "8"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 5,
-                    "won": 1
+                    "total": 6,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 1,
@@ -5273,10 +5295,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 7,
                     "position": "F",
-                    "rating": "6.28",
+                    "rating": "6.35",
                     "captain": false,
                     "substitute": false
                   },
@@ -5292,9 +5314,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 7,
+                    "total": 10,
                     "key": 0,
-                    "accuracy": "6"
+                    "accuracy": "8"
                   },
                   "tackles": {
                     "total": 0,
@@ -5302,12 +5324,12 @@
                     "interceptions": 1
                   },
                   "duels": {
-                    "total": 3,
-                    "won": 1
+                    "total": 4,
+                    "won": 2
                   },
                   "dribbles": {
-                    "attempts": 0,
-                    "success": 0,
+                    "attempts": 1,
+                    "success": 1,
                     "past": null
                   },
                   "fouls": {
@@ -5337,10 +5359,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 19,
                     "position": "M",
-                    "rating": "6.48",
+                    "rating": "6.05",
                     "captain": false,
                     "substitute": false
                   },
@@ -5356,9 +5378,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 12,
+                    "total": 17,
                     "key": 0,
-                    "accuracy": "12"
+                    "accuracy": "14"
                   },
                   "tackles": {
                     "total": 0,
@@ -5923,10 +5945,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 13,
                     "position": "G",
-                    "rating": "6.96",
+                    "rating": "6.94",
                     "captain": false,
                     "substitute": false
                   },
@@ -5942,9 +5964,9 @@
                     "saves": 1
                   },
                   "passes": {
-                    "total": 5,
+                    "total": 7,
                     "key": 0,
-                    "accuracy": "3"
+                    "accuracy": "4"
                   },
                   "tackles": {
                     "total": 0,
@@ -5987,10 +6009,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 2,
                     "position": "D",
-                    "rating": "6.55",
+                    "rating": "6.54",
                     "captain": false,
                     "substitute": false
                   },
@@ -6051,10 +6073,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 4,
                     "position": "D",
-                    "rating": "6.53",
+                    "rating": "6.49",
                     "captain": false,
                     "substitute": false
                   },
@@ -6070,9 +6092,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 21,
+                    "total": 27,
                     "key": 0,
-                    "accuracy": "17"
+                    "accuracy": "22"
                   },
                   "tackles": {
                     "total": 0,
@@ -6080,7 +6102,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 2,
+                    "total": 4,
                     "won": 1
                   },
                   "dribbles": {
@@ -6090,7 +6112,7 @@
                   },
                   "fouls": {
                     "drawn": 0,
-                    "committed": 1
+                    "committed": 2
                   },
                   "cards": {
                     "yellow": 0,
@@ -6115,7 +6137,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 66,
                     "position": "D",
                     "rating": "6.71",
@@ -6134,9 +6156,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 22,
+                    "total": 24,
                     "key": 0,
-                    "accuracy": "18"
+                    "accuracy": "19"
                   },
                   "tackles": {
                     "total": 0,
@@ -6179,10 +6201,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 32,
                     "position": "D",
-                    "rating": "6.06",
+                    "rating": "6.25",
                     "captain": false,
                     "substitute": false
                   },
@@ -6198,9 +6220,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 12,
+                    "total": 14,
                     "key": 0,
-                    "accuracy": "10"
+                    "accuracy": "12"
                   },
                   "tackles": {
                     "total": 0,
@@ -6243,7 +6265,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 28,
                     "position": "M",
                     "rating": "6.68",
@@ -6262,9 +6284,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 29,
+                    "total": 31,
                     "key": 0,
-                    "accuracy": "24"
+                    "accuracy": "26"
                   },
                   "tackles": {
                     "total": 2,
@@ -6307,10 +6329,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 10,
                     "position": "F",
-                    "rating": "6.29",
+                    "rating": "6.62",
                     "captain": false,
                     "substitute": false
                   },
@@ -6326,9 +6348,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 11,
+                    "total": 13,
                     "key": 1,
-                    "accuracy": "11"
+                    "accuracy": "12"
                   },
                   "tackles": {
                     "total": 0,
@@ -6336,7 +6358,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 1,
+                    "total": 3,
                     "won": 1
                   },
                   "dribbles": {
@@ -6371,10 +6393,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 15,
                     "position": "M",
-                    "rating": "6.62",
+                    "rating": "7.17",
                     "captain": false,
                     "substitute": false
                   },
@@ -6390,9 +6412,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 19,
+                    "total": 20,
                     "key": 0,
-                    "accuracy": "17"
+                    "accuracy": "18"
                   },
                   "tackles": {
                     "total": 1,
@@ -6435,10 +6457,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 22,
                     "position": "M",
-                    "rating": "6.61",
+                    "rating": "6.6",
                     "captain": false,
                     "substitute": false
                   },
@@ -6454,9 +6476,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 29,
+                    "total": 30,
                     "key": 0,
-                    "accuracy": "23"
+                    "accuracy": "24"
                   },
                   "tackles": {
                     "total": 0,
@@ -6499,10 +6521,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 29,
                     "position": "M",
-                    "rating": "6.43",
+                    "rating": "6.81",
                     "captain": false,
                     "substitute": false
                   },
@@ -6528,11 +6550,11 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 4,
+                    "total": 5,
                     "won": 1
                   },
                   "dribbles": {
-                    "attempts": 1,
+                    "attempts": 2,
                     "success": 0,
                     "past": null
                   },
@@ -6563,10 +6585,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 44,
+                    "minutes": 45,
                     "number": 9,
                     "position": "F",
-                    "rating": "6.8",
+                    "rating": "6.3",
                     "captain": false,
                     "substitute": false
                   },
@@ -6582,9 +6604,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 17,
+                    "total": 18,
                     "key": 1,
-                    "accuracy": "12"
+                    "accuracy": "13"
                   },
                   "tackles": {
                     "total": 0,
@@ -6699,7 +6721,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 106
+              "value": 137
             },
             {
               "type": "Shots insidebox",
@@ -6715,7 +6737,7 @@
             },
             {
               "type": "Free Kicks",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Shots on Goal",
@@ -6731,7 +6753,7 @@
             },
             {
               "type": "Total passes",
-              "value": 151
+              "value": 192
             },
             {
               "type": "Total Shots",
@@ -6755,7 +6777,7 @@
             },
             {
               "type": "Ball Possession",
-              "value": "44%"
+              "value": "47%"
             }
           ]
         },
@@ -6772,7 +6794,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 155
+              "value": 170
             },
             {
               "type": "Shots insidebox",
@@ -6804,7 +6826,7 @@
             },
             {
               "type": "Total passes",
-              "value": 191
+              "value": 210
             },
             {
               "type": "Total Shots",
@@ -6816,11 +6838,11 @@
             },
             {
               "type": "Corner Kicks",
-              "value": 2
+              "value": 3
             },
             {
               "type": "Fouls",
-              "value": 4
+              "value": 5
             },
             {
               "type": "Red Cards",
@@ -6828,13 +6850,13 @@
             },
             {
               "type": "Ball Possession",
-              "value": "56%"
+              "value": "53%"
             }
           ]
         }
       ],
       "estadisticas_estado": "disponibles",
-      "estadisticas_actualizadas_en": "2026-12-29T10:45:38.015410-05:00"
+      "estadisticas_actualizadas_en": "2026-12-29T10:50:22.212734-05:00"
     },
     {
       "fixture": {
@@ -6856,7 +6878,7 @@
           "long": "First Half",
           "short": "1H",
           "elapsed": 45,
-          "extra": 1
+          "extra": 5
         }
       },
       "league": {
@@ -6874,22 +6896,22 @@
           "id": 11067,
           "name": "Al Talaba",
           "logo": "https://media.api-sports.io/football/teams/11067.png",
-          "winner": false
+          "winner": null
         },
         "away": {
           "id": 26598,
           "name": "Mosul",
           "logo": "https://media.api-sports.io/football/teams/26598.png",
-          "winner": true
+          "winner": null
         }
       },
       "goals": {
-        "home": 0,
+        "home": 1,
         "away": 1
       },
       "score": {
         "halftime": {
-          "home": 0,
+          "home": 1,
           "away": 1
         },
         "fulltime": {
@@ -6992,6 +7014,72 @@
           },
           "type": "Card",
           "detail": "Yellow Card",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 45,
+            "extra": 1
+          },
+          "team": {
+            "id": 26598,
+            "name": "Mosul",
+            "logo": "https://media.api-sports.io/football/teams/26598.png"
+          },
+          "player": {
+            "id": 659365,
+            "name": "Ali Shakhowan Omar"
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Card",
+          "detail": "Yellow Card",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 45,
+            "extra": 3
+          },
+          "team": {
+            "id": 26598,
+            "name": "Mosul",
+            "logo": "https://media.api-sports.io/football/teams/26598.png"
+          },
+          "player": {
+            "id": null,
+            "name": "Wissam Mohammed"
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Card",
+          "detail": "Yellow Card",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 45,
+            "extra": 4
+          },
+          "team": {
+            "id": 11067,
+            "name": "Al Talaba",
+            "logo": "https://media.api-sports.io/football/teams/11067.png"
+          },
+          "player": {
+            "id": null,
+            "name": "Alaa Abdul-Zahra"
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
           "comments": null
         }
       ],
@@ -7415,7 +7503,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 19,
+          "elapsed": 24,
           "extra": null
         }
       },
@@ -7531,7 +7619,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 20,
+          "elapsed": 25,
           "extra": null
         }
       },
@@ -7669,7 +7757,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 1,
+          "elapsed": 6,
           "extra": null
         }
       },
@@ -7719,7 +7807,451 @@
           "away": null
         }
       },
-      "estadisticas": [
+      "events": [],
+      "lineups": [
+        {
+          "team": {
+            "id": 2865,
+            "name": "Al Ain",
+            "logo": "https://media.api-sports.io/football/teams/2865.png",
+            "colors": null
+          },
+          "formation": "5-3-2",
+          "coach": {
+            "id": 0,
+            "name": "Vladimir Ivic",
+            "photo": null
+          },
+          "startXI": [
+            {
+              "player": {
+                "id": 44040,
+                "name": "Khalid Eisa",
+                "number": 17,
+                "pos": "G",
+                "grid": "1:1"
+              }
+            },
+            {
+              "player": {
+                "id": 25353,
+                "name": "V. Lazaro",
+                "number": 19,
+                "pos": "D",
+                "grid": "2:5"
+              }
+            },
+            {
+              "player": {
+                "id": 323371,
+                "name": "M. Ratnik",
+                "number": 14,
+                "pos": "D",
+                "grid": "2:4"
+              }
+            },
+            {
+              "player": {
+                "id": 545019,
+                "name": "Marcos Maia",
+                "number": 3,
+                "pos": "D",
+                "grid": "2:3"
+              }
+            },
+            {
+              "player": {
+                "id": 16805,
+                "name": "Rami Rabia",
+                "number": 25,
+                "pos": "D",
+                "grid": "2:2"
+              }
+            },
+            {
+              "player": {
+                "id": 162184,
+                "name": "Rafael Rodrigues",
+                "number": 2,
+                "pos": "D",
+                "grid": "2:1"
+              }
+            },
+            {
+              "player": {
+                "id": 2514,
+                "name": "A. Romero",
+                "number": 10,
+                "pos": "M",
+                "grid": "3:3"
+              }
+            },
+            {
+              "player": {
+                "id": 387805,
+                "name": "Abdoul Karim Traoré",
+                "number": 70,
+                "pos": "M",
+                "grid": "3:2"
+              }
+            },
+            {
+              "player": {
+                "id": 6622,
+                "name": "M. Palacios",
+                "number": 20,
+                "pos": "M",
+                "grid": "3:1"
+              }
+            },
+            {
+              "player": {
+                "id": 502755,
+                "name": "B. Ilou",
+                "number": 18,
+                "pos": "F",
+                "grid": "4:2"
+              }
+            },
+            {
+              "player": {
+                "id": 26902,
+                "name": "G. Giakoumakis",
+                "number": 7,
+                "pos": "F",
+                "grid": "4:1"
+              }
+            }
+          ],
+          "substitutes": [
+            {
+              "player": {
+                "id": 402890,
+                "name": "Y. Ben Khaleq",
+                "number": 4,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 304729,
+                "name": "Mohammed Al Baloushi",
+                "number": 8,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 271349,
+                "name": "A. Jašić",
+                "number": 97,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 125676,
+                "name": "Erik",
+                "number": 15,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 585563,
+                "name": "I. Ndiaye",
+                "number": 38,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 495635,
+                "name": "A. Niang",
+                "number": 56,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 307244,
+                "name": "H. Rahimi",
+                "number": 13,
+                "pos": "F",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 36579,
+                "name": "S. Rahimi",
+                "number": 21,
+                "pos": "F",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 406588,
+                "name": "Đ. Skoko",
+                "number": 6,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 44037,
+                "name": "Mohammed Bu Sanda",
+                "number": 1,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 198432,
+                "name": "Jonatas Santos",
+                "number": 11,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 392417,
+                "name": "T. Gijselhart",
+                "number": 5,
+                "pos": "M",
+                "grid": null
+              }
+            }
+          ]
+        },
+        {
+          "team": {
+            "id": 2879,
+            "name": "Ajman",
+            "logo": "https://media.api-sports.io/football/teams/2879.png",
+            "colors": null
+          },
+          "formation": "4-2-3-1",
+          "coach": {
+            "id": 4863,
+            "name": "G. Tufegdžić",
+            "photo": "https://media.api-sports.io/football/coachs/4863.png"
+          },
+          "startXI": [
+            {
+              "player": {
+                "id": 579603,
+                "name": "A. Al Hosani",
+                "number": 81,
+                "pos": "G",
+                "grid": "1:1"
+              }
+            },
+            {
+              "player": {
+                "id": 579559,
+                "name": "S. Suliman",
+                "number": 4,
+                "pos": "D",
+                "grid": "2:4"
+              }
+            },
+            {
+              "player": {
+                "id": 50436,
+                "name": "Abdelrahman Rakan",
+                "number": 2,
+                "pos": "D",
+                "grid": "2:3"
+              }
+            },
+            {
+              "player": {
+                "id": 50510,
+                "name": "Abdulla Saleh",
+                "number": 3,
+                "pos": "D",
+                "grid": "2:2"
+              }
+            },
+            {
+              "player": {
+                "id": 408497,
+                "name": "Vitor Vargas",
+                "number": 22,
+                "pos": "D",
+                "grid": "2:1"
+              }
+            },
+            {
+              "player": {
+                "id": 367668,
+                "name": "I. Moumen",
+                "number": 18,
+                "pos": "M",
+                "grid": "3:2"
+              }
+            },
+            {
+              "player": {
+                "id": 380269,
+                "name": "Victor Hugo",
+                "number": 6,
+                "pos": "M",
+                "grid": "3:1"
+              }
+            },
+            {
+              "player": {
+                "id": 475903,
+                "name": "Victor Henrique",
+                "number": 99,
+                "pos": "M",
+                "grid": "4:3"
+              }
+            },
+            {
+              "player": {
+                "id": 472121,
+                "name": "Saad El Hadani",
+                "number": 48,
+                "pos": "M",
+                "grid": "4:2"
+              }
+            },
+            {
+              "player": {
+                "id": 10218,
+                "name": "Lourency",
+                "number": 7,
+                "pos": "M",
+                "grid": "4:1"
+              }
+            },
+            {
+              "player": {
+                "id": 16825,
+                "name": "W. Azaro",
+                "number": 9,
+                "pos": "F",
+                "grid": "5:1"
+              }
+            }
+          ],
+          "substitutes": [
+            {
+              "player": {
+                "id": 50649,
+                "name": "Abdullah Al Tamimi",
+                "number": 40,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mahmoud Abdullah Al-Samadi",
+                "number": 92,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 135743,
+                "name": "Bilal Yousef",
+                "number": 26,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 50323,
+                "name": "Mohammad Juma",
+                "number": 10,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 365496,
+                "name": "F. Ben Njima",
+                "number": 14,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 631941,
+                "name": "Y. Jabri",
+                "number": 31,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 434016,
+                "name": "Mohammad Nasser",
+                "number": 12,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 579362,
+                "name": "A. Mittache",
+                "number": 67,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 9760,
+                "name": "Carlinhos",
+                "number": 29,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 10002,
+                "name": "Jobson Souza Santos",
+                "number": 8,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 126814,
+                "name": "A. Vasiljević",
+                "number": 16,
+                "pos": "D",
+                "grid": null
+              }
+            }
+          ]
+        }
+      ],
+      "statistics": [
         {
           "team": {
             "id": 2865,
@@ -7728,11 +8260,27 @@
           },
           "statistics": [
             {
-              "type": "Ball Possession",
-              "value": "0%"
+              "type": "Passes accurate",
+              "value": 24
+            },
+            {
+              "type": "Total passes",
+              "value": 28
+            },
+            {
+              "type": "Corner Kicks",
+              "value": 2
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 0
             },
             {
               "type": "Shots off Goal",
+              "value": 0
+            },
+            {
+              "type": "Total Shots",
               "value": 0
             },
             {
@@ -7740,7 +8288,7 @@
               "value": 0
             },
             {
-              "type": "Free Kicks",
+              "type": "Red Cards",
               "value": 0
             },
             {
@@ -7748,20 +8296,12 @@
               "value": 0
             },
             {
-              "type": "Corner Kicks",
-              "value": 0
+              "type": "Ball Possession",
+              "value": "91%"
             },
             {
-              "type": "Red Cards",
-              "value": 0
-            },
-            {
-              "type": "Blocked Shots",
-              "value": 0
-            },
-            {
-              "type": "Total Shots",
-              "value": 0
+              "type": "expected_goals",
+              "value": "0"
             }
           ]
         },
@@ -7773,27 +8313,31 @@
           },
           "statistics": [
             {
-              "type": "Ball Possession",
-              "value": "0%"
+              "type": "Passes accurate",
+              "value": 2
             },
             {
-              "type": "Shots off Goal",
-              "value": 0
-            },
-            {
-              "type": "Yellow Cards",
-              "value": 0
-            },
-            {
-              "type": "Free Kicks",
-              "value": 0
-            },
-            {
-              "type": "Shots on Goal",
-              "value": 0
+              "type": "Total passes",
+              "value": 3
             },
             {
               "type": "Corner Kicks",
+              "value": 0
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 1
+            },
+            {
+              "type": "Shots off Goal",
+              "value": 1
+            },
+            {
+              "type": "Total Shots",
+              "value": 1
+            },
+            {
+              "type": "Yellow Cards",
               "value": 0
             },
             {
@@ -7801,18 +8345,3032 @@
               "value": 0
             },
             {
-              "type": "Blocked Shots",
+              "type": "Shots on Goal",
+              "value": 0
+            },
+            {
+              "type": "Ball Possession",
+              "value": "9%"
+            },
+            {
+              "type": "expected_goals",
+              "value": "0.07"
+            }
+          ]
+        }
+      ],
+      "players": [
+        {
+          "team": {
+            "id": 2865,
+            "name": "Al Ain",
+            "logo": "https://media.api-sports.io/football/teams/2865.png",
+            "update": "1969-12-31T19:00:00-05:00"
+          },
+          "players": [
+            {
+              "player": {
+                "id": 44040,
+                "name": "Khalid Eisa",
+                "photo": "https://media.api-sports.io/football/players/44040.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 17,
+                    "position": "G",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 2,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 25353,
+                "name": "V. Lazaro",
+                "photo": "https://media.api-sports.io/football/players/25353.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 19,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 323371,
+                "name": "M. Ratnik",
+                "photo": "https://media.api-sports.io/football/players/323371.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 14,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 5,
+                    "key": 0,
+                    "accuracy": "4"
+                  },
+                  "tackles": {
+                    "total": 1,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 1,
+                    "won": 1
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 545019,
+                "name": "Marcos Maia",
+                "photo": "https://media.api-sports.io/football/players/545019.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 3,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 3,
+                    "key": 0,
+                    "accuracy": "2"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 16805,
+                "name": "Rami Rabia",
+                "photo": "https://media.api-sports.io/football/players/16805.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 25,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 3,
+                    "key": 0,
+                    "accuracy": "3"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 162184,
+                "name": "Rafael Rodrigues",
+                "photo": "https://media.api-sports.io/football/players/162184.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 2,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 4,
+                    "key": 0,
+                    "accuracy": "4"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 2514,
+                "name": "A. Romero",
+                "photo": "https://media.api-sports.io/football/players/2514.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 10,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 2,
+                    "key": 0,
+                    "accuracy": "2"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 387805,
+                "name": "Abdoul Karim Traoré",
+                "photo": "https://media.api-sports.io/football/players/387805.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 70,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 3,
+                    "key": 0,
+                    "accuracy": "3"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 1,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 6622,
+                "name": "M. Palacios",
+                "photo": "https://media.api-sports.io/football/players/6622.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 20,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 3,
+                    "key": 0,
+                    "accuracy": "2"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 502755,
+                "name": "B. Ilou",
+                "photo": "https://media.api-sports.io/football/players/502755.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 18,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 26902,
+                "name": "G. Giakoumakis",
+                "photo": "https://media.api-sports.io/football/players/26902.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 7,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 198432,
+                "name": "Jonatas Santos",
+                "photo": "https://media.api-sports.io/football/players/198432.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 11,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 44037,
+                "name": "Mohammed Bu Sanda",
+                "photo": "https://media.api-sports.io/football/players/44037.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 1,
+                    "position": "G",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 406588,
+                "name": "Đ. Skoko",
+                "photo": "https://media.api-sports.io/football/players/406588.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 6,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 36579,
+                "name": "S. Rahimi",
+                "photo": "https://media.api-sports.io/football/players/36579.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 21,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 307244,
+                "name": "H. Rahimi",
+                "photo": "https://media.api-sports.io/football/players/307244.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 13,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 495635,
+                "name": "A. Niang",
+                "photo": "https://media.api-sports.io/football/players/495635.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 56,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 585563,
+                "name": "I. Ndiaye",
+                "photo": "https://media.api-sports.io/football/players/585563.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 38,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 125676,
+                "name": "Erik",
+                "photo": "https://media.api-sports.io/football/players/125676.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 15,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 271349,
+                "name": "A. Jašić",
+                "photo": "https://media.api-sports.io/football/players/271349.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 97,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 304729,
+                "name": "Mohammed Al Baloushi",
+                "photo": "https://media.api-sports.io/football/players/304729.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 8,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 402890,
+                "name": "Y. Ben Khaleq",
+                "photo": "https://media.api-sports.io/football/players/402890.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 4,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 392417,
+                "name": "T. Gijselhart",
+                "photo": "https://media.api-sports.io/football/players/392417.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 5,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "team": {
+            "id": 2879,
+            "name": "Ajman",
+            "logo": "https://media.api-sports.io/football/teams/2879.png",
+            "update": "1969-12-31T19:00:00-05:00"
+          },
+          "players": [
+            {
+              "player": {
+                "id": 579603,
+                "name": "A. Al Hosani",
+                "photo": "https://media.api-sports.io/football/players/579603.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 81,
+                    "position": "G",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 50649,
+                "name": "Abdullah Al Tamimi",
+                "photo": "https://media.api-sports.io/football/players/50649.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 40,
+                    "position": "G",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 0,
+                "name": "Mahmoud Abdullah Al-Samadi",
+                "photo": null
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": null,
+                    "position": null,
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 135743,
+                "name": "Bilal Yousef",
+                "photo": "https://media.api-sports.io/football/players/135743.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 26,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 50323,
+                "name": "Mohammad Juma",
+                "photo": "https://media.api-sports.io/football/players/50323.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 10,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 365496,
+                "name": "F. Ben Njima",
+                "photo": "https://media.api-sports.io/football/players/365496.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 14,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 631941,
+                "name": "Y. Jabri",
+                "photo": "https://media.api-sports.io/football/players/631941.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 31,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 434016,
+                "name": "Mohammad Nasser",
+                "photo": "https://media.api-sports.io/football/players/434016.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 12,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 579362,
+                "name": "A. Mittache",
+                "photo": "https://media.api-sports.io/football/players/579362.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 67,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 9760,
+                "name": "Carlinhos",
+                "photo": "https://media.api-sports.io/football/players/9760.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 29,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 10002,
+                "name": "Jobson Souza Santos",
+                "photo": "https://media.api-sports.io/football/players/10002.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 8,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 126814,
+                "name": "A. Vasiljević",
+                "photo": "https://media.api-sports.io/football/players/126814.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 0,
+                    "number": 16,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": true
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 579559,
+                "name": "S. Suliman",
+                "photo": "https://media.api-sports.io/football/players/579559.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 4,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 50436,
+                "name": "Abdelrahman Rakan",
+                "photo": "https://media.api-sports.io/football/players/50436.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 2,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 50510,
+                "name": "Abdulla Saleh",
+                "photo": "https://media.api-sports.io/football/players/50510.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 3,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 408497,
+                "name": "Vitor Vargas",
+                "photo": "https://media.api-sports.io/football/players/408497.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 22,
+                    "position": "D",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 475903,
+                "name": "Victor Henrique",
+                "photo": "https://media.api-sports.io/football/players/475903.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 99,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 1,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 1,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 380269,
+                "name": "Victor Hugo",
+                "photo": "https://media.api-sports.io/football/players/380269.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 6,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 1
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 367668,
+                "name": "I. Moumen",
+                "photo": "https://media.api-sports.io/football/players/367668.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 18,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 10218,
+                "name": "Lourency",
+                "photo": "https://media.api-sports.io/football/players/10218.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 7,
+                    "position": "M",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 1,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 472121,
+                "name": "Saad El Hadani",
+                "photo": "https://media.api-sports.io/football/players/472121.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 48,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 0,
+                    "key": 0,
+                    "accuracy": "0"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 0,
+                    "won": 0
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            },
+            {
+              "player": {
+                "id": 16825,
+                "name": "W. Azaro",
+                "photo": "https://media.api-sports.io/football/players/16825.png"
+              },
+              "statistics": [
+                {
+                  "games": {
+                    "minutes": 4,
+                    "number": 9,
+                    "position": "F",
+                    "rating": "0",
+                    "captain": false,
+                    "substitute": false
+                  },
+                  "offsides": 0,
+                  "shots": {
+                    "total": 0,
+                    "on": 0
+                  },
+                  "goals": {
+                    "total": 0,
+                    "conceded": null,
+                    "assists": 0,
+                    "saves": 0
+                  },
+                  "passes": {
+                    "total": 1,
+                    "key": 0,
+                    "accuracy": "1"
+                  },
+                  "tackles": {
+                    "total": 0,
+                    "blocks": null,
+                    "interceptions": 0
+                  },
+                  "duels": {
+                    "total": 1,
+                    "won": 1
+                  },
+                  "dribbles": {
+                    "attempts": 0,
+                    "success": 0,
+                    "past": null
+                  },
+                  "fouls": {
+                    "drawn": 0,
+                    "committed": 0
+                  },
+                  "cards": {
+                    "yellow": 0,
+                    "red": 0
+                  },
+                  "penalty": {
+                    "won": null,
+                    "commited": null,
+                    "scored": 0,
+                    "missed": null,
+                    "saved": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "estadisticas": [
+        {
+          "team": {
+            "id": 2865,
+            "name": "Al Ain",
+            "logo": "https://media.api-sports.io/football/teams/2865.png"
+          },
+          "statistics": [
+            {
+              "type": "expected_goals",
+              "value": "0"
+            },
+            {
+              "type": "Passes accurate",
+              "value": 23
+            },
+            {
+              "type": "Total passes",
+              "value": 27
+            },
+            {
+              "type": "Corner Kicks",
+              "value": 1
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 0
+            },
+            {
+              "type": "Shots off Goal",
               "value": 0
             },
             {
               "type": "Total Shots",
               "value": 0
+            },
+            {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
+              "type": "Red Cards",
+              "value": 0
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 0
+            },
+            {
+              "type": "Ball Possession",
+              "value": "90%"
+            }
+          ]
+        },
+        {
+          "team": {
+            "id": 2879,
+            "name": "Ajman",
+            "logo": "https://media.api-sports.io/football/teams/2879.png"
+          },
+          "statistics": [
+            {
+              "type": "expected_goals",
+              "value": "0.07"
+            },
+            {
+              "type": "Passes accurate",
+              "value": 2
+            },
+            {
+              "type": "Total passes",
+              "value": 3
+            },
+            {
+              "type": "Corner Kicks",
+              "value": 0
+            },
+            {
+              "type": "Shots outsidebox",
+              "value": 1
+            },
+            {
+              "type": "Shots off Goal",
+              "value": 1
+            },
+            {
+              "type": "Total Shots",
+              "value": 1
+            },
+            {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
+              "type": "Red Cards",
+              "value": 0
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 0
+            },
+            {
+              "type": "Ball Possession",
+              "value": "10%"
             }
           ]
         }
       ],
       "estadisticas_estado": "disponibles",
-      "estadisticas_actualizadas_en": "2026-12-29T10:45:38.833232-05:00"
+      "estadisticas_actualizadas_en": "2026-12-29T10:50:22.331463-05:00"
     },
     {
       "fixture": {
