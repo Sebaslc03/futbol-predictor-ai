@@ -10,6 +10,35 @@ import recolector_historico as recolector
 
 
 
+class PruebasDisponibilidadEstadisticas(unittest.TestCase):
+    def test_registra_cero_y_preserva_primera_fecha_por_campo(self):
+        registro = {}
+        recolector.registrar_disponibilidad_estadisticas(
+            registro, {"local": {"corners": 0}, "visitante": {"corners": 0}},
+            "2026-01-01T10:00:00+00:00"
+        )
+        recolector.registrar_disponibilidad_estadisticas(
+            registro, {"local": {"corners": 5, "faltas": 8},
+                       "visitante": {"corners": 4, "faltas": 9}},
+            "2026-01-03T10:00:00+00:00"
+        )
+        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["corners"], "2026-01-01T10:00:00+00:00")
+        self.assertEqual(registro["estadisticas_disponibilidad"]["local"]["faltas"], "2026-01-03T10:00:00+00:00")
+
+    def test_fusiona_la_fecha_mas_antigua_aunque_llegue_fuera_de_orden(self):
+        combinado = recolector.fusionar_disponibilidad_estadisticas(
+            {"local": {"corners": "2026-01-03T10:00:00+00:00"}, "visitante": {}},
+            {"local": {"corners": "2026-01-01T10:00:00+00:00"}, "visitante": {}},
+        )
+        self.assertEqual(combinado["local"]["corners"], "2026-01-01T10:00:00+00:00")
+
+    def test_ignora_timestamps_sin_zona_horaria(self):
+        combinado = recolector.fusionar_disponibilidad_estadisticas(
+            {"local": {"corners": "2026-01-01T10:00:00"}, "visitante": {}}, None
+        )
+        self.assertIsNone(combinado)
+
+
 class PruebasVentanaHistorica(unittest.TestCase):
     @patch.object(recolector, "llamada_api")
     def test_consulta_veinte_partidos_sin_anadir_llamadas(self, llamada):

@@ -28,15 +28,41 @@ def fecha_utc(valor):
  if dato.tzinfo is None or dato.utcoffset() is None:return None
  return dato.astimezone(timezone.utc)
 
-def historial_prepartido(historial,kickoff):
- """Solo incorpora estadísticas capturadas estrictamente antes del kickoff."""
+def timestamp_disponibilidad_estadisticas(fila, campo=None):
+ """Devuelve cuándo estuvieron disponibles los dos valores de un mercado.
+
+ La disponibilidad se registra por lado y campo. Si falta un lado, el campo
+ o el mapa completo, la muestra se excluye: una fecha genérica no demuestra
+ cuándo estuvieron disponibles ambos valores.
+ """
+ if not isinstance(fila, dict):
+  return None
+ mapa = fila.get("estadisticas_disponibilidad")
+ if campo and isinstance(mapa, dict):
+  local_map = mapa.get("local")
+  visitante_map = mapa.get("visitante")
+  if not isinstance(local_map, dict) or not isinstance(visitante_map, dict):
+   return None
+  local = fecha_utc(local_map.get(campo))
+  visitante = fecha_utc(visitante_map.get(campo))
+  if local is not None and visitante is not None:
+   return max(local, visitante)
+  # Un mapa presente pero incompleto no se puede completar con una fecha genérica.
+  return None
+ # Los registros heredados sin mapa tampoco prueban disponibilidad por campo.
+ return None
+
+
+def historial_prepartido(historial,kickoff,campo=None):
+ """Solo incorpora muestras disponibles por ambos lados antes del kickoff."""
  salida=[]
  for fila in historial:
   if not isinstance(fila,dict):continue
-  capturado=fecha_utc(fila.get("capturado_en"))
-  if capturado is not None and capturado < kickoff:
+  disponible=timestamp_disponibilidad_estadisticas(fila,campo)
+  if disponible is not None and disponible < kickoff:
    salida.append(fila)
  return salida
+
 
 def valores(partido,campo):
  est=partido.get("estadisticas") or {}
@@ -49,9 +75,11 @@ def agregar(equipos,ligas,partido,campo):
  if v is None:return
  a,b=v;fecha=partido["fecha"]
  lid=str(partido.get("liga_id")) if partido.get("liga_id") is not None else None
- equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,"capturado_en":partido.get("capturado_en")})
- fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,"capturado_en":partido.get("capturado_en")}
+ mapa_disponibilidad = partido.get("estadisticas_disponibilidad")
+ evidencia = {"estadisticas_disponibilidad": mapa_disponibilidad}
+ equipos[str(partido["local_id"])].append({"fecha":fecha,"rol":"local","favor":a,"contra":b,"liga_id":lid,**evidencia})
+ equipos[str(partido["visitante_id"])].append({"fecha":fecha,"rol":"visitante","favor":b,"contra":a,"liga_id":lid,**evidencia})
+ fila={"fecha":fecha,"local":a,"visitante":b,"total":a+b,**evidencia}
  if lid is not None:ligas[lid].append(fila)
  ligas["__global__"].append(fila)
 
@@ -124,6 +152,8 @@ def ejecutar_backtest(datos):
   p=motor.normalizar_historico(bruto)
   if p is None or not p.get("estadisticas"):continue
   p["capturado_en"]=fecha_utc(bruto.get("capturado_en")) if isinstance(bruto,dict) else None
+  p["estadisticas_consultadas_en"]=fecha_utc(bruto.get("estadisticas_consultadas_en")) if isinstance(bruto,dict) else None
+  p["estadisticas_disponibilidad"]=bruto.get("estadisticas_disponibilidad") if isinstance(bruto,dict) else None
   fid=p.get("fixture_id")
   if fid is not None and str(fid) in vistos:continue
   if fid is not None:vistos.add(str(fid))
@@ -139,8 +169,8 @@ def ejecutar_backtest(datos):
   # Se evalúa todo el bloque antes de añadir resultados de esa fecha.
   for p in bloque:
    probs={};reales={};muestras={}
-   corners_equipos_pre={k:historial_prepartido(v,fecha) for k,v in corners_equipos.items()}
-   corners_ligas_pre={k:historial_prepartido(v,fecha) for k,v in corners_ligas.items()}
+   corners_equipos_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_equipos.items()}
+   corners_ligas_pre={k:historial_prepartido(v,fecha,"corners") for k,v in corners_ligas.items()}
    ac=motor.analizar_corners(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),corners_equipos_pre,corners_ligas_pre)
    est_corners=p.get("estadisticas") or {}
    corners_local=motor.numero((est_corners.get("local") or {}).get("corners"))
@@ -165,8 +195,8 @@ def ejecutar_backtest(datos):
       nombre=f"{lado} {linea:g} córners del {equipo.lower()}"
       probs[nombre]=float(fila[clave]);reales[nombre]=bool(ok)
    for key,(campo,nombre_base,lineas) in CAMPOS.items():
-    equipos_pre={k:historial_prepartido(v,fecha) for k,v in equipos[key].items()}
-    ligas_pre={k:historial_prepartido(v,fecha) for k,v in ligas[key].items()}
+    equipos_pre={k:historial_prepartido(v,fecha,campo) for k,v in equipos[key].items()}
+    ligas_pre={k:historial_prepartido(v,fecha,campo) for k,v in ligas[key].items()}
     analisis=motor.analizar_conteo(str(p["local_id"]),str(p["visitante_id"]),fecha,p.get("liga_id"),campo,nombre_base,equipos_pre,ligas_pre,lineas)
     v=valores(p,campo)
     if not analisis.get("disponible") or not v:continue
@@ -204,7 +234,7 @@ def ejecutar_backtest(datos):
    dato["elegible_publicacion"]=bool(dato.get("cumple_umbral_individual") and validacion["validado"])
    dato["motivo_elegibilidad"]=("Umbral individual y validación estadística del mercado cumplidos." if dato["elegible_publicacion"] else ("Mercado no validado: " + validacion["motivo"] if not validacion["validado"] else "No cumple el umbral individual del motor."))
  sin_captura=sum(1 for p in partidos if p.get("capturado_en") is None)
- return {"version":3,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada partido se evalúa solo con estadísticas capturadas estrictamente antes del kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si capturado_en es verificable y estrictamente anterior al kickoff objetivo; los timestamps ausentes se excluyen.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad.", "elegible_publicacion solo es verdadero cuando coinciden el umbral individual y la validación completa del mercado (muestra >=100, Brier <=0.20 y ECE <=0.08)."]}
+ return {"version":3,"generado_en":datetime.now(timezone.utc).isoformat(),"metodo":"walk-forward cronológico; cada antecedente se incorpora solo cuando los timestamps de disponibilidad del campo para ambos equipos son válidos y estrictamente anteriores al kickoff objetivo","fuente":"datos/historico_resultados.json","partidos_historicos_con_estadisticas":len(partidos),"partidos_con_captura_verificable":len(partidos)-sin_captura,"partidos_sin_captura_verificable":sin_captura,"partidos_con_pronosticos_generados":len(registros),"partidos_sin_muestra_suficiente":omitidos,"mercados":resumen,"registros":registros,"limitaciones":["Backtest estadístico independiente; no se mezcla con el backtest de goles.","No modifica auditoría real, Telegram ni calibracion_probabilidades.json.","No calcula ROI: no hay cuotas históricas prepartido verificadas.","Solo evalúa mercados con estadísticas válidas de ambos equipos.","Una estadística previa solo entra si existe evidencia de disponibilidad por campo para ambos equipos, con timestamps válidos y estrictamente anteriores al kickoff objetivo; capturado_en y estadisticas_consultadas_en no sustituyen esa evidencia.","Los partidos del mismo bloque temporal no alimentan predicciones entre sí.","Una muestra suficiente para estudio no implica calibración validada ni rentabilidad.", "elegible_publicacion solo es verdadero cuando coinciden el umbral individual y la validación completa del mercado (muestra >=100, Brier <=0.20 y ECE <=0.08)."]}
 
 def main():
  if not ENTRADA.exists():raise SystemExit(f"Falta {ENTRADA}")
