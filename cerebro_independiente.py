@@ -304,39 +304,55 @@ def estimate(rows, fixture, metric, side):
     return max(0.05, expected_home + expected_away)
 
 
-def learn_from_errors(base_probability, market, kickoff, previous):
-    """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
-    prior = []
+MIN_APRENDIZAJE_MERCADO = 20
+MAX_AJUSTE_APRENDIZAJE = 0.05
+
+
+def observaciones_aprendizaje(previous, market, cutoff):
+    """Solo resultados conocidos y capturados antes de generar la predicción."""
+    cutoff = dt(cutoff)
+    if cutoff is None:
+        return []
     market_key = key(market)
+    prior = {}
     for item in previous:
         if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
             continue
         if key(item.get("mercado")) != market_key:
             continue
-        old_date = dt(item.get("fecha"))
-        old_probability = number(item.get("probabilidad_base_cerebro"))
-        if old_date and old_date < kickoff and old_probability is not None:
-            prior.append((old_probability / 100.0, int(item["resultado"])))
-    if len(prior) < 20:
+        available = dt(item.get("evaluado_en"))
+        captured = dt(item.get("capturado_en"))
+        kickoff = dt(item.get("fecha"))
+        probability = number(item.get("probabilidad_base_cerebro"))
+        fixture = str(item.get("fixture_id") or "").strip()
+        if not fixture or not available or not captured or not kickoff:
+            continue
+        if not (captured < kickoff <= available < cutoff):
+            continue
+        if probability is None or not 0 <= probability <= 100:
+            continue
+        prior.setdefault(fixture, (probability / 100.0, int(item["resultado"])))
+    return list(prior.values())
+
+
+def learn_from_errors(base_probability, market, cutoff, previous):
+    """Calibración residual sin usar información futura ni versiones anteriores."""
+    prior = observaciones_aprendizaje(previous, market, cutoff)
+    if len(prior) < MIN_APRENDIZAJE_MERCADO:
         return round(base_probability, 1), 0.0, len(prior)
     residual = sum(result - probability for probability, result in prior) / len(prior)
-    adjustment = max(-0.05, min(0.05, residual * len(prior) / (len(prior) + 60)))
+    adjustment = max(-MAX_AJUSTE_APRENDIZAJE, min(MAX_AJUSTE_APRENDIZAJE,
+                     residual * len(prior) / (len(prior) + 60)))
     calibrated = max(0.01, min(0.99, base_probability / 100.0 + adjustment))
     return round(calibrated * 100, 1), round(adjustment * 100, 2), len(prior)
 
 
 def learning_coverage(predictions, now=None):
-    """Cuenta solo resultados cerrados del propio modelo; excluye legado y fechas futuras."""
+    """Muestras utilizables ahora, no resultados futuros ni duplicados."""
     now = now or datetime.now(timezone.utc)
-    counts = defaultdict(int)
-    for item in predictions:
-        if item.get("modelo_version") != VERSION or item.get("resultado") not in (0, 1):
-            continue
-        kickoff = dt(item.get("fecha"))
-        market = key(item.get("mercado"))
-        if kickoff and kickoff < now and market:
-            counts[market] += 1
-    return dict(counts)
+    markets = {key(p.get("mercado")) for p in predictions if key(p.get("mercado"))}
+    return {market: len(observaciones_aprendizaje(predictions, market, now))
+            for market in markets}
 
 
 def parse_market(market):
@@ -609,7 +625,7 @@ def run():
             probability = prob_over if direction == "over" else 1.0 - prob_over
             base_probability_pct = round(probability * 100, 1)
             probability_pct, learning_adjustment, learning_sample = learn_from_errors(
-                base_probability_pct, market, fixture["kickoff"],
+                base_probability_pct, market, now,
                 [p for p in current.values() if p.get("modelo_version") == VERSION]
             )
             if probability_pct < PROB_MIN:
@@ -680,7 +696,7 @@ def run():
     wins = sum(p["resultado"] == 1 for p in closed)
     legacy = [p for p in predictions if not str(p.get("modelo_version") or "").startswith("independiente_v")]
     learning_samples = learning_coverage(independent, now)
-    learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
+    learning_ready = sorted(market for market, count in learning_samples.items() if count >= MIN_APRENDIZAJE_MERCADO)
     functional_status = estado_funcional(counters)
     summary = {
         "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
@@ -696,6 +712,8 @@ def run():
         "acierto_pct": round(wins / len(closed) * 100, 2) if closed else None,
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
         "aprendizaje_muestras_por_mercado": learning_samples,
+        "aprendizaje_minimo_por_mercado": MIN_APRENDIZAJE_MERCADO,
+        "aprendizaje_corte": "capturado_en < fecha <= evaluado_en < prediccion_generada_en",
         "mercados_con_aprendizaje_disponible": learning_ready,
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),

@@ -7,6 +7,26 @@ import cerebro_independiente as cerebro
 
 
 class CerebroIndependienteTests(unittest.TestCase):
+    def test_learning_uses_only_known_unique_results(self):
+        cutoff = datetime(2026, 12, 27, tzinfo=timezone.utc)
+        def record(i, evaluated=None, captured=None, version=None):
+            kickoff = cutoff - timedelta(days=2)
+            return {"fixture_id": str(i), "mercado": "Más de 1.5 goles",
+                    "modelo_version": version or cerebro.VERSION, "resultado": 1,
+                    "probabilidad_base_cerebro": 70, "fecha": kickoff.isoformat(),
+                    "capturado_en": (captured or kickoff - timedelta(hours=1)).isoformat(),
+                    "evaluado_en": evaluated.isoformat() if evaluated else None}
+        valid = [record(i, cutoff - timedelta(days=1)) for i in range(20)]
+        rows = valid + [valid[0], record(21, cutoff), record(22, None),
+                        record(23, cutoff - timedelta(days=1), captured=cutoff),
+                        record(24, cutoff - timedelta(days=1), version="independiente_v3_sin_cuotas")]
+        self.assertEqual(cerebro.learning_coverage(rows, cutoff)["más de 1.5 goles"], 20)
+        probability, adjustment, sample = cerebro.learn_from_errors(70, "Más de 1.5 goles", cutoff, rows)
+        self.assertEqual(sample, 20)
+        self.assertGreater(adjustment, 0)
+        self.assertGreater(probability, 70)
+        self.assertEqual(cerebro.learn_from_errors(70, "Más de 1.5 goles", cutoff, valid[:19]), (70, 0.0, 19))
+
     def test_normalizer_reads_only_fresh_1xbet_snapshot(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         snapshot = {"ultima_ejecucion_en": "2026-12-17T11:59:00+00:00", "partidos": {"7": {
@@ -58,7 +78,9 @@ class CerebroIndependienteTests(unittest.TestCase):
             "mercado": "Más de 1.5 goles",
             "fecha": "2026-01-01T12:00:00+00:00",
             "probabilidad_base_cerebro": 70.0,
-        } for _ in range(25)]
+            "fixture_id": str(i), "capturado_en": "2026-01-01T11:00:00+00:00",
+            "evaluado_en": "2026-01-01T14:00:00+00:00",
+        } for i in range(25)]
         kickoff = datetime(2026, 2, 1, tzinfo=timezone.utc)
         adjusted, points, sample = cerebro.learn_from_errors(
             70.0, "Más de 1.5 goles", kickoff, previous
@@ -81,14 +103,20 @@ class CerebroIndependienteTests(unittest.TestCase):
             {"modelo_version": cerebro.VERSION, "resultado": 1,
              "mercado": "Más de 1.5 goles", "fecha": "2026-12-18T15:00:00+00:00"},
         ]
+        for i, row in enumerate(rows):
+            row.update(fixture_id=str(i), probabilidad_base_cerebro=70,
+                       capturado_en="2026-12-16T10:00:00+00:00",
+                       evaluado_en="2026-12-16T18:00:00+00:00")
         self.assertEqual(cerebro.learning_coverage(rows, now), {"más de 1.5 goles": 2})
 
     def test_learning_is_not_active_before_twenty_own_closed_results(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         rows = [{
             "modelo_version": cerebro.VERSION, "resultado": 1,
-            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00"
-        } for _ in range(19)]
+            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00",
+            "fixture_id": str(i), "probabilidad_base_cerebro": 70,
+            "capturado_en": "2026-12-16T11:00:00+00:00", "evaluado_en": "2026-12-16T14:00:00+00:00",
+        } for i in range(19)]
         coverage = cerebro.learning_coverage(rows, now)
         self.assertFalse(any(count >= 20 for count in coverage.values()))
 
