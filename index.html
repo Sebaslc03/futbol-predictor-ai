@@ -5034,8 +5034,26 @@ function mostrarCentroOportunidades(){
   // Actualizar estado/resultados de tarjetas archivadas sin borrar ninguna anterior.
   Object.entries(archivoOportunidades).forEach(([clave,guardada])=>{
     const actual=mapa.get(clave);
-    if(actual)archivoOportunidades[clave]={...guardada,...actual,_archivada:true};
-    else archivoOportunidades[clave]={...guardada,_archivada:true};
+    const codigoAnterior=String(guardada?._codigoEstado||guardada?.estado_fuente||"").toUpperCase();
+    const estadoVivoAnterior=["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"].includes(codigoAnterior);
+    if(actual){
+      archivoOportunidades[clave]={
+        ...guardada,...actual,_archivada:true,
+        // La marca de Telegram solo existe si el registro oficial actual la confirma.
+        _seguimientoTelegram:Boolean(actual._seguimientoTelegram),
+        _auditoriaMotor:Boolean(actual._auditoriaMotor),
+        _estadoFeedNoConfirmado:false
+      };
+    }else{
+      archivoOportunidades[clave]={
+        ...guardada,_archivada:true,
+        // No heredar una marca antigua de Telegram ni presentar como vivo un feed ausente.
+        _seguimientoTelegram:false,
+        _auditoriaMotor:false,
+        _enVivo:false,
+        _estadoFeedNoConfirmado:estadoVivoAnterior||Boolean(guardada?._enVivo)
+      };
+    }
   });
   try{localStorage.setItem(CLAVE_ARCHIVO_OPORTUNIDADES,JSON.stringify(archivoOportunidades));}catch(_){}
   mapa.clear();
@@ -5459,7 +5477,7 @@ function mostrarCentroOportunidades(){
       const fixture=partido?.fixture||{};
       const status=fixture.status||{};
       const codigo=String(status.short||o.estado_fuente||"").toUpperCase();
-      const tipo=tipoEstado(codigo,fixture.date);
+      const tipo=o._estadoFeedNoConfirmado?"desactualizados":tipoEstado(codigo,fixture.date);
       const goles=partido?.goals||{};
       const resultadoAutomatico=tipo==="finalizados"&&goles.home!=null&&goles.away!=null
         ?evaluarMercadoConMarcador(o,Number(goles.home),Number(goles.away)):null;
