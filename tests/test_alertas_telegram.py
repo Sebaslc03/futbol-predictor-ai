@@ -238,6 +238,7 @@ class AlertasTelegramTests(unittest.TestCase):
         self.assertEqual(self.seleccionar(cuotas=cuotas), [])
 
     def test_rechaza_probabilidad_no_finita_o_fuera_de_rango(self):
+        self.assertTrue(self.seleccionar([dict(self.base, probabilidad=100)]))
         for probabilidad in (float("nan"), float("inf"), float("-inf"), 101):
             with self.subTest(probabilidad=probabilidad):
                 self.assertEqual(self.seleccionar([dict(self.base, probabilidad=probabilidad)]), [])
