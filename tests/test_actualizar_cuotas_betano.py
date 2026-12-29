@@ -85,6 +85,24 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertFalse(fixtures["14"]["elegible_telegram"])
         self.assertEqual(fixtures["14"]["modo_captura"], "solo_referencia_72_168h")
 
+    def test_prioriza_partidos_con_cuota_guardada_antes_de_buscar_nuevos_en_misma_ventana(self):
+        fixtures = {
+            "31": {"fixture_id": 31, "fecha": (self.ahora + timedelta(hours=8)).isoformat(),
+                   "prioridad_horizonte_cuota": 0, "prioridad_cuota_compatible": True,
+                   "mercados_solicitados": ["Menos de 3.5 goles"]},
+            "32": {"fixture_id": 32, "fecha": (self.ahora + timedelta(hours=9)).isoformat(),
+                   "prioridad_horizonte_cuota": 0, "prioridad_cuota_compatible": True,
+                   "mercados_solicitados": ["Menos de 3.5 goles"]},
+        }
+        anteriores = {
+            "31": {"cuotas": {"Menos de 3.5 goles": {
+                "estado": "en_cuarentena", "cuota": 1.82, "bookmaker_id": 32,
+                "confirmada_en": (self.ahora - timedelta(hours=1)).isoformat(),
+            }}}
+        }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, self.ahora, limite=1)
+        self.assertEqual(list(lote), ["31"])
+
     def test_el_lote_prioriza_fixtures_sin_snapshot(self):
         fixtures = {
             str(i): {
