@@ -110,7 +110,8 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             unicos[key] = {**p, "_kickoff": kickoff, "_captured": captured}
 
     registros = list(unicos.values())
-    capturas = [p["_captured"] for p in registros if p["_captured"] is not None]
+    registros_con_timestamp = [p for p in registros if p["_captured"] is not None]
+    capturas = [p["_captured"] for p in registros_con_timestamp]
     # Un histórico sin capturas válidas también debe producir un diagnóstico:
     # significa cero antecedentes temporalmente demostrables, no un fallo del script.
     primera_captura = min(capturas) if capturas else None
@@ -277,7 +278,8 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
         "fuente": "datos/historico_resultados.json",
         "criterio_temporal": "disponibilidad de ambos lados por familia/campo y kickoff con zona horaria; antecedente solo si disponibilidad_campo < kickoff_objetivo y kickoff_antecedente < kickoff_objetivo",
         "primera_captura_estadistica_utc": primera_captura.isoformat() if primera_captura else None,
-        "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros),
+        "partidos_unicos_con_estadisticas_y_timestamps_validos": len(registros_con_timestamp),
+        "partidos_unicos_con_estadisticas_sin_timestamp_verificable": len(registros) - len(registros_con_timestamp),
         "fixtures_prioritarios_unicos_con_kickoff_valido": len(fixtures_prioritarios),
         "fixtures_prioritarios_con_estadisticas_objetivo": len(objetivos),
         "fixtures_prioritarios_sin_estadisticas_objetivo": len(
