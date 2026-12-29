@@ -41,6 +41,7 @@ class AuditoriaOfflineTests(unittest.TestCase):
 
     def test_cuota_baja_no_se_convierte_en_combo(self):
         pred, odds = snapshots(cuota=1.23)
+        pred["oportunidades"][0]["probabilidad"] = 100.0
         reporte = generar_reporte(pred, odds, AHORA)
         self.assertEqual(reporte["resumen"]["solo_registro_no_publicables"], 1)
         self.assertEqual(reporte["resumen"]["combos_sombra_completos"], 0)
