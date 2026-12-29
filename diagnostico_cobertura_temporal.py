@@ -107,7 +107,15 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             continue
         key = str(p["fixture_id"])
         if key not in unicos:
-            unicos[key] = {**p, "_kickoff": kickoff, "_captured": captured}
+            unicos[key] = {
+                **p,
+                "_kickoff": kickoff,
+                "_captured": captured,
+                "_disponibilidad_campo": {
+                    campo: fecha_disponibilidad_campo(p, campo)
+                    for campo in FAMILIAS
+                },
+            }
 
     registros = list(unicos.values())
     registros_con_timestamp = [p for p in registros if p["_captured"] is not None]
@@ -165,8 +173,8 @@ def diagnosticar(datos: dict[str, Any], ligas_prioritarias: dict[str, Any]) -> d
             # Solo observaciones capturadas estrictamente antes del kickoff objetivo.
             prev = [
                 p for p in registros
-                if fecha_disponibilidad_campo(p, campo) is not None
-                and fecha_disponibilidad_campo(p, campo) < kickoff
+                if p["_disponibilidad_campo"].get(campo) is not None
+                and p["_disponibilidad_campo"][campo] < kickoff
                 and p["_kickoff"] < kickoff
                 and p.get("fixture_id") != target.get("fixture_id")
                 and registro_valido(p, campo)
