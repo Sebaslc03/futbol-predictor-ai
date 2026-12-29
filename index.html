@@ -5425,9 +5425,16 @@ function mostrarCentroOportunidades(){
     const vigente=cuotaBetanoVigente(datoActual);
     const precio=Number(datoActual?.cuota);
     const prob=Number(guardada.probabilidad??guardada.prob);
-    const ev=vigente&&Number.isFinite(precio)&&Number.isFinite(prob)?(prob/100*precio-1)*100:-Infinity;
+    const ev=vigente&&Number.isFinite(precio)&&Number.isFinite(prob)?(prob/100*precio-1)*100:null;
+    const inicio=Date.parse(guardada.fecha||"");
+    const partido=partidosPorId.get(String(guardada.fixture_id));
+    const tipo=tipoEstado(String(partido?.fixture?.status?.short||"").toUpperCase(),partido?.fixture?.date);
+    const cumpleFiltros=esOportunidadValidadaVortex(guardada)&&Number.isFinite(prob)&&prob>=65&&
+      Number.isFinite(inicio)&&inicio>ahora&&inicio<=ahora+72*60*60*1000&&
+      tipo!=="vivos"&&tipo!=="finalizados"&&tipo!=="desactualizados";
+    const sigueVigente=Boolean(cumpleFiltros&&vigente&&Number.isFinite(precio)&&precio>=1.50&&Number.isFinite(ev)&&ev>=3);
     archivoBandejaBetano[clave]={...guardada,dato:datoActual||guardada.dato,precio:Number.isFinite(precio)?precio:Number(guardada.precio),
-      prob,ev,vigente:Boolean(vigente&&precio>=1.50&&ev>=3),requiereReconfirmacion:!(vigente&&precio>=1.50&&ev>=3)};
+      prob,ev,vigente:sigueVigente,requiereReconfirmacion:!sigueVigente};
   });
   try{localStorage.setItem(CLAVE_BANDEJA_BETANO,JSON.stringify(archivoBandejaBetano));}catch(error){console.warn("No se pudo guardar la bandeja Betano en este navegador:",error);}
   const oportunidadesGuardadasBetano=Object.values(archivoBandejaBetano)
@@ -5477,7 +5484,7 @@ function mostrarCentroOportunidades(){
           '<div class="meta">'+(o.vigente?'CONFIRMADA · EN ESPERA DE COMBO · NO ENVIADA':'GUARDADA · REQUIERE RECONFIRMACIÓN · NO ELEGIBLE')+'</div>'+
           '<h3>'+escapar(o.local||"Local")+' vs '+escapar(o.visitante||"Visitante")+'</h3>'+
           '<div class="mercado">'+escapar(o.mercado||"Mercado")+'</div>'+
-          '<div class="probabilidad">'+o.prob.toFixed(1)+'%</div>'+
+          '<div class="probabilidad">'+(Number.isFinite(Number(o.prob))?Number(o.prob).toFixed(1)+'%':'—')+'</div>'+
           '<div class="meta">'+escapar(o.liga||"Competición")+' · Inicio: '+escapar(fechaHora(o.fecha))+'</div>'+
           '<div class="meta">Última cuota guardada: <strong>@'+(Number.isFinite(Number(o.precio))?Number(o.precio).toFixed(2):'—')+'</strong> · EV: <strong>'+(Number.isFinite(Number(o.ev))?Number(o.ev).toFixed(1)+'%':'—')+'</strong></div>'+
           '<div class="meta">Última confirmación: '+escapar(fechaConfirmacion)+' · '+(o.vigente?'Vigente (máx. 60 min)':'No vigente: debe reconfirmarse')+'</div>'+
