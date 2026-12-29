@@ -32,6 +32,14 @@ class DashboardLiquidacionRegressionTests(unittest.TestCase):
         self.assertIn('o._estadoFeedNoConfirmado?"desactualizados":tipoEstado(codigo,fixture.date)', self.html)
 
 
+    def test_unpriced_pending_opportunities_are_hidden_from_main_panel(self):
+        start = self.html.index("const auxiliaresPlegados=")
+        end = self.html.index(";\n  if(!totalTarjetas)", start)
+        panel = self.html[start:end]
+        self.assertNotIn("Oportunidades sin cuota válida ·", panel)
+        self.assertIn("Oportunidades confirmadas ·", panel)
+        self.assertIn("bloqueOportunidadesConfirmadas", panel)
+
     def test_active_cards_exclude_old_archives_and_keep_them_only_for_history(self):
         self.assertIn("No rehidratar el archivo local en el panel activo", self.html)
         self.assertNotIn("[...tarjetasArchivadasLocales,...tarjetasTelegramOficiales", self.html)
