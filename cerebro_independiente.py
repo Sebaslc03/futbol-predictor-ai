@@ -32,14 +32,26 @@ PROB_MIN = 65.0
 CUOTA_MAX_EDAD_MIN = 10
 MIN_EV = 0.03
 MERCADOS_SIN_CUOTAS = ("Más de 1.5 goles", "Más de 2.5 goles", "Menos de 3.5 goles")
+# Mercados estadísticos: solo se generan cuando hay muestra suficiente de ambos
+# equipos y del historial de la competición. Cada línea aprende por separado.
+MERCADOS_ESTADISTICOS_SIN_CUOTAS = (
+    "Más de 7.5 córners", "Más de 8.5 córners", "Más de 9.5 córners",
+    "Más de 2.5 tarjetas amarillas", "Más de 3.5 tarjetas amarillas",
+    "Más de 0.5 tarjetas rojas",
+    "Más de 6.5 tiros a puerta", "Más de 7.5 tiros a puerta",
+    "Más de 18.5 tiros totales", "Más de 20.5 tiros totales",
+    "Más de 22.5 faltas",
+)
+F_EN_DIRECTO = DATA / "en_directo.json"
+MAX_OBSERVACIONES_TEMPORALES = 15000
 MAX_DIA = 12
 MAX_FIXTURE = 2
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
 CAMPOS = {
     "goles": "goles",
     "córner": "corners", "corner": "corners",
-    "tarjeta amarilla": "amarillas", "amarilla": "amarillas",
-    "tarjeta roja": "rojas", "roja": "rojas",
+    "tarjetas amarillas": "amarillas", "tarjeta amarilla": "amarillas", "amarilla": "amarillas",
+    "tarjetas rojas": "rojas", "tarjeta roja": "rojas", "roja": "rojas",
     "disparo a puerta": "tiros_arco", "disparos a puerta": "tiros_arco", "tiros a puerta": "tiros_arco",
     "tiros totales": "tiros_totales", "tiro total": "tiros_totales",
     "falta": "faltas", "faltas": "faltas",
@@ -403,6 +415,70 @@ def normalizar_cuotas_1xbet(snapshot, now):
     return resultado
 
 
+def capturar_observaciones_temporales(previous, now):
+    """Guarda cambios reales pre/durante/post partido sin inventar estadísticas.
+
+    La clave de deduplicación usa estado, minuto, marcador y estadísticas; solo
+    se agrega una observación cuando hay un cambio verificable.
+    """
+    source = load(F_EN_DIRECTO, {}) or {}
+    rows = source.get("partidos", []) if isinstance(source, dict) else []
+    history = list(previous) if isinstance(previous, list) else []
+    seen = {
+        str(item.get("firma")) for item in history
+        if isinstance(item, dict) and item.get("firma")
+    }
+    added = 0
+    for match in rows if isinstance(rows, list) else []:
+        if not isinstance(match, dict):
+            continue
+        fixture = match.get("fixture") or {}
+        fixture_id = fixture.get("id")
+        if fixture_id is None:
+            continue
+        status = fixture.get("status") or {}
+        teams = match.get("teams") or {}
+        goals = match.get("goals") or {}
+        stats = extract_stats(match)
+        events = match.get("events") if isinstance(match.get("events"), list) else []
+        lineups = match.get("lineups") if isinstance(match.get("lineups"), list) else []
+        signature_data = {
+            "fixture_id": str(fixture_id),
+            "estado": str(status.get("short") or ""),
+            "minuto": status.get("elapsed"),
+            "goles_local": goals.get("home"),
+            "goles_visitante": goals.get("away"),
+            "estadisticas": stats,
+            "eventos": len(events),
+            "alineaciones": len(lineups),
+        }
+        signature = json.dumps(signature_data, sort_keys=True, ensure_ascii=False)
+        if signature in seen:
+            continue
+        seen.add(signature)
+        history.append({
+            "firma": signature,
+            "fixture_id": str(fixture_id),
+            "observado_en": now.isoformat(),
+            "fecha_partido": fixture.get("date"),
+            "estado": signature_data["estado"],
+            "minuto": signature_data["minuto"],
+            "marcador": {"local": goals.get("home"), "visitante": goals.get("away")},
+            "equipos": {
+                "local": (teams.get("home") or {}).get("name"),
+                "visitante": (teams.get("away") or {}).get("name"),
+            },
+            "estadisticas": stats,
+            "eventos_registrados": len(events),
+            "alineaciones_registradas": len(lineups),
+            "tipo_observacion": "en_directo" if signature_data["estado"] not in {"NS", "TBD", ""} else "previa",
+            "fuente": "datos/en_directo.json",
+        })
+        added += 1
+    history.sort(key=lambda item: item.get("observado_en") or "")
+    return history[-MAX_OBSERVACIONES_TEMPORALES:], added
+
+
 def construir_contexto_jugadores(fixture, indice_temporada, datos_fixtures):
     """Adjunta contexto verificable; nunca altera la probabilidad."""
     contexto = contexto_jugadores.contexto_para_partido(
@@ -558,6 +634,12 @@ def resolve_old(records, results):
             p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
             p["estado_partido"] = result.get("estado")
             p["fuente_resultado"] = "resultado_real"
+            p["resultado_real"] = {
+                "goles_local": result.get("goles_local"),
+                "goles_visitante": result.get("goles_visitante"),
+                "estadisticas": result.get("estadisticas"),
+                "estado": result.get("estado"),
+            }
 
 
 def independent_captures_today(rows, today):
@@ -663,7 +745,7 @@ def run():
             for lado in ("local", "visitante")
         )
         counters["fixtures_con_estadisticas_ambos_equipos"] += int(bool(ambos_con_stats))
-        for market in MERCADOS_SIN_CUOTAS:
+        for market in (*MERCADOS_SIN_CUOTAS, *MERCADOS_ESTADISTICOS_SIN_CUOTAS):
             counters["mercados_revisados"] += 1
             parsed = parse_market(market)
             if not parsed:
@@ -760,8 +842,11 @@ def run():
     learning_samples = learning_coverage(independent, now)
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= MIN_APRENDIZAJE)
     functional_status = estado_funcional(counters)
+    observaciones, observaciones_nuevas = capturar_observaciones_temporales(
+        state.get("observaciones_temporales", []), now
+    )
     summary = {
-        "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
+        "estado": "NÉBULA AI INDEPENDIENTE V4 · APRENDIZAJE MULTIMERCADO Y TEMPORAL",
         "modelo_version_actual": VERSION,
         "estado_funcional": functional_status,
         "independiente": True, "capturadas": len(independent_all),
@@ -784,7 +869,15 @@ def run():
             p.get("resultado") is None for p in independent_all
         ),
         "modo_sin_cuotas": True,
-        "mercados_evaluados": list(MERCADOS_SIN_CUOTAS),
+        "mercados_evaluados": list((*MERCADOS_SIN_CUOTAS, *MERCADOS_ESTADISTICOS_SIN_CUOTAS)),
+        "mercados_goles": list(MERCADOS_SIN_CUOTAS),
+        "mercados_estadisticos": list(MERCADOS_ESTADISTICOS_SIN_CUOTAS),
+        "observaciones_temporales_totales": len(observaciones),
+        "observaciones_temporales_nuevas_ejecucion": observaciones_nuevas,
+        "observaciones_por_fixture": len({x.get("fixture_id") for x in observaciones}),
+        "aprendizaje_por_mercado_independiente": True,
+        "aprendizaje_contexto_jugadores_aplicado": False,
+        "motivo_contexto_no_aplicado": "Se registra alineación, bajas y rendimiento individual; el impacto en probabilidad requiere calibración histórica específica.",
         "diagnostico_filtros": counters,
     }
     output = {
@@ -798,6 +891,7 @@ def run():
                     "cuotas_utilizadas": False,
                     "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
+        "observaciones_temporales": observaciones,
     }
     temp = F_SALIDA.with_suffix(".tmp")
     temp.write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
