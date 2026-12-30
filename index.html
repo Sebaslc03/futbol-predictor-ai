@@ -7100,7 +7100,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
   if(el("nebulaAprendizajeBarra"))el("nebulaAprendizajeBarra").setAttribute("aria-valuenow",String(Math.round(avanceAprendizaje)));
   if(el("nebulaAprendizajeDetalle"))el("nebulaAprendizajeDetalle").textContent=objetivoAprendizaje?fmt(muestrasValidas)+" / "+fmt(objetivoAprendizaje)+" muestras válidas · "+mercadosListos+" / "+totalMercados+" mercados con al menos 15 resultados propios. No representa precisión ni rentabilidad.":"Esperando mercados y resultados propios para calcular el avance.";
   let partidosEnDirecto=new Map();
-  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
+  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")});document.querySelectorAll(".nebula-tarjeta-metrica[data-fixture-id]").forEach(n=>{if(n.dataset.final!=="1")n.textContent="Estadística en vivo no disponible"})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
   const actualizarEstadosVisibles=()=>{
    document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
@@ -7112,11 +7112,11 @@ window.addEventListener("pageshow",actualizarAlVolver);
   const claveOculta=p=>[p.fixture_id,p.mercado,p.modelo_version,p.capturado_en].join("|");
   let ocultas=new Set();try{ocultas=new Set(JSON.parse(localStorage.getItem("nebulaTarjetasOcultasV1")||"[]"))}catch(_){}
   const metricas={"goles":"goles","córners":"corners","tarjetas amarillas":"amarillas","tarjetas rojas":"rojas","tiros a puerta":"tiros_arco","tiros totales":"tiros_totales","faltas":"faltas"};
-  const normalizarMetrica=x=>String(x||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+  const normalizarMetrica=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
   const definirMetricaNebula=p=>{
    const m=normalizarMetrica(p.mercado),campo=Object.keys(metricas).find(k=>m.includes(normalizarMetrica(k)));
    if(!campo)return null;
-   const linea=Number((m.match(/(\\d+(?:[.,]\\d+)?)/)||[])[1]?.replace(",",".")),lado=m.includes(" del local")||m.includes(" local")?"local":m.includes(" del visitante")||m.includes(" visitante")?"visitante":"total";
+   const linea=Number((m.match(/(\d+(?:[.,]\d+)?)/)||[])[1]?.replace(",",".")),lado=m.includes(" del local")||m.includes(" local")?"local":m.includes(" del visitante")||m.includes(" visitante")?"visitante":"total";
    const over=m.includes("mas de")||m.includes("over")||m.includes("mayor que"),under=m.includes("menos de")||m.includes("under")||m.includes("menor que");
    const api=({goles:"GOALS",corners:"Corner Kicks",amarillas:"Yellow Cards",rojas:"Red Cards",tiros_arco:"Shots on Goal",tiros_totales:"Total Shots",faltas:"Fouls"})[metricas[campo]];
    return {campo,api,lado,linea:Number.isFinite(linea)?linea:null,objetivo:over&&Number.isFinite(linea)?Math.floor(linea)+1:null,maximo:under&&Number.isFinite(linea)?Math.floor(linea):null};
@@ -7238,9 +7238,9 @@ window.addEventListener("pageshow",actualizarAlVolver);
  const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  const liveMap=new Map();
- const normalizar=t=>String(t||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+ const normalizar=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const definirMercado=p=>{
-  const m=normalizar(p.mercado),linea=Number((m.match(/(\\d+(?:[.,]\\d+)?)/)||[])[1]?.replace(",","."));
+  const m=normalizar(p.mercado),linea=Number((m.match(/(\d+(?:[.,]\d+)?)/)||[])[1]?.replace(",","."));
   let tipo=null,api=null;
   if(m.includes("tiros totales")||m.includes("disparos totales")){tipo="Tiros totales";api="Total Shots"}
   else if(m.includes("tiros al arco")||m.includes("tiros a puerta")||m.includes("disparos a puerta")||m.includes("tiros a porteria")){tipo="Tiros al arco";api="Shots on Goal"}
