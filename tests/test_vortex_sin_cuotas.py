@@ -80,6 +80,8 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         filas = {p["mercado"]: p for p in salida["pronosticos"]}
         self.assertEqual(filas["Más de 8.5 córners"]["resultado"], 1)
         self.assertEqual(filas["Más de 20.5 tiros totales"]["resultado"], 1)
+        self.assertEqual(filas["Más de 8.5 córners"]["resultado_real"]["estadisticas"]["local"]["corners"], 6)
+        self.assertEqual(filas["Más de 8.5 córners"]["resultado_real"]["estadisticas"]["visitante"]["corners"], 4)
         self.assertEqual(salida["resumen"]["evaluados"], 2)
 
     def test_no_duplica_y_conserva_resultados_cerrados(self):
@@ -93,6 +95,7 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         second = sombra.construir_registro(fuente, first, self.ahora)
         self.assertEqual(len(second["pronosticos"]), 1)
         self.assertEqual(second["pronosticos"][0]["resultado"], 1)
+        self.assertEqual(second["pronosticos"][0].get("resultado_real"), first["pronosticos"][0].get("resultado_real"))
         self.assertEqual(second["resumen"]["aciertos"], 1)
         self.assertEqual(second["resumen"]["nuevos_en_ejecucion"], 0)
 
