@@ -61,9 +61,11 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         oportunidades[0]["validacion_predictiva_activa"] = True
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
         meta = fixtures["30"]
-        self.assertEqual(set(meta["mercados_solicitados"]), set(mercados))
+        self.assertEqual(set(meta["mercados_solicitados"]), set(mercados) - {mercados[4], mercados[7]})
+        self.assertNotIn(mercados[4], meta["mercados_solicitados"])
+        self.assertNotIn(mercados[7], meta["mercados_solicitados"])
         self.assertEqual(set(meta["familias_mercado"]), {
-            "goles", "ambos_marcan", "resultado", "corners", "tarjetas", "disparos", "faltas",
+            "goles", "ambos_marcan", "resultado", "corners", "disparos",
         })
         self.assertEqual(meta["mercados_validados_para_publicacion"], [mercados[0]])
 
