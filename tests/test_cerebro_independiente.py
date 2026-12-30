@@ -537,6 +537,89 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(second[0]["tipo_observacion"], "en_directo")
         self.assertEqual(second[0]["alineaciones_registradas"], 1)
 
+    def test_resolve_old_persists_actual_market_stats_when_settling(self):
+        from unittest.mock import patch
+
+        predictions = [{
+            "fixture_id": "9001",
+            "mercado": "Más de 8.5 córners",
+            "resultado": None,
+        }]
+        result = {
+            "estado": "FT",
+            "goles_local": 2,
+            "goles_visitante": 1,
+            "estadisticas": {
+                "por_equipo": {
+                    "local": {"corners": 6},
+                    "visitante": {"corners": 4},
+                }
+            },
+        }
+        with patch.object(cerebro.seguimiento, "evaluar", return_value=True):
+            cerebro.resolve_old(predictions, {"9001": result})
+
+        self.assertEqual(predictions[0]["resultado"], 1)
+        self.assertEqual(predictions[0]["resultado_real"]["goles_local"], 2)
+        self.assertEqual(
+            predictions[0]["resultado_real"]["estadisticas"]["por_equipo"]["local"]["corners"],
+            6,
+        )
+        self.assertEqual(
+            predictions[0]["resultado_real"]["estadisticas"]["por_equipo"]["visitante"]["corners"],
+            4,
+        )
+
+    def test_resolve_old_backfills_stats_without_changing_saved_result(self):
+        from unittest.mock import patch
+
+        predictions = [{
+            "fixture_id": "9002",
+            "mercado": "Más de 8.5 córners",
+            "resultado": 1,
+            "evaluado_en": "2026-12-29T18:00:00+00:00",
+        }]
+        result = {
+            "estado": "FT",
+            "goles_local": 2,
+            "goles_visitante": 1,
+            "estadisticas": {
+                "por_equipo": {
+                    "local": {"corners": 6},
+                    "visitante": {"corners": 4},
+                }
+            },
+        }
+        with patch.object(cerebro.seguimiento, "evaluar", return_value=True):
+            cerebro.resolve_old(predictions, {"9002": result})
+
+        self.assertEqual(predictions[0]["resultado"], 1)
+        self.assertEqual(predictions[0]["evaluado_en"], "2026-12-29T18:00:00+00:00")
+        self.assertEqual(
+            predictions[0]["resultado_real"]["estadisticas"]["por_equipo"]["local"]["corners"],
+            6,
+        )
+
+    def test_resolve_old_does_not_overwrite_a_different_saved_result(self):
+        from unittest.mock import patch
+
+        predictions = [{
+            "fixture_id": "9003",
+            "mercado": "Más de 8.5 córners",
+            "resultado": 1,
+        }]
+        result = {
+            "estado": "FT",
+            "goles_local": 2,
+            "goles_visitante": 1,
+            "estadisticas": {"por_equipo": {"local": {"corners": 6}, "visitante": {"corners": 4}}},
+        }
+        with patch.object(cerebro.seguimiento, "evaluar", return_value=False):
+            cerebro.resolve_old(predictions, {"9003": result})
+
+        self.assertEqual(predictions[0]["resultado"], 1)
+        self.assertNotIn("resultado_real", predictions[0])
+
 
 if __name__ == "__main__":
     unittest.main()
