@@ -413,6 +413,17 @@ def construir_contexto_jugadores(fixture, indice_temporada, datos_fixtures):
     return {**contexto, "impacto_en_probabilidad": "no_aplicado",
             "motivo": "Sin calibración histórica del impacto individual."}
 
+def evaluar_elegibilidad_combo(probabilidad_pct, cuota, estado_cuota):
+    """Solo habilita combos con probabilidad >=65% y cuota fresca confirmada >=1.50."""
+    probability = number(probabilidad_pct)
+    price = number(cuota)
+    return bool(
+        probability is not None and probability >= PROB_MIN
+        and str(estado_cuota or "").strip().casefold() == "confirmada"
+        and price is not None and price >= CUOTA_MIN
+    )
+
+
 def valor_esperado(probabilidad_pct, cuota):
     """EV unitario expresado como decimal; 0.03 equivale a +3%."""
     if probabilidad_pct is None or cuota is None:
@@ -621,9 +632,11 @@ def run():
                 base_probability_pct, market, fixture["kickoff"],
                 [p for p in current.values() if p.get("modelo_version") == VERSION], observed_at=now
             )
-            if probability_pct < PROB_MIN:
+            cumple_probabilidad_combo = probability_pct >= PROB_MIN
+            if not cumple_probabilidad_combo:
+                # Se conserva en el registro experimental para aprender también de
+                # probabilidades inferiores al umbral; nunca será elegible para combo.
                 counters["probabilidad_inferior_65"] += 1
-                continue
             pid = f"{VERSION}:{fixture['fixture_id']}:{market.casefold()}"
             if pid in current:
                 counters["duplicados"] += 1
@@ -643,7 +656,14 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
+                "cumple_probabilidad_minima_combo": cumple_probabilidad_combo,
+                "cuota_minima_combo": CUOTA_MIN,
                 "cuota_casa": None, "valor_esperado_pct": None, "casa_cuotas": None, "cuota_confirmada_en": None,
+                "elegible_combo": False,
+                "motivo_no_elegible_combo": (
+                    "cuota_no_confirmada" if cumple_probabilidad_combo
+                    else "probabilidad_inferior_65"
+                ),
                 "capturado_en": now.isoformat(), "resultado": None, "evaluado_en": None,
                 "estado_partido": "NS", "modo": "PREDICCION_SIN_CUOTAS", "modelo_version": VERSION,
                 "modelo_fuente": "historico_resultados + partidos + estadisticas verificadas",
