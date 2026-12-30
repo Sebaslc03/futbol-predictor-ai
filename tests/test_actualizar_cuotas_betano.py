@@ -23,6 +23,19 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
+    def test_mapear_tarjetas_y_faltas_solo_en_mercados_generales_inequivocos(self):
+        self.assertEqual(cuotas.mapear_mercado("Total Cards", "Over 3.5"), "Más de 3.5 tarjetas totales")
+        self.assertEqual(cuotas.mapear_mercado("Total Yellow Cards", "Under 4.5"), "Menos de 4.5 tarjetas amarillas")
+        self.assertEqual(cuotas.mapear_mercado("Total Fouls", "Over 21.5"), "Más de 21.5 faltas totales")
+        self.assertIsNone(cuotas.mapear_mercado("Team Total Cards", "Over 1.5"))
+        self.assertIsNone(cuotas.mapear_mercado("Fouls Committed Interval", "Over 4.5"))
+
+    def test_tarjetas_y_faltas_genericas_son_cotizables_sin_mezclar_subtipos(self):
+        self.assertTrue(cuotas.mercado_cotizable("Más de 3.5 tarjetas totales"))
+        self.assertTrue(cuotas.mercado_cotizable("Menos de 4.5 tarjetas amarillas"))
+        self.assertTrue(cuotas.mercado_cotizable("Más de 21.5 faltas totales"))
+        self.assertFalse(cuotas.mercado_cotizable("Más de 2.5 tarjetas rojas"))
+
     def test_incluye_analisis_no_validado_sin_habilitar_publicacion(self):
         oportunidades = [
             self.oportunidad(1),
@@ -61,11 +74,11 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         oportunidades[0]["validacion_predictiva_activa"] = True
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
         meta = fixtures["30"]
-        self.assertEqual(set(meta["mercados_solicitados"]), set(mercados) - {mercados[4], mercados[7]})
-        self.assertNotIn(mercados[4], meta["mercados_solicitados"])
+        self.assertEqual(set(meta["mercados_solicitados"]), set(mercados) - {mercados[7]})
+        self.assertIn(mercados[4], meta["mercados_solicitados"])
         self.assertNotIn(mercados[7], meta["mercados_solicitados"])
         self.assertEqual(set(meta["familias_mercado"]), {
-            "goles", "ambos_marcan", "resultado", "corners", "disparos",
+            "goles", "ambos_marcan", "resultado", "corners", "disparos", "tarjetas",
         })
         self.assertEqual(meta["mercados_validados_para_publicacion"], [mercados[0]])
 
