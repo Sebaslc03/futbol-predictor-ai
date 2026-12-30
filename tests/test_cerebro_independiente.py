@@ -306,7 +306,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         }}
         cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
         self.assertTrue(predictions[0]["elegible_combo"])
-        self.assertEqual(predictions[0]["ev_estimado"], 0.05)
+        self.assertAlmostEqual(predictions[0]["ev_estimado"], 0.05)
         self.assertFalse(predictions[1]["elegible_combo"])
         self.assertEqual(predictions[1]["motivo_no_elegible_combo"], "probabilidad_inferior_65")
         self.assertFalse(predictions[2]["elegible_combo"])
