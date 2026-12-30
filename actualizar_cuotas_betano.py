@@ -100,13 +100,29 @@ def mapear_mercado(nombre, valor):
             return f"{lado} de {linea} córners{sufijo}"
 
         # Tiros totales y tiros a puerta: únicamente mercados de partido.
-        if n in {"total shots", "total shots (over/under)", "shots total"}:
+        if n in {
+            "total shots", "total shots (over/under)", "shots total",
+            "total shots over/under",
+        }:
             return f"{lado} de {linea} tiros totales"
         if n in {"total shotongoal", "total shots on target", "total shots on goal"}:
             return f"{lado} de {linea} disparos a puerta"
 
-        # No mapear Cards Over/Under ni Team Total Cards a amarillas:
-        # la fuente no distingue necesariamente amarillas de rojas.
+        # Tarjetas: separar el total genérico del total de amarillas.
+        # No convertir mercados de equipo ni de tarjetas rojas en totales del partido.
+        if n in {"total cards", "cards over/under", "total cards over/under"}:
+            return f"{lado} de {linea} tarjetas totales"
+        if n in {
+            "total yellow cards", "yellow cards over/under",
+            "total yellow cards over/under",
+        }:
+            return f"{lado} de {linea} tarjetas amarillas"
+
+        # Faltas: aceptar solo mercados explícitos del total del partido.
+        if n in {"total fouls", "fouls over/under", "total fouls over/under"}:
+            return f"{lado} de {linea} faltas totales"
+
+        # No mapear mercados de equipo, jugador, intervalos o periodos.
         return None
 
     if n in {"match winner", "fulltime result", "1x2"}:
@@ -331,6 +347,8 @@ def mercado_cotizable(mercado):
         r"(?:Más|Menos) de \d+(?:\.\d+)? goles",
         r"(?:Más|Menos) de \d+(?:\.\d+)? córners(?: del (?:local|visitante))?",
         r"(?:Más|Menos) de \d+(?:\.\d+)? (?:tiros totales|disparos a puerta)",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? tarjetas (?:totales|amarillas)",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? faltas totales",
     )
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
