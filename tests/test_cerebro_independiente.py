@@ -497,3 +497,46 @@ class CerebroIndependienteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_multimercado_estadistico_incluye_corners_tarjetas_tiros_y_faltas(self):
+        self.assertIn("Más de 8.5 córners", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
+        self.assertIn("Más de 3.5 tarjetas amarillas", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
+        self.assertIn("Más de 7.5 tiros a puerta", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
+        self.assertIn("Más de 20.5 tiros totales", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
+        self.assertIn("Más de 22.5 faltas", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
+        self.assertEqual(cerebro.parse_market("Más de 8.5 córners")[2:], ("corners", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 3.5 tarjetas amarillas")[2:], ("amarillas", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 0.5 tarjetas rojas")[2:], ("rojas", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 7.5 tiros a puerta")[2:], ("tiros_arco", "partido"))
+        self.assertEqual(cerebro.parse_market("Más de 22.5 faltas")[2:], ("faltas", "partido"))
+
+    def test_captura_temporal_guarda_cambios_y_no_duplica_snapshot(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from datetime import datetime, timezone
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "en_directo.json"
+            source.write_text(json.dumps({"partidos": [{
+                "fixture": {"id": 900, "date": "2026-12-30T20:00:00+00:00",
+                            "status": {"short": "2H", "elapsed": 55}},
+                "teams": {"home": {"name": "Local"}, "away": {"name": "Visitante"}},
+                "goals": {"home": 1, "away": 0},
+                "events": [{"type": "Goal"}],
+                "lineups": [{"team": {"id": 1}}],
+            }]}), encoding="utf-8")
+            now = datetime(2026, 12, 30, 21, 0, tzinfo=timezone.utc)
+            with patch.object(cerebro, "F_EN_DIRECTO", source):
+                first, added = cerebro.capturar_observaciones_temporales([], now)
+                second, added_again = cerebro.capturar_observaciones_temporales(first, now)
+
+        self.assertEqual(added, 1)
+        self.assertEqual(added_again, 0)
+        self.assertEqual(len(second), 1)
+        self.assertEqual(second[0]["fixture_id"], "900")
+        self.assertEqual(second[0]["minuto"], 55)
+        self.assertEqual(second[0]["tipo_observacion"], "en_directo")
+        self.assertEqual(second[0]["alineaciones_registradas"], 1)
