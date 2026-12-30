@@ -657,23 +657,33 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
 
 def resolve_old(records, results):
     for p in records:
-        if p.get("resultado") in (0, 1):
-            continue
         result = results.get(str(p.get("fixture_id")))
         if not result or result.get("estado") not in {"FT", "AET", "PEN", "AWD", "WO"}:
             continue
+        ya_cerrado = p.get("resultado") in (0, 1)
+        # Los resultados antiguos también necesitan conservar las estadísticas
+        # reales para que el historial de tarjetas pueda mostrar el conteo final.
+        if ya_cerrado and p.get("resultado_real"):
+            continue
         hit = seguimiento.evaluar(p.get("mercado"), result)
-        if isinstance(hit, bool):
+        if not isinstance(hit, bool):
+            continue
+        if ya_cerrado:
+            # Nunca reescribir un resultado histórico distinto: solo completar
+            # sus datos reales cuando la evaluación coincide con lo ya guardado.
+            if int(hit) != p.get("resultado"):
+                continue
+        else:
             p["resultado"] = int(hit)
             p["evaluado_en"] = datetime.now(timezone.utc).isoformat()
-            p["estado_partido"] = result.get("estado")
-            p["fuente_resultado"] = "resultado_real"
-            p["resultado_real"] = {
-                "goles_local": result.get("goles_local"),
-                "goles_visitante": result.get("goles_visitante"),
-                "estadisticas": result.get("estadisticas"),
-                "estado": result.get("estado"),
-            }
+        p["estado_partido"] = result.get("estado")
+        p["fuente_resultado"] = "resultado_real"
+        p["resultado_real"] = {
+            "goles_local": result.get("goles_local"),
+            "goles_visitante": result.get("goles_visitante"),
+            "estadisticas": result.get("estadisticas"),
+            "estado": result.get("estado"),
+        }
 
 
 def independent_captures_today(rows, today):
