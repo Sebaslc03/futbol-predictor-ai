@@ -415,7 +415,7 @@ def normalizar_cuotas_1xbet(snapshot, now):
     return resultado
 
 
-def capturar_observaciones_temporales(previous, now):
+def capturar_observaciones_temporales(previous, now, fixtures=None, context_by_fixture=None):
     """Guarda cambios reales pre/durante/post partido sin inventar estadísticas.
 
     La clave de deduplicación usa estado, minuto, marcador y estadísticas; solo
@@ -473,6 +473,40 @@ def capturar_observaciones_temporales(previous, now):
             "alineaciones_registradas": len(lineups),
             "tipo_observacion": "en_directo" if signature_data["estado"] not in {"NS", "TBD", ""} else "previa",
             "fuente": "datos/en_directo.json",
+        })
+        added += 1
+    # Captura también el contexto previo disponible por fixture: alineaciones,
+    # suplentes, bajas y estadísticas individuales. Los estados no consultados
+    # permanecen explícitos; nunca se convierten en ausencias confirmadas.
+    for fixture in fixtures or []:
+        if not isinstance(fixture, dict):
+            continue
+        fixture_id = str(fixture.get("fixture_id") or "")
+        if not fixture_id:
+            continue
+        context = (context_by_fixture or {}).get(fixture_id) or {}
+        signature_data = {
+            "fixture_id": fixture_id,
+            "tipo": "previa",
+            "fecha": fixture.get("fecha"),
+            "contexto_jugadores": context,
+        }
+        signature = json.dumps(signature_data, sort_keys=True, ensure_ascii=False)
+        if signature in seen:
+            continue
+        seen.add(signature)
+        history.append({
+            "firma": signature,
+            "fixture_id": fixture_id,
+            "observado_en": now.isoformat(),
+            "fecha_partido": fixture.get("fecha"),
+            "estado": fixture.get("estado") or "NS",
+            "minuto": None,
+            "marcador": None,
+            "equipos": {"local": fixture.get("local"), "visitante": fixture.get("visitante")},
+            "contexto_jugadores": context,
+            "tipo_observacion": "previa",
+            "fuente": "datos_jugadores.json + estadisticas_jugadores_temporada.json",
         })
         added += 1
     history.sort(key=lambda item: item.get("observado_en") or "")
@@ -843,7 +877,7 @@ def run():
     learning_ready = sorted(market for market, count in learning_samples.items() if count >= MIN_APRENDIZAJE)
     functional_status = estado_funcional(counters)
     observaciones, observaciones_nuevas = capturar_observaciones_temporales(
-        state.get("observaciones_temporales", []), now
+        state.get("observaciones_temporales", []), now, fixtures, contexto_por_fixture
     )
     summary = {
         "estado": "NÉBULA AI INDEPENDIENTE V4 · APRENDIZAJE MULTIMERCADO Y TEMPORAL",
