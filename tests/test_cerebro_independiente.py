@@ -495,10 +495,6 @@ class CerebroIndependienteTests(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_multimercado_estadistico_incluye_corners_tarjetas_tiros_y_faltas(self):
         self.assertIn("Más de 8.5 córners", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
         self.assertIn("Más de 3.5 tarjetas amarillas", cerebro.MERCADOS_ESTADISTICOS_SIN_CUOTAS)
@@ -540,3 +536,7 @@ if __name__ == "__main__":
         self.assertEqual(second[0]["minuto"], 55)
         self.assertEqual(second[0]["tipo_observacion"], "en_directo")
         self.assertEqual(second[0]["alineaciones_registradas"], 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
