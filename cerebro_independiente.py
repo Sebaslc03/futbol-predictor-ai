@@ -494,6 +494,18 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
         item["cuota_casa_actual"] = price if status == "confirmada" else None
         item["casa_cuotas"] = "1xBet"
         item["cuota_estado_actualizado_en"] = now.isoformat()
+        eligible = evaluar_elegibilidad_combo(
+            item.get("probabilidad_cerebro"), price, status
+        )
+        item["elegible_combo"] = eligible
+        if eligible:
+            item["motivo_no_elegible_combo"] = None
+        elif number(item.get("probabilidad_cerebro")) is None or number(item.get("probabilidad_cerebro")) < PROB_MIN:
+            item["motivo_no_elegible_combo"] = "probabilidad_inferior_65"
+        elif status != "confirmada":
+            item["motivo_no_elegible_combo"] = "cuota_no_confirmada"
+        else:
+            item["motivo_no_elegible_combo"] = "cuota_inferior_1_50"
 
 
 def resolve_old(records, results):
