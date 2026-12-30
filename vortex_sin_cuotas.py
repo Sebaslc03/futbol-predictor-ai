@@ -122,6 +122,12 @@ def resolver_resultados(pronosticos, historico, ahora):
             p["resultado"] = resultado
             p["evaluado_en"] = ahora.isoformat()
             p["fuente_resultado"] = "historico_resultados.json · resultado real API-Football"
+            p["resultado_real"] = {
+                "goles_local": real.get("goles_local"),
+                "goles_visitante": real.get("goles_visitante"),
+                "estadisticas": real.get("estadisticas"),
+                "estado": estado,
+            }
             evaluados += 1
         elif motivo == "SIN_ESTADISTICAS":
             sin_datos += 1
@@ -218,6 +224,10 @@ def construir_registro(fuente, anterior=None, ahora=None, historico=None):
                 fila["capturado_en"] = previo.get("capturado_en") or fila["capturado_en"]
                 fila["resultado"] = previo.get("resultado")
                 fila["evaluado_en"] = previo.get("evaluado_en")
+                fila["resultado_real"] = previo.get("resultado_real")
+                fila["resultado_estado"] = previo.get("resultado_estado")
+                fila["fuente_resultado"] = previo.get("fuente_resultado")
+                fila["estado_partido"] = previo.get("estado_partido")
             else:
                 nuevos += 1
             por_id[pid] = fila
