@@ -23,7 +23,7 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             "probabilidad_validada": validada,
         }
 
-    def test_solo_incluye_predicciones_validadas_y_cotizables_en_siete_dias(self):
+    def test_incluye_analisis_no_validado_sin_habilitar_publicacion(self):
         oportunidades = [
             self.oportunidad(1),
             self.oportunidad(2, validada=False),
@@ -33,7 +33,8 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             self.oportunidad(5, prob=64.9),
         ]
         fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
-        self.assertEqual(list(fixtures), ["1", "6"])
+        self.assertEqual(list(fixtures), ["1", "2", "6"])
+        self.assertEqual(fixtures["2"]["mercados_validados_para_publicacion"], [])
         self.assertEqual(fixtures["1"]["mercados_solicitados"], ["Menos de 3.5 goles"])
 
     def test_agrupa_varios_mercados_del_mismo_fixture(self):
@@ -47,6 +48,26 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
             set(fixtures["10"]["mercados_solicitados"]),
             {"Menos de 3.5 goles", "Más de 2.5 goles"},
         )
+
+    def test_radar_agrupa_todas_las_familias_sin_validarlas_automaticamente(self):
+        mercados = [
+            "Más de 2.5 goles", "Ambos marcan: Sí", "Doble oportunidad 1X",
+            "Más de 8.5 córners", "Más de 3.5 tarjetas amarillas",
+            "Más de 20.5 tiros totales", "Más de 7.5 disparos a puerta",
+            "Más de 24.5 faltas",
+        ]
+        oportunidades = [self.oportunidad(30, mercado=m, validada=False) for m in mercados]
+        oportunidades[0]["probabilidad_validada"] = True
+        oportunidades[0]["validacion_predictiva_activa"] = True
+        fixtures = cuotas.construir_fixtures_candidatos(oportunidades, self.ahora)
+        meta = fixtures["30"]
+        self.assertEqual(set(meta["mercados_solicitados"]), set(mercados) - {mercados[4], mercados[7]})
+        self.assertNotIn(mercados[4], meta["mercados_solicitados"])
+        self.assertNotIn(mercados[7], meta["mercados_solicitados"])
+        self.assertEqual(set(meta["familias_mercado"]), {
+            "goles", "ambos_marcan", "resultado", "corners", "disparos",
+        })
+        self.assertEqual(meta["mercados_validados_para_publicacion"], [mercados[0]])
 
     def test_prioriza_ventana_telegram_y_cuota_justa_compatible(self):
         cercano_compatible = self.oportunidad(11, horas=20, prob=76)

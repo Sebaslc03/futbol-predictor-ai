@@ -376,6 +376,26 @@ def fusionar_cuotas_con_historial(cuotas_anteriores, cuotas_nuevas, max_historia
     return fusionadas
 
 
+def familia_mercado(mercado):
+    """Agrupa mercados sin mezclar sus selecciones ni su validación."""
+    nombre = str(mercado or "").casefold()
+    if "córner" in nombre or "corner" in nombre:
+        return "corners"
+    if "tiro" in nombre or "disparo" in nombre:
+        return "disparos"
+    if "tarjeta" in nombre:
+        return "tarjetas"
+    if "falta" in nombre:
+        return "faltas"
+    if "ambos marcan" in nombre:
+        return "ambos_marcan"
+    if "doble oportunidad" in nombre or nombre in {"victoria local", "victoria visitante", "empate"}:
+        return "resultado"
+    if "gol" in nombre:
+        return "goles"
+    return "otros"
+
+
 def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, probabilidad_minima=65.0):
     """Reduce consultas a pronósticos validados, cotizables y próximos a comenzar."""
     ahora = fecha_utc(ahora)
@@ -384,7 +404,10 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
     fixtures = {}
     for item in oportunidades:
-        if not isinstance(item, dict) or item.get("probabilidad_validada") is not True:
+        # El radar investiga todos los mercados con probabilidad suficiente.
+        # La validación predictiva sigue siendo obligatoria en la capa de
+        # publicación; no se convierte una oportunidad de análisis en pick oficial.
+        if not isinstance(item, dict):
             continue
         try:
             probabilidad = float(item.get("probabilidad"))
@@ -410,6 +433,8 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             "pais_liga": item.get("pais_liga") or item.get("league_country") or item.get("country"),
             "liga_id": item.get("liga_id") or item.get("league_id"),
             "mercados_solicitados": [],
+            "mercados_validados_para_publicacion": [],
+            "familias_mercado": [],
             "prioridad_cuota_justa": 0.0,
             "prioridad_cuota_compatible": False,
             "prioridad_ventana_telegram": 3,
@@ -440,6 +465,12 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             meta["modo_captura"] = "telegram_0_72h"
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
+        if item.get("probabilidad_validada") is True and item.get("validacion_predictiva_activa") is True:
+            if mercado not in meta["mercados_validados_para_publicacion"]:
+                meta["mercados_validados_para_publicacion"].append(mercado)
+        familia = familia_mercado(mercado)
+        if familia not in meta["familias_mercado"]:
+            meta["familias_mercado"].append(familia)
     return fixtures
 
 
@@ -826,6 +857,14 @@ def main():
         "nota": "Betano y otras casas se consultan en la misma respuesta. Las referencias sirven para comparar precios; no confirman un error ni garantizan disponibilidad.",
     })
     resultado["total_partidos_candidatos"] = len(fixtures)
+    resultado["familias_mercado_candidatas"] = {
+        familia: sum(1 for meta in fixtures.values() if familia in meta.get("familias_mercado", []))
+        for familia in sorted({f for meta in fixtures.values() for f in meta.get("familias_mercado", [])})
+    }
+    resultado["nota_radar"] = (
+        "El radar consulta oportunidades cotizables de todas las familias con probabilidad suficiente; "
+        "esto no habilita su publicación oficial ni sustituye la validación predictiva."
+    )
     resultado["total_partidos_pendientes"] = len(fixtures)
     resultado["limite_por_ejecucion"] = 0
     if not fixtures:
@@ -1018,6 +1057,8 @@ def main():
             ),
             "mercados_betano_fuente": sorted(x for x in mercados_betano_fuente if x),
             "mercados_solicitados": sorted(mercados_solicitados),
+            "familias_mercado_solicitadas": sorted(meta.get("familias_mercado", [])),
+            "mercados_validados_para_publicacion": sorted(meta.get("mercados_validados_para_publicacion", [])),
             "mercados_betano_mapeados": sorted(nuevas_betano),
         }
         diagnosticos_ejecucion.append(diagnostico_partido)
