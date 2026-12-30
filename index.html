@@ -7118,7 +7118,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(cuotaVigente),ok=prob.filter(p=>Number(p.cuota_casa)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
    if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo 12 pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · evaluación estadística sin cuotas."
    const score=p=>{const q=Number(p.cuota_casa_actual),hasOdds=cuotaVigente(p),passes=hasOdds&&q>=minOdds;return (passes?100000000:0)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
-   const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0):score(b)-score(a)),counts=new Map(),shown=[];
+   const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?((day(b)===today&&b.resultado!=null?1:0)-(day(a)===today&&a.resultado!=null?1:0)||(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0)):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
    else{
     // Primera vuelta: prioriza un pronóstico de cada partido distinto.
