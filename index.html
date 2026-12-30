@@ -7100,16 +7100,53 @@ window.addEventListener("pageshow",actualizarAlVolver);
   if(el("nebulaAprendizajeBarra"))el("nebulaAprendizajeBarra").setAttribute("aria-valuenow",String(Math.round(avanceAprendizaje)));
   if(el("nebulaAprendizajeDetalle"))el("nebulaAprendizajeDetalle").textContent=objetivoAprendizaje?fmt(muestrasValidas)+" / "+fmt(objetivoAprendizaje)+" muestras válidas · "+mercadosListos+" / "+totalMercados+" mercados con al menos 15 resultados propios. No representa precisión ni rentabilidad.":"Esperando mercados y resultados propios para calcular el avance.";
   let partidosEnDirecto=new Map();
-  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
+  const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")});document.querySelectorAll(".nebula-tarjeta-metrica[data-fixture-id]").forEach(n=>{if(n.dataset.final!=="1")n.textContent="Estadística en vivo no disponible"})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
-  const actualizarEstadosVisibles=()=>document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
+  const actualizarEstadosVisibles=()=>{
+   document.querySelectorAll(".cerebro-live-estado[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,fecha:n.dataset.fecha},s=textoEstadoPartido(p);n.textContent=s.texto;n.className="cerebro-live-estado"+(s.clase?" "+s.clase:"");n.dataset.confirmado=s.confirmado?"1":""});
+   document.querySelectorAll(".nebula-tarjeta-metrica[data-fixture-id]").forEach(n=>{const p={fixture_id:n.dataset.fixtureId,mercado:n.dataset.market,resultado_real:n._resultadoReal};n.textContent=n.dataset.final==="1"?textoMetricaNebula(p,null,true):textoMetricaNebula(p,partidosEnDirecto.get(n.dataset.fixtureId),false)});
+  };
   const now=new Date(),today=localDay(now),agendaHasta=now.getTime()+7*86400000,minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
   const claveOculta=p=>[p.fixture_id,p.mercado,p.modelo_version,p.capturado_en].join("|");
   let ocultas=new Set();try{ocultas=new Set(JSON.parse(localStorage.getItem("nebulaTarjetasOcultasV1")||"[]"))}catch(_){}
   const metricas={"goles":"goles","córners":"corners","tarjetas amarillas":"amarillas","tarjetas rojas":"rojas","tiros a puerta":"tiros_arco","tiros totales":"tiros_totales","faltas":"faltas"};
-  const valorReal=p=>{const r=p.resultado_real||{},m=String(p.mercado||"").toLowerCase(),campo=Object.keys(metricas).find(k=>m.includes(k));if(!campo)return null;const lado=m.includes(" del local")?"local":m.includes(" del visitante")?"visitante":null;const v=campo==="goles"?(lado?r["goles_"+lado]:r.goles_local!=null&&r.goles_visitante!=null?Number(r.goles_local)+Number(r.goles_visitante):null):lado?r.estadisticas?.por_equipo?.[lado]?.[metricas[campo]]:r.estadisticas?.[metricas[campo]];return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)};
+  const normalizarMetrica=x=>String(x||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const definirMetricaNebula=p=>{
+   const m=normalizarMetrica(p.mercado),campo=Object.keys(metricas).find(k=>m.includes(normalizarMetrica(k)));
+   if(!campo)return null;
+   const linea=Number((m.match(/(\d+(?:[.,]\d+)?)/)||[])[1]?.replace(",",".")),lado=m.includes(" del local")||m.includes(" local")?"local":m.includes(" del visitante")||m.includes(" visitante")?"visitante":"total";
+   const over=m.includes("mas de")||m.includes("over")||m.includes("mayor que"),under=m.includes("menos de")||m.includes("under")||m.includes("menor que");
+   const api=({goles:"GOALS",corners:"Corner Kicks",amarillas:"Yellow Cards",rojas:"Red Cards",tiros_arco:"Shots on Goal",tiros_totales:"Total Shots",faltas:"Fouls"})[metricas[campo]];
+   return {campo,api,lado,linea:Number.isFinite(linea)?linea:null,objetivo:over&&Number.isFinite(linea)?Math.floor(linea)+1:null,maximo:under&&Number.isFinite(linea)?Math.floor(linea):null};
+  };
+  const valorLiveNebula=(p,item)=>{
+   const spec=definirMetricaNebula(p);if(!spec||!item)return null;
+   if(spec.api==="GOALS"){const a=item.goals?.home,b=item.goals?.away;if(spec.lado==="local")return a==null?null:Number(a);if(spec.lado==="visitante")return b==null?null:Number(b);return a==null||b==null?null:Number(a)+Number(b)}
+   const rows=Array.isArray(item.estadisticas)?item.estadisticas:[];
+   const home=normalizarMetrica(item.teams?.home?.name||p.local),away=normalizarMetrica(item.teams?.away?.name||p.visitante);
+   const read=name=>{const team=rows.find(x=>normalizarMetrica(x?.team?.name)===name);const stat=(team?.statistics||[]).find(x=>normalizarMetrica(x?.type)===normalizarMetrica(spec.api));const n=Number(stat?.value);return stat?.value==null||stat?.value===""||!Number.isFinite(n)?null:n};
+   const a=read(home),b=read(away);if(spec.lado==="local")return a;if(spec.lado==="visitante")return b;return a==null||b==null?null:a+b;
+  };
+  const textoMetricaNebula=(p,item,final=false)=>{
+   const spec=definirMetricaNebula(p);if(!spec)return "Mercado sin estadística directa disponible";
+   const value=final?valorReal(p):valorLiveNebula(p,item),lado=spec.lado==="local"?"del local":spec.lado==="visitante"?"del visitante":"totales";
+   if(value==null)return spec.campo+" "+lado+": "+(final?"estadística final oficial no disponible":"estadística en vivo no disponible");
+   const target=spec.objetivo!=null?" · objetivo "+spec.objetivo+"+":spec.maximo!=null?" · máximo "+spec.maximo:"";
+   return spec.campo+" "+lado+": "+fmt(value)+(target?" / "+target:"");
+  };
+  const valorReal=p=>{
+   const r=p.resultado_real||{},spec=definirMetricaNebula(p);if(!spec)return null;
+   if(spec.api==="GOALS"){if(spec.lado==="local")return r.goles_local==null?null:Number(r.goles_local);if(spec.lado==="visitante")return r.goles_visitante==null?null:Number(r.goles_visitante);return r.goles_local==null||r.goles_visitante==null?null:Number(r.goles_local)+Number(r.goles_visitante)}
+   const stats=r.estadisticas||{},sides=stats.por_equipo||{};
+   const field=metricas[spec.campo],home=Number(sides.local?.[field]),away=Number(sides.visitante?.[field]);
+   const valid=x=>Number.isFinite(x)&&x>=0;
+   if(spec.lado==="local")return valid(home)?home:null;
+   if(spec.lado==="visitante")return valid(away)?away:null;
+   const direct=Number(stats[field]);if(valid(direct))return direct;
+   return valid(home)&&valid(away)?home+away:null;
+  };
   const visibles=all.filter(p=>!ocultas.has(claveOculta(p)));
   const nuevasRows=visibles.filter(p=>{const kickoff=Date.parse(p?.fecha);return p&&Number.isFinite(kickoff)&&kickoff<=agendaHasta&&qualifies(p)&&((p.resultado==null&&kickoff>=now.getTime())||day(p)===today)});
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
@@ -7128,13 +7165,13 @@ window.addEventListener("pageshow",actualizarAlVolver);
    }
    if(!shown.length){box.append(node("div","mensaje cerebro-tarjetas-vacio","No hay partidos que alcancen el mínimo propio del 65% para esta fecha."));return}
    shown.forEach((p,i)=>{
-    const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),real=valorReal(p),cerrado=(p.resultado===0||p.resultado===1)&&real!==null,estadoFinal=cerrado?(p.resultado===1?"GANADA":"PERDIDA"):"PENDIENTE";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
-    card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";const probs=node("div","cerebro-tarjeta-probs"),v=node("div"),c=node("div","cerebro-prob-nueva");
+    const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),real=valorReal(p),cerrado=p.resultado===0||p.resultado===1,estadoFinal=cerrado?(p.resultado===1?"GANADA":"PERDIDA"):"PENDIENTE";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
+    card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado"),metric=node("div","cerebro-tarjeta-meta nebula-tarjeta-metrica","Consultando estadística…");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;metric.dataset.fixtureId=card.dataset.fixtureId;metric.dataset.market=String(p.mercado||"");metric.dataset.final=cerrado?"1":"0";metric._resultadoReal=p.resultado_real||null;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";metric.textContent=textoMetricaNebula(p,partidosEnDirecto.get(card.dataset.fixtureId),cerrado);const probs=node("div","cerebro-tarjeta-probs"),v=node("div"),c=node("div","cerebro-prob-nueva");
     v.append(node("small","","NÉBULA AI INDEPENDIENTE"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));c.append(node("small","","MUESTRA DE APRENDIZAJE"),node("strong","",fmt(p.muestra_aprendizaje||0)));probs.append(v,c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra propia: "+(p.muestra_aprendizaje??0)+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
     const q=null,capturada=p.cuota_casa==null||p.cuota_casa===""?null:Number(p.cuota_casa),qtext="SIN CUOTAS · MODO ESTADÍSTICO";
-    const detalle=node("div","cerebro-tarjeta-meta",real===null?"Estadística oficial pendiente de verificación":"Resultado real del mercado: "+fmt(real));const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);card.append(top,league,teams,market,live,detalle,probs,meta,node("small","cerebro-fuente",qtext),quitar);box.append(card);
+    const detalle=node("div","cerebro-tarjeta-meta",cerrado?(real===null?"Resultado evaluado · estadística final oficial no disponible":"Resultado real del mercado: "+fmt(real)):"Estadística oficial pendiente de verificación");const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);card.append(top,league,teams,market,live,metric,detalle,probs,meta,node("small","cerebro-fuente",qtext),quitar);box.append(card);
    });
   };
   render("cerebroNuevas","cerebroNuevasResumen",nuevasRows,12,"cerebro");if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
@@ -7201,55 +7238,97 @@ window.addEventListener("pageshow",actualizarAlVolver);
  const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  const liveMap=new Map();
+ const normalizar=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+ const definirMercado=p=>{
+  const m=normalizar(p.mercado),linea=Number((m.match(/(\d+(?:[.,]\d+)?)/)||[])[1]?.replace(",","."));
+  let tipo=null,api=null;
+  if(m.includes("tiros totales")||m.includes("disparos totales")){tipo="Tiros totales";api="Total Shots"}
+  else if(m.includes("tiros al arco")||m.includes("tiros a puerta")||m.includes("disparos a puerta")||m.includes("tiros a porteria")){tipo="Tiros al arco";api="Shots on Goal"}
+  else if(m.includes("corner")||m.includes("corners")){tipo="Córners";api="Corner Kicks"}
+  else if(m.includes("tarjetas amarillas")){tipo="Tarjetas amarillas";api="Yellow Cards"}
+  else if(m.includes("tarjetas rojas")){tipo="Tarjetas rojas";api="Red Cards"}
+  else if(m.includes("faltas")){tipo="Faltas";api="Fouls"}
+  else if(m.includes("goles")){tipo="Goles";api="GOALS"}
+  if(!tipo)return null;
+  const lado=m.includes(" del local")||m.includes(" local")?"local":m.includes(" del visitante")||m.includes(" visitante")?"visitante":"total";
+  const over=m.includes("mas de")||m.includes("over")||m.includes("mayor que"),under=m.includes("menos de")||m.includes("under")||m.includes("menor que");
+  return {tipo,api,lado,linea:Number.isFinite(linea)?linea:null,objetivo:over&&Number.isFinite(linea)?Math.floor(linea)+1:null,maximo:under&&Number.isFinite(linea)?Math.floor(linea):null};
+ };
+ const valorEstadistica=(partido,api,lado)=>{
+  if(api==="GOALS"){const g=partido.goals||{},a=g.home,b=g.away;if(lado==="local")return a;if(lado==="visitante")return b;return a==null||b==null?null:Number(a)+Number(b)}
+  const filas=Array.isArray(partido.estadisticas)?partido.estadisticas:[];
+  const homeId=String(partido.teams?.home?.id??""),awayId=String(partido.teams?.away?.id??"");
+  const obtener=id=>{const fila=filas.find(x=>String(x?.team?.id??"")===id);const dato=(fila?.statistics||[]).find(x=>normalizar(x?.type)===normalizar(api));const n=Number(dato?.value);return dato?.value==null||dato?.value===""||!Number.isFinite(n)?null:n};
+  if(lado==="local")return obtener(homeId);
+  if(lado==="visitante")return obtener(awayId);
+  const a=obtener(homeId),b=obtener(awayId);return a==null||b==null?null:a+b;
+ };
+ const textoMetrica=(p,partido)=>{
+  const spec=definirMercado(p);if(!spec)return "Conteo en vivo: mercado sin estadística directa disponible";
+  const value=valorEstadistica(partido,spec.api,spec.lado),lado=spec.lado==="local"?"del local":spec.lado==="visitante"?"del visitante":"totales";
+  if(value==null)return spec.tipo+" "+lado+": estadística en vivo no disponible";
+  let objetivo="";
+  if(spec.objetivo!=null)objetivo=" · objetivo "+spec.objetivo+"+";
+  else if(spec.maximo!=null)objetivo=" · máximo "+spec.maximo;
+  return spec.tipo+" "+lado+": "+value+(objetivo?" / "+objetivo:"");
+ };
+ const clave=p=>String(p.id||[p.fixture_id,p.mercado,p.capturado_en].join("|"));
+ let ocultas=new Set();try{ocultas=new Set(JSON.parse(localStorage.getItem("vortexSombraTarjetasOcultasV1")||"[]"))}catch(_){}
+ const realValue=p=>{
+  const r=p.resultado_real||{},spec=definirMercado(p);
+  if(!spec)return null;
+  if(spec.api==="GOALS"){if(spec.lado==="local")return r.goles_local??null;if(spec.lado==="visitante")return r.goles_visitante??null;return r.goles_local==null||r.goles_visitante==null?null:Number(r.goles_local)+Number(r.goles_visitante)}
+  const filas=Array.isArray(r.estadisticas)?r.estadisticas:[];
+  const homeName=normalizar(p.local),awayName=normalizar(p.visitante);
+  const get=(name)=>{const fila=filas.find(x=>normalizar(x?.team?.name)===name);const dato=(fila?.statistics||[]).find(x=>normalizar(x?.type)===normalizar(spec.api));const n=Number(dato?.value);return dato?.value==null||dato?.value===""||!Number.isFinite(n)?null:n};
+  const a=get(homeName),b=get(awayName);
+  if(spec.lado==="local")return a;
+  if(spec.lado==="visitante")return b;
+  return a==null||b==null?null:a+b;
+ };
  const liveStatus=p=>{
   const x=liveMap.get(String(p.fixture_id??""));
   if(!x)return {text:Date.parse(p.fecha)<=Date.now()?"ESTADO EN DIRECTO NO DISPONIBLE":"PENDIENTE · AÚN NO INICIA",cls:""};
   const fx=x.fixture||{},st=String(fx.status?.short||"").toUpperCase(),elapsed=fx.status?.elapsed,goals=x.goals||{},score=goals.home!=null&&goals.away!=null?goals.home+"-"+goals.away:null;
-  if(["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"].includes(st)){
-   const kickoff=Date.parse(fx.date||p.fecha||"");
-   if(Number.isFinite(kickoff)&&Date.now()-kickoff>4*60*60*1000)return {text:"ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN"+(score?" · "+score:""),cls:"sin-confirmar"};
-   return {text:"🔴 EN VIVO"+(elapsed!=null?" · "+elapsed+"’":"")+(score?" · "+score:""),cls:"en-vivo"};
-  }
-  if(["FT","AET","PEN"].includes(st))return {text:"FINALIZADO"+(score?" · "+score:"")+" · RESULTADO POR EVALUAR",cls:"finalizado"};
-  if(["PST","CANC","ABD","AWD","WO"].includes(st))return {text:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"RESUELTO OFICIALMENTE",WO:"WALKOVER"})[st]||st,cls:"sin-confirmar"};
+  if(["1H","HT","2H","ET","BT","P","LIVE","INT","SUSP"].includes(st)){const kickoff=Date.parse(fx.date||p.fecha||"");if(Number.isFinite(kickoff)&&Date.now()-kickoff>4*60*60*1000)return {text:"ESTADO DESACTUALIZADO · ESPERANDO CONFIRMACIÓN"+(score?" · "+score:""),cls:"sin-confirmar"};return {text:"🔴 EN VIVO"+(elapsed!=null?" · "+elapsed+"’":"")+(score?" · "+score:""),cls:"en-vivo"}}
+  if(["FT","AET","PEN","AWD","WO"].includes(st))return {text:"FINALIZADO"+(score?" · "+score:""),cls:"finalizado"};
+  if(["PST","CANC","ABD"].includes(st))return {text:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO"})[st],cls:"sin-confirmar"};
   return {text:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),cls:""};
  };
  const refreshVortexLive=async()=>{
-  try{
-   const r=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});
-   if(!r.ok)throw new Error("feed no disponible");
-   const d=await r.json();liveMap.clear();
-   (Array.isArray(d.partidos)?d.partidos:[]).forEach(x=>{const id=x?.fixture?.id;if(id!=null)liveMap.set(String(id),x)});
-   document.querySelectorAll(".vortex-sombra-live[data-fixture-id]").forEach(el=>{
-    const p={fixture_id:el.dataset.fixtureId,fecha:el.dataset.fecha},v=liveStatus(p);
-    el.textContent=v.text;el.className="cerebro-live-estado vortex-sombra-live"+(v.cls?" "+v.cls:"");
-   });
-   const stamp=d.actualizado_en?new Date(d.actualizado_en):null;
-   const state=$("vortexSombraEstado");if(state)state.textContent="Marcadores API-Football · actualización del feed: "+(stamp&&!isNaN(stamp)?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(stamp):"hora no disponible")+". Consulta automática cada 60 segundos.";
-  }catch(_){
-   document.querySelectorAll(".vortex-sombra-live").forEach(el=>{if(!el.dataset.confirmado)el.textContent="ESTADO EN DIRECTO NO DISPONIBLE"});
-  }
+  try{const r=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("feed no disponible");const d=await r.json();liveMap.clear();(Array.isArray(d.partidos)?d.partidos:[]).forEach(x=>{const id=x?.fixture?.id;if(id!=null)liveMap.set(String(id),x)});
+   document.querySelectorAll(".vortex-sombra-live[data-fixture-id]").forEach(el=>{const v=liveStatus({fixture_id:el.dataset.fixtureId,fecha:el.dataset.fecha});el.textContent=v.text;el.className="cerebro-live-estado vortex-sombra-live"+(v.cls?" "+v.cls:"");el.dataset.confirmado=liveMap.has(el.dataset.fixtureId)?"1":""});
+   document.querySelectorAll(".vortex-sombra-metrica[data-fixture-id]").forEach(el=>{const partido=liveMap.get(el.dataset.fixtureId);el.textContent=partido?textoMetrica({mercado:el.dataset.market},partido):"Estadística en vivo pendiente de datos";});
+   const stamp=d.actualizado_en?new Date(d.actualizado_en):null,state=$("vortexSombraEstado");if(state)state.textContent="Marcadores API-Football · actualización del feed: "+(stamp&&!isNaN(stamp)?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(stamp):"hora no disponible")+". Consulta automática cada 60 segundos.";
+  }catch(_){document.querySelectorAll(".vortex-sombra-live").forEach(el=>{if(!el.dataset.confirmado)el.textContent="ESTADO EN DIRECTO NO DISPONIBLE"})}
  };
-
  const toggle=$("vortexSombraToggle"),content=$("vortexSombraContenido");
  if(toggle&&content){const apply=open=>{content.hidden=!open;toggle.setAttribute("aria-expanded",String(open));toggle.innerHTML=open?'⚡ CERRAR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">－</span>':'⚡ ABRIR VORTEX AI · PREDICCIONES PROPIAS <span aria-hidden="true">＋</span>'};apply(false);toggle.addEventListener("click",()=>apply(content.hidden))}
  try{
-  const url="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_sin_cuotas_vortex.json?ts="+Date.now();
-  const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("No se pudo cargar el archivo propio de VORTEX.");
-  const data=await response.json(),all=Array.isArray(data.pronosticos)?data.pronosticos.filter(p=>p&&p.modelo_version==="vortex_sombra_sin_cuotas_v1"&&p.modo==="PREDICCION_SIN_CUOTAS"&&p.resultado==null&&typeof p.capturado_en==="string"):[],now=Date.now(),until=now+7*86400000;
-  let liveIds=new Set();try{const lr=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(lr.ok){const ld=await lr.json();const estadosVivos=new Set(["1H","2H","HT","ET","BT","P","LIVE"]);liveIds=new Set((ld.partidos||[]).filter(x=>estadosVivos.has(String(x?.fixture?.status?.short||"").toUpperCase())).map(x=>String(x?.fixture?.id??"")));}}catch(_){}
-  const rows=all.filter(p=>{const t=Date.parse(p.fecha);return Number.isFinite(t)&&((t>=now&&t<=until)||liveIds.has(String(p.fixture_id)))&&Number(p.probabilidad)>=65}).sort((a,b)=>{const al=liveIds.has(String(a.fixture_id)),bl=liveIds.has(String(b.fixture_id));return Number(bl)-Number(al)||Date.parse(a.fecha)-Date.parse(b.fecha)||Number(b.probabilidad)-Number(a.probabilidad)}).slice(0,12);
-  const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!rows.length)box.append(node("div","mensaje","No hay predicciones propias de VORTEX ≥65% en los próximos 7 días."));
-   rows.forEach((p,i)=>{const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),state=node("span","cerebro-tarjeta-estado","PENDIENTE · EVALUACIÓN SOMBRA");
-    top.append(node("span","","V-"+String(i+1).padStart(2,"0")),state);
-    const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado vortex-sombra-live"),probs=node("div","cerebro-tarjeta-probs"),v=node("div"),meta=node("div","cerebro-tarjeta-meta");live.dataset.fixtureId=String(p.fixture_id??"");live.dataset.fecha=p.fecha;const liveValue=liveStatus(p);live.textContent=liveValue.text;if(liveValue.cls)live.classList.add(liveValue.cls);
-    v.append(node("small","","VORTEX AI · MODELO PROPIO"),node("strong","",(Number(p.probabilidad)||0).toFixed(1)+"%"));probs.append(v);
-    const date=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
-    card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente","Predicción estadística independiente. No es una selección oficial ni una apuesta con cuota confirmada."));box.append(card);
-   });
-  }
-  if($("vortexSombraTotal"))$("vortexSombraTotal").textContent=rows.length+" / 12 tarjetas";
-  if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=fmt(all.length)+" registros propios · "+fmt(data.resumen?.pendientes??0)+" pendientes · "+fmt(data.resumen?.evaluadas??0)+" evaluadas · "+fmt(rows.length)+" próximas elegibles mostradas.";
+  const url="https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/predicciones_sin_cuotas_vortex.json?ts="+Date.now(),response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error("No se pudo cargar el archivo propio de VORTEX.");
+  const data=await response.json(),all=Array.isArray(data.pronosticos)?data.pronosticos.filter(p=>p&&p.modelo_version==="vortex_sombra_sin_cuotas_v1"&&p.modo==="PREDICCION_SIN_CUOTAS"&&typeof p.capturado_en==="string"):[],now=Date.now(),until=now+7*86400000;
+  let liveIds=new Set();try{const lr=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(lr.ok){const ld=await lr.json();const estados=new Set(["1H","2H","HT","ET","BT","P","LIVE","INT","SUSP"]);liveIds=new Set((ld.partidos||[]).filter(x=>estados.has(String(x?.fixture?.status?.short||"").toUpperCase())).map(x=>String(x?.fixture?.id??"")))}}catch(_){}
+  const visibles=all.filter(p=>!ocultas.has(clave(p))),pendientes=visibles.filter(p=>p.resultado!==0&&p.resultado!==1),cerradas=visibles.filter(p=>p.resultado===0||p.resultado===1).sort((a,b)=>String(b.evaluado_en||b.fecha).localeCompare(String(a.evaluado_en||a.fecha)));
+  const activas=pendientes.filter(p=>{const t=Date.parse(p.fecha);return Number.isFinite(t)&&((t>=now&&t<=until)||liveIds.has(String(p.fixture_id))) }).sort((a,b)=>Number(liveIds.has(String(b.fixture_id)))-Number(liveIds.has(String(a.fixture_id)))||Date.parse(a.fecha)-Date.parse(b.fecha)||Number(b.probabilidad)-Number(a.probabilidad)).slice(0,12);
+  const anteriores=pendientes.filter(p=>{const t=Date.parse(p.fecha);return Number.isFinite(t)&&t<now&&!liveIds.has(String(p.fixture_id))}).sort((a,b)=>Date.parse(b.fecha)-Date.parse(a.fecha));
+  const crearTarjeta=(p,i,modo)=>{
+   const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),real=realValue(p),cerrada=p.resultado===0||p.resultado===1,validReal=real!==null&&real!==""&&Number.isFinite(Number(real)),estado=cerrada?(p.resultado===1?"GANADA":"PERDIDA"):modo==="anteriores"?"PENDIENTE DE ESTADÍSTICAS":"PENDIENTE · EVALUACIÓN SOMBRA";
+   card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrada&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrada&&p.resultado===0);
+   top.append(node("span","","V-"+String(i+1).padStart(2,"0")),node("span","cerebro-tarjeta-estado"+(cerrada?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estado));
+   const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado vortex-sombra-live");
+   const metric=node("div","cerebro-tarjeta-meta vortex-sombra-metrica","Consultando estadística en vivo…");metric.dataset.fixtureId=String(p.fixture_id??"");metric.dataset.market=String(p.mercado||"");
+   live.dataset.fixtureId=String(p.fixture_id??"");live.dataset.fecha=p.fecha;const lv=liveStatus(p);live.textContent=cerrada?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):lv.text;if(lv.cls)live.classList.add(lv.cls);
+   const probs=node("div","cerebro-tarjeta-probs"),v=node("div");v.append(node("small","","VORTEX AI · MODELO PROPIO"),node("strong","",(Number(p.probabilidad)||0).toFixed(1)+"%"));probs.append(v);
+   const date=Number.isFinite(Date.parse(p.fecha))?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha)):"Fecha no disponible",meta=node("div","cerebro-tarjeta-meta");meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
+   const detail=validReal?"Estadística oficial del mercado: "+fmt(real):cerrada?"Pronóstico evaluado · marcador real: "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):"Estadística oficial pendiente de verificación";
+   const result=node("div","cerebro-tarjeta-meta",detail),remove=node("button","cerebro-mas-resultados","Quitar tarjeta");remove.type="button";remove.addEventListener("click",()=>{ocultas.add(clave(p));try{localStorage.setItem("vortexSombraTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}card.remove()});
+   card.dataset.fixtureId=String(p.fixture_id??"");card.append(top,league,teams,market,live,metric,result,probs,meta,node("small","cerebro-fuente","Registro sombra independiente. El conteo en vivo depende de la disponibilidad de estadísticas oficiales. Quitar solo oculta esta tarjeta en este navegador; no borra el resultado ni el aprendizaje."),remove);return card;
+  };
+  const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!activas.length)box.append(node("div","mensaje","No hay predicciones propias pendientes en los próximos 7 días."));activas.forEach((p,i)=>box.append(crearTarjeta(p,i,"activas")))}
+  const panel=$("panelVortexSombra");let hist=panel?.querySelector("#vortexSombraHistorial");if(!hist&&panel){hist=document.createElement("details");hist.id="vortexSombraHistorial";hist.className="cerebro-historial";const summary=node("summary","","📚 HISTORIAL VORTEX · RESULTADOS Y PENDIENTES");hist.append(summary);const closedBox=node("div","cerebro-tarjetas-lista");closedBox.id="vortexSombraCerradas";hist.append(closedBox);const oldBox=node("div","cerebro-tarjetas-lista");oldBox.id="vortexSombraPendientesAnteriores";hist.append(node("p","cerebro-fuente","Partidos anteriores sin estadísticas oficiales: permanecen pendientes, no se cuentan como perdidos."),oldBox);box?.after(hist)}
+  if(hist){const summary=hist.querySelector("summary");if(summary)summary.textContent="📚 HISTORIAL VORTEX · "+cerradas.length+" GANADAS/PERDIDAS · "+anteriores.length+" PENDIENTES";const closedBox=hist.querySelector("#vortexSombraCerradas"),oldBox=hist.querySelector("#vortexSombraPendientesAnteriores");if(closedBox){closedBox.replaceChildren();if(!cerradas.length)closedBox.append(node("div","mensaje","Todavía no hay resultados evaluados."));cerradas.slice(0,100).forEach((p,i)=>closedBox.append(crearTarjeta(p,i,"historial")))}if(oldBox){oldBox.replaceChildren();if(!anteriores.length)oldBox.append(node("div","mensaje","No hay partidos anteriores pendientes."));anteriores.slice(0,40).forEach((p,i)=>oldBox.append(crearTarjeta(p,i,"anteriores")))}}
+  if($("vortexSombraTotal"))$("vortexSombraTotal").textContent=activas.length+" / 12 tarjetas";
+  if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=fmt(all.length)+" registros propios · "+fmt(pendientes.length)+" pendientes · "+fmt(cerradas.length)+" evaluadas · "+fmt(activas.length)+" próximas elegibles mostradas.";
   if($("vortexSombraEstado"))$("vortexSombraEstado").textContent="Archivo exclusivo de VORTEX: cuotas desactivadas, Telegram desactivado y sin escritura en el historial oficial.";
   await refreshVortexLive();if(window.vortexSombraLiveTimer)clearInterval(window.vortexSombraLiveTimer);window.vortexSombraLiveTimer=setInterval(refreshVortexLive,60000);
  }catch(e){if($("vortexSombraResumen"))$("vortexSombraResumen").textContent=e.message}
