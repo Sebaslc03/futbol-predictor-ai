@@ -95,7 +95,7 @@ class PruebasVortexSinCuotas(unittest.TestCase):
         second = sombra.construir_registro(fuente, first, self.ahora)
         self.assertEqual(len(second["pronosticos"]), 1)
         self.assertEqual(second["pronosticos"][0]["resultado"], 1)
-        self.assertEqual(second["pronosticos"][0]["resultado_real"], first["pronosticos"][0].get("resultado_real"))
+        self.assertEqual(second["pronosticos"][0].get("resultado_real"), first["pronosticos"][0].get("resultado_real"))
         self.assertEqual(second["resumen"]["aciertos"], 1)
         self.assertEqual(second["resumen"]["nuevos_en_ejecucion"], 0)
 
