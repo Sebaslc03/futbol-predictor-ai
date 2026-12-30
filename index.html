@@ -2594,6 +2594,11 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
       <span id="cerebroTarjetasTotal">Cargando…</span>
     </div>
     <p class="cerebro-fuente" id="cerebroNuevasResumen">Consultando predicciones nuevas…</p>
+    <div class="cerebro-aprendizaje" style="margin:12px 0;padding:14px;border:1px solid #334155;border-radius:12px;background:#101d30">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Avance del aprendizaje</strong><strong id="nebulaAprendizajePct" style="font-size:1.25rem;color:#60a5fa">—</strong></div>
+      <div id="nebulaAprendizajeBarra" role="progressbar" aria-label="Avance del aprendizaje de NÉBULA" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:12px;margin:10px 0;background:#263449;border-radius:999px;overflow:hidden"><div id="nebulaAprendizajeRelleno" style="width:0%;height:100%;background:#3b82f6;border-radius:999px;transition:width .4s"></div></div>
+      <small id="nebulaAprendizajeDetalle" style="color:#aabbd0">Calculando muestras propias por mercado…</small>
+    </div>
     <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
       <div class="mensaje">Cargando predicciones del NÉBULA AI…</div>
     </div>
@@ -7083,6 +7088,17 @@ window.addEventListener("pageshow",actualizarAlVolver);
  try{
   const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
   const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},versionActual=String(r.modelo_version_actual||""),all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version===versionActual&&p.independiente===true&&p.modo==="PREDICCION_SIN_CUOTAS"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
+  const muestras=r.aprendizaje_muestras_por_mercado||{},mercados=[...(r.mercados_goles||[]),...(r.mercados_estadisticos||[])],metaMuestras=15;
+  const normalizarMercado=x=>String(x||"").trim().toLocaleLowerCase("es");
+  const porMercado=new Map(Object.entries(muestras).map(([k,v])=>[normalizarMercado(k),Math.max(0,Number(v)||0)]));
+  const totalMercados=mercados.length,objetivoAprendizaje=totalMercados*metaMuestras;
+  const muestrasValidas=mercados.reduce((sum,k)=>sum+Math.min(metaMuestras,porMercado.get(normalizarMercado(k))||0),0);
+  const mercadosListos=mercados.filter(k=>(porMercado.get(normalizarMercado(k))||0)>=metaMuestras).length;
+  const avanceAprendizaje=objetivoAprendizaje?100*muestrasValidas/objetivoAprendizaje:0;
+  if(el("nebulaAprendizajePct"))el("nebulaAprendizajePct").textContent=objetivoAprendizaje?avanceAprendizaje.toFixed(1)+"%":"Sin datos";
+  if(el("nebulaAprendizajeRelleno"))el("nebulaAprendizajeRelleno").style.width=avanceAprendizaje+"%";
+  if(el("nebulaAprendizajeBarra"))el("nebulaAprendizajeBarra").setAttribute("aria-valuenow",String(Math.round(avanceAprendizaje)));
+  if(el("nebulaAprendizajeDetalle"))el("nebulaAprendizajeDetalle").textContent=objetivoAprendizaje?fmt(muestrasValidas)+" / "+fmt(objetivoAprendizaje)+" muestras válidas · "+mercadosListos+" / "+totalMercados+" mercados con al menos 15 resultados propios. No representa precisión ni rentabilidad.":"Esperando mercados y resultados propios para calcular el avance.";
   let partidosEnDirecto=new Map();
   const cargarEstadoDirecto=async()=>{try{const resp=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!resp.ok)throw new Error("sin datos");const feed=await resp.json();partidosEnDirecto=new Map((Array.isArray(feed.partidos)?feed.partidos:[]).map(x=>[String(x?.fixture?.id??""),x]));actualizarEstadosVisibles();}catch(_){document.querySelectorAll(".cerebro-live-estado").forEach(n=>{if(!n.dataset.confirmado)n.textContent="ESTADO SIN CONFIRMAR";n.classList.add("sin-confirmar")})}};
   const textoEstadoPartido=p=>{const item=partidosEnDirecto.get(String(p.fixture_id??p.partido_id??"")),fx=item?.fixture;if(!fx)return {texto:Date.parse(p.fecha)<=Date.now()?"ESTADO SIN CONFIRMAR":"PENDIENTE · AÚN NO INICIA",clase:Date.parse(p.fecha)<=Date.now()?"sin-confirmar":""};const st=String(fx.status?.short||"").toUpperCase(),min=fx.status?.elapsed,score=item.goals||{},marcador=score.home!=null&&score.away!=null?" · "+score.home+"-"+score.away:"";if(["1H","HT","2H","ET","BT","P","LIVE"].includes(st))return {texto:"🔴 EN VIVO"+(min!=null?" · "+min+"’":"")+marcador,clase:"en-vivo",confirmado:true};if(["FT","AET","PEN"].includes(st))return {texto:"FINALIZADO"+marcador,clase:"finalizado",confirmado:true};if(["PST","CANC","ABD","AWD","WO"].includes(st))return {texto:({PST:"APLAZADO",CANC:"CANCELADO",ABD:"SUSPENDIDO",AWD:"FINALIZADO · RESOLUCIÓN OFICIAL",WO:"FINALIZADO · WALKOVER"})[st]||st,clase:"sin-confirmar",confirmado:true};return {texto:"PENDIENTE · "+(fx.date?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(fx.date)):"HORARIO POR CONFIRMAR"),clase:"",confirmado:true}};
