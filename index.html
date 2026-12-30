@@ -7106,7 +7106,12 @@ window.addEventListener("pageshow",actualizarAlVolver);
   const now=new Date(),today=localDay(now),agendaHasta=now.getTime()+7*86400000,minProb=65,minOdds=1.5;
   const day=p=>{const t=Date.parse(p?.fecha);return Number.isFinite(t)?localDay(new Date(t)):null},key=p=>String(p.fixture_id??p.partido_id??[p.local,p.visitante,p.fecha].join("|"));
   const qualifies=p=>Number.isFinite(Number(p.probabilidad_cerebro))&&Number(p.probabilidad_cerebro)>=minProb;
-  const nuevasRows=all.filter(p=>{const kickoff=Date.parse(p?.fecha);return p&&p.resultado==null&&Number.isFinite(kickoff)&&kickoff>=now.getTime()&&kickoff<=agendaHasta&&qualifies(p)});
+  const claveOculta=p=>[p.fixture_id,p.mercado,p.modelo_version,p.capturado_en].join("|");
+  let ocultas=new Set();try{ocultas=new Set(JSON.parse(localStorage.getItem("nebulaTarjetasOcultasV1")||"[]"))}catch(_){}
+  const metricas={"goles":"goles","córners":"corners","tarjetas amarillas":"amarillas","tarjetas rojas":"rojas","tiros a puerta":"tiros_arco","tiros totales":"tiros_totales","faltas":"faltas"};
+  const valorReal=p=>{const r=p.resultado_real||{},m=String(p.mercado||"").toLowerCase(),campo=Object.keys(metricas).find(k=>m.includes(k));if(!campo)return null;const lado=m.includes(" del local")?"local":m.includes(" del visitante")?"visitante":null;const v=campo==="goles"?(lado?r["goles_"+lado]:r.goles_local!=null&&r.goles_visitante!=null?Number(r.goles_local)+Number(r.goles_visitante):null):lado?r.estadisticas?.por_equipo?.[lado]?.[metricas[campo]]:r.estadisticas?.[metricas[campo]];return v==null||v===""||!Number.isFinite(Number(v))?null:Number(v)};
+  const visibles=all.filter(p=>!ocultas.has(claveOculta(p)));
+  const nuevasRows=visibles.filter(p=>{const kickoff=Date.parse(p?.fecha);return p&&Number.isFinite(kickoff)&&kickoff<=agendaHasta&&qualifies(p)&&((p.resultado==null&&kickoff>=now.getTime())||day(p)===today)});
   const render=(target,summary,rows,maxItems=12,modo="agenda")=>{
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const cuotaVigente=p=>p.cuota_casa_vigente===true&&p.cuota_casa_actual!=null&&p.cuota_casa_actual!==""&&Number.isFinite(Number(p.cuota_casa_actual));
@@ -7123,18 +7128,18 @@ window.addEventListener("pageshow",actualizarAlVolver);
    }
    if(!shown.length){box.append(node("div","mensaje cerebro-tarjetas-vacio","No hay partidos que alcancen el mínimo propio del 65% para esta fecha."));return}
    shown.forEach((p,i)=>{
-    const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),cerrado=p.resultado===0||p.resultado===1,estadoFinal=cerrado?(p.resultado===1?"ACERTADA":"FALLIDA"):"MODO PRUEBA";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
+    const card=node("article","cerebro-tarjeta"),top=node("div","cerebro-tarjeta-top"),real=valorReal(p),cerrado=(p.resultado===0||p.resultado===1)&&real!==null,estadoFinal=cerrado?(p.resultado===1?"GANADA":"PERDIDA"):"PENDIENTE";card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrado&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrado&&p.resultado===0);top.append(node("span","","S-"+String(i+1).padStart(3,"0")),node("span","cerebro-tarjeta-estado"+(cerrado?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estadoFinal));
     card.dataset.fixtureId=String(p.fixture_id??p.partido_id??"");const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado");live.dataset.fixtureId=card.dataset.fixtureId;live.dataset.fecha=p.fecha;const estado=textoEstadoPartido(p);live.textContent=cerrado?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):modo==="anteriores"?"PARTIDO ANTERIOR · RESULTADO PENDIENTE":estado.texto;if(estado.clase)live.classList.add(estado.clase);if(estado.confirmado||cerrado)live.dataset.confirmado="1";const probs=node("div","cerebro-tarjeta-probs"),v=node("div"),c=node("div","cerebro-prob-nueva");
     v.append(node("small","","NÉBULA AI INDEPENDIENTE"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"));c.append(node("small","","MUESTRA DE APRENDIZAJE"),node("strong","",fmt(p.muestra_aprendizaje||0)));probs.append(v,c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra propia: "+(p.muestra_aprendizaje??0)+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
     const q=null,capturada=p.cuota_casa==null||p.cuota_casa===""?null:Number(p.cuota_casa),qtext="SIN CUOTAS · MODO ESTADÍSTICO";
-    card.append(top,league,teams,market,live,probs,meta,node("small","cerebro-fuente",qtext));box.append(card);
+    const detalle=node("div","cerebro-tarjeta-meta",real===null?"Estadística oficial pendiente de verificación":"Resultado real del mercado: "+fmt(real));const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);card.append(top,league,teams,market,live,detalle,probs,meta,node("small","cerebro-fuente",qtext),quitar);box.append(card);
    });
   };
   render("cerebroNuevas","cerebroNuevasResumen",nuevasRows,12,"cerebro");if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
-  const closedRows=all.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
-  const olderPending=all.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const closedRows=visibles.filter(p=>p&&(p.resultado===0||p.resultado===1)).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const olderPending=visibles.filter(p=>p&&p.resultado==null&&day(p)&&day(p)<today).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   const renderPaginado=(target,summary,rows,pageSize,modo,descripcion)=>{
    let limite=pageSize;
    const pintar=()=>{
