@@ -100,14 +100,23 @@ class CerebroIndependienteTests(unittest.TestCase):
         ]
         self.assertEqual(cerebro.learning_coverage(rows, now), {"más de 1.5 goles": 2})
 
-    def test_learning_is_not_active_before_twenty_own_closed_results(self):
+    def test_learning_activates_at_fifteen_own_resolved_results_only(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
-        rows = [{
+        row = {
             "modelo_version": cerebro.VERSION, "resultado": 1,
-            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00"
-        } for _ in range(19)]
-        coverage = cerebro.learning_coverage(rows, now)
-        self.assertFalse(any(count >= 20 for count in coverage.values()))
+            "mercado": "Más de 1.5 goles", "fecha": "2026-12-16T12:00:00+00:00",
+            "evaluado_en": "2026-12-16T15:00:00+00:00",
+            "probabilidad_base_cerebro": 70.0,
+        }
+        below = [dict(row) for _ in range(14)]
+        ready = [dict(row) for _ in range(15)]
+        self.assertEqual(cerebro.learn_from_errors(70, row["mercado"], now, below, observed_at=now), (70, 0.0, 14))
+        adjusted, points, sample = cerebro.learn_from_errors(70, row["mercado"], now, ready, observed_at=now)
+        self.assertGreater(adjusted, 70)
+        self.assertGreater(points, 0)
+        self.assertLessEqual(points, 5)
+        self.assertEqual(sample, 15)
+        self.assertEqual(cerebro.MIN_APRENDIZAJE, 15)
 
     def test_expired_quote_is_never_accepted(self):
         now = datetime(2026, 12, 16, 12, tzinfo=timezone.utc)

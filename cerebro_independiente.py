@@ -304,6 +304,10 @@ def estimate(rows, fixture, metric, side):
     return max(0.05, expected_home + expected_away)
 
 
+# Umbral conservador para activar aprendizaje independiente con datos reales.
+MIN_APRENDIZAJE = 15
+
+
 def learn_from_errors(base_probability, market, kickoff, previous, observed_at=None):
     """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
     prior = []
@@ -319,7 +323,7 @@ def learn_from_errors(base_probability, market, kickoff, previous, observed_at=N
         resolved_at = dt(item.get("evaluado_en"))
         if old_date and old_date < cutoff and resolved_at and resolved_at <= cutoff and old_probability is not None:
             prior.append((old_probability / 100.0, int(item["resultado"])))
-    if len(prior) < 20:
+    if len(prior) < MIN_APRENDIZAJE:
         return round(base_probability, 1), 0.0, len(prior)
     residual = sum(result - probability for probability, result in prior) / len(prior)
     adjustment = max(-0.05, min(0.05, residual * len(prior) / (len(prior) + 60)))
@@ -685,7 +689,7 @@ def run():
     wins = sum(p["resultado"] == 1 for p in closed)
     legacy = [p for p in predictions if not str(p.get("modelo_version") or "").startswith("independiente_v")]
     learning_samples = learning_coverage(independent, now)
-    learning_ready = sorted(market for market, count in learning_samples.items() if count >= 20)
+    learning_ready = sorted(market for market, count in learning_samples.items() if count >= MIN_APRENDIZAJE)
     functional_status = estado_funcional(counters)
     summary = {
         "estado": "NÉBULA AI INDEPENDIENTE V4 · MODO ESTADÍSTICO SIN CUOTAS",
@@ -702,7 +706,7 @@ def run():
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
         "aprendizaje_muestras_por_mercado": learning_samples,
         "mercados_con_aprendizaje_disponible": learning_ready,
-        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= 20 for p in predictions if p.get("capturado_en") == now.isoformat()),
+        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= MIN_APRENDIZAJE for p in predictions if p.get("capturado_en") == now.isoformat()),
         "ajustes_no_cero_ejecucion": sum(p.get("ajuste_aprendizaje_pp", 0) != 0 for p in predictions if p.get("capturado_en") == now.isoformat()),
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
