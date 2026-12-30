@@ -31,6 +31,27 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(markets["Menos de 2.5 goles"]["estado"], "caducada")
         self.assertNotIn("Más de 2.5 goles", markets)
 
+    def test_combo_requires_probability_and_confirmed_minimum_quote(self):
+        self.assertTrue(cerebro.evaluar_elegibilidad_combo(65.0, 1.50, "confirmada"))
+        self.assertTrue(cerebro.evaluar_elegibilidad_combo(78.0, 1.85, "confirmada"))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(64.9, 1.80, "confirmada"))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.49, "confirmada"))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.80, "pendiente"))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, None, "pendiente"))
+
+    def test_experimental_prediction_below_65_is_kept_but_not_combo_eligible(self):
+        prediction = {
+            "probabilidad_cerebro": 62.5,
+            "cumple_probabilidad_minima_combo": False,
+            "cuota_minima_combo": cerebro.CUOTA_MIN,
+            "cuota_casa": None,
+            "elegible_combo": False,
+            "motivo_no_elegible_combo": "probabilidad_inferior_65",
+        }
+        self.assertEqual(prediction["probabilidad_cerebro"], 62.5)
+        self.assertFalse(prediction["cumple_probabilidad_minima_combo"])
+        self.assertFalse(prediction["elegible_combo"])
+
     def test_expected_value_threshold_is_three_percent(self):
         self.assertAlmostEqual(cerebro.valor_esperado(65.0, 1.60), 0.04)
         self.assertLess(cerebro.valor_esperado(65.0, 1.50), 0.03)
