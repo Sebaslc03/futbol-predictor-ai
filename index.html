@@ -7200,19 +7200,54 @@ window.addEventListener("pageshow",actualizarAlVolver);
 (async()=>{
  const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat("es-CO").format(Number(n)||0);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
- const liveMap=new Map(),metricas={"córners":"corners","corners":"corners","tiros totales":"tiros_totales","disparos a puerta":"tiros_arco","tiros a puerta":"tiros_arco","tarjetas amarillas":"amarillas","tarjetas rojas":"rojas","faltas":"faltas"};
+ const liveMap=new Map();
+ const normalizar=t=>String(t||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();
+ const definirMercado=p=>{
+  const m=normalizar(p.mercado),linea=Number((m.match(/(\\d+(?:[.,]\\d+)?)/)||[])[1]?.replace(",","."));
+  let tipo=null,api=null;
+  if(m.includes("tiros totales")||m.includes("disparos totales")){tipo="Tiros totales";api="Total Shots"}
+  else if(m.includes("tiros al arco")||m.includes("tiros a puerta")||m.includes("disparos a puerta")||m.includes("tiros a porteria")){tipo="Tiros al arco";api="Shots on Goal"}
+  else if(m.includes("corner")||m.includes("corners")){tipo="Córners";api="Corner Kicks"}
+  else if(m.includes("tarjetas amarillas")){tipo="Tarjetas amarillas";api="Yellow Cards"}
+  else if(m.includes("tarjetas rojas")){tipo="Tarjetas rojas";api="Red Cards"}
+  else if(m.includes("faltas")){tipo="Faltas";api="Fouls"}
+  else if(m.includes("goles")){tipo="Goles";api="GOALS"}
+  if(!tipo)return null;
+  const lado=m.includes(" del local")||m.includes(" local")?"local":m.includes(" del visitante")||m.includes(" visitante")?"visitante":"total";
+  const over=m.includes("mas de")||m.includes("over")||m.includes("mayor que"),under=m.includes("menos de")||m.includes("under")||m.includes("menor que");
+  return {tipo,api,lado,linea:Number.isFinite(linea)?linea:null,objetivo:over&&Number.isFinite(linea)?Math.floor(linea)+1:null,maximo:under&&Number.isFinite(linea)?Math.floor(linea):null};
+ };
+ const valorEstadistica=(partido,api,lado)=>{
+  if(api==="GOALS"){const g=partido.goals||{},a=g.home,b=g.away;if(lado==="local")return a;if(lado==="visitante")return b;return a==null||b==null?null:Number(a)+Number(b)}
+  const filas=Array.isArray(partido.estadisticas)?partido.estadisticas:[];
+  const homeId=String(partido.teams?.home?.id??""),awayId=String(partido.teams?.away?.id??"");
+  const obtener=id=>{const fila=filas.find(x=>String(x?.team?.id??"")===id);const dato=(fila?.statistics||[]).find(x=>normalizar(x?.type)===normalizar(api));const n=Number(dato?.value);return dato?.value==null||dato?.value===""||!Number.isFinite(n)?null:n};
+  if(lado==="local")return obtener(homeId);
+  if(lado==="visitante")return obtener(awayId);
+  const a=obtener(homeId),b=obtener(awayId);return a==null||b==null?null:a+b;
+ };
+ const textoMetrica=(p,partido)=>{
+  const spec=definirMercado(p);if(!spec)return "Conteo en vivo: mercado sin estadística directa disponible";
+  const value=valorEstadistica(partido,spec.api,spec.lado),lado=spec.lado==="local"?"del local":spec.lado==="visitante"?"del visitante":"totales";
+  if(value==null)return spec.tipo+" "+lado+": estadística en vivo no disponible";
+  let objetivo="";
+  if(spec.objetivo!=null)objetivo=" · objetivo "+spec.objetivo+"+";
+  else if(spec.maximo!=null)objetivo=" · máximo "+spec.maximo;
+  return spec.tipo+" "+lado+": "+value+(objetivo?" / "+objetivo:"");
+ };
  const clave=p=>String(p.id||[p.fixture_id,p.mercado,p.capturado_en].join("|"));
  let ocultas=new Set();try{ocultas=new Set(JSON.parse(localStorage.getItem("vortexSombraTarjetasOcultasV1")||"[]"))}catch(_){}
  const realValue=p=>{
-  const r=p.resultado_real||{},m=String(p.mercado||"").toLowerCase();
-  if(m.includes("goles")){if(m.includes(" del local"))return r.goles_local??null;if(m.includes(" del visitante"))return r.goles_visitante??null;return r.goles_local==null||r.goles_visitante==null?null:Number(r.goles_local)+Number(r.goles_visitante)}
-  const campo=Object.keys(metricas).find(k=>m.includes(k));if(!campo)return null;
-  const sides=r.estadisticas?.por_equipo||{},local=r.estadisticas?.local||sides.local||{},away=r.estadisticas?.visitante||sides.visitante||{};
-  if(m.includes(" del local"))return local[metricas[campo]]??null;
-  if(m.includes(" del visitante"))return away[metricas[campo]]??null;
-  const a=local[metricas[campo]],b=away[metricas[campo]];
-  if(a!=null&&b!=null)return Number(a)+Number(b);
-  return r.estadisticas?.[metricas[campo]]??null;
+  const r=p.resultado_real||{},spec=definirMercado(p);
+  if(!spec)return null;
+  if(spec.api==="GOALS"){if(spec.lado==="local")return r.goles_local??null;if(spec.lado==="visitante")return r.goles_visitante??null;return r.goles_local==null||r.goles_visitante==null?null:Number(r.goles_local)+Number(r.goles_visitante)}
+  const filas=Array.isArray(r.estadisticas)?r.estadisticas:[];
+  const homeName=normalizar(p.local),awayName=normalizar(p.visitante);
+  const get=(name)=>{const fila=filas.find(x=>normalizar(x?.team?.name)===name);const dato=(fila?.statistics||[]).find(x=>normalizar(x?.type)===normalizar(spec.api));const n=Number(dato?.value);return dato?.value==null||dato?.value===""||!Number.isFinite(n)?null:n};
+  const a=get(homeName),b=get(awayName);
+  if(spec.lado==="local")return a;
+  if(spec.lado==="visitante")return b;
+  return a==null||b==null?null:a+b;
  };
  const liveStatus=p=>{
   const x=liveMap.get(String(p.fixture_id??""));
@@ -7226,6 +7261,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
  const refreshVortexLive=async()=>{
   try{const r=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/en_directo.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("feed no disponible");const d=await r.json();liveMap.clear();(Array.isArray(d.partidos)?d.partidos:[]).forEach(x=>{const id=x?.fixture?.id;if(id!=null)liveMap.set(String(id),x)});
    document.querySelectorAll(".vortex-sombra-live[data-fixture-id]").forEach(el=>{const v=liveStatus({fixture_id:el.dataset.fixtureId,fecha:el.dataset.fecha});el.textContent=v.text;el.className="cerebro-live-estado vortex-sombra-live"+(v.cls?" "+v.cls:"");el.dataset.confirmado=liveMap.has(el.dataset.fixtureId)?"1":""});
+   document.querySelectorAll(".vortex-sombra-metrica[data-fixture-id]").forEach(el=>{const partido=liveMap.get(el.dataset.fixtureId);el.textContent=partido?textoMetrica({mercado:el.dataset.market},partido):"Estadística en vivo pendiente de datos";});
    const stamp=d.actualizado_en?new Date(d.actualizado_en):null,state=$("vortexSombraEstado");if(state)state.textContent="Marcadores API-Football · actualización del feed: "+(stamp&&!isNaN(stamp)?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(stamp):"hora no disponible")+". Consulta automática cada 60 segundos.";
   }catch(_){document.querySelectorAll(".vortex-sombra-live").forEach(el=>{if(!el.dataset.confirmado)el.textContent="ESTADO EN DIRECTO NO DISPONIBLE"})}
  };
@@ -7243,12 +7279,13 @@ window.addEventListener("pageshow",actualizarAlVolver);
    card.classList.toggle("cerebro-tarjeta-resultado-acertada",cerrada&&p.resultado===1);card.classList.toggle("cerebro-tarjeta-resultado-fallida",cerrada&&p.resultado===0);
    top.append(node("span","","V-"+String(i+1).padStart(2,"0")),node("span","cerebro-tarjeta-estado"+(cerrada?(p.resultado===1?" cerebro-estado-acertada":" cerebro-estado-fallida"):""),estado));
    const league=node("div","cerebro-tarjeta-top",[p.liga,p.pais].filter(Boolean).join(" · ")),teams=node("div","cerebro-tarjeta-equipos",(p.local||"Local")+" vs "+(p.visitante||"Visitante")),market=node("div","cerebro-tarjeta-mercado",p.mercado||"Mercado sin identificar"),live=node("div","cerebro-live-estado vortex-sombra-live");
+   const metric=node("div","cerebro-tarjeta-meta vortex-sombra-metrica","Consultando estadística en vivo…");metric.dataset.fixtureId=String(p.fixture_id??"");metric.dataset.market=String(p.mercado||"");
    live.dataset.fixtureId=String(p.fixture_id??"");live.dataset.fecha=p.fecha;const lv=liveStatus(p);live.textContent=cerrada?"FINALIZADO · "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):lv.text;if(lv.cls)live.classList.add(lv.cls);
    const probs=node("div","cerebro-tarjeta-probs"),v=node("div");v.append(node("small","","VORTEX AI · MODELO PROPIO"),node("strong","",(Number(p.probabilidad)||0).toFixed(1)+"%"));probs.append(v);
    const date=Number.isFinite(Date.parse(p.fecha))?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha)):"Fecha no disponible",meta=node("div","cerebro-tarjeta-meta");meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
    const detail=validReal?"Estadística oficial del mercado: "+fmt(real):cerrada?"Pronóstico evaluado · marcador real: "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):"Estadística oficial pendiente de verificación";
    const result=node("div","cerebro-tarjeta-meta",detail),remove=node("button","cerebro-mas-resultados","Quitar tarjeta");remove.type="button";remove.addEventListener("click",()=>{ocultas.add(clave(p));try{localStorage.setItem("vortexSombraTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}card.remove()});
-   card.dataset.fixtureId=String(p.fixture_id??"");card.append(top,league,teams,market,live,result,probs,meta,node("small","cerebro-fuente","Registro sombra independiente. Quitar solo oculta esta tarjeta en este navegador; no borra el resultado ni el aprendizaje."),remove);return card;
+   card.dataset.fixtureId=String(p.fixture_id??"");card.append(top,league,teams,market,live,metric,result,probs,meta,node("small","cerebro-fuente","Registro sombra independiente. El conteo en vivo depende de la disponibilidad de estadísticas oficiales. Quitar solo oculta esta tarjeta en este navegador; no borra el resultado ni el aprendizaje."),remove);return card;
   };
   const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!activas.length)box.append(node("div","mensaje","No hay predicciones propias pendientes en los próximos 7 días."));activas.forEach((p,i)=>box.append(crearTarjeta(p,i,"activas")))}
   const panel=$("panelVortexSombra");let hist=panel?.querySelector("#vortexSombraHistorial");if(!hist&&panel){hist=document.createElement("details");hist.id="vortexSombraHistorial";hist.className="cerebro-historial";const summary=node("summary","","📚 HISTORIAL VORTEX · RESULTADOS Y PENDIENTES");hist.append(summary);const closedBox=node("div","cerebro-tarjetas-lista");closedBox.id="vortexSombraCerradas";hist.append(closedBox);const oldBox=node("div","cerebro-tarjetas-lista");oldBox.id="vortexSombraPendientesAnteriores";hist.append(node("p","cerebro-fuente","Partidos anteriores sin estadísticas oficiales: permanecen pendientes, no se cuentan como perdidos."),oldBox);box?.after(hist)}
