@@ -203,7 +203,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_LIGAS_PRIORITARIAS", "F_SALIDA"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_LIGAS_PRIORITARIAS", "F_SALIDA", "F_EN_DIRECTO"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")
