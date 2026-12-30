@@ -269,6 +269,31 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
 
 
+    def test_quote_refresh_sets_combo_eligibility_only_when_both_limits_pass(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [
+            {"modelo_version": cerebro.VERSION, "fixture_id": "11", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 70.0},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "12", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 64.9},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "13", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 75.0},
+        ]
+        quotes = {"partidos": {
+            "11": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.50,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "12": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.80,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "13": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.49,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+        }}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        self.assertTrue(predictions[0]["elegible_combo"])
+        self.assertFalse(predictions[1]["elegible_combo"])
+        self.assertEqual(predictions[1]["motivo_no_elegible_combo"], "probabilidad_inferior_65")
+        self.assertFalse(predictions[2]["elegible_combo"])
+        self.assertEqual(predictions[2]["motivo_no_elegible_combo"], "cuota_inferior_1_50")
+
     def test_historical_rows_merges_recent_finalized_fixtures_and_stats(self):
         import json
         import tempfile
