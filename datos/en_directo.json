@@ -1,13 +1,13 @@
 {
   "fuente": "API-Football",
-  "actualizado_en": "2026-12-30T11:00:38.840232-05:00",
-  "estadisticas_actualizadas_en": "2026-12-30T11:00:38.442326-05:00",
+  "actualizado_en": "2026-12-30T11:06:18.905912-05:00",
+  "estadisticas_actualizadas_en": "2026-12-30T11:06:18.905877-05:00",
   "tipo_consulta": "fixtures?date=hoy + estadisticas_solo_partidos_activos",
   "fecha_consultada": "2026-12-30",
-  "total": 16,
-  "consultas_estadisticas": 7,
-  "partidos_con_estadisticas": 1,
-  "partidos_sin_estadisticas": 6,
+  "total": 21,
+  "consultas_estadisticas": 12,
+  "partidos_con_estadisticas": 2,
+  "partidos_sin_estadisticas": 10,
   "errores_estadisticas": 0,
   "partidos": [
     {
@@ -29,7 +29,7 @@
         "status": {
           "long": "Second Half",
           "short": "2H",
-          "elapsed": 64,
+          "elapsed": 70,
           "extra": null
         }
       },
@@ -211,7 +211,7 @@
         "status": {
           "long": "Second Half",
           "short": "2H",
-          "elapsed": 72,
+          "elapsed": 77,
           "extra": null
         }
       },
@@ -240,7 +240,7 @@
         }
       },
       "goals": {
-        "home": 1,
+        "home": 2,
         "away": 0
       },
       "score": {
@@ -265,6 +265,28 @@
         {
           "time": {
             "elapsed": 17,
+            "extra": null
+          },
+          "team": {
+            "id": 5410,
+            "name": "Stade Renard",
+            "logo": "https://media.api-sports.io/football/teams/5410.png"
+          },
+          "player": {
+            "id": null,
+            "name": null
+          },
+          "assist": {
+            "id": null,
+            "name": null
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
+        },
+        {
+          "time": {
+            "elapsed": 73,
             "extra": null
           },
           "team": {
@@ -327,7 +349,7 @@
         "status": {
           "long": "Second Half",
           "short": "2H",
-          "elapsed": 61,
+          "elapsed": 66,
           "extra": null
         }
       },
@@ -346,17 +368,17 @@
           "id": 2950,
           "name": "Al-Adalah",
           "logo": "https://media.api-sports.io/football/teams/2950.png",
-          "winner": null
+          "winner": true
         },
         "away": {
           "id": 10524,
           "name": "Al Zulfi",
           "logo": "https://media.api-sports.io/football/teams/10524.png",
-          "winner": null
+          "winner": false
         }
       },
       "goals": {
-        "home": 0,
+        "home": 1,
         "away": 0
       },
       "score": {
@@ -421,6 +443,28 @@
           "type": "Card",
           "detail": "Yellow Card",
           "comments": "Unsportsmanlike conduct"
+        },
+        {
+          "time": {
+            "elapsed": 63,
+            "extra": null
+          },
+          "team": {
+            "id": 2950,
+            "name": "Al-Adalah",
+            "logo": "https://media.api-sports.io/football/teams/2950.png"
+          },
+          "player": {
+            "id": 458058,
+            "name": "E. Avornyo"
+          },
+          "assist": {
+            "id": 44513,
+            "name": "M. Al Saeed"
+          },
+          "type": "Goal",
+          "detail": "Normal Goal",
+          "comments": null
         }
       ],
       "lineups": [],
@@ -556,10 +600,10 @@
           "city": "Seeb"
         },
         "status": {
-          "long": "First Half",
-          "short": "1H",
-          "elapsed": 44,
-          "extra": null
+          "long": "Halftime",
+          "short": "HT",
+          "elapsed": 45,
+          "extra": 3
         }
       },
       "league": {
@@ -610,7 +654,24 @@
       },
       "events": [],
       "lineups": [],
-      "statistics": [],
+      "statistics": [
+        {
+          "team": {
+            "id": 7504,
+            "name": "Al Seeb",
+            "logo": "https://media.api-sports.io/football/teams/7504.png"
+          },
+          "statistics": []
+        },
+        {
+          "team": {
+            "id": 5329,
+            "name": "Al-Shabab",
+            "logo": "https://media.api-sports.io/football/teams/5329.png"
+          },
+          "statistics": []
+        }
+      ],
       "players": [],
       "estadisticas": [],
       "estadisticas_estado": "sin_datos_api"
@@ -634,7 +695,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 15,
+          "elapsed": 21,
           "extra": null
         }
       },
@@ -1138,23 +1199,27 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "0.06"
+              "value": "0.35"
             },
             {
               "type": "Passes accurate",
-              "value": 64
+              "value": 93
             },
             {
               "type": "Shots insidebox",
-              "value": 1
+              "value": 3
             },
             {
               "type": "Shots outsidebox",
               "value": 1
             },
             {
+              "type": "Blocked Shots",
+              "value": 1
+            },
+            {
               "type": "Free Kicks",
-              "value": 4
+              "value": 6
             },
             {
               "type": "Shots on Goal",
@@ -1162,7 +1227,7 @@
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -1170,11 +1235,11 @@
             },
             {
               "type": "Total passes",
-              "value": 75
+              "value": 110
             },
             {
               "type": "Total Shots",
-              "value": 2
+              "value": 4
             },
             {
               "type": "Corner Kicks",
@@ -1186,19 +1251,19 @@
             },
             {
               "type": "Fouls",
-              "value": 1
-            },
-            {
-              "type": "Yellow Cards",
-              "value": 0
+              "value": 2
             },
             {
               "type": "Red Cards",
               "value": 0
             },
             {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
               "type": "Ball Possession",
-              "value": "66%"
+              "value": "65%"
             }
           ]
         },
@@ -1215,7 +1280,7 @@
             },
             {
               "type": "Passes accurate",
-              "value": 25
+              "value": 41
             },
             {
               "type": "Shots insidebox",
@@ -1226,8 +1291,12 @@
               "value": 0
             },
             {
+              "type": "Blocked Shots",
+              "value": 0
+            },
+            {
               "type": "Free Kicks",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Shots on Goal",
@@ -1243,7 +1312,7 @@
             },
             {
               "type": "Total passes",
-              "value": 39
+              "value": 60
             },
             {
               "type": "Total Shots",
@@ -1255,23 +1324,23 @@
             },
             {
               "type": "Goalkeeper Saves",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Fouls",
-              "value": 4
-            },
-            {
-              "type": "Yellow Cards",
-              "value": 0
+              "value": 5
             },
             {
               "type": "Red Cards",
               "value": 0
             },
             {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
               "type": "Ball Possession",
-              "value": "34%"
+              "value": "35%"
             }
           ]
         }
@@ -1998,10 +2067,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 55,
                     "position": "G",
-                    "rating": "6.97",
+                    "rating": "7.16",
                     "captain": false,
                     "substitute": false
                   },
@@ -2014,10 +2083,10 @@
                     "total": 0,
                     "conceded": null,
                     "assists": 0,
-                    "saves": 1
+                    "saves": 2
                   },
                   "passes": {
-                    "total": 2,
+                    "total": 3,
                     "key": 0,
                     "accuracy": "1"
                   },
@@ -2062,7 +2131,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 26,
                     "position": "D",
                     "rating": "6.46",
@@ -2081,9 +2150,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 4,
+                    "total": 8,
                     "key": 0,
-                    "accuracy": "1"
+                    "accuracy": "5"
                   },
                   "tackles": {
                     "total": 0,
@@ -2126,7 +2195,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 25,
                     "position": "D",
                     "rating": "6.54",
@@ -2145,9 +2214,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 7,
+                    "total": 9,
                     "key": 0,
-                    "accuracy": "5"
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -2190,10 +2259,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 2,
                     "position": "D",
-                    "rating": "6.7",
+                    "rating": "6.79",
                     "captain": false,
                     "substitute": false
                   },
@@ -2209,9 +2278,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 6,
+                    "total": 7,
                     "key": 0,
-                    "accuracy": "6"
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -2219,7 +2288,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
+                    "total": 1,
                     "won": 0
                   },
                   "dribbles": {
@@ -2254,10 +2323,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": null,
                     "position": null,
-                    "rating": "6.89",
+                    "rating": "6.22",
                     "captain": false,
                     "substitute": false
                   },
@@ -2283,8 +2352,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 1,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -2292,7 +2361,7 @@
                     "past": null
                   },
                   "fouls": {
-                    "drawn": 0,
+                    "drawn": 1,
                     "committed": 0
                   },
                   "cards": {
@@ -2318,10 +2387,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 7,
                     "position": "M",
-                    "rating": "6.14",
+                    "rating": "6.32",
                     "captain": false,
                     "substitute": false
                   },
@@ -2337,9 +2406,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 4,
+                    "total": 6,
                     "key": 0,
-                    "accuracy": "3"
+                    "accuracy": "4"
                   },
                   "tackles": {
                     "total": 1,
@@ -2382,10 +2451,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 28,
                     "position": "M",
-                    "rating": "6.78",
+                    "rating": "6.93",
                     "captain": false,
                     "substitute": false
                   },
@@ -2401,18 +2470,18 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 4,
+                    "total": 5,
                     "key": 0,
-                    "accuracy": "2"
+                    "accuracy": "3"
                   },
                   "tackles": {
-                    "total": 0,
+                    "total": 1,
                     "blocks": null,
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 1,
+                    "won": 1
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -2446,10 +2515,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 18,
                     "position": "M",
-                    "rating": "6.6",
+                    "rating": "6.08",
                     "captain": false,
                     "substitute": false
                   },
@@ -2465,9 +2534,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 2,
+                    "total": 8,
                     "key": 0,
-                    "accuracy": "1"
+                    "accuracy": "5"
                   },
                   "tackles": {
                     "total": 0,
@@ -2510,10 +2579,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 70,
                     "position": "M",
-                    "rating": "6.17",
+                    "rating": "6.67",
                     "captain": false,
                     "substitute": false
                   },
@@ -2529,9 +2598,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 3,
+                    "total": 6,
                     "key": 0,
-                    "accuracy": "2"
+                    "accuracy": "5"
                   },
                   "tackles": {
                     "total": 0,
@@ -2574,10 +2643,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 77,
                     "position": "M",
-                    "rating": "6.42",
+                    "rating": "6.4",
                     "captain": false,
                     "substitute": false
                   },
@@ -2603,7 +2672,7 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 4,
+                    "total": 5,
                     "won": 0
                   },
                   "dribbles": {
@@ -2613,7 +2682,7 @@
                   },
                   "fouls": {
                     "drawn": 0,
-                    "committed": 1
+                    "committed": 2
                   },
                   "cards": {
                     "yellow": 0,
@@ -2638,10 +2707,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 12,
                     "position": "F",
-                    "rating": "6.29",
+                    "rating": "6.58",
                     "captain": false,
                     "substitute": false
                   },
@@ -2657,7 +2726,7 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 1,
+                    "total": 2,
                     "key": 0,
                     "accuracy": "1"
                   },
@@ -3480,7 +3549,7 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 1,
                     "position": "G",
                     "rating": "6.8",
@@ -3544,10 +3613,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 2,
                     "position": "D",
-                    "rating": "6.7",
+                    "rating": "6.72",
                     "captain": false,
                     "substitute": false
                   },
@@ -3563,14 +3632,14 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 5,
+                    "total": 7,
                     "key": 0,
-                    "accuracy": "4"
+                    "accuracy": "5"
                   },
                   "tackles": {
                     "total": 2,
                     "blocks": null,
-                    "interceptions": 1
+                    "interceptions": 2
                   },
                   "duels": {
                     "total": 3,
@@ -3608,10 +3677,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 4,
                     "position": "D",
-                    "rating": "6.55",
+                    "rating": "6.54",
                     "captain": false,
                     "substitute": false
                   },
@@ -3627,9 +3696,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 10,
+                    "total": 17,
                     "key": 0,
-                    "accuracy": "9"
+                    "accuracy": "15"
                   },
                   "tackles": {
                     "total": 0,
@@ -3672,10 +3741,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 28,
                     "position": "D",
-                    "rating": "6.66",
+                    "rating": "6.96",
                     "captain": false,
                     "substitute": false
                   },
@@ -3691,9 +3760,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 18,
+                    "total": 23,
                     "key": 0,
-                    "accuracy": "17"
+                    "accuracy": "22"
                   },
                   "tackles": {
                     "total": 0,
@@ -3736,10 +3805,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 17,
                     "position": "D",
-                    "rating": "6.47",
+                    "rating": "6.45",
                     "captain": false,
                     "substitute": false
                   },
@@ -3755,9 +3824,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 6,
+                    "total": 8,
                     "key": 0,
-                    "accuracy": "4"
+                    "accuracy": "5"
                   },
                   "tackles": {
                     "total": 0,
@@ -3800,10 +3869,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 10,
                     "position": "M",
-                    "rating": "6.1",
+                    "rating": "6.25",
                     "captain": false,
                     "substitute": false
                   },
@@ -3819,9 +3888,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 5,
+                    "total": 10,
                     "key": 0,
-                    "accuracy": "3"
+                    "accuracy": "7"
                   },
                   "tackles": {
                     "total": 0,
@@ -3864,10 +3933,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 16,
                     "position": "M",
-                    "rating": "6.58",
+                    "rating": "6.86",
                     "captain": false,
                     "substitute": false
                   },
@@ -3883,9 +3952,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 10,
-                    "key": 0,
-                    "accuracy": "8"
+                    "total": 15,
+                    "key": 2,
+                    "accuracy": "13"
                   },
                   "tackles": {
                     "total": 0,
@@ -3893,8 +3962,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 0,
-                    "won": 0
+                    "total": 3,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -3902,8 +3971,8 @@
                     "past": null
                   },
                   "fouls": {
-                    "drawn": 0,
-                    "committed": 0
+                    "drawn": 2,
+                    "committed": 1
                   },
                   "cards": {
                     "yellow": 0,
@@ -3928,10 +3997,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 8,
                     "position": "M",
-                    "rating": "6.05",
+                    "rating": "6.44",
                     "captain": false,
                     "substitute": false
                   },
@@ -3947,9 +4016,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 9,
+                    "total": 13,
                     "key": 0,
-                    "accuracy": "8"
+                    "accuracy": "11"
                   },
                   "tackles": {
                     "total": 0,
@@ -3992,10 +4061,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 80,
                     "position": "M",
-                    "rating": "6.35",
+                    "rating": "6.65",
                     "captain": false,
                     "substitute": false
                   },
@@ -4011,9 +4080,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 5,
+                    "total": 6,
                     "key": 0,
-                    "accuracy": "5"
+                    "accuracy": "6"
                   },
                   "tackles": {
                     "total": 0,
@@ -4056,10 +4125,10 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 94,
                     "position": "F",
-                    "rating": "7.01",
+                    "rating": "6.75",
                     "captain": false,
                     "substitute": false
                   },
@@ -4075,9 +4144,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 1,
+                    "total": 4,
                     "key": 1,
-                    "accuracy": "1"
+                    "accuracy": "3"
                   },
                   "tackles": {
                     "total": 0,
@@ -4085,8 +4154,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 1,
-                    "won": 1
+                    "total": 3,
+                    "won": 2
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -4120,16 +4189,16 @@
               "statistics": [
                 {
                   "games": {
-                    "minutes": 13,
+                    "minutes": 20,
                     "number": 99,
                     "position": "F",
-                    "rating": "6.41",
+                    "rating": "6.61",
                     "captain": false,
                     "substitute": false
                   },
                   "offsides": 0,
                   "shots": {
-                    "total": 0,
+                    "total": 1,
                     "on": 0
                   },
                   "goals": {
@@ -4139,9 +4208,9 @@
                     "saves": 0
                   },
                   "passes": {
-                    "total": 2,
+                    "total": 3,
                     "key": 0,
-                    "accuracy": "1"
+                    "accuracy": "2"
                   },
                   "tackles": {
                     "total": 0,
@@ -4149,8 +4218,8 @@
                     "interceptions": 0
                   },
                   "duels": {
-                    "total": 2,
-                    "won": 2
+                    "total": 3,
+                    "won": 3
                   },
                   "dribbles": {
                     "attempts": 0,
@@ -4188,23 +4257,35 @@
           "statistics": [
             {
               "type": "expected_goals",
-              "value": "0.06"
+              "value": "0.35"
             },
             {
               "type": "Passes accurate",
-              "value": 64
+              "value": 93
+            },
+            {
+              "type": "Shots insidebox",
+              "value": 2
             },
             {
               "type": "Shots outsidebox",
               "value": 1
             },
             {
+              "type": "Blocked Shots",
+              "value": 1
+            },
+            {
               "type": "Free Kicks",
-              "value": 4
+              "value": 5
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 1
             },
             {
               "type": "Shots off Goal",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Offsides",
@@ -4212,10 +4293,14 @@
             },
             {
               "type": "Total passes",
-              "value": 75
+              "value": 110
             },
             {
               "type": "Total Shots",
+              "value": 4
+            },
+            {
+              "type": "Corner Kicks",
               "value": 1
             },
             {
@@ -4224,23 +4309,19 @@
             },
             {
               "type": "Fouls",
-              "value": 1
-            },
-            {
-              "type": "Yellow Cards",
-              "value": 0
+              "value": 2
             },
             {
               "type": "Red Cards",
               "value": 0
             },
             {
-              "type": "Shots on Goal",
+              "type": "Yellow Cards",
               "value": 0
             },
             {
               "type": "Ball Possession",
-              "value": "66%"
+              "value": "70%"
             }
           ]
         },
@@ -4257,15 +4338,27 @@
             },
             {
               "type": "Passes accurate",
-              "value": 25
+              "value": 41
+            },
+            {
+              "type": "Shots insidebox",
+              "value": 0
             },
             {
               "type": "Shots outsidebox",
               "value": 0
             },
             {
+              "type": "Blocked Shots",
+              "value": 0
+            },
+            {
               "type": "Free Kicks",
-              "value": 1
+              "value": 2
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 0
             },
             {
               "type": "Shots off Goal",
@@ -4277,41 +4370,185 @@
             },
             {
               "type": "Total passes",
-              "value": 39
+              "value": 60
             },
             {
               "type": "Total Shots",
               "value": 0
             },
             {
+              "type": "Corner Kicks",
+              "value": 0
+            },
+            {
               "type": "Goalkeeper Saves",
-              "value": 1
+              "value": 2
             },
             {
               "type": "Fouls",
-              "value": 4
-            },
-            {
-              "type": "Yellow Cards",
-              "value": 0
+              "value": 5
             },
             {
               "type": "Red Cards",
               "value": 0
             },
             {
-              "type": "Shots on Goal",
+              "type": "Yellow Cards",
               "value": 0
             },
             {
               "type": "Ball Possession",
-              "value": "34%"
+              "value": "30%"
             }
           ]
         }
       ],
       "estadisticas_estado": "disponibles",
-      "estadisticas_actualizadas_en": "2026-12-30T11:00:38.442326-05:00"
+      "estadisticas_actualizadas_en": "2026-12-30T11:06:17.407438-05:00"
+    },
+    {
+      "fixture": {
+        "id": 1600856,
+        "referee": null,
+        "timezone": "America/Bogota",
+        "date": "2026-12-30T11:00:00-05:00",
+        "timestamp": 1798646400,
+        "periods": {
+          "first": 1798646400,
+          "second": null
+        },
+        "venue": {
+          "id": 22568,
+          "name": "KMC Stadium",
+          "city": "Dar es Salaam"
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 6,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 567,
+        "name": "Ligi kuu Bara",
+        "country": "Tanzania",
+        "logo": "https://media.api-sports.io/football/leagues/567.png",
+        "flag": "https://media.api-sports.io/flags/tz.svg",
+        "season": 2026,
+        "round": "Regular Season - 16",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 5370,
+          "name": "Young Africans",
+          "logo": "https://media.api-sports.io/football/teams/5370.png",
+          "winner": null
+        },
+        "away": {
+          "id": 8057,
+          "name": "Azam",
+          "logo": "https://media.api-sports.io/football/teams/8057.png",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "estadisticas": [],
+      "estadisticas_estado": "sin_datos_api"
+    },
+    {
+      "fixture": {
+        "id": 1615297,
+        "referee": null,
+        "timezone": "America/Bogota",
+        "date": "2026-12-30T11:00:00-05:00",
+        "timestamp": 1798646400,
+        "periods": {
+          "first": 1798646400,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": null,
+          "city": null
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 2,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 447,
+        "name": "Tercera División RFEF - Group 9",
+        "country": "Spain",
+        "logo": "https://media.api-sports.io/football/leagues/447.png",
+        "flag": "https://media.api-sports.io/flags/es.svg",
+        "season": 2026,
+        "round": "Group 9 - 17",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 28108,
+          "name": "Cantoria",
+          "logo": "https://media.api-sports.io/football/teams/28108.png",
+          "winner": null
+        },
+        "away": {
+          "id": 17562,
+          "name": "UD San Pedro",
+          "logo": "https://media.api-sports.io/football/teams/17562.png",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "estadisticas": [],
+      "estadisticas_estado": "sin_datos_api"
     },
     {
       "fixture": {
@@ -4332,7 +4569,7 @@
         "status": {
           "long": "First Half",
           "short": "1H",
-          "elapsed": 1,
+          "elapsed": 7,
           "extra": null
         }
       },
@@ -4382,8 +4619,697 @@
           "away": null
         }
       },
+      "events": [],
+      "lineups": [
+        {
+          "team": {
+            "id": 8009,
+            "name": "Al Quwa Al Jawiya",
+            "logo": "https://media.api-sports.io/football/teams/8009.png",
+            "colors": null
+          },
+          "formation": "4-2-3-1",
+          "coach": {
+            "id": 0,
+            "name": "Rashid Jaber",
+            "photo": null
+          },
+          "startXI": [
+            {
+              "player": {
+                "id": 681286,
+                "name": "Mohammad Saleh",
+                "number": 95,
+                "pos": "G",
+                "grid": "1:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mujtaba Mohsen Aeel",
+                "number": 13,
+                "pos": "D",
+                "grid": "2:4"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Muslim Mousa",
+                "number": 3,
+                "pos": "D",
+                "grid": "2:3"
+              }
+            },
+            {
+              "player": {
+                "id": 295395,
+                "name": "Ruslan Hanoon",
+                "number": 2,
+                "pos": "D",
+                "grid": "2:2"
+              }
+            },
+            {
+              "player": {
+                "id": 47713,
+                "name": "Mohanad Jeahze",
+                "number": 6,
+                "pos": "D",
+                "grid": "2:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Abdulameer",
+                "number": 25,
+                "pos": "M",
+                "grid": "3:2"
+              }
+            },
+            {
+              "player": {
+                "id": 213978,
+                "name": "Saed Al Rosan",
+                "number": 5,
+                "pos": "D",
+                "grid": "3:1"
+              }
+            },
+            {
+              "player": {
+                "id": 49419,
+                "name": "H. Jouini",
+                "number": 9,
+                "pos": "F",
+                "grid": "4:3"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mohammed Sami",
+                "number": 77,
+                "pos": "F",
+                "grid": "4:2"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Murad Mohammed",
+                "number": 11,
+                "pos": "F",
+                "grid": "4:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mohammed Jawad",
+                "number": 10,
+                "pos": "F",
+                "grid": "5:1"
+              }
+            }
+          ],
+          "substitutes": [
+            {
+              "player": {
+                "id": null,
+                "name": "Mohammed Raheem Ziyadi",
+                "number": 31,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Zainulabdeen Nassif",
+                "number": 22,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Abbas Adel",
+                "number": 17,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Karar Ali Hassan",
+                "number": 90,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Ali",
+                "number": 73,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Ali Akbar Taher",
+                "number": 18,
+                "pos": "F",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Sadeq",
+                "number": 15,
+                "pos": "M",
+                "grid": null
+              }
+            }
+          ]
+        },
+        {
+          "team": {
+            "id": 28222,
+            "name": "Al-Jolan SC",
+            "logo": "https://media.api-sports.io/football/teams/28222.png",
+            "colors": null
+          },
+          "formation": "3-4-1-2",
+          "startXI": [
+            {
+              "player": {
+                "id": 53885,
+                "name": "Mohammed Hameed",
+                "number": 20,
+                "pos": "G",
+                "grid": "1:1"
+              }
+            },
+            {
+              "player": {
+                "id": 662487,
+                "name": "Mohammed Jasim",
+                "number": 14,
+                "pos": "M",
+                "grid": "2:3"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Karrar Ali",
+                "number": 21,
+                "pos": "D",
+                "grid": "2:2"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Hasan Khaled",
+                "number": 88,
+                "pos": "D",
+                "grid": "2:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mahmoud Khudair Aouda",
+                "number": 2,
+                "pos": "D",
+                "grid": "3:4"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mbaye Ly",
+                "number": 8,
+                "pos": "M",
+                "grid": "3:3"
+              }
+            },
+            {
+              "player": {
+                "id": 687185,
+                "name": "H. Manthor",
+                "number": 15,
+                "pos": "M",
+                "grid": "3:2"
+              }
+            },
+            {
+              "player": {
+                "id": 3372,
+                "name": "H. Tanjy",
+                "number": 9,
+                "pos": "F",
+                "grid": "3:1"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Shihab Razzaq",
+                "number": 16,
+                "pos": "M",
+                "grid": "4:1"
+              }
+            },
+            {
+              "player": {
+                "id": 637059,
+                "name": "D. Coulibaly",
+                "number": 17,
+                "pos": "F",
+                "grid": "5:2"
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Ibrahima Ndiaye",
+                "number": 90,
+                "pos": "F",
+                "grid": "5:1"
+              }
+            }
+          ],
+          "substitutes": [
+            {
+              "player": {
+                "id": null,
+                "name": "Mohamed Abdallah",
+                "number": 77,
+                "pos": "F",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 306660,
+                "name": "Youssef Fawzi",
+                "number": 5,
+                "pos": "M",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Alaa mhawi",
+                "number": 53,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Mustafa Athab Shaalan Al Sallami",
+                "number": 99,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Barakat Moneam",
+                "number": 1,
+                "pos": "G",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": 680245,
+                "name": "A. Hamzah",
+                "number": 3,
+                "pos": "D",
+                "grid": null
+              }
+            },
+            {
+              "player": {
+                "id": null,
+                "name": "Moammel Mahmoud",
+                "number": 27,
+                "pos": "M",
+                "grid": null
+              }
+            }
+          ],
+          "coach": {
+            "id": null,
+            "name": null
+          }
+        }
+      ],
+      "statistics": [
+        {
+          "team": {
+            "id": 8009,
+            "name": "Al Quwa Al Jawiya",
+            "logo": "https://media.api-sports.io/football/teams/8009.png"
+          },
+          "statistics": []
+        },
+        {
+          "team": {
+            "id": 28222,
+            "name": "Al-Jolan SC",
+            "logo": "https://media.api-sports.io/football/teams/28222.png"
+          },
+          "statistics": []
+        }
+      ],
+      "players": [],
       "estadisticas": [],
       "estadisticas_estado": "sin_datos_api"
+    },
+    {
+      "fixture": {
+        "id": 1628098,
+        "referee": null,
+        "timezone": "America/Bogota",
+        "date": "2026-12-30T11:00:00-05:00",
+        "timestamp": 1798646400,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": null,
+          "city": null
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 4,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 542,
+        "name": "Iraqi League",
+        "country": "Iraq",
+        "logo": "https://media.api-sports.io/football/leagues/542.png",
+        "flag": "https://media.api-sports.io/flags/iq.svg",
+        "season": 2026,
+        "round": "Regular Season - 19",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 25062,
+          "name": "Newroz",
+          "logo": "https://media.api-sports.io/football/teams/25062.png",
+          "winner": null
+        },
+        "away": {
+          "id": 11070,
+          "name": "Erbil",
+          "logo": "https://media.api-sports.io/football/teams/11070.png",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "estadisticas": [],
+      "estadisticas_estado": "sin_datos_api"
+    },
+    {
+      "fixture": {
+        "id": 1649650,
+        "referee": null,
+        "timezone": "America/Bogota",
+        "date": "2026-12-30T11:00:00-05:00",
+        "timestamp": 1798646400,
+        "periods": {
+          "first": 1798646400,
+          "second": null
+        },
+        "venue": {
+          "id": 988,
+          "name": "Amman International Stadium",
+          "city": "Amman"
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 6,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 387,
+        "name": "League",
+        "country": "Jordan",
+        "logo": "https://media.api-sports.io/football/leagues/387.png",
+        "flag": "https://media.api-sports.io/flags/jo.svg",
+        "season": 2026,
+        "round": "Regular Season - 13",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 4531,
+          "name": "Al Faisaly",
+          "logo": "https://media.api-sports.io/football/teams/4531.png",
+          "winner": null
+        },
+        "away": {
+          "id": 4535,
+          "name": "Al Salt",
+          "logo": "https://media.api-sports.io/football/teams/4535.png",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "estadisticas": [],
+      "estadisticas_estado": "sin_datos_api"
+    },
+    {
+      "fixture": {
+        "id": 1657490,
+        "referee": null,
+        "timezone": "America/Bogota",
+        "date": "2026-12-30T11:00:00-05:00",
+        "timestamp": 1798646400,
+        "periods": {
+          "first": null,
+          "second": null
+        },
+        "venue": {
+          "id": null,
+          "name": "Stade Yacoub El Mansour",
+          "city": null
+        },
+        "status": {
+          "long": "First Half",
+          "short": "1H",
+          "elapsed": 4,
+          "extra": null
+        }
+      },
+      "league": {
+        "id": 200,
+        "name": "Botola Pro",
+        "country": "Morocco",
+        "logo": "https://media.api-sports.io/football/leagues/200.png",
+        "flag": "https://media.api-sports.io/flags/ma.svg",
+        "season": 2026,
+        "round": "Regular Season - 8",
+        "standings": true
+      },
+      "teams": {
+        "home": {
+          "id": 3458,
+          "name": "Widad Témara",
+          "logo": "https://media.api-sports.io/football/teams/3458.png",
+          "winner": null
+        },
+        "away": {
+          "id": 976,
+          "name": "Raja Casablanca",
+          "logo": "https://media.api-sports.io/football/teams/976.png",
+          "winner": null
+        }
+      },
+      "goals": {
+        "home": 0,
+        "away": 0
+      },
+      "score": {
+        "halftime": {
+          "home": 0,
+          "away": 0
+        },
+        "fulltime": {
+          "home": null,
+          "away": null
+        },
+        "extratime": {
+          "home": null,
+          "away": null
+        },
+        "penalty": {
+          "home": null,
+          "away": null
+        }
+      },
+      "estadisticas": [
+        {
+          "team": {
+            "id": 3458,
+            "name": "Widad Témara",
+            "logo": "https://media.api-sports.io/football/teams/3458.png"
+          },
+          "statistics": [
+            {
+              "type": "Red Cards",
+              "value": 0
+            },
+            {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
+              "type": "Shots off Goal",
+              "value": 0
+            },
+            {
+              "type": "Corner Kicks",
+              "value": 0
+            },
+            {
+              "type": "Free Kicks",
+              "value": 0
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 0
+            },
+            {
+              "type": "Ball Possession",
+              "value": "52%"
+            },
+            {
+              "type": "Blocked Shots",
+              "value": 0
+            },
+            {
+              "type": "Total Shots",
+              "value": 0
+            }
+          ]
+        },
+        {
+          "team": {
+            "id": 976,
+            "name": "Raja Casablanca",
+            "logo": "https://media.api-sports.io/football/teams/976.png"
+          },
+          "statistics": [
+            {
+              "type": "Red Cards",
+              "value": 0
+            },
+            {
+              "type": "Yellow Cards",
+              "value": 0
+            },
+            {
+              "type": "Shots off Goal",
+              "value": 0
+            },
+            {
+              "type": "Corner Kicks",
+              "value": 0
+            },
+            {
+              "type": "Free Kicks",
+              "value": 0
+            },
+            {
+              "type": "Shots on Goal",
+              "value": 0
+            },
+            {
+              "type": "Ball Possession",
+              "value": "48%"
+            },
+            {
+              "type": "Blocked Shots",
+              "value": 0
+            },
+            {
+              "type": "Total Shots",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "estadisticas_estado": "disponibles",
+      "estadisticas_actualizadas_en": "2026-12-30T11:06:18.905877-05:00"
     },
     {
       "fixture": {
