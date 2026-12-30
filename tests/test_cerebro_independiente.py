@@ -31,13 +31,22 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(markets["Menos de 2.5 goles"]["estado"], "caducada")
         self.assertNotIn("Más de 2.5 goles", markets)
 
-    def test_combo_requires_probability_and_confirmed_minimum_quote(self):
-        self.assertTrue(cerebro.evaluar_elegibilidad_combo(65.0, 1.50, "confirmada"))
-        self.assertTrue(cerebro.evaluar_elegibilidad_combo(78.0, 1.85, "confirmada"))
-        self.assertFalse(cerebro.evaluar_elegibilidad_combo(64.9, 1.80, "confirmada"))
-        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.49, "confirmada"))
-        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.80, "pendiente"))
-        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, None, "pendiente"))
+    def test_publication_gate_requires_calibration_ev_and_fresh_minimum_quote(self):
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(65.0, 1.50, "confirmada", True))
+        self.assertTrue(cerebro.evaluar_elegibilidad_combo(70.0, 1.50, "confirmada", True))
+        self.assertTrue(cerebro.evaluar_elegibilidad_combo(78.0, 1.85, "confirmada", True))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(78.0, 1.85, "confirmada"))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(64.9, 1.80, "confirmada", True))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.49, "confirmada", True))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, 1.80, "pendiente", True))
+        self.assertFalse(cerebro.evaluar_elegibilidad_combo(80.0, None, "pendiente", True))
+
+    def test_study_quote_ranges_keep_low_and_high_prices(self):
+        self.assertEqual(cerebro.rango_cuota_estudio(1.20), "menor_1_30")
+        self.assertEqual(cerebro.rango_cuota_estudio(1.40), "1_30_a_1_49")
+        self.assertEqual(cerebro.rango_cuota_estudio(1.80), "1_50_a_1_99")
+        self.assertEqual(cerebro.rango_cuota_estudio(2.50), "2_00_o_mas")
+        self.assertIsNone(cerebro.rango_cuota_estudio(None))
 
     def test_experimental_prediction_below_65_is_kept_but_not_combo_eligible(self):
         prediction = {
@@ -268,6 +277,47 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(predictions[0]["cuota_casa_actual"], 1.85)
         self.assertEqual(predictions[0]["cuota_estado_actual"], "confirmada")
 
+
+    def test_quote_refresh_sets_combo_eligibility_only_when_both_limits_pass(self):
+        now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
+        predictions = [
+            {"modelo_version": cerebro.VERSION, "fixture_id": "11", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 70.0, "calibracion_validada": True},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "12", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 64.9, "calibracion_validada": True},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "13", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 75.0, "calibracion_validada": True},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "14", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 65.0, "calibracion_validada": True},
+            {"modelo_version": cerebro.VERSION, "fixture_id": "15", "mercado": "Más de 1.5 goles",
+             "resultado": None, "probabilidad_cerebro": 70.0},
+        ]
+        quotes = {"partidos": {
+            "11": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.50,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "12": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.80,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "13": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.49,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "14": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 1.50,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+            "15": {"cuotas": {"Más de 1.5 goles": {"estado": "confirmada", "cuota": 2.50,
+                "confirmada_en": "2026-12-17T11:59:00+00:00"}}},
+        }}
+        cerebro.actualizar_estado_cuotas_predicciones(predictions, quotes, now)
+        self.assertTrue(predictions[0]["elegible_combo"])
+        self.assertAlmostEqual(predictions[0]["ev_estimado"], 0.05)
+        self.assertFalse(predictions[1]["elegible_combo"])
+        self.assertEqual(predictions[1]["motivo_no_elegible_combo"], "probabilidad_inferior_65")
+        self.assertFalse(predictions[2]["elegible_combo"])
+        self.assertEqual(predictions[2]["motivo_no_elegible_combo"], "cuota_inferior_1_50")
+        self.assertFalse(predictions[3]["elegible_combo"])
+        self.assertEqual(predictions[3]["motivo_no_elegible_combo"], "valor_esperado_inferior_3")
+        self.assertFalse(predictions[4]["elegible_combo"])
+        self.assertEqual(predictions[4]["motivo_no_elegible_combo"], "calibracion_no_validada")
+        self.assertEqual(predictions[2]["rango_cuota_estudio"], "1_30_a_1_49")
+        self.assertEqual(predictions[0]["rango_cuota_estudio"], "1_50_a_1_99")
+        self.assertEqual(predictions[4]["rango_cuota_estudio"], "2_00_o_mas")
 
     def test_historical_rows_merges_recent_finalized_fixtures_and_stats(self):
         import json
