@@ -353,6 +353,11 @@ def mercado_cotizable(mercado):
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
 
+def mercado_debe_guardarse_en_radar(mercado, mercados_solicitados=None):
+    """Guarda cualquier cuota Betano reconocida, aunque el modelo no la haya pedido."""
+    return mercado_cotizable(mercado)
+
+
 def marcar_cuotas_no_reconfirmadas(cuotas, mercados_solicitados, mercados_confirmados, sello, motivo):
     """Retira la vigencia actual de precios ausentes en la última consulta.
 
@@ -1026,7 +1031,9 @@ def main():
                         if odd is None:
                             continue
                         market = mapear_mercado(bet.get("name"), selection.get("value"))
-                        if not market or market not in mercados_solicitados:
+                        # Captura todo mercado reconocido que Betano devuelva para
+                        # el fixture; la lista del modelo no debe ocultar otras familias.
+                        if not mercado_debe_guardarse_en_radar(market, mercados_solicitados):
                             continue
                         if es_betano:
                             nuevas_betano[market] = {
