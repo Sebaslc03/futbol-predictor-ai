@@ -7171,7 +7171,12 @@ window.addEventListener("pageshow",actualizarAlVolver);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Muestra propia: "+(p.muestra_aprendizaje??0)+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
     const q=null,capturada=p.cuota_casa==null||p.cuota_casa===""?null:Number(p.cuota_casa),qtext="SIN CUOTAS · MODO ESTADÍSTICO";
-    const detalle=node("div","cerebro-tarjeta-meta",cerrado?(real===null?"Resultado evaluado · estadística final oficial no disponible":"Resultado real del mercado: "+fmt(real)):"Estadística oficial pendiente de verificación");const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);card.append(top,league,teams,market,live,metric,detalle,probs,meta,node("small","cerebro-fuente",qtext),quitar);box.append(card);
+    const detalle=node("div","cerebro-tarjeta-meta",cerrado?(real===null?"Resultado evaluado · estadística final oficial no disponible":"Resultado real del mercado: "+fmt(real)):"Estadística oficial pendiente de verificación");const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);
+    const mainInfo=node("div","prediction-card-main"),stats=node("div","prediction-card-side"),footer=node("div","prediction-card-footer");
+    mainInfo.append(league,teams,market,live);
+    stats.append(metric,detalle,probs);
+    footer.append(meta,node("small","cerebro-fuente",qtext),quitar);
+    card.append(top,mainInfo,stats,footer);box.append(card);
    });
   };
   render("cerebroNuevas","cerebroNuevasResumen",nuevasRows,12,"cerebro");if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
@@ -7322,7 +7327,12 @@ window.addEventListener("pageshow",actualizarAlVolver);
    const date=Number.isFinite(Date.parse(p.fecha))?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha)):"Fecha no disponible",meta=node("div","cerebro-tarjeta-meta");meta.append(node("span","","🕒 "+date),node("span","","Sin cuotas · "+String(p.modelo_version||"")));
    const detail=validReal?"Estadística oficial del mercado: "+fmt(real):cerrada?"Pronóstico evaluado · marcador real: "+(p.resultado_real?.goles_local??"—")+"-"+(p.resultado_real?.goles_visitante??"—"):"Estadística oficial pendiente de verificación";
    const result=node("div","cerebro-tarjeta-meta",detail),remove=node("button","cerebro-mas-resultados","Quitar tarjeta");remove.type="button";remove.addEventListener("click",()=>{ocultas.add(clave(p));try{localStorage.setItem("vortexSombraTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}card.remove()});
-   card.dataset.fixtureId=String(p.fixture_id??"");card.append(top,league,teams,market,live,metric,result,probs,meta,node("small","cerebro-fuente","Registro sombra independiente. El conteo en vivo depende de la disponibilidad de estadísticas oficiales. Quitar solo oculta esta tarjeta en este navegador; no borra el resultado ni el aprendizaje."),remove);return card;
+   card.dataset.fixtureId=String(p.fixture_id??"");
+   const mainInfo=node("div","prediction-card-main"),stats=node("div","prediction-card-side"),footer=node("div","prediction-card-footer");
+   mainInfo.append(league,teams,market,live);
+   stats.append(metric,result,probs);
+   footer.append(meta,node("small","cerebro-fuente","Registro sombra independiente. El conteo depende de estadísticas oficiales. Quitar solo oculta esta tarjeta; no borra el resultado ni el aprendizaje."),remove);
+   card.append(top,mainInfo,stats,footer);return card;
   };
   const box=$("vortexSombraTarjetas");if(box){box.replaceChildren();if(!activas.length)box.append(node("div","mensaje","No hay predicciones propias pendientes en los próximos 7 días."));activas.forEach((p,i)=>box.append(crearTarjeta(p,i,"activas")))}
   const panel=$("panelVortexSombra");let hist=panel?.querySelector("#vortexSombraHistorial");if(!hist&&panel){hist=document.createElement("details");hist.id="vortexSombraHistorial";hist.className="cerebro-historial";const summary=node("summary","","📚 HISTORIAL VORTEX · RESULTADOS Y PENDIENTES");hist.append(summary);const closedBox=node("div","cerebro-tarjetas-lista");closedBox.id="vortexSombraCerradas";hist.append(closedBox);const oldBox=node("div","cerebro-tarjetas-lista");oldBox.id="vortexSombraPendientesAnteriores";hist.append(node("p","cerebro-fuente","Partidos anteriores sin estadísticas oficiales: permanecen pendientes, no se cuentan como perdidos."),oldBox);box?.after(hist)}
@@ -7335,5 +7345,45 @@ window.addEventListener("pageshow",actualizarAlVolver);
 })();
 </script>
 
+<style id="vortex-nebula-card-layout-v2">
+/* Tarjetas de pronóstico: contenido repartido en columnas con jerarquía visual */
+.cerebro-tarjeta{
+ display:grid!important;
+ grid-template-columns:minmax(0,1.25fr) minmax(210px,.85fr);
+ grid-template-areas:"head head" "main side" "foot foot";
+ gap:12px 18px;
+ padding:18px!important;
+ min-height:250px;
+ align-content:start;
+}
+.cerebro-tarjeta>.cerebro-tarjeta-top{grid-area:head;margin:0 0 2px!important}
+.cerebro-tarjeta>.prediction-card-main{grid-area:main;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}
+.cerebro-tarjeta>.prediction-card-side{grid-area:side;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:12px;border:1px solid rgba(111,151,204,.2);border-radius:12px;background:rgba(4,14,29,.36)}
+.cerebro-tarjeta>.prediction-card-footer{grid-area:foot;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding-top:10px;border-top:1px solid rgba(111,151,204,.16);min-width:0}
+.cerebro-tarjeta .prediction-card-main>.cerebro-tarjeta-top{margin:0;color:#9fb3cc;font-size:11px;line-height:1.4}
+.cerebro-tarjeta .cerebro-tarjeta-equipos{font-size:17px;line-height:1.35;margin:2px 0}
+.cerebro-tarjeta .cerebro-tarjeta-mercado{font-size:13px;line-height:1.45;margin:0;color:#d7e6f8}
+.cerebro-tarjeta .cerebro-live-estado{margin:3px 0 0}
+.cerebro-tarjeta .prediction-card-side>.cerebro-tarjeta-meta{display:block;margin:0;font-size:12px;line-height:1.5}
+.cerebro-tarjeta .prediction-card-side>.cerebro-tarjeta-probs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cerebro-tarjeta .prediction-card-side .cerebro-tarjeta-probs div{min-width:0;padding:11px}
+.cerebro-tarjeta .prediction-card-side .cerebro-tarjeta-probs strong{font-size:22px}
+.cerebro-tarjeta .prediction-card-footer>.cerebro-tarjeta-meta{margin:0;display:flex;justify-content:flex-start;gap:8px 16px;font-size:11px;line-height:1.5}
+.cerebro-tarjeta .prediction-card-footer>.cerebro-fuente{grid-column:1;display:block;margin:0;line-height:1.4}
+.cerebro-tarjeta .prediction-card-footer>.cerebro-mas-resultados{grid-column:2;grid-row:1 / span 2;width:auto;min-width:112px;margin:0;padding:10px 16px;align-self:center}
+.cerebro-tarjeta .prediction-card-footer>.cerebro-fuente{font-size:10px}
+.cerebro-tarjeta .prediction-card-side .nebula-tarjeta-metrica,
+.cerebro-tarjeta .prediction-card-side .vortex-sombra-metrica{
+ color:#e4f1ff;font-size:13px;font-weight:750;line-height:1.5;padding:10px 11px;border-radius:9px;background:rgba(37,99,174,.13);border:1px solid rgba(82,173,255,.2)
+}
+.cerebro-tarjeta .prediction-card-side .cerebro-tarjeta-probs small{font-size:10px;line-height:1.4}
+@media(max-width:650px){
+ .cerebro-tarjeta{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main" "side" "foot";gap:10px;padding:14px!important;min-height:0}
+ .cerebro-tarjeta>.prediction-card-side{padding:10px}
+ .cerebro-tarjeta .cerebro-tarjeta-equipos{font-size:16px}
+ .cerebro-tarjeta .prediction-card-footer{grid-template-columns:minmax(0,1fr) auto}
+ .cerebro-tarjeta .prediction-card-footer>.cerebro-mas-resultados{min-width:90px;padding:9px 11px;font-size:11px}
+}
+</style>
 </body>
 </html>
