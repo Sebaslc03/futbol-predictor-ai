@@ -413,22 +413,42 @@ def construir_contexto_jugadores(fixture, indice_temporada, datos_fixtures):
     return {**contexto, "impacto_en_probabilidad": "no_aplicado",
             "motivo": "Sin calibración histórica del impacto individual."}
 
-def evaluar_elegibilidad_combo(probabilidad_pct, cuota, estado_cuota):
-    """Solo habilita combos con probabilidad >=65% y cuota fresca confirmada >=1.50."""
-    probability = number(probabilidad_pct)
-    price = number(cuota)
-    return bool(
-        probability is not None and probability >= PROB_MIN
-        and str(estado_cuota or "").strip().casefold() == "confirmada"
-        and price is not None and price >= CUOTA_MIN
-    )
-
-
 def valor_esperado(probabilidad_pct, cuota):
     """EV unitario expresado como decimal; 0.03 equivale a +3%."""
-    if probabilidad_pct is None or cuota is None:
+    probability = number(probabilidad_pct)
+    price = number(cuota)
+    if probability is None or price is None:
         return None
-    return (float(probabilidad_pct) / 100.0) * float(cuota) - 1.0
+    return (probability / 100.0) * price - 1.0
+
+
+def rango_cuota_estudio(cuota):
+    """Clasifica cuotas frescas para análisis; no elimina rangos del aprendizaje."""
+    price = number(cuota)
+    if price is None:
+        return None
+    if price < 1.30:
+        return "menor_1_30"
+    if price < 1.50:
+        return "1_30_a_1_49"
+    if price < 2.00:
+        return "1_50_a_1_99"
+    return "2_00_o_mas"
+
+
+def evaluar_elegibilidad_combo(probabilidad_pct, cuota, estado_cuota,
+                                calibracion_validada=False):
+    """Puerta de publicación; no filtra ni descarta registros de aprendizaje."""
+    probability = number(probabilidad_pct)
+    price = number(cuota)
+    ev = valor_esperado(probability, price)
+    return bool(
+        probability is not None and probability >= PROB_MIN
+        and bool(calibracion_validada)
+        and str(estado_cuota or "").strip().casefold() == "confirmada"
+        and price is not None and price >= CUOTA_MIN
+        and ev is not None and ev >= MIN_EV
+    )
 
 def diagnosticar_cuota(quotes, fixture_id, market, now):
     """Clasifica la cuota sin reutilizar precios históricos como actuales."""
@@ -494,18 +514,35 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
         item["cuota_casa_actual"] = price if status == "confirmada" else None
         item["casa_cuotas"] = "1xBet"
         item["cuota_estado_actualizado_en"] = now.isoformat()
+        # Las cuotas frescas se conservan para estudio incluso si son bajas.
+        study_price = price if status in {"confirmada", "cuota_inferior"} else None
+        item["cuota_estudio_actual"] = study_price
+        item["rango_cuota_estudio"] = rango_cuota_estudio(study_price)
+        item["ev_estimado"] = valor_esperado(
+            item.get("probabilidad_cerebro"), study_price
+        )
+        # La calibración nunca se presume: solo otro proceso de validación puede
+        # marcarla como verdadera tras evidencia cerrada suficiente.
+        item.setdefault("calibracion_validada", False)
         eligible = evaluar_elegibilidad_combo(
-            item.get("probabilidad_cerebro"), price, status
+            item.get("probabilidad_cerebro"), price, status,
+            item.get("calibracion_validada", False),
         )
         item["elegible_combo"] = eligible
         if eligible:
             item["motivo_no_elegible_combo"] = None
         elif number(item.get("probabilidad_cerebro")) is None or number(item.get("probabilidad_cerebro")) < PROB_MIN:
             item["motivo_no_elegible_combo"] = "probabilidad_inferior_65"
+        elif status == "cuota_inferior":
+            item["motivo_no_elegible_combo"] = "cuota_inferior_1_50"
         elif status != "confirmada":
             item["motivo_no_elegible_combo"] = "cuota_no_confirmada"
+        elif not item.get("calibracion_validada", False):
+            item["motivo_no_elegible_combo"] = "calibracion_no_validada"
+        elif item.get("ev_estimado") is None or item["ev_estimado"] < MIN_EV:
+            item["motivo_no_elegible_combo"] = "valor_esperado_inferior_3"
         else:
-            item["motivo_no_elegible_combo"] = "cuota_inferior_1_50"
+            item["motivo_no_elegible_combo"] = "no_elegible"
 
 
 def resolve_old(records, results):
