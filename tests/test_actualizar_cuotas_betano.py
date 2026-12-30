@@ -36,6 +36,14 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertTrue(cuotas.mercado_cotizable("Más de 21.5 faltas totales"))
         self.assertFalse(cuotas.mercado_cotizable("Más de 2.5 tarjetas rojas"))
 
+    def test_radar_guarda_mercados_reconocidos_aunque_no_estuvieran_solicitados_por_el_modelo(self):
+        solicitados = ["Menos de 3.5 goles"]
+        self.assertTrue(cuotas.mercado_debe_guardarse_en_radar("Más de 8.5 córners", solicitados))
+        self.assertTrue(cuotas.mercado_debe_guardarse_en_radar("Más de 3.5 tarjetas totales", solicitados))
+        self.assertTrue(cuotas.mercado_debe_guardarse_en_radar("Más de 20.5 tiros totales", solicitados))
+        self.assertTrue(cuotas.mercado_debe_guardarse_en_radar("Más de 21.5 faltas totales", solicitados))
+        self.assertFalse(cuotas.mercado_debe_guardarse_en_radar("Más de 2.5 tarjetas rojas", solicitados))
+
     def test_incluye_analisis_no_validado_sin_habilitar_publicacion(self):
         oportunidades = [
             self.oportunidad(1),
