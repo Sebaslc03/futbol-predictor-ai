@@ -535,9 +535,14 @@ def seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=20, max_edad_min
             pendientes.append((
                 int(meta.get("prioridad_horizonte_cuota", 3)),
                 0 if tiene_cuota_registrada else 1,
+                # Equidad de rotación: entre partidos de la misma ventana y
+                # con igual prioridad de cuota guardada, atiende primero el
+                # snapshot más antiguo. La cuota justa y el historial de liga
+                # solo desempatan cuando la antigüedad es equivalente.
+                snapshot,
                 0 if meta.get("prioridad_cuota_compatible") else 1,
                 -float(meta.get("prioridad_cuota_justa", 0.0) or 0.0),
-                snapshot, -prioridad_liga, fecha_partido, str(fixture_id), meta
+                -prioridad_liga, fecha_partido, str(fixture_id), meta
             ))
     pendientes.sort(key=lambda fila: fila[:7])
     maximo = max(1, min(10, int(limite)))
