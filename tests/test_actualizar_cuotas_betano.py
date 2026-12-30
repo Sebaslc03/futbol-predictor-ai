@@ -418,6 +418,29 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertEqual(dato["cuota"], 1.75)
         self.assertEqual(dato["historial_cuotas"][0]["cuota"], 1.91)
 
+    def test_rotacion_atiende_snapshot_mas_antiguo_antes_de_cuota_justa(self):
+        ahora = self.ahora
+        fixtures = {
+            "1": {"fixture_id": 1, "fecha": (ahora + timedelta(hours=4)).isoformat(),
+                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True,
+                  "prioridad_cuota_justa": 2.20,
+                  "mercados_solicitados": ["Menos de 3.5 goles"]},
+            "2": {"fixture_id": 2, "fecha": (ahora + timedelta(hours=5)).isoformat(),
+                  "prioridad_horizonte_cuota": 1, "prioridad_cuota_compatible": True,
+                  "prioridad_cuota_justa": 1.70,
+                  "mercados_solicitados": ["Menos de 3.5 goles"]},
+        }
+        anteriores = {}
+        for fixture_id, minutos in (("1", 20), ("2", 50)):
+            anteriores[fixture_id] = {
+                "cuotas": {"Menos de 3.5 goles": {
+                    "cuota": 1.8, "bookmaker_id": 32, "estado": "confirmada",
+                    "confirmada_en": (ahora - timedelta(minutes=minutos)).isoformat(),
+                }}
+            }
+        lote = cuotas.seleccionar_lote_cuotas(fixtures, anteriores, ahora, limite=1)
+        self.assertEqual(list(lote), ["2"])
+
     def test_selector_prioriza_partidos_con_cuotas_guardadas_en_misma_ventana(self):
         ahora = self.ahora
         fixtures = {
