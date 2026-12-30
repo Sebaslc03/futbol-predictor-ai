@@ -7,7 +7,6 @@ on:
     paths:
       - 'cerebro_independiente.py'
       - 'tests/test_cerebro_independiente.py'
-      - 'datos/en_directo.json'
       - 'contexto_jugadores.py'
       - 'recolector_historico.py'
       - 'tests/test_recolector_historico.py'
@@ -16,7 +15,6 @@ on:
       - '.github/workflows/nebula-ai.yml'
   workflow_run:
     workflows:
-      - Ejecutar motor VORTEX AI
       - Actualizar partidos en directo
     types: [completed]
 
