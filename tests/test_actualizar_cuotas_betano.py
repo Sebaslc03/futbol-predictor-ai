@@ -435,6 +435,45 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertEqual(list(lote), ["2"])
 
 
+    def test_archivo_central_acepta_sello_de_cuota_un_segundo_despues_del_inicio(self):
+        oportunidad = {
+            "fixture_id": 78,
+            "fecha": (self.ahora + timedelta(hours=4)).isoformat(),
+            "local": "Local 78", "visitante": "Visitante 78", "liga": "Liga",
+            "mercado": "Menos de 3.5 goles", "probabilidad": 70.0,
+            "validacion_predictiva_activa": True, "probabilidad_validada": True,
+        }
+        cuota = {
+            "cuota": 1.80, "estado": "confirmada",
+            "confirmada_en": (self.ahora + timedelta(seconds=1)).isoformat(),
+        }
+        resultado = cuotas.construir_archivo_oportunidades_confirmadas(
+            [oportunidad], ["Menos de 3.5 goles"],
+            {"partidos": {"78": {"cuotas": {"Menos de 3.5 goles": cuota}}}},
+            {}, self.ahora
+        )
+        self.assertEqual(resultado["total"], 1)
+        self.assertTrue(resultado["oportunidades"][0]["vigente"])
+
+    def test_archivo_central_rechaza_sello_mas_de_dos_minutos_en_el_futuro(self):
+        oportunidad = {
+            "fixture_id": 79,
+            "fecha": (self.ahora + timedelta(hours=4)).isoformat(),
+            "local": "Local 79", "visitante": "Visitante 79", "liga": "Liga",
+            "mercado": "Menos de 3.5 goles", "probabilidad": 70.0,
+            "validacion_predictiva_activa": True, "probabilidad_validada": True,
+        }
+        cuota = {
+            "cuota": 1.80, "estado": "confirmada",
+            "confirmada_en": (self.ahora + timedelta(minutes=3)).isoformat(),
+        }
+        resultado = cuotas.construir_archivo_oportunidades_confirmadas(
+            [oportunidad], ["Menos de 3.5 goles"],
+            {"partidos": {"79": {"cuotas": {"Menos de 3.5 goles": cuota}}}},
+            {}, self.ahora
+        )
+        self.assertEqual(resultado["total"], 0)
+
     def test_archivo_central_persiste_oportunidad_confirmada_y_caduca_sin_borrarla(self):
         oportunidad = {
             "fixture_id": 77,

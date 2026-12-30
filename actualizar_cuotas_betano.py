@@ -700,7 +700,10 @@ def construir_archivo_oportunidades_confirmadas(
         except (TypeError, ValueError, OverflowError):
             continue
         ev = (prob / 100 * precio - 1) * 100
-        if edad < 0 or edad > max_edad_minutos or precio < 1.50 or ev < 3:
+        # La marca de confirmación se crea después de iniciar la ejecución;
+        # toleramos hasta 2 minutos de desfase futuro del reloj entre ambos sellos.
+        # Un sello más adelantado sigue siendo inválido.
+        if edad < -2 or edad > max_edad_minutos or precio < 1.50 or ev < 3:
             continue
         clave = fixture_id + "|" + mercado.casefold()
         previo = anteriores.get(clave, {}) if isinstance(anteriores, dict) else {}
