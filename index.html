@@ -5458,7 +5458,15 @@ function mostrarCentroOportunidades(){
       prob,ev,vigente:sigueVigente,requiereReconfirmacion:!sigueVigente};
   });
   try{localStorage.setItem(CLAVE_BANDEJA_BETANO,JSON.stringify(archivoBandejaBetano));}catch(error){console.warn("No se pudo guardar la bandeja Betano en este navegador:",error);}
+  // La bandeja activa solo muestra partidos prematch. Los registros originales
+  // permanecen en la persistencia local/central; no se borran al iniciar o finalizar.
   const oportunidadesGuardadasBetano=Object.values(archivoBandejaBetano)
+    .filter(o=>{
+      const partido=partidosPorId.get(String(o.fixture_id));
+      const estado=String(partido?.fixture?.status?.short||"").toUpperCase();
+      const tipo=tipoEstado(estado,partido?.fixture?.date||o.fecha);
+      return tipo!=="vivos"&&tipo!=="finalizados";
+    })
     .sort((a,b)=>Date.parse(a.fecha||0)-Date.parse(b.fecha||0));
   // Precombo informativo: tres partidos distintos con cuota Betano confirmada <=60 min.
   // No calcula probabilidad combinada ni envía a Telegram.
