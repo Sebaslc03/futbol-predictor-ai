@@ -2590,7 +2590,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
   </button>
   <div id="cerebroContenidoPrincipal" hidden>
     <div class="cerebro-tarjetas-cabecera">
-      <div><h3>Predicciones nuevas del NÉBULA AI</h3><p>Máximo 12 tarjetas. Son predicciones experimentales independientes de VORTEX.</p></div>
+      <div><h3>Predicciones nuevas del NÉBULA AI</h3><p>Máximo 30 tarjetas. Son predicciones experimentales independientes de VORTEX.</p></div>
       <span id="cerebroTarjetasTotal">Cargando…</span>
     </div>
     <p class="cerebro-fuente" id="cerebroNuevasResumen">Consultando predicciones nuevas…</p>
@@ -7208,11 +7208,11 @@ window.addEventListener("pageshow",actualizarAlVolver);
    [["Probabilidad propia inferior al 65%",low.length],["Cuota capturada inferior a 1.50",lowOdds.length],["Sin cuota 1xBet capturada",noOdds.length],["Cuota capturada sin reconfirmación actual",sinReconfirmar.length],["Fuera del intervalo de los próximos 7 días o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
-  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(12,nuevasRows.length))+" / 12 tarjetas";
+  if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(30,nuevasRows.length))+" / 30 tarjetas";
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="NÉBULA AI V4 es un motor independiente. Máximo 12 tarjetas diarias; máximo 2 pronósticos por partido. Probabilidad propia ≥65%. Modo estadístico sin cuotas: no depende de VORTEX, no envía Telegram y no modifica las predicciones oficiales.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="NÉBULA AI V4 es un motor independiente. Máximo 30 tarjetas diarias; máximo 2 pronósticos por partido. Probabilidad propia ≥65%. Modo estadístico sin cuotas: no depende de VORTEX, no envía Telegram y no modifica las predicciones oficiales.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
  const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
 })();;
