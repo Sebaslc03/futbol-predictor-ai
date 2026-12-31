@@ -37,9 +37,11 @@ jobs:
       - name: Validar sintaxis
         run: python -m py_compile seguimiento_predicciones.py resultados_telegram.py
 
-      - name: Evaluar resultados sin enviar mensajes a Telegram
+      - name: Evaluar resultados y notificar combos finalizados por Telegram
         env:
-          VORTEX_TELEGRAM_RESULTADOS_ACTIVO: "0"
+          VORTEX_TELEGRAM_RESULTADOS_ACTIVO: "1"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_BOTTOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -u resultados_telegram.py
 
       - name: Guardar estados sin perder actualizaciones concurrentes
