@@ -1,7 +1,7 @@
 {
   "version": 4,
   "modo": "prediccion_sin_cuotas_sombra",
-  "generado_en": "2026-12-31T05:28:23.751073+00:00",
+  "generado_en": "2026-12-31T06:09:45.647688+00:00",
   "interviene_en_predicciones_oficiales": false,
   "envia_telegram": false,
   "usa_predicciones_vortex_como_entrada": false,
@@ -12,12 +12,12 @@
     "archivo_datos_jugadores_actualizado_en": "2026-12-30T23:46:22.079242-05:00",
     "equipos_con_estadisticas_individuales": 254,
     "cuotas_utilizadas": false,
-    "vortex_main_commit": "4fd2a716f82b0009c80930f9a78eb30d70850c91"
+    "vortex_main_commit": "0ea03be42a4b1a1792e2aac8bf02a4668e9cfe90"
   },
   "resumen": {
     "estado": "NÉBULA AI INDEPENDIENTE V4 · APRENDIZAJE MULTIMERCADO Y TEMPORAL",
     "modelo_version_actual": "independiente_v4_sin_cuotas",
-    "estado_funcional": "operativo_sombra_con_pronosticos_nuevos",
+    "estado_funcional": "cupo_diario_completo",
     "independiente": true,
     "capturadas": 122,
     "capturadas_modelo_actual": 108,
@@ -46,8 +46,8 @@
     "ajustes_no_cero_ejecucion": 0,
     "ajuste_maximo_aprendizaje_pp": 5,
     "maximo_por_partido": 2,
-    "candidatos_nuevos_detectados": 2227,
-    "nuevos_generados_ejecucion": 12,
+    "candidatos_nuevos_detectados": 2215,
+    "nuevos_generados_ejecucion": 0,
     "pronosticos_pendientes_sin_cuotas": 62,
     "modo_sin_cuotas": true,
     "mercados_evaluados": [
@@ -84,8 +84,8 @@
       "Más de 20.5 tiros totales",
       "Más de 22.5 faltas"
     ],
-    "observaciones_temporales_totales": 1450,
-    "observaciones_temporales_nuevas_ejecucion": 4,
+    "observaciones_temporales_totales": 1451,
+    "observaciones_temporales_nuevas_ejecucion": 1,
     "observaciones_por_fixture": 1171,
     "aprendizaje_por_mercado_independiente": true,
     "aprendizaje_contexto_jugadores_aplicado": false,
@@ -96,18 +96,18 @@
       "mercado_no_soportado": 0,
       "estadisticas_insuficientes": 12677,
       "probabilidad_inferior_65": 945,
-      "duplicados": 48,
+      "duplicados": 60,
       "limite_por_partido": 0,
       "limite_diario": 2215,
-      "candidatos_elegibles": 2227,
-      "pronosticos_nuevos_generados": 12,
-      "candidatos_con_contexto_jugadores": 1043,
+      "candidatos_elegibles": 2215,
+      "pronosticos_nuevos_generados": 0,
+      "candidatos_con_contexto_jugadores": 1031,
       "candidatos_con_bajas_verificadas": 31,
       "candidatos_con_alineacion_verificada": 0,
-      "candidatos_con_estadisticas_individuales": 1027,
-      "candidatos_ligas_prioritarias": 562,
+      "candidatos_con_estadisticas_individuales": 1015,
+      "candidatos_ligas_prioritarias": 550,
       "candidatos_otras_ligas": 1665,
-      "pronosticos_nuevos_ligas_prioritarias": 12,
+      "pronosticos_nuevos_ligas_prioritarias": 0,
       "pronosticos_nuevos_otras_ligas": 0,
       "fixtures_con_contexto_jugadores": 126,
       "fixtures_con_bajas_verificadas": 6,
@@ -685533,6 +685533,44 @@
       "eventos_registrados": 0,
       "alineaciones_registradas": 0,
       "tipo_observacion": "previa",
+      "fuente": "datos/en_directo.json"
+    },
+    {
+      "firma": "{\"alineaciones\": 2, \"estadisticas\": {\"local\": {\"amarillas\": null, \"corners\": null, \"faltas\": null, \"rojas\": null, \"tiros_arco\": null, \"tiros_totales\": null}, \"visitante\": {\"amarillas\": null, \"corners\": null, \"faltas\": null, \"rojas\": null, \"tiros_arco\": null, \"tiros_totales\": null}}, \"estado\": \"HT\", \"eventos\": 0, \"fixture_id\": \"1632147\", \"goles_local\": 0, \"goles_visitante\": 0, \"minuto\": 45}",
+      "fixture_id": "1632147",
+      "observado_en": "2026-12-31T06:09:45.647688+00:00",
+      "fecha_partido": "2026-12-31T00:15:00-05:00",
+      "estado": "HT",
+      "minuto": 45,
+      "marcador": {
+        "local": 0,
+        "visitante": 0
+      },
+      "equipos": {
+        "local": "Central Coast Mariners W",
+        "visitante": "Melbourne City W"
+      },
+      "estadisticas": {
+        "local": {
+          "corners": null,
+          "amarillas": null,
+          "rojas": null,
+          "tiros_arco": null,
+          "tiros_totales": null,
+          "faltas": null
+        },
+        "visitante": {
+          "corners": null,
+          "amarillas": null,
+          "rojas": null,
+          "tiros_arco": null,
+          "tiros_totales": null,
+          "faltas": null
+        }
+      },
+      "eventos_registrados": 0,
+      "alineaciones_registradas": 2,
+      "tipo_observacion": "en_directo",
       "fuente": "datos/en_directo.json"
     }
   ]
