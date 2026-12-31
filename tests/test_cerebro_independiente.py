@@ -7,6 +7,10 @@ import cerebro_independiente as cerebro
 
 
 class CerebroIndependienteTests(unittest.TestCase):
+    def test_cupo_diario_nebula_es_30(self):
+        self.assertEqual(cerebro.MAX_DIA, 30)
+        self.assertEqual(cerebro.MAX_FIXTURE, 2)
+
     def test_normalizer_reads_only_fresh_1xbet_snapshot(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         snapshot = {"ultima_ejecucion_en": "2026-12-17T11:59:00+00:00", "partidos": {"7": {
