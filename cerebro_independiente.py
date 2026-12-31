@@ -404,11 +404,12 @@ def combinar_cuotas_prioridad_betano(betano, one_x_bet):
     ids = set(betano.get("partidos", {})) | set(one_x_bet.get("partidos", {}))
     for fixture_id in ids:
         selected = {}
-        for source in (one_x_bet, betano):
-            markets = ((source.get("partidos") or {}).get(str(fixture_id), {}).get("cuotas") or {})
-            for market, quote in markets.items():
-                old = selected.get(market)
-                if old is None or (quote.get("estado") == "confirmada" and old.get("estado") != "confirmada"): selected[market] = quote
+        fallback = ((one_x_bet.get("partidos") or {}).get(str(fixture_id), {}).get("cuotas") or {})
+        primary = ((betano.get("partidos") or {}).get(str(fixture_id), {}).get("cuotas") or {})
+        selected.update(fallback)
+        for market, quote in primary.items():
+            if quote.get("estado") == "confirmada" or market not in selected:
+                selected[market] = quote
         if selected: combined["partidos"][str(fixture_id)] = {"cuotas": selected}
     return combined
 
