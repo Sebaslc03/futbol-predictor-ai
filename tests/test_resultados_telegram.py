@@ -41,6 +41,25 @@ class ResultadosTelegramPorComboTests(unittest.TestCase):
     def test_combo_no_notificado_no_se_omite(self):
         self.assertFalse(resultados_telegram.combo_ya_notificado(self.selecciones))
 
+    def test_exige_confirmacion_de_un_mismo_mensaje_y_tres_patas(self):
+        selecciones = [
+            dict(x, telegram_send_confirmed=True, telegram_message_id=777,
+                 telegram_chat_id=-100123) for x in self.selecciones
+        ]
+        ledger = [
+            {"id": x["id"], "combo_id": "combo-1",
+             "telegram_send_confirmed": True, "telegram_message_id": 777,
+             "telegram_chat_id": -100123} for x in self.selecciones
+        ]
+        self.assertTrue(resultados_telegram.combo_tiene_envio_confirmado(selecciones, ledger))
+        self.assertFalse(resultados_telegram.combo_tiene_envio_confirmado(selecciones, ledger[:2]))
+        selecciones[2]["telegram_message_id"] = 778
+        self.assertFalse(resultados_telegram.combo_tiene_envio_confirmado(selecciones, ledger))
+
+    def test_combo_legacy_sin_message_id_no_autoriza_resultado(self):
+        ledger = [{"id": x["id"], "combo_id": "combo-1"} for x in self.selecciones]
+        self.assertFalse(resultados_telegram.combo_tiene_envio_confirmado(self.selecciones, ledger))
+
     def test_un_combo_con_una_perdida_se_cierra_como_perdido(self):
         self.assertEqual(resultados_telegram.estado_global_combo(self.selecciones), "PERDIDO")
 

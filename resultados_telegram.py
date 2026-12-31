@@ -21,6 +21,7 @@ from seguimiento_predicciones import (
 ROOT = Path(__file__).resolve().parent
 ARCHIVO_ORIGEN = ROOT / "datos" / "predicciones_telegram_enviadas.json"
 ARCHIVO_ESTADO = ROOT / "datos" / "resultados_telegram_estado.json"
+ARCHIVO_ENVIOS = ROOT / "datos" / "alertas_telegram_enviadas.json"
 
 
 def cargar_origen():
@@ -30,6 +31,42 @@ def cargar_origen():
     if not isinstance(datos, dict) or not isinstance(datos.get("predicciones"), list):
         raise RuntimeError("El archivo de alertas Telegram tiene una estructura inválida.")
     return datos
+
+
+def cargar_envios_confirmados():
+    if not ARCHIVO_ENVIOS.exists():
+        return {"historial_envios": []}
+    datos = json.loads(ARCHIVO_ENVIOS.read_text(encoding="utf-8"))
+    if not isinstance(datos, dict) or not isinstance(datos.get("historial_envios"), list):
+        raise RuntimeError("El registro de envíos Telegram tiene una estructura inválida.")
+    return datos
+
+
+def combo_tiene_envio_confirmado(selecciones, historial_envios):
+    """Exige tres patas del mismo combo y un único mensaje Telegram confirmado."""
+    selecciones = list(selecciones)
+    if len(selecciones) != 3:
+        return False
+    combo_ids = {str(x.get("combo_id") or "") for x in selecciones}
+    message_ids = {str(x.get("telegram_message_id") or "") for x in selecciones}
+    chat_ids = {str(x.get("telegram_chat_id") or "") for x in selecciones}
+    if len(combo_ids) != 1 or "" in combo_ids:
+        return False
+    if len(message_ids) != 1 or "" in message_ids or len(chat_ids) != 1 or "" in chat_ids:
+        return False
+    if not all(x.get("telegram_send_confirmed") is True for x in selecciones):
+        return False
+    combo_id = next(iter(combo_ids))
+    message_id = next(iter(message_ids))
+    chat_id = next(iter(chat_ids))
+    ledger = [
+        x for x in historial_envios
+        if isinstance(x, dict) and str(x.get("combo_id") or "") == combo_id
+        and x.get("telegram_send_confirmed") is True
+        and str(x.get("telegram_message_id") or "") == message_id
+        and str(x.get("telegram_chat_id") or "") == chat_id
+    ]
+    return len(ledger) == 3 and len({str(x.get("id") or "") for x in ledger}) == 3
 
 
 def cargar():
@@ -271,6 +308,7 @@ def main():
         raise RuntimeError("Faltan TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID en GitHub Secrets.")
 
     origen = cargar_origen()
+    envios_confirmados = cargar_envios_confirmados().get("historial_envios", [])
     datos = cargar()
     resultados = construir_resultados()
     estados_partidos = construir_estados_partidos()
@@ -347,6 +385,10 @@ def main():
     combos_enviados = 0
     combos_pendientes = 0
     for combo_id, selecciones in grupos_ordenados:
+        if not combo_tiene_envio_confirmado(selecciones, envios_confirmados):
+            print(f"Combo bloqueado: falta confirmación trazable del mensaje original ({combo_id}).")
+            combos_pendientes += 1
+            continue
         if combo_ya_notificado(selecciones):
             print(f"Combo omitido por protección anti-duplicados: {combo_id}")
             continue

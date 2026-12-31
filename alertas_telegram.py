@@ -693,7 +693,14 @@ def enviar_telegram(token, chat_id, mensaje):
                 resultado = json.loads(respuesta.read().decode("utf-8"))
             if not resultado.get("ok"):
                 raise RuntimeError(f"Telegram no confirmó el envío: {resultado}")
-            return True
+            mensaje = resultado.get("result") or {}
+            chat = mensaje.get("chat") or {}
+            return {
+                "ok": True,
+                "message_id": mensaje.get("message_id"),
+                "chat_id": chat.get("id", chat_id),
+                "date": mensaje.get("date"),
+            }
         except HTTPError as exc:
             detalle = exc.read().decode("utf-8", errors="replace")
             # Reintentar solo rate limit y errores temporales del servidor.
@@ -723,8 +730,8 @@ def enviar_telegram(token, chat_id, mensaje):
     raise ultimo_error or RuntimeError("Telegram no confirmó el envío.")
 
 
-def registrar_prediccion_enviada(item, combo=None):
-    """Conserva únicamente las selecciones realmente confirmadas por Telegram."""
+def registrar_prediccion_enviada(item, combo=None, entrega=None):
+    """Conserva selección y prueba de entrega devuelta por Telegram."""
     ARCHIVO_SEGUIMIENTO_TELEGRAM.parent.mkdir(parents=True, exist_ok=True)
     datos = leer_json(ARCHIVO_SEGUIMIENTO_TELEGRAM, {"predicciones": []})
     registros = datos.setdefault("predicciones", [])
@@ -746,6 +753,9 @@ def registrar_prediccion_enviada(item, combo=None):
             "cuota_1xbet": item.get("cuota_1xbet"),
             "enviada_en": datetime.now(timezone.utc).isoformat(),
             "version_filtro": VERSION_FILTRO_ALERTAS,
+            "telegram_send_confirmed": bool(entrega and entrega.get("ok")),
+            "telegram_message_id": entrega.get("message_id") if entrega else None,
+            "telegram_chat_id": entrega.get("chat_id") if entrega else None,
         })
         datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
         temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
@@ -781,6 +791,9 @@ def registrar_prediccion_enviada(item, combo=None):
         "estado": "PENDIENTE",
         "notificada": False,
         "version_filtro": VERSION_FILTRO_ALERTAS,
+        "telegram_send_confirmed": bool(entrega and entrega.get("ok")),
+        "telegram_message_id": entrega.get("message_id") if entrega else None,
+        "telegram_chat_id": entrega.get("chat_id") if entrega else None,
     })
     datos["actualizado_en"] = datetime.now(timezone.utc).isoformat()
     temporal = ARCHIVO_SEGUIMIENTO_TELEGRAM.with_suffix(".tmp")
@@ -903,7 +916,9 @@ def main():
     total_selecciones = 0
     combos_anteriores_hoy = contar_combos_hoy(historial_envios)
     for numero, combo in enumerate(combos, combos_anteriores_hoy + 1):
-        enviar_telegram(token, chat_id, construir_mensaje_combo(combo, numero))
+        entrega = enviar_telegram(token, chat_id, construir_mensaje_combo(combo, numero))
+        if not entrega.get("ok") or entrega.get("message_id") is None:
+            raise RuntimeError("Telegram aceptó el envío sin devolver message_id; no se registrará el combo como trazable.")
         sello_envio = datetime.now(timezone.utc).isoformat()
         for item in combo["selecciones"]:
             clave = clave_oportunidad(item)
@@ -916,8 +931,11 @@ def main():
                 "fixture_id": item.get("fixture_id"),
                 "mercado": item.get("mercado"),
                 "version_filtro": VERSION_FILTRO_ALERTAS,
+                "telegram_send_confirmed": True,
+                "telegram_message_id": entrega["message_id"],
+                "telegram_chat_id": entrega["chat_id"],
             })
-            registrar_prediccion_enviada(item, combo)
+            registrar_prediccion_enviada(item, combo, entrega)
             total_selecciones += 1
         guardar_estado(enviadas, historial_envios, bloqueo_legacy_dia)
         total_combos += 1
