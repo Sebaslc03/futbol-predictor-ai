@@ -44,7 +44,7 @@ MERCADOS_ESTADISTICOS_SIN_CUOTAS = (
 )
 F_EN_DIRECTO = DATA / "en_directo.json"
 MAX_OBSERVACIONES_TEMPORALES = 15000
-MAX_DIA = 12
+MAX_DIA = 30
 MAX_FIXTURE = 2
 LINEAS_GOLES = (1.5, 2.5, 3.5, 4.5)
 CAMPOS = {
@@ -848,7 +848,7 @@ def run():
                 "contexto_jugadores": contexto,
             })
     today = now.astimezone(ZoneInfo("America/Bogota")).date().isoformat()
-    # El cupo diario se comparte entre versiones para no superar 12 capturas
+    # El cupo diario se comparte entre versiones para no superar 30 capturas
     # al corregir o actualizar el modelo durante el mismo día local.
     already_today = independent_captures_today(list(current.values()), today)
     used_fixtures = defaultdict(int)
