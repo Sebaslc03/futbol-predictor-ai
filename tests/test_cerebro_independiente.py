@@ -35,6 +35,27 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(markets["Menos de 2.5 goles"]["estado"], "caducada")
         self.assertNotIn("Más de 2.5 goles", markets)
 
+
+    def test_betano_has_priority_and_1xbet_is_fallback(self):
+        now = datetime(2026, 12, 31, 18, tzinfo=timezone.utc)
+        betano = cerebro.normalizar_cuotas_betano({"actualizado_en": now.isoformat(), "partidos": {
+            "7": {"cuotas": {"Más de 1.5 goles": {
+                "bookmaker_id": 32, "cuota": 1.95, "estado": "confirmada",
+                "confirmada_en": now.isoformat()
+            }}}
+        }}, now)
+        one = cerebro.normalizar_cuotas_1xbet({"ultima_ejecucion_en": now.isoformat(), "partidos": {
+            "7": {"cuotas": {
+                "Más de 1.5 goles": {"bookmaker_id": 11, "cuota": 1.80, "estado": "confirmada", "confirmada_en": now.isoformat()},
+                "Más de 2.5 goles": {"bookmaker_id": 11, "cuota": 2.10, "estado": "confirmada", "confirmada_en": now.isoformat()}
+            }}
+        }}, now)
+        merged = cerebro.combinar_cuotas_prioridad_betano(betano, one)["partidos"]["7"]["cuotas"]
+        self.assertEqual(merged["Más de 1.5 goles"]["cuota"], 1.95)
+        self.assertEqual(merged["Más de 1.5 goles"]["casa"], "Betano")
+        self.assertEqual(merged["Más de 2.5 goles"]["cuota"], 2.10)
+        self.assertEqual(merged["Más de 2.5 goles"]["casa"], "1xBet")
+
     def test_publication_gate_requires_calibration_ev_and_fresh_minimum_quote(self):
         self.assertFalse(cerebro.evaluar_elegibilidad_combo(65.0, 1.50, "confirmada", True))
         self.assertTrue(cerebro.evaluar_elegibilidad_combo(70.0, 1.50, "confirmada", True))
@@ -207,7 +228,7 @@ class CerebroIndependienteTests(unittest.TestCase):
         }
         self.assertEqual(
             loaded_paths,
-            {"F_PARTIDOS", "F_HISTORICO", "F_LIGAS_PRIORITARIAS", "F_SALIDA", "F_EN_DIRECTO"},
+            {"F_PARTIDOS", "F_HISTORICO", "F_LIGAS_PRIORITARIAS", "F_CUOTAS_BETANO", "F_CUOTAS_1XBET", "F_SALIDA", "F_EN_DIRECTO"},
         )
         self.assertEqual(cerebro.F_PARTIDOS, cerebro.DATA / "partidos.json")
         self.assertEqual(cerebro.F_HISTORICO, cerebro.DATA / "historico_resultados.json")

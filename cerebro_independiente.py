@@ -22,6 +22,7 @@ DATA = Path("datos")
 F_PARTIDOS = DATA / "partidos.json"
 F_HISTORICO = DATA / "historico_resultados.json"
 F_LIGAS_PRIORITARIAS = DATA / "ligas_prioritarias.json"
+F_CUOTAS_BETANO = DATA / "cuotas_betano.json"
 F_CUOTAS_1XBET = DATA / "cuotas_1xbet.json"
 F_SALIDA = DATA / "cerebro_sombra.json"
 VERSION = "independiente_v4_sin_cuotas"
@@ -375,6 +376,43 @@ def parse_market(market):
     return side, line, metric, team_side
 
 
+def normalizar_cuotas_betano(snapshot, now):
+    """Normaliza cuotas Betano recientes (bookmaker 32)."""
+    resultado = {"fuente": "cuotas_betano.json", "casa": "Betano", "bookmaker_id": 32, "actualizado_en": (snapshot or {}).get("actualizado_en"), "partidos": {}}
+    partidos = (snapshot or {}).get("partidos", {})
+    if not isinstance(partidos, dict): return resultado
+    for fixture_id, fixture in partidos.items():
+        if not isinstance(fixture, dict): continue
+        cuotas = {}
+        for market, dato in (fixture.get("cuotas") or {}).items():
+            if not isinstance(dato, dict) or str(dato.get("bookmaker_id")) != "32": continue
+            stamp = dt(dato.get("confirmada_en") or dato.get("actualizada_en"))
+            price = number(dato.get("cuota"))
+            source_status = str(dato.get("estado") or "").strip().casefold()
+            if source_status in {"caducada", "expired"} or dato.get("caducada_en"): status = "caducada"
+            elif price is None or stamp is None: status = "invalida"
+            else:
+                age = (now - stamp).total_seconds() / 60
+                status = "confirmada" if source_status == "confirmada" and -2 <= age <= CUOTA_MAX_EDAD_MIN else "caducada"
+            cuotas[str(market)] = {"cuota": price, "estado": status, "confirmada_en": stamp.isoformat() if stamp else None, "actualizada_en": stamp.isoformat() if stamp else None, "casa": "Betano", "bookmaker_id": 32, "mercado_fuente": dato.get("mercado_fuente"), "seleccion": dato.get("seleccion")}
+        if cuotas: resultado["partidos"][str(fixture_id)] = {"cuotas": cuotas}
+    return resultado
+
+def combinar_cuotas_prioridad_betano(betano, one_x_bet):
+    """Betano prevalece; 1xBet completa mercados sin confirmación Betano."""
+    combined = {"fuente": "Betano_preferente_1xBet_respaldo", "casa": "Betano/1xBet", "partidos": {}}
+    ids = set(betano.get("partidos", {})) | set(one_x_bet.get("partidos", {}))
+    for fixture_id in ids:
+        selected = {}
+        fallback = ((one_x_bet.get("partidos") or {}).get(str(fixture_id), {}).get("cuotas") or {})
+        primary = ((betano.get("partidos") or {}).get(str(fixture_id), {}).get("cuotas") or {})
+        selected.update(fallback)
+        for market, quote in primary.items():
+            if quote.get("estado") == "confirmada" or market not in selected:
+                selected[market] = quote
+        if selected: combined["partidos"][str(fixture_id)] = {"cuotas": selected}
+    return combined
+
 def normalizar_cuotas_1xbet(snapshot, now):
     """Lee exclusivamente el snapshot oficial de cuotas 1xBet (bookmaker 11)."""
     resultado = {
@@ -622,7 +660,9 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
         item["cuota_estado_actual"] = status
         item["cuota_casa_vigente"] = status == "confirmada"
         item["cuota_casa_actual"] = price if status == "confirmada" else None
-        item["casa_cuotas"] = "1xBet"
+        raw_quote = (((quotes.get("partidos") or {}).get(str(item.get("fixture_id")), {}).get("cuotas") or {}).get(item.get("mercado")) or {})
+        item["casa_cuotas"] = raw_quote.get("casa") or ("Betano" if raw_quote.get("bookmaker_id") == 32 else "1xBet" if raw_quote.get("bookmaker_id") == 11 else None)
+        item["cuota_proveedor"] = item["casa_cuotas"]
         item["cuota_estado_actualizado_en"] = now.isoformat()
         # Las cuotas frescas se conservan para estudio incluso si son bajas.
         study_price = price if status in {"confirmada", "cuota_inferior"} else None
@@ -724,7 +764,9 @@ def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
     fixtures = fixture_rows()
-    snapshot_cuotas = {}
+    snapshot_betano = normalizar_cuotas_betano(load(F_CUOTAS_BETANO, {}) or {}, now)
+    snapshot_1xbet = normalizar_cuotas_1xbet(load(F_CUOTAS_1XBET, {}) or {}, now)
+    snapshot_cuotas = combinar_cuotas_prioridad_betano(snapshot_betano, snapshot_1xbet)
     # Contexto de jugadores en modo lectura: nunca modifica las probabilidades.
     datos_temporada_jugadores = contexto_jugadores.cargar_json_opcional(
         contexto_jugadores.ARCHIVO_ESTADISTICAS
@@ -871,6 +913,7 @@ def run():
         counters["pronosticos_nuevos_ligas_prioritarias" if es_liga_prioritaria else "pronosticos_nuevos_otras_ligas"] += 1
     counters["candidatos_elegibles"] = len(new_candidates)
     predictions = list(current.values())
+    actualizar_estado_cuotas_predicciones(predictions, snapshot_cuotas, now)
     results = seguimiento.construir_resultados()
     resolve_old(predictions, results)
     predictions.sort(key=lambda p: (str(p.get("fecha") or ""), str(p.get("id") or "")))
@@ -912,7 +955,12 @@ def run():
         "pronosticos_pendientes_sin_cuotas": sum(
             p.get("resultado") is None for p in independent_all
         ),
-        "modo_sin_cuotas": True,
+        "modo_sin_cuotas": False,
+        "cuotas_betano_partidos": len(snapshot_betano.get("partidos", {})),
+        "cuotas_1xbet_partidos_respaldo": len(snapshot_1xbet.get("partidos", {})),
+        "pronosticos_con_cuota_vigente": sum(p.get("cuota_casa_vigente") is True for p in independent if p.get("resultado") not in (0, 1)),
+        "pronosticos_sin_cuota_vigente": sum(p.get("cuota_casa_vigente") is not True for p in independent if p.get("resultado") not in (0, 1)),
+        "proveedor_principal_cuotas": "Betano", "proveedor_respaldo_cuotas": "1xBet",
         "mercados_evaluados": list((*MERCADOS_SIN_CUOTAS, *MERCADOS_ESTADISTICOS_SIN_CUOTAS)),
         "mercados_goles": list(MERCADOS_SIN_CUOTAS),
         "mercados_estadisticos": list(MERCADOS_ESTADISTICOS_SIN_CUOTAS),
@@ -925,14 +973,16 @@ def run():
         "diagnostico_filtros": counters,
     }
     output = {
-        "version": 4, "modo": "prediccion_sin_cuotas_sombra", "generado_en": now.isoformat(),
+        "version": 4, "modo": "prediccion_independiente_con_y_sin_cuotas_sombra", "generado_en": now.isoformat(),
         "interviene_en_predicciones_oficiales": False, "envia_telegram": False,
         "usa_predicciones_vortex_como_entrada": False,
         "fuentes": {"historico_partidos": len(history), "fixtures_futuros": len(fixtures),
                     "archivo_estadisticas_jugadores_actualizado_en": datos_temporada_jugadores.get("actualizado_en"),
                     "archivo_datos_jugadores_actualizado_en": datos_fixture_jugadores.get("actualizado_en"),
                     "equipos_con_estadisticas_individuales": len(indice_jugadores),
-                    "cuotas_utilizadas": False,
+                    "cuotas_utilizadas": True, "proveedor_principal": "Betano", "proveedor_respaldo": "1xBet",
+                    "cuotas_betano_actualizado_en": snapshot_betano.get("actualizado_en"),
+                    "cuotas_1xbet_actualizado_en": snapshot_1xbet.get("actualizado_en"),
                     "vortex_main_commit": os.environ.get("VORTEX_MAIN_COMMIT")},
         "resumen": summary, "pronosticos": predictions,
         "observaciones_temporales": observaciones,

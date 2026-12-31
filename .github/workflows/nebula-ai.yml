@@ -16,6 +16,8 @@ on:
   workflow_run:
     workflows:
       - Actualizar partidos en directo
+      - Actualizar cuotas Betano (principal)
+      - Actualizar cuotas reales 1xBet
     types: [completed]
 
 permissions:
@@ -55,7 +57,7 @@ jobs:
           python -m py_compile cerebro_independiente.py contexto_jugadores.py
           python -m unittest discover -s tests -p 'test_cerebro_independiente.py' -v
 
-      - name: Ejecutar NÉBULA en modo estadístico sin cuotas
+      - name: Ejecutar NÉBULA con aprendizaje independiente y evaluación de cuotas
         env:
           VORTEX_MAIN_COMMIT: ${{ github.sha }}
         run: python -u cerebro_independiente.py
