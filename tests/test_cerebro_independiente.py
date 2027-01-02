@@ -155,6 +155,12 @@ class CerebroIndependienteTests(unittest.TestCase):
         ]
         self.assertEqual(cerebro.learning_coverage(rows, now), {"más de 1.5 goles": 2})
 
+    def test_probability_support_is_not_validated_without_sample_and_calibration(self):
+        self.assertEqual(cerebro.estado_respaldo_probabilidad(0), "muestra_propia_insuficiente")
+        self.assertEqual(cerebro.estado_respaldo_probabilidad(14), "muestra_propia_insuficiente")
+        self.assertEqual(cerebro.estado_respaldo_probabilidad(15), "calibracion_pendiente")
+        self.assertEqual(cerebro.estado_respaldo_probabilidad(15, True), "validada")
+
     def test_learning_activates_at_fifteen_own_resolved_results_only(self):
         now = datetime(2026, 12, 17, 12, tzinfo=timezone.utc)
         row = {
