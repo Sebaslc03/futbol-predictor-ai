@@ -863,6 +863,7 @@ def run():
         "duplicados": 0, "limite_por_partido": 0,
         "limite_diario": 0, "candidatos_elegibles": 0,
         "pronosticos_nuevos_generados": 0,
+        "pronosticos_nuevos_generados_con_aprendizaje": 0,
         "candidatos_con_contexto_jugadores": 0,
         "candidatos_con_bajas_verificadas": 0,
         "candidatos_con_alineacion_verificada": 0,
@@ -977,6 +978,8 @@ def run():
         used_fixtures[p["fixture_id"]] += 1
         remaining -= 1
         counters["pronosticos_nuevos_generados"] += 1
+        if p.get("muestra_aprendizaje", 0) >= MIN_APRENDIZAJE:
+            counters["pronosticos_nuevos_generados_con_aprendizaje"] += 1
         es_liga_prioritaria = str(p.get("liga_id") or "") in prioridad_liga
         counters["pronosticos_nuevos_ligas_prioritarias" if es_liga_prioritaria else "pronosticos_nuevos_otras_ligas"] += 1
     counters["candidatos_elegibles"] = len(new_candidates)
@@ -1015,8 +1018,10 @@ def run():
         "objetivo_diario": MAX_DIA, "aprendizaje_activo": bool(learning_ready),
         "aprendizaje_muestras_por_mercado": learning_samples,
         "mercados_con_aprendizaje_disponible": learning_ready,
-        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= MIN_APRENDIZAJE for p in predictions if p.get("capturado_en") == now.isoformat()),
-        "ajustes_no_cero_ejecucion": sum(p.get("ajuste_aprendizaje_pp", 0) != 0 for p in predictions if p.get("capturado_en") == now.isoformat()),
+        "candidatos_con_muestra_aprendizaje": sum(p.get("muestra_aprendizaje", 0) >= MIN_APRENDIZAJE for p in new_candidates),
+        "aprendizaje_aplicado_ejecucion": any(p.get("muestra_aprendizaje", 0) >= MIN_APRENDIZAJE for p in new_candidates),
+        "ajustes_no_cero_ejecucion": sum(p.get("ajuste_aprendizaje_pp", 0) != 0 for p in new_candidates),
+        "nuevos_generados_con_aprendizaje": counters["pronosticos_nuevos_generados_con_aprendizaje"],
         "ajuste_maximo_aprendizaje_pp": 5, "maximo_por_partido": MAX_FIXTURE,
         "candidatos_nuevos_detectados": len(new_candidates),
         "nuevos_generados_ejecucion": counters["pronosticos_nuevos_generados"],
