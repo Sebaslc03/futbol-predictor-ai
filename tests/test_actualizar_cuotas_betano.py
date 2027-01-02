@@ -571,5 +571,29 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertEqual(archivo_vencido["oportunidades"][0]["precio"], 1.80)
 
 
+    def test_cargar_oportunidades_nebula_solo_para_cuotas_y_sin_resultados_cerrados(self):
+        ahora = datetime(2027, 1, 2, 20, 0, tzinfo=timezone.utc)
+        datos = {"pronosticos": [
+            {"modelo_version": "independiente_v4_sin_cuotas", "fixture_id": "1",
+             "fecha": "2027-01-03T12:00:00+00:00", "local": "Local", "visitante": "Visita",
+             "mercado": "Más de 1.5 goles", "probabilidad_cerebro": 72.0, "resultado": None},
+            {"modelo_version": "independiente_v4_sin_cuotas", "fixture_id": "2",
+             "fecha": "2027-01-03T12:00:00+00:00", "mercado": "Más de 1.5 goles",
+             "probabilidad_cerebro": 72.0, "resultado": 1},
+            {"modelo_version": "independiente_v4_sin_cuotas", "fixture_id": "3",
+             "fecha": "2027-01-03T12:00:00+00:00", "mercado": "Más de 1.5 goles",
+             "probabilidad_cerebro": 60.0, "resultado": None},
+        ]}
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "cerebro_sombra.json"
+            path.write_text(json.dumps(datos), encoding="utf-8")
+            with patch.object(cuotas, "ENTRADA_NEBULA", path):
+                found = cuotas.cargar_oportunidades_nebula(ahora, horizonte_horas=72)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(found[0]["fixture_id"], "1")
+        self.assertEqual(found[0]["origen_modelo"], "NEBULA_SOMBRA")
+        self.assertFalse(found[0]["probabilidad_validada"])
+        self.assertTrue(found[0]["solo_investigacion_cuotas"])
+
 if __name__ == "__main__":
     unittest.main()

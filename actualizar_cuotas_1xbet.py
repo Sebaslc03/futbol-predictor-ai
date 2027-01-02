@@ -25,6 +25,48 @@ ENTRADA_TELEGRAM = Path("datos/resultados_telegram_estado.json")
 SALIDA = Path("datos/cuotas_1xbet.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas_1xbet.json")
 
+ENTRADA_NEBULA = Path("datos/cerebro_sombra.json")
+
+
+def cargar_oportunidades_nebula(ahora=None, horizonte_horas=168):
+    """Expone picks sombra a los recolectores solo para investigar cuotas."""
+    ahora = fecha_utc(ahora or datetime.now(timezone.utc))
+    if ahora is None or not ENTRADA_NEBULA.exists():
+        return []
+    try:
+        data = json.loads(ENTRADA_NEBULA.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
+    salida = []
+    for item in data.get("pronosticos", []) if isinstance(data, dict) else []:
+        if not isinstance(item, dict):
+            continue
+        if not str(item.get("modelo_version") or "").startswith("independiente_v"):
+            continue
+        if item.get("resultado") in (0, 1):
+            continue
+        fecha = fecha_utc(item.get("fecha"))
+        try:
+            probabilidad = float(item.get("probabilidad_cerebro"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        mercado = str(item.get("mercado") or "").strip()
+        if (fecha is None or not ahora < fecha <= limite
+                or not 0 < probabilidad <= 100 or probabilidad < 65
+                or item.get("fixture_id") is None or not mercado_cotizable(mercado)):
+            continue
+        salida.append({
+            **item,
+            "probabilidad": probabilidad,
+            "origen_modelo": "NEBULA_SOMBRA",
+            "probabilidad_validada": False,
+            "validacion_predictiva_activa": False,
+            "solo_investigacion_cuotas": True,
+        })
+    return salida
+
+
 
 def consultar(endpoint, params, key):
     url = BASE + endpoint + "?" + urlencode(params)
@@ -415,7 +457,10 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
     limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
     elegibles = []
     for item in oportunidades:
-        if not isinstance(item, dict) or item.get("probabilidad_validada") is not True:
+        if not isinstance(item, dict):
+            continue
+        es_nebula_sombra = item.get("origen_modelo") == "NEBULA_SOMBRA" and item.get("solo_investigacion_cuotas") is True
+        if not es_nebula_sombra and item.get("probabilidad_validada") is not True:
             continue
         try:
             probabilidad = float(item.get("probabilidad"))
@@ -437,6 +482,9 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
                 mercado.casefold().endswith("goles")
                 or "córners" in mercado.casefold()
                 or "faltas" in mercado.casefold()
+                or (es_nebula_sombra and (
+                    "tiros" in mercado.casefold() or "disparos" in mercado.casefold()
+                ))
             )
         ):
             continue
@@ -837,8 +885,12 @@ def main():
     referencias_partidos = cargar_referencias().get("partidos", {})
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
+    oportunidades_cuotas = list(motor.get("oportunidades", []))
+    nebula_oportunidades = cargar_oportunidades_nebula(ahora, horizonte_horas=72)
+    oportunidades_cuotas.extend(nebula_oportunidades)
+    print("Oportunidades NÉBULA añadidas a respaldo 1xBet solo para investigación:", len(nebula_oportunidades))
     fixtures = construir_fixtures_candidatos(
-        motor.get("oportunidades", []),
+        oportunidades_cuotas,
         ahora,
         horizonte_horas=72,
         probabilidad_minima=65.0,

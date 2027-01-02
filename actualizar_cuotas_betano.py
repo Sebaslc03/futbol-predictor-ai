@@ -22,6 +22,48 @@ ENTRADA = Path("datos/predicciones.json")
 SALIDA = Path("datos/cuotas_betano.json")
 SALIDA_REFERENCIAS = Path("datos/referencias_cuotas.json")
 
+ENTRADA_NEBULA = Path("datos/cerebro_sombra.json")
+
+
+def cargar_oportunidades_nebula(ahora=None, horizonte_horas=168):
+    """Expone picks sombra a los recolectores solo para investigar cuotas."""
+    ahora = fecha_utc(ahora or datetime.now(timezone.utc))
+    if ahora is None or not ENTRADA_NEBULA.exists():
+        return []
+    try:
+        data = json.loads(ENTRADA_NEBULA.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    limite = ahora + timedelta(hours=max(1, int(horizonte_horas)))
+    salida = []
+    for item in data.get("pronosticos", []) if isinstance(data, dict) else []:
+        if not isinstance(item, dict):
+            continue
+        if not str(item.get("modelo_version") or "").startswith("independiente_v"):
+            continue
+        if item.get("resultado") in (0, 1):
+            continue
+        fecha = fecha_utc(item.get("fecha"))
+        try:
+            probabilidad = float(item.get("probabilidad_cerebro"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        mercado = str(item.get("mercado") or "").strip()
+        if (fecha is None or not ahora < fecha <= limite
+                or not 0 < probabilidad <= 100 or probabilidad < 65
+                or item.get("fixture_id") is None or not mercado_cotizable(mercado)):
+            continue
+        salida.append({
+            **item,
+            "probabilidad": probabilidad,
+            "origen_modelo": "NEBULA_SOMBRA",
+            "probabilidad_validada": False,
+            "validacion_predictiva_activa": False,
+            "solo_investigacion_cuotas": True,
+        })
+    return salida
+
+
 
 def consultar(endpoint, params, key):
     url = BASE + endpoint + "?" + urlencode(params)
@@ -473,6 +515,10 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             cuota_justa = 0.0
         meta["prioridad_cuota_justa"] = max(meta["prioridad_cuota_justa"], cuota_justa)
         meta["prioridad_cuota_compatible"] = meta["prioridad_cuota_compatible"] or cuota_justa >= 1.50
+        origen = str(item.get("origen_modelo") or "VORTEX")
+        meta.setdefault("origenes_modelo", [])
+        if origen not in meta["origenes_modelo"]:
+            meta["origenes_modelo"].append(origen)
         horas_hasta_partido = (fecha_partido - ahora).total_seconds() / 3600
         # Escalonar la urgencia sin perder la rotación: primero la ventana
         # más cercana; dentro de ella se atienden los snapshots más antiguos.
@@ -484,8 +530,11 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=168, pro
             meta["prioridad_horizonte_cuota"] = 2
         if horas_hasta_partido <= 72:
             meta["prioridad_ventana_telegram"] = 0
-            meta["elegible_telegram"] = True
-            meta["modo_captura"] = "telegram_0_72h"
+            if item.get("origen_modelo") != "NEBULA_SOMBRA":
+                meta["elegible_telegram"] = True
+                meta["modo_captura"] = "telegram_0_72h"
+            elif not meta.get("elegible_telegram"):
+                meta["modo_captura"] = "nebula_sombra_solo_cuotas"
         if mercado not in meta["mercados_solicitados"]:
             meta["mercados_solicitados"].append(mercado)
         if item.get("probabilidad_validada") is True and item.get("validacion_predictiva_activa") is True:
@@ -863,8 +912,12 @@ def main():
     referencias_partidos = cargar_referencias().get("partidos", {})
     ahora = datetime.now(timezone.utc)
     sello = ahora.isoformat()
+    oportunidades_cuotas = list(motor.get("oportunidades", []))
+    nebula_oportunidades = cargar_oportunidades_nebula(ahora, horizonte_horas=168)
+    oportunidades_cuotas.extend(nebula_oportunidades)
+    print("Oportunidades NÉBULA añadidas solo a investigación de cuotas:", len(nebula_oportunidades))
     fixtures = construir_fixtures_candidatos(
-        motor.get("oportunidades", []),
+        oportunidades_cuotas,
         ahora,
         horizonte_horas=168,
         probabilidad_minima=65.0,
