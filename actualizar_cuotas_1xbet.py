@@ -482,8 +482,9 @@ def construir_fixtures_candidatos(oportunidades, ahora, horizonte_horas=72, prob
                 mercado.casefold().endswith("goles")
                 or "córners" in mercado.casefold()
                 or "faltas" in mercado.casefold()
-                or "tiros" in mercado.casefold()
-                or "disparos" in mercado.casefold()
+                or (es_nebula_sombra and (
+                    "tiros" in mercado.casefold() or "disparos" in mercado.casefold()
+                ))
             )
         ):
             continue
