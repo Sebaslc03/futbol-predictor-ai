@@ -17,6 +17,11 @@ on:
       - '.github/workflows/nebula-ai.yml'
   schedule:
     - cron: '*/15 * * * *'
+  workflow_run:
+    workflows:
+      - Actualizar cuotas Betano (principal)
+      - Actualizar cuotas reales 1xBet
+    types: [completed]
 
 permissions:
   contents: write
@@ -27,6 +32,7 @@ concurrency:
 
 jobs:
   nebula-independiente:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
