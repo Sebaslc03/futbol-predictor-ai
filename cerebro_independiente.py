@@ -321,6 +321,14 @@ def estimate(rows, fixture, metric, side):
 MIN_APRENDIZAJE = 15
 
 
+def estado_respaldo_probabilidad(muestra, calibracion_validada=False):
+    """Distingue estimación matemática de probabilidad calibrada con evidencia propia."""
+    sample = number(muestra)
+    if sample is None or sample < MIN_APRENDIZAJE:
+        return "muestra_propia_insuficiente"
+    return "validada" if calibracion_validada is True else "calibracion_pendiente"
+
+
 def learn_from_errors(base_probability, market, kickoff, previous, observed_at=None):
     """Calibración residual propia: solo predicciones V4 resueltas antes del kickoff."""
     prior = []
@@ -873,6 +881,7 @@ def run():
                 "probabilidad_base_cerebro": base_probability_pct,
                 "ajuste_aprendizaje_pp": learning_adjustment,
                 "muestra_aprendizaje": learning_sample,
+                "estado_respaldo_probabilidad": estado_respaldo_probabilidad(learning_sample),
                 "cumple_probabilidad_minima_combo": cumple_probabilidad_combo,
                 "cuota_minima_combo": CUOTA_MIN,
                 "cuota_casa": None, "valor_esperado_pct": None, "casa_cuotas": None, "cuota_confirmada_en": None,
