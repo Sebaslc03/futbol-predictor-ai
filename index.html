@@ -3087,7 +3087,9 @@ function tieneModeloEstadistico(pred){
     pred.analisis_tarjetas_rojas,
     pred.analisis_tiros,
     pred.analisis_tiros_totales,
-    pred.analisis_faltas
+    pred.analisis_faltas,
+    pred.analisis_fuera_juego,
+    pred.analisis_paradas_portero
   ].some(modelo=>modelo && modelo.disponible===true);
 }
 
@@ -4254,6 +4256,12 @@ function mostrarDetalle(id,desplazar=true){
 
       <h3>🧑‍⚖️ Análisis de faltas</h3>
       ${renderAnalisisConteo("Faltas",pred.analisis_faltas)}
+
+      <h3>🚩 Análisis de fueras de juego</h3>
+      ${renderAnalisisConteo("Fueras de juego",pred.analisis_fuera_juego)}
+
+      <h3>🧤 Análisis de paradas de portero</h3>
+      ${renderAnalisisConteo("Paradas de portero",pred.analisis_paradas_portero)}
 
       <p class="sin-datos">
         ${!modeloCalculado
