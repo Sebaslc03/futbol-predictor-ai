@@ -719,5 +719,18 @@ class PruebasSeguimientoTelegramPendiente(unittest.TestCase):
         self.assertFalse(found[0]["probabilidad_validada"])
         self.assertTrue(found[0]["solo_investigacion_cuotas"])
 
+    def test_nebula_sombra_puede_consultar_tiros_solo_en_modo_investigacion(self):
+        ahora = datetime(2027, 1, 2, 20, 0, tzinfo=timezone.utc)
+        candidatos = [{
+            "fixture_id": "999", "fecha": "2027-01-03T12:00:00+00:00",
+            "local": "Local", "visitante": "Visita", "mercado": "Más de 18.5 tiros totales",
+            "probabilidad": 70.0, "origen_modelo": "NEBULA_SOMBRA",
+            "solo_investigacion_cuotas": True, "probabilidad_validada": False,
+        }]
+        fixtures = cuotas.construir_fixtures_candidatos(candidatos, ahora, horizonte_horas=72)
+        self.assertIn("999", fixtures)
+        self.assertIn("Más de 18.5 tiros totales", fixtures["999"]["mercados_solicitados"])
+
+
 if __name__ == "__main__":
     unittest.main()
