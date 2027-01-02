@@ -1,22 +1,22 @@
 {
   "version": 1,
-  "generado_en": "2027-01-02T09:43:45.215710+00:00",
+  "generado_en": "2027-01-02T16:37:36.743406+00:00",
   "fuente": "datos/auditoria_predicciones.json",
   "criterio": "Solo estados Acertada/Fallida con probabilidad numérica válida; deduplicado por fixture y mercado.",
-  "total_cerrados_validos": 13430,
+  "total_cerrados_validos": 13690,
   "telegram": {
-    "total_cerrados_validos": 7,
+    "total_cerrados_validos": 8,
     "metricas": {
-      "muestra": 7,
-      "aciertos": 3,
+      "muestra": 8,
+      "aciertos": 4,
       "fallos": 4,
-      "acierto_pct": 42.86,
-      "brier": 0.32876,
-      "log_loss": 0.86576,
+      "acierto_pct": 50.0,
+      "brier": 0.29892,
+      "log_loss": 0.80212,
       "muestra_cuotas_roi": 0,
       "roi_unidad_pct": null,
       "muestra_suficiente": false,
-      "interpretacion": "Muestra insuficiente para decisiones: faltan 23 resultados."
+      "interpretacion": "Muestra insuficiente para decisiones: faltan 22 resultados."
     },
     "por_mercado": {
       "Menos de 3.5 goles": {
@@ -44,16 +44,16 @@
         "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
       },
       "Más de 1.5 goles": {
-        "muestra": 1,
-        "aciertos": 0,
+        "muestra": 2,
+        "aciertos": 1,
         "fallos": 1,
-        "acierto_pct": 0.0,
-        "brier": 0.53582,
-        "log_loss": 1.31677,
+        "acierto_pct": 50.0,
+        "brier": 0.31291,
+        "log_loss": 0.83672,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 28 resultados."
       }
     },
     "por_liga": {
@@ -117,6 +117,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
       },
+      "Serie A": {
+        "muestra": 1,
+        "aciertos": 1,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09,
+        "log_loss": 0.35667,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 29 resultados."
+      },
       "Türkiye Kupası": {
         "muestra": 1,
         "aciertos": 0,
@@ -132,14 +144,14 @@
     }
   },
   "motor": {
-    "total_cerrados_validos": 13430,
+    "total_cerrados_validos": 13690,
     "metricas": {
-      "muestra": 13430,
-      "aciertos": 10679,
-      "fallos": 2751,
-      "acierto_pct": 79.52,
-      "brier": 0.158,
-      "log_loss": 0.49159,
+      "muestra": 13690,
+      "aciertos": 10882,
+      "fallos": 2808,
+      "acierto_pct": 79.49,
+      "brier": 0.1582,
+      "log_loss": 0.49204,
       "muestra_cuotas_roi": 0,
       "roi_unidad_pct": null,
       "muestra_suficiente": true,
@@ -147,48 +159,48 @@
     },
     "por_mercado": {
       "Doble oportunidad 12": {
-        "muestra": 788,
-        "aciertos": 591,
-        "fallos": 197,
-        "acierto_pct": 75.0,
-        "brier": 0.18891,
-        "log_loss": 0.56586,
+        "muestra": 852,
+        "aciertos": 640,
+        "fallos": 212,
+        "acierto_pct": 75.12,
+        "brier": 0.18838,
+        "log_loss": 0.56472,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Más de 1.5 goles": {
-        "muestra": 702,
-        "aciertos": 534,
-        "fallos": 168,
-        "acierto_pct": 76.07,
-        "brier": 0.18291,
-        "log_loss": 0.5525,
+        "muestra": 762,
+        "aciertos": 584,
+        "fallos": 178,
+        "acierto_pct": 76.64,
+        "brier": 0.17923,
+        "log_loss": 0.54325,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Menos de 3.5 goles": {
-        "muestra": 558,
-        "aciertos": 411,
-        "fallos": 147,
-        "acierto_pct": 73.66,
-        "brier": 0.19306,
-        "log_loss": 0.57375,
+        "muestra": 599,
+        "aciertos": 446,
+        "fallos": 153,
+        "acierto_pct": 74.46,
+        "brier": 0.18877,
+        "log_loss": 0.56391,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Doble oportunidad 1X": {
-        "muestra": 443,
-        "aciertos": 344,
-        "fallos": 99,
-        "acierto_pct": 77.65,
-        "brier": 0.17827,
-        "log_loss": 0.54247,
+        "muestra": 484,
+        "aciertos": 378,
+        "fallos": 106,
+        "acierto_pct": 78.1,
+        "brier": 0.17656,
+        "log_loss": 0.53895,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -578,6 +590,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Más de 2.5 goles": {
+        "muestra": 165,
+        "aciertos": 113,
+        "fallos": 52,
+        "acierto_pct": 68.48,
+        "brier": 0.21557,
+        "log_loss": 0.62271,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 10.5 disparos a puerta": {
         "muestra": 159,
         "aciertos": 115,
@@ -633,18 +657,6 @@
         "acierto_pct": 73.15,
         "brier": 0.19319,
         "log_loss": 0.57246,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Más de 2.5 goles": {
-        "muestra": 147,
-        "aciertos": 97,
-        "fallos": 50,
-        "acierto_pct": 65.99,
-        "brier": 0.22678,
-        "log_loss": 0.64704,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -746,6 +758,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Doble oportunidad X2": {
+        "muestra": 106,
+        "aciertos": 81,
+        "fallos": 25,
+        "acierto_pct": 76.42,
+        "brier": 0.18816,
+        "log_loss": 0.56515,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 13.5 faltas del visitante": {
         "muestra": 96,
         "aciertos": 76,
@@ -765,18 +789,6 @@
         "acierto_pct": 79.17,
         "brier": 0.16983,
         "log_loss": 0.5239,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Doble oportunidad X2": {
-        "muestra": 95,
-        "aciertos": 73,
-        "fallos": 22,
-        "acierto_pct": 76.84,
-        "brier": 0.18653,
-        "log_loss": 0.5617,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -854,6 +866,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Menos de 2.5 goles": {
+        "muestra": 74,
+        "aciertos": 49,
+        "fallos": 25,
+        "acierto_pct": 66.22,
+        "brier": 0.22214,
+        "log_loss": 0.63608,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 4.5 tarjetas amarillas": {
         "muestra": 73,
         "aciertos": 56,
@@ -890,13 +914,13 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Menos de 2.5 goles": {
-        "muestra": 63,
-        "aciertos": 43,
-        "fallos": 20,
-        "acierto_pct": 68.25,
-        "brier": 0.21275,
-        "log_loss": 0.6158,
+      "Ambos marcan: Sí": {
+        "muestra": 62,
+        "aciertos": 39,
+        "fallos": 23,
+        "acierto_pct": 62.9,
+        "brier": 0.23563,
+        "log_loss": 0.66464,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -981,18 +1005,6 @@
         "acierto_pct": 70.91,
         "brier": 0.20907,
         "log_loss": 0.60927,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Ambos marcan: Sí": {
-        "muestra": 53,
-        "aciertos": 36,
-        "fallos": 17,
-        "acierto_pct": 67.92,
-        "brier": 0.21887,
-        "log_loss": 0.62972,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1178,6 +1190,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 11 resultados."
       },
+      "Ambos marcan: No": {
+        "muestra": 18,
+        "aciertos": 9,
+        "fallos": 9,
+        "acierto_pct": 50.0,
+        "brier": 0.27931,
+        "log_loss": 0.75559,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 12 resultados."
+      },
       "Menos de 11.5 tiros totales del visitante": {
         "muestra": 18,
         "aciertos": 13,
@@ -1237,18 +1261,6 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 15 resultados."
-      },
-      "Ambos marcan: No": {
-        "muestra": 14,
-        "aciertos": 8,
-        "fallos": 6,
-        "acierto_pct": 57.14,
-        "brier": 0.25415,
-        "log_loss": 0.70287,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 16 resultados."
       },
       "Menos de 4.5 disparos a puerta del local": {
         "muestra": 13,
@@ -1478,6 +1490,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
       },
+      "Victoria local": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09247,
+        "log_loss": 0.36192,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
       "Menos de 11.5 tiros totales del local": {
         "muestra": 2,
         "aciertos": 2,
@@ -1509,18 +1533,6 @@
         "acierto_pct": 100.0,
         "brier": 0.09962,
         "log_loss": 0.37797,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 28 resultados."
-      },
-      "Victoria local": {
-        "muestra": 2,
-        "aciertos": 2,
-        "fallos": 0,
-        "acierto_pct": 100.0,
-        "brier": 0.08524,
-        "log_loss": 0.34488,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
@@ -1613,12 +1625,12 @@
     },
     "por_liga": {
       "Premier League": {
-        "muestra": 2062,
-        "aciertos": 1631,
-        "fallos": 431,
-        "acierto_pct": 79.1,
-        "brier": 0.16097,
-        "log_loss": 0.49994,
+        "muestra": 2097,
+        "aciertos": 1658,
+        "fallos": 439,
+        "acierto_pct": 79.07,
+        "brier": 0.16112,
+        "log_loss": 0.50021,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1673,24 +1685,24 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Premiership": {
-        "muestra": 683,
-        "aciertos": 537,
-        "fallos": 146,
-        "acierto_pct": 78.62,
-        "brier": 0.15976,
-        "log_loss": 0.49278,
+        "muestra": 687,
+        "aciertos": 540,
+        "fallos": 147,
+        "acierto_pct": 78.6,
+        "brier": 0.15991,
+        "log_loss": 0.4931,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "A-League": {
-        "muestra": 583,
-        "aciertos": 452,
-        "fallos": 131,
-        "acierto_pct": 77.53,
-        "brier": 0.16714,
-        "log_loss": 0.51135,
+        "muestra": 587,
+        "aciertos": 455,
+        "fallos": 132,
+        "acierto_pct": 77.51,
+        "brier": 0.16728,
+        "log_loss": 0.51169,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1733,12 +1745,12 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Pro League": {
-        "muestra": 329,
-        "aciertos": 261,
-        "fallos": 68,
-        "acierto_pct": 79.33,
-        "brier": 0.16244,
-        "log_loss": 0.50455,
+        "muestra": 337,
+        "aciertos": 267,
+        "fallos": 70,
+        "acierto_pct": 79.23,
+        "brier": 0.16285,
+        "log_loss": 0.50545,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1793,12 +1805,24 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Ligue 1": {
-        "muestra": 96,
-        "aciertos": 74,
-        "fallos": 22,
-        "acierto_pct": 77.08,
-        "brier": 0.17168,
-        "log_loss": 0.52054,
+        "muestra": 104,
+        "aciertos": 78,
+        "fallos": 26,
+        "acierto_pct": 75.0,
+        "brier": 0.18033,
+        "log_loss": 0.53809,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
+      "FAW Championship": {
+        "muestra": 102,
+        "aciertos": 84,
+        "fallos": 18,
+        "acierto_pct": 82.35,
+        "brier": 0.14643,
+        "log_loss": 0.46585,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1816,6 +1840,30 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Division 2": {
+        "muestra": 82,
+        "aciertos": 63,
+        "fallos": 19,
+        "acierto_pct": 76.83,
+        "brier": 0.1894,
+        "log_loss": 0.57003,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
+      "Super League": {
+        "muestra": 77,
+        "aciertos": 58,
+        "fallos": 19,
+        "acierto_pct": 75.32,
+        "brier": 0.1838,
+        "log_loss": 0.55493,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "National League - South": {
         "muestra": 70,
         "aciertos": 56,
@@ -1828,13 +1876,13 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Division 2": {
-        "muestra": 62,
-        "aciertos": 48,
+      "Division 1": {
+        "muestra": 67,
+        "aciertos": 53,
         "fallos": 14,
-        "acierto_pct": 77.42,
-        "brier": 0.18674,
-        "log_loss": 0.56436,
+        "acierto_pct": 79.1,
+        "brier": 0.17781,
+        "log_loss": 0.54329,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1852,25 +1900,25 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Division 1": {
+      "La Liga": {
         "muestra": 52,
-        "aciertos": 41,
-        "fallos": 11,
-        "acierto_pct": 78.85,
-        "brier": 0.17969,
-        "log_loss": 0.54747,
+        "aciertos": 43,
+        "fallos": 9,
+        "acierto_pct": 82.69,
+        "brier": 0.14579,
+        "log_loss": 0.46452,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "FAW Championship": {
+      "National League": {
         "muestra": 50,
-        "aciertos": 39,
-        "fallos": 11,
-        "acierto_pct": 78.0,
-        "brier": 0.16999,
-        "log_loss": 0.52243,
+        "aciertos": 42,
+        "fallos": 8,
+        "acierto_pct": 84.0,
+        "brier": 0.14087,
+        "log_loss": 0.45832,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1883,18 +1931,6 @@
         "acierto_pct": 83.67,
         "brier": 0.15131,
         "log_loss": 0.48187,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "La Liga": {
-        "muestra": 49,
-        "aciertos": 40,
-        "fallos": 9,
-        "acierto_pct": 81.63,
-        "brier": 0.15038,
-        "log_loss": 0.47428,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -1943,18 +1979,6 @@
         "acierto_pct": 80.85,
         "brier": 0.15878,
         "log_loss": 0.49893,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "National League": {
-        "muestra": 45,
-        "aciertos": 38,
-        "fallos": 7,
-        "acierto_pct": 84.44,
-        "brier": 0.14206,
-        "log_loss": 0.46266,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -2015,18 +2039,6 @@
         "acierto_pct": 58.97,
         "brier": 0.26402,
         "log_loss": 0.73487,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Super League": {
-        "muestra": 38,
-        "aciertos": 31,
-        "fallos": 7,
-        "acierto_pct": 81.58,
-        "brier": 0.16782,
-        "log_loss": 0.52385,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -2104,6 +2116,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "A-League Women": {
+        "muestra": 30,
+        "aciertos": 24,
+        "fallos": 6,
+        "acierto_pct": 80.0,
+        "brier": 0.16423,
+        "log_loss": 0.51004,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Elite One": {
         "muestra": 29,
         "aciertos": 20,
@@ -2140,18 +2164,6 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 5 resultados."
       },
-      "A-League Women": {
-        "muestra": 24,
-        "aciertos": 18,
-        "fallos": 6,
-        "acierto_pct": 75.0,
-        "brier": 0.18496,
-        "log_loss": 0.55492,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 6 resultados."
-      },
       "Cup": {
         "muestra": 24,
         "aciertos": 17,
@@ -2163,6 +2175,18 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 6 resultados."
+      },
+      "Ligi kuu Bara": {
+        "muestra": 23,
+        "aciertos": 17,
+        "fallos": 6,
+        "acierto_pct": 73.91,
+        "brier": 0.17835,
+        "log_loss": 0.53566,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 7 resultados."
       },
       "Football League - Lowland League": {
         "muestra": 22,
@@ -2188,6 +2212,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 8 resultados."
       },
+      "C-League": {
+        "muestra": 21,
+        "aciertos": 18,
+        "fallos": 3,
+        "acierto_pct": 85.71,
+        "brier": 0.15747,
+        "log_loss": 0.50342,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 9 resultados."
+      },
       "Iraqi League": {
         "muestra": 21,
         "aciertos": 16,
@@ -2199,18 +2235,6 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 9 resultados."
-      },
-      "Ligi kuu Bara": {
-        "muestra": 19,
-        "aciertos": 14,
-        "fallos": 5,
-        "acierto_pct": 73.68,
-        "brier": 0.18077,
-        "log_loss": 0.54188,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 11 resultados."
       },
       "Championnat D1": {
         "muestra": 17,
@@ -2272,17 +2296,29 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 15 resultados."
       },
-      "C-League": {
+      "Serie C - Girone B": {
         "muestra": 14,
-        "aciertos": 11,
-        "fallos": 3,
-        "acierto_pct": 78.57,
-        "brier": 0.19484,
-        "log_loss": 0.58695,
+        "aciertos": 12,
+        "fallos": 2,
+        "acierto_pct": 85.71,
+        "brier": 0.13098,
+        "log_loss": 0.43287,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 16 resultados."
+      },
+      "Serie A": {
+        "muestra": 13,
+        "aciertos": 12,
+        "fallos": 1,
+        "acierto_pct": 92.31,
+        "brier": 0.11223,
+        "log_loss": 0.3963,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 17 resultados."
       },
       "Federation Cup": {
         "muestra": 12,
@@ -2295,6 +2331,18 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 18 resultados."
+      },
+      "Campionato Primavera - 1": {
+        "muestra": 11,
+        "aciertos": 5,
+        "fallos": 6,
+        "acierto_pct": 45.45,
+        "brier": 0.31922,
+        "log_loss": 0.85323,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 19 resultados."
       },
       "FKF Premier League": {
         "muestra": 11,
@@ -2440,6 +2488,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 26 resultados."
       },
+      "Serie C - Girone A": {
+        "muestra": 4,
+        "aciertos": 3,
+        "fallos": 1,
+        "acierto_pct": 75.0,
+        "brier": 0.17427,
+        "log_loss": 0.53032,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 26 resultados."
+      },
       "1. Division": {
         "muestra": 3,
         "aciertos": 2,
@@ -2447,6 +2507,18 @@
         "acierto_pct": 66.67,
         "brier": 0.20335,
         "log_loss": 0.58853,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
+      "2. Division": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.0943,
+        "log_loss": 0.36678,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
@@ -2488,6 +2560,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
       },
+      "São Paulo Youth Cup": {
+        "muestra": 3,
+        "aciertos": 2,
+        "fallos": 1,
+        "acierto_pct": 66.67,
+        "brier": 0.21352,
+        "log_loss": 0.61505,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
       "Taça de Portugal": {
         "muestra": 3,
         "aciertos": 3,
@@ -2507,6 +2591,18 @@
         "acierto_pct": 50.0,
         "brier": 0.27685,
         "log_loss": 0.74553,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 28 resultados."
+      },
+      "Primera División RFEF - Group 1": {
+        "muestra": 2,
+        "aciertos": 1,
+        "fallos": 1,
+        "acierto_pct": 50.0,
+        "brier": 0.40265,
+        "log_loss": 1.09245,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
@@ -2541,12 +2637,12 @@
   },
   "global": {
     "metricas": {
-      "muestra": 13430,
-      "aciertos": 10679,
-      "fallos": 2751,
-      "acierto_pct": 79.52,
-      "brier": 0.158,
-      "log_loss": 0.49159,
+      "muestra": 13690,
+      "aciertos": 10882,
+      "fallos": 2808,
+      "acierto_pct": 79.49,
+      "brier": 0.1582,
+      "log_loss": 0.49204,
       "muestra_cuotas_roi": 0,
       "roi_unidad_pct": null,
       "muestra_suficiente": true,
@@ -2554,48 +2650,48 @@
     },
     "por_mercado": {
       "Doble oportunidad 12": {
-        "muestra": 788,
-        "aciertos": 591,
-        "fallos": 197,
-        "acierto_pct": 75.0,
-        "brier": 0.18891,
-        "log_loss": 0.56586,
+        "muestra": 852,
+        "aciertos": 640,
+        "fallos": 212,
+        "acierto_pct": 75.12,
+        "brier": 0.18838,
+        "log_loss": 0.56472,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Más de 1.5 goles": {
-        "muestra": 702,
-        "aciertos": 534,
-        "fallos": 168,
-        "acierto_pct": 76.07,
-        "brier": 0.18291,
-        "log_loss": 0.5525,
+        "muestra": 762,
+        "aciertos": 584,
+        "fallos": 178,
+        "acierto_pct": 76.64,
+        "brier": 0.17923,
+        "log_loss": 0.54325,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Menos de 3.5 goles": {
-        "muestra": 558,
-        "aciertos": 411,
-        "fallos": 147,
-        "acierto_pct": 73.66,
-        "brier": 0.19306,
-        "log_loss": 0.57375,
+        "muestra": 599,
+        "aciertos": 446,
+        "fallos": 153,
+        "acierto_pct": 74.46,
+        "brier": 0.18877,
+        "log_loss": 0.56391,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Doble oportunidad 1X": {
-        "muestra": 443,
-        "aciertos": 344,
-        "fallos": 99,
-        "acierto_pct": 77.65,
-        "brier": 0.17827,
-        "log_loss": 0.54247,
+        "muestra": 484,
+        "aciertos": 378,
+        "fallos": 106,
+        "acierto_pct": 78.1,
+        "brier": 0.17656,
+        "log_loss": 0.53895,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -2985,6 +3081,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Más de 2.5 goles": {
+        "muestra": 165,
+        "aciertos": 113,
+        "fallos": 52,
+        "acierto_pct": 68.48,
+        "brier": 0.21557,
+        "log_loss": 0.62271,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 10.5 disparos a puerta": {
         "muestra": 159,
         "aciertos": 115,
@@ -3040,18 +3148,6 @@
         "acierto_pct": 73.15,
         "brier": 0.19319,
         "log_loss": 0.57246,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Más de 2.5 goles": {
-        "muestra": 147,
-        "aciertos": 97,
-        "fallos": 50,
-        "acierto_pct": 65.99,
-        "brier": 0.22678,
-        "log_loss": 0.64704,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -3153,6 +3249,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Doble oportunidad X2": {
+        "muestra": 106,
+        "aciertos": 81,
+        "fallos": 25,
+        "acierto_pct": 76.42,
+        "brier": 0.18816,
+        "log_loss": 0.56515,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 13.5 faltas del visitante": {
         "muestra": 96,
         "aciertos": 76,
@@ -3172,18 +3280,6 @@
         "acierto_pct": 79.17,
         "brier": 0.16983,
         "log_loss": 0.5239,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Doble oportunidad X2": {
-        "muestra": 95,
-        "aciertos": 73,
-        "fallos": 22,
-        "acierto_pct": 76.84,
-        "brier": 0.18653,
-        "log_loss": 0.5617,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -3261,6 +3357,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Menos de 2.5 goles": {
+        "muestra": 74,
+        "aciertos": 49,
+        "fallos": 25,
+        "acierto_pct": 66.22,
+        "brier": 0.22214,
+        "log_loss": 0.63608,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Menos de 4.5 tarjetas amarillas": {
         "muestra": 73,
         "aciertos": 56,
@@ -3297,13 +3405,13 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Menos de 2.5 goles": {
-        "muestra": 63,
-        "aciertos": 43,
-        "fallos": 20,
-        "acierto_pct": 68.25,
-        "brier": 0.21275,
-        "log_loss": 0.6158,
+      "Ambos marcan: Sí": {
+        "muestra": 62,
+        "aciertos": 39,
+        "fallos": 23,
+        "acierto_pct": 62.9,
+        "brier": 0.23563,
+        "log_loss": 0.66464,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -3388,18 +3496,6 @@
         "acierto_pct": 70.91,
         "brier": 0.20907,
         "log_loss": 0.60927,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Ambos marcan: Sí": {
-        "muestra": 53,
-        "aciertos": 36,
-        "fallos": 17,
-        "acierto_pct": 67.92,
-        "brier": 0.21887,
-        "log_loss": 0.62972,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -3585,6 +3681,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 11 resultados."
       },
+      "Ambos marcan: No": {
+        "muestra": 18,
+        "aciertos": 9,
+        "fallos": 9,
+        "acierto_pct": 50.0,
+        "brier": 0.27931,
+        "log_loss": 0.75559,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 12 resultados."
+      },
       "Menos de 11.5 tiros totales del visitante": {
         "muestra": 18,
         "aciertos": 13,
@@ -3644,18 +3752,6 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 15 resultados."
-      },
-      "Ambos marcan: No": {
-        "muestra": 14,
-        "aciertos": 8,
-        "fallos": 6,
-        "acierto_pct": 57.14,
-        "brier": 0.25415,
-        "log_loss": 0.70287,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 16 resultados."
       },
       "Menos de 4.5 disparos a puerta del local": {
         "muestra": 13,
@@ -3885,6 +3981,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
       },
+      "Victoria local": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.09247,
+        "log_loss": 0.36192,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
       "Menos de 11.5 tiros totales del local": {
         "muestra": 2,
         "aciertos": 2,
@@ -3916,18 +4024,6 @@
         "acierto_pct": 100.0,
         "brier": 0.09962,
         "log_loss": 0.37797,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 28 resultados."
-      },
-      "Victoria local": {
-        "muestra": 2,
-        "aciertos": 2,
-        "fallos": 0,
-        "acierto_pct": 100.0,
-        "brier": 0.08524,
-        "log_loss": 0.34488,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
@@ -4020,12 +4116,12 @@
     },
     "por_liga": {
       "Premier League": {
-        "muestra": 2062,
-        "aciertos": 1631,
-        "fallos": 431,
-        "acierto_pct": 79.1,
-        "brier": 0.16097,
-        "log_loss": 0.49994,
+        "muestra": 2097,
+        "aciertos": 1658,
+        "fallos": 439,
+        "acierto_pct": 79.07,
+        "brier": 0.16112,
+        "log_loss": 0.50021,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4080,24 +4176,24 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Premiership": {
-        "muestra": 683,
-        "aciertos": 537,
-        "fallos": 146,
-        "acierto_pct": 78.62,
-        "brier": 0.15976,
-        "log_loss": 0.49278,
+        "muestra": 687,
+        "aciertos": 540,
+        "fallos": 147,
+        "acierto_pct": 78.6,
+        "brier": 0.15991,
+        "log_loss": 0.4931,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "A-League": {
-        "muestra": 583,
-        "aciertos": 452,
-        "fallos": 131,
-        "acierto_pct": 77.53,
-        "brier": 0.16714,
-        "log_loss": 0.51135,
+        "muestra": 587,
+        "aciertos": 455,
+        "fallos": 132,
+        "acierto_pct": 77.51,
+        "brier": 0.16728,
+        "log_loss": 0.51169,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4140,12 +4236,12 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Pro League": {
-        "muestra": 329,
-        "aciertos": 261,
-        "fallos": 68,
-        "acierto_pct": 79.33,
-        "brier": 0.16244,
-        "log_loss": 0.50455,
+        "muestra": 337,
+        "aciertos": 267,
+        "fallos": 70,
+        "acierto_pct": 79.23,
+        "brier": 0.16285,
+        "log_loss": 0.50545,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4200,12 +4296,24 @@
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
       "Ligue 1": {
-        "muestra": 96,
-        "aciertos": 74,
-        "fallos": 22,
-        "acierto_pct": 77.08,
-        "brier": 0.17168,
-        "log_loss": 0.52054,
+        "muestra": 104,
+        "aciertos": 78,
+        "fallos": 26,
+        "acierto_pct": 75.0,
+        "brier": 0.18033,
+        "log_loss": 0.53809,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
+      "FAW Championship": {
+        "muestra": 102,
+        "aciertos": 84,
+        "fallos": 18,
+        "acierto_pct": 82.35,
+        "brier": 0.14643,
+        "log_loss": 0.46585,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4223,6 +4331,30 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "Division 2": {
+        "muestra": 82,
+        "aciertos": 63,
+        "fallos": 19,
+        "acierto_pct": 76.83,
+        "brier": 0.1894,
+        "log_loss": 0.57003,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
+      "Super League": {
+        "muestra": 77,
+        "aciertos": 58,
+        "fallos": 19,
+        "acierto_pct": 75.32,
+        "brier": 0.1838,
+        "log_loss": 0.55493,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "National League - South": {
         "muestra": 70,
         "aciertos": 56,
@@ -4235,13 +4367,13 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Division 2": {
-        "muestra": 62,
-        "aciertos": 48,
+      "Division 1": {
+        "muestra": 67,
+        "aciertos": 53,
         "fallos": 14,
-        "acierto_pct": 77.42,
-        "brier": 0.18674,
-        "log_loss": 0.56436,
+        "acierto_pct": 79.1,
+        "brier": 0.17781,
+        "log_loss": 0.54329,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4259,25 +4391,25 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "Division 1": {
+      "La Liga": {
         "muestra": 52,
-        "aciertos": 41,
-        "fallos": 11,
-        "acierto_pct": 78.85,
-        "brier": 0.17969,
-        "log_loss": 0.54747,
+        "aciertos": 43,
+        "fallos": 9,
+        "acierto_pct": 82.69,
+        "brier": 0.14579,
+        "log_loss": 0.46452,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
-      "FAW Championship": {
+      "National League": {
         "muestra": 50,
-        "aciertos": 39,
-        "fallos": 11,
-        "acierto_pct": 78.0,
-        "brier": 0.16999,
-        "log_loss": 0.52243,
+        "aciertos": 42,
+        "fallos": 8,
+        "acierto_pct": 84.0,
+        "brier": 0.14087,
+        "log_loss": 0.45832,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4290,18 +4422,6 @@
         "acierto_pct": 83.67,
         "brier": 0.15131,
         "log_loss": 0.48187,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "La Liga": {
-        "muestra": 49,
-        "aciertos": 40,
-        "fallos": 9,
-        "acierto_pct": 81.63,
-        "brier": 0.15038,
-        "log_loss": 0.47428,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4350,18 +4470,6 @@
         "acierto_pct": 80.85,
         "brier": 0.15878,
         "log_loss": 0.49893,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "National League": {
-        "muestra": 45,
-        "aciertos": 38,
-        "fallos": 7,
-        "acierto_pct": 84.44,
-        "brier": 0.14206,
-        "log_loss": 0.46266,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4422,18 +4530,6 @@
         "acierto_pct": 58.97,
         "brier": 0.26402,
         "log_loss": 0.73487,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": true,
-        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
-      },
-      "Super League": {
-        "muestra": 38,
-        "aciertos": 31,
-        "fallos": 7,
-        "acierto_pct": 81.58,
-        "brier": 0.16782,
-        "log_loss": 0.52385,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": true,
@@ -4511,6 +4607,18 @@
         "muestra_suficiente": true,
         "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
       },
+      "A-League Women": {
+        "muestra": 30,
+        "aciertos": 24,
+        "fallos": 6,
+        "acierto_pct": 80.0,
+        "brier": 0.16423,
+        "log_loss": 0.51004,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": true,
+        "interpretacion": "Muestra mínima alcanzada; revisar tendencia, no implica bloqueo automático."
+      },
       "Elite One": {
         "muestra": 29,
         "aciertos": 20,
@@ -4547,18 +4655,6 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 5 resultados."
       },
-      "A-League Women": {
-        "muestra": 24,
-        "aciertos": 18,
-        "fallos": 6,
-        "acierto_pct": 75.0,
-        "brier": 0.18496,
-        "log_loss": 0.55492,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 6 resultados."
-      },
       "Cup": {
         "muestra": 24,
         "aciertos": 17,
@@ -4570,6 +4666,18 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 6 resultados."
+      },
+      "Ligi kuu Bara": {
+        "muestra": 23,
+        "aciertos": 17,
+        "fallos": 6,
+        "acierto_pct": 73.91,
+        "brier": 0.17835,
+        "log_loss": 0.53566,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 7 resultados."
       },
       "Football League - Lowland League": {
         "muestra": 22,
@@ -4595,6 +4703,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 8 resultados."
       },
+      "C-League": {
+        "muestra": 21,
+        "aciertos": 18,
+        "fallos": 3,
+        "acierto_pct": 85.71,
+        "brier": 0.15747,
+        "log_loss": 0.50342,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 9 resultados."
+      },
       "Iraqi League": {
         "muestra": 21,
         "aciertos": 16,
@@ -4606,18 +4726,6 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 9 resultados."
-      },
-      "Ligi kuu Bara": {
-        "muestra": 19,
-        "aciertos": 14,
-        "fallos": 5,
-        "acierto_pct": 73.68,
-        "brier": 0.18077,
-        "log_loss": 0.54188,
-        "muestra_cuotas_roi": 0,
-        "roi_unidad_pct": null,
-        "muestra_suficiente": false,
-        "interpretacion": "Muestra insuficiente para decisiones: faltan 11 resultados."
       },
       "Championnat D1": {
         "muestra": 17,
@@ -4679,17 +4787,29 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 15 resultados."
       },
-      "C-League": {
+      "Serie C - Girone B": {
         "muestra": 14,
-        "aciertos": 11,
-        "fallos": 3,
-        "acierto_pct": 78.57,
-        "brier": 0.19484,
-        "log_loss": 0.58695,
+        "aciertos": 12,
+        "fallos": 2,
+        "acierto_pct": 85.71,
+        "brier": 0.13098,
+        "log_loss": 0.43287,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 16 resultados."
+      },
+      "Serie A": {
+        "muestra": 13,
+        "aciertos": 12,
+        "fallos": 1,
+        "acierto_pct": 92.31,
+        "brier": 0.11223,
+        "log_loss": 0.3963,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 17 resultados."
       },
       "Federation Cup": {
         "muestra": 12,
@@ -4702,6 +4822,18 @@
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 18 resultados."
+      },
+      "Campionato Primavera - 1": {
+        "muestra": 11,
+        "aciertos": 5,
+        "fallos": 6,
+        "acierto_pct": 45.45,
+        "brier": 0.31922,
+        "log_loss": 0.85323,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 19 resultados."
       },
       "FKF Premier League": {
         "muestra": 11,
@@ -4847,6 +4979,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 26 resultados."
       },
+      "Serie C - Girone A": {
+        "muestra": 4,
+        "aciertos": 3,
+        "fallos": 1,
+        "acierto_pct": 75.0,
+        "brier": 0.17427,
+        "log_loss": 0.53032,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 26 resultados."
+      },
       "1. Division": {
         "muestra": 3,
         "aciertos": 2,
@@ -4854,6 +4998,18 @@
         "acierto_pct": 66.67,
         "brier": 0.20335,
         "log_loss": 0.58853,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
+      "2. Division": {
+        "muestra": 3,
+        "aciertos": 3,
+        "fallos": 0,
+        "acierto_pct": 100.0,
+        "brier": 0.0943,
+        "log_loss": 0.36678,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
@@ -4895,6 +5051,18 @@
         "muestra_suficiente": false,
         "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
       },
+      "São Paulo Youth Cup": {
+        "muestra": 3,
+        "aciertos": 2,
+        "fallos": 1,
+        "acierto_pct": 66.67,
+        "brier": 0.21352,
+        "log_loss": 0.61505,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 27 resultados."
+      },
       "Taça de Portugal": {
         "muestra": 3,
         "aciertos": 3,
@@ -4914,6 +5082,18 @@
         "acierto_pct": 50.0,
         "brier": 0.27685,
         "log_loss": 0.74553,
+        "muestra_cuotas_roi": 0,
+        "roi_unidad_pct": null,
+        "muestra_suficiente": false,
+        "interpretacion": "Muestra insuficiente para decisiones: faltan 28 resultados."
+      },
+      "Primera División RFEF - Group 1": {
+        "muestra": 2,
+        "aciertos": 1,
+        "fallos": 1,
+        "acierto_pct": 50.0,
+        "brier": 0.40265,
+        "log_loss": 1.09245,
         "muestra_cuotas_roi": 0,
         "roi_unidad_pct": null,
         "muestra_suficiente": false,
