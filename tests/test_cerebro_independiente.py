@@ -371,6 +371,8 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(predictions[1]["motivo_no_elegible_combo"], "probabilidad_inferior_65")
         self.assertFalse(predictions[2]["elegible_combo"])
         self.assertEqual(predictions[2]["motivo_no_elegible_combo"], "cuota_inferior_1_50")
+        self.assertTrue(predictions[2]["cuota_casa_vigente"])
+        self.assertEqual(predictions[2]["cuota_casa_actual"], 1.49)
         self.assertFalse(predictions[3]["elegible_combo"])
         self.assertEqual(predictions[3]["motivo_no_elegible_combo"], "valor_esperado_inferior_3")
         self.assertFalse(predictions[4]["elegible_combo"])
