@@ -164,6 +164,12 @@ def mapear_mercado(nombre, valor):
         if n in {"total fouls", "fouls over/under", "total fouls over/under"}:
             return f"{lado} de {linea} faltas totales"
 
+        # Estadísticas adicionales de partido completo; excluir mercados por equipo/jugador.
+        if n in {"total offsides", "offsides over/under", "total offsides over/under"}:
+            return f"{lado} de {linea} fueras de juego"
+        if n in {"goalkeeper saves", "total goalkeeper saves", "total saves", "saves over/under"}:
+            return f"{lado} de {linea} paradas de portero"
+
         # No mapear mercados de equipo, jugador, intervalos o periodos.
         return None
 
@@ -391,6 +397,8 @@ def mercado_cotizable(mercado):
         r"(?:Más|Menos) de \d+(?:\.\d+)? (?:tiros totales|disparos a puerta)",
         r"(?:Más|Menos) de \d+(?:\.\d+)? tarjetas (?:totales|amarillas)",
         r"(?:Más|Menos) de \d+(?:\.\d+)? faltas totales",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? fueras de juego",
+        r"(?:Más|Menos) de \d+(?:\.\d+)? paradas de portero",
     )
     return any(re.fullmatch(patron, nombre, flags=re.IGNORECASE) for patron in patrones)
 
@@ -452,6 +460,10 @@ def familia_mercado(mercado):
         return "tarjetas"
     if "falta" in nombre:
         return "faltas"
+    if "fuera de juego" in nombre:
+        return "fuera_juego"
+    if "parada" in nombre:
+        return "paradas_portero"
     if "ambos marcan" in nombre:
         return "ambos_marcan"
     if "doble oportunidad" in nombre or nombre in {"victoria local", "victoria visitante", "empate"}:
