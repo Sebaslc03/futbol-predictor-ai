@@ -2602,7 +2602,7 @@ input,select{background:#061329!important;border-color:#214577!important;color:#
     <div id="cerebroNuevas" class="cerebro-tarjetas-lista" aria-live="polite">
       <div class="mensaje">Cargando predicciones del NÉBULA AI…</div>
     </div>
-    <p class="cerebro-fuente">Se muestran las predicciones de la versión actual de NÉBULA AI en modo estadístico sin cuotas. Su archivo, modelo, seguimiento y evaluación son independientes de VORTEX. No envía Telegram ni modifica los pronósticos oficiales.</p>
+    <p class="cerebro-fuente">Se muestran las predicciones de la versión actual de NÉBULA AI en modo sombra. Las cuotas confirmadas se consultan de Betano y, como respaldo, 1xBet; no se usan para validar el modelo ni para activar Telegram. Su archivo, modelo, seguimiento y evaluación son independientes de VORTEX.</p>
   </div>
 </section>
         <details class="info-drawer">
@@ -7095,7 +7095,20 @@ window.addEventListener("pageshow",actualizarAlVolver);
  const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!=null)n.textContent=txt;return n};
  try{
   const response=await fetch("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cerebro_sombra.json?ts="+Date.now(),{cache:"no-store"});if(!response.ok)throw new Error("El laboratorio todavía no ha publicado su primer informe.");
-  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},versionActual=String(r.modelo_version_actual||""),all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version===versionActual&&p.independiente===true&&p.modo==="PREDICCION_SIN_CUOTAS"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
+  const d=await response.json(),r=d.resumen||{},m=r.metricas_globales||{},f=d.fuentes||{},versionActual=String(r.modelo_version_actual||"");
+  let all=Array.isArray(d.pronosticos)?d.pronosticos.filter(p=>p&&p.modelo_version===versionActual&&p.independiente===true&&p.modo==="PREDICCION_SIN_CUOTAS"&&typeof p.capturado_en==="string"&&p.capturado_en.trim()):[];
+  const leerCuotas=async url=>{try{const resp=await fetch(url+"?ts="+Date.now(),{cache:"no-store"});return resp.ok?await resp.json():{partidos:{}}}catch(_){return {partidos:{}}}};
+  const [betanoCuotas,oneXCuotas]=await Promise.all([
+   leerCuotas("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_betano.json"),
+   leerCuotas("https://raw.githubusercontent.com/Sebaslc03/futbol-predictor-ai/main/datos/cuotas_1xbet.json")
+  ]);
+  const cuotaConfirmada=(q,id)=>{if(!q||q.estado!=="confirmada"||Number(q.bookmaker_id)!==id||!Number.isFinite(Number(q.cuota))||Number(q.cuota)<=1)return false;const t=Date.parse(q.confirmada_en);return Number.isFinite(t)&&Date.now()>=t&&Date.now()-t<=10*60*1000};
+  all=all.map(p=>{
+   const fixture=String(p.fixture_id??p.partido_id??""),mercado=String(p.mercado||"");
+   const bq=betanoCuotas.partidos?.[fixture]?.cuotas?.[mercado],xq=oneXCuotas.partidos?.[fixture]?.cuotas?.[mercado];
+   const elegido=cuotaConfirmada(bq,32)?{...bq,casa:"Betano"}:cuotaConfirmada(xq,11)?{...xq,casa:"1xBet"}:null;
+   return {...p,cuota_casa_vigente:Boolean(elegido),cuota_casa_actual:elegido?Number(elegido.cuota):null,cuota_casa:elegido?Number(elegido.cuota):null,casa_cuotas:elegido?.casa||null,cuota_confirmada_en:elegido?.confirmada_en||null};
+  });
   const muestras=r.aprendizaje_muestras_por_mercado||{},mercados=[...(r.mercados_goles||[]),...(r.mercados_estadisticos||[])],metaMuestras=15;
   const normalizarMercado=x=>String(x||"").trim().toLocaleLowerCase("es");
   const porMercado=new Map(Object.entries(muestras).map(([k,v])=>[normalizarMercado(k),Math.max(0,Number(v)||0)]));
@@ -7161,7 +7174,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
    const box=el(target),sum=el(summary);if(!box)return;box.replaceChildren();
    const cuotaVigente=p=>p.cuota_casa_vigente===true&&p.cuota_casa_actual!=null&&p.cuota_casa_actual!==""&&Number.isFinite(Number(p.cuota_casa_actual));
    const fixtures=new Set(rows.map(key)),prob=rows.filter(qualifies),confirmed=prob.filter(cuotaVigente),ok=prob.filter(p=>Number(p.cuota_casa)>=minOdds),missing=prob.filter(p=>!confirmed.includes(p));
-   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo "+fmt(maxItems)+" pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · evaluación estadística sin cuotas."
+   if(sum)sum.textContent=fmt(fixtures.size)+" partidos · máximo "+fmt(maxItems)+" pronósticos · máximo 2 por partido · "+fmt(prob.length)+" selecciones ≥65% · "+fmt(confirmed.length)+" con cuota vigente confirmada (Betano prioritario; 1xBet respaldo)."
    const score=p=>{const q=Number(p.cuota_casa_actual),hasOdds=cuotaVigente(p),passes=hasOdds&&q>=minOdds;return (passes?100000000:0)+(Number(p.probabilidad_cerebro)||0)*1000+(Number(p.muestra_aprendizaje)||0)};
    const sorted=prob.slice().sort((a,b)=>modo==="historial"||modo==="anteriores"?String(b.fecha).localeCompare(String(a.fecha)):modo==="cerebro"?((day(b)===today&&b.resultado!=null?1:0)-(day(a)===today&&a.resultado!=null?1:0)||(Number(b.probabilidad_cerebro)||0)-(Number(a.probabilidad_cerebro)||0)):score(b)-score(a)),counts=new Map(),shown=[];
    if(modo==="historial"||modo==="anteriores"){shown.push(...sorted.slice(0,maxItems))}
@@ -7178,7 +7191,7 @@ window.addEventListener("pageshow",actualizarAlVolver);
     v.append(node("small","",probabilidadValidada?"PROBABILIDAD CALIBRADA":"ESTIMACIÓN EXPERIMENTAL · NO VALIDADA"),node("strong","",(Number(p.probabilidad_cerebro)||0).toFixed(1)+"%"),node("small","cerebro-fuente",probabilidadValidada?"Respaldada por muestra propia y calibración validada":muestraPropia<15?"Porcentaje matemático sin muestra propia suficiente; no representa confianza validada.":"Muestra propia suficiente; calibración todavía no validada."));c.append(node("small","","REGISTROS PROPIOS EVALUADOS"),node("strong","",fmt(muestraPropia)));probs.append(v,c);
     const meta=node("div","cerebro-tarjeta-meta"),dt=new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.fecha));
     meta.append(node("span","","🕒 "+dt),node("span","","Registros propios: "+muestraPropia+" · Ajuste aprendido: "+(Number(p.ajuste_aprendizaje_pp)||0).toFixed(2)+" pp"));
-    const q=null,capturada=p.cuota_casa==null||p.cuota_casa===""?null:Number(p.cuota_casa),qtext="SIN CUOTAS · MODO ESTADÍSTICO";
+    const cuotaOk=cuotaVigente(p),horaCuota=p.cuota_confirmada_en?new Intl.DateTimeFormat("es-CO",{timeZone:"America/Bogota",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(p.cuota_confirmada_en)):"";const qtext=cuotaOk?"CUOTA CONFIRMADA · "+p.casa_cuotas+" @"+Number(p.cuota_casa_actual).toFixed(2)+" · "+horaCuota+" (COL)":"SIN CUOTA VIGENTE · MODO ESTADÍSTICO";
     const detalle=node("div","cerebro-tarjeta-meta",cerrado?(real===null?"Resultado evaluado · estadística final oficial no disponible":"Resultado real del mercado: "+fmt(real)):"Estadística oficial pendiente de verificación");const quitar=node("button","cerebro-mas-resultados","Quitar tarjeta");quitar.type="button";quitar.addEventListener("click",()=>{ocultas.add(claveOculta(p));try{localStorage.setItem("nebulaTarjetasOcultasV1",JSON.stringify([...ocultas]))}catch(_){}document.querySelectorAll(".cerebro-tarjeta").forEach(n=>{if(n.dataset.nebulaKey===claveOculta(p))n.remove()})});card.dataset.nebulaKey=claveOculta(p);
     const mainInfo=node("div","prediction-card-main"),stats=node("div","prediction-card-side"),footer=node("div","prediction-card-footer");
     mainInfo.append(league,teams,market,live);
@@ -7204,15 +7217,15 @@ window.addEventListener("pageshow",actualizarAlVolver);
   renderPaginado("cerebroAnteriores","cerebroAnterioresResumen",olderPending,30,"anteriores","partidos anteriores pendientes");
   cargarEstadoDirecto();if(window.cerebroEstadoTimer)clearInterval(window.cerebroEstadoTimer);window.cerebroEstadoTimer=setInterval(cargarEstadoDirecto,60000);
   const discarded=el("cerebroDescartados");if(discarded){discarded.replaceChildren();
-   const dated=p=>{const kickoff=Date.parse(p?.fecha);return Number.isFinite(kickoff)&&kickoff>=now.getTime()&&kickoff<=agendaHasta},low=all.filter(p=>dated(p)&&p.resultado==null&&Number(p.probabilidad_cerebro)<minProb),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&p.cuota_casa!=null&&p.cuota_casa!==""&&Number(p.cuota_casa)<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&(p.casa_cuotas!=="1xBet"||p.cuota_casa==null||p.cuota_casa==="")),sinReconfirmar=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_casa_vigente!==true),other=all.filter(p=>!day(p)||!dated(p));
-   [["Probabilidad propia inferior al 65%",low.length],["Cuota capturada inferior a 1.50",lowOdds.length],["Sin cuota 1xBet capturada",noOdds.length],["Cuota capturada sin reconfirmación actual",sinReconfirmar.length],["Fuera del intervalo de los próximos 7 días o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
+   const dated=p=>{const kickoff=Date.parse(p?.fecha);return Number.isFinite(kickoff)&&kickoff>=now.getTime()&&kickoff<=agendaHasta},low=all.filter(p=>dated(p)&&p.resultado==null&&Number(p.probabilidad_cerebro)<minProb),lowOdds=all.filter(p=>dated(p)&&p.resultado==null&&p.cuota_casa!=null&&p.cuota_casa!==""&&Number(p.cuota_casa)<minOdds),noOdds=all.filter(p=>dated(p)&&p.resultado==null&&(p.cuota_casa_vigente!==true||p.cuota_casa_actual==null)),sinReconfirmar=all.filter(p=>dated(p)&&p.resultado==null&&qualifies(p)&&p.cuota_casa_vigente!==true),other=all.filter(p=>!day(p)||!dated(p));
+   [["Probabilidad propia inferior al 65%",low.length],["Cuota capturada inferior a 1.50",lowOdds.length],["Sin cuota vigente confirmada (Betano / 1xBet)",noOdds.length],["Cuota capturada sin reconfirmación actual",sinReconfirmar.length],["Fuera del intervalo de los próximos 7 días o fecha inválida",other.length]].forEach(([label,n])=>{const p=node("p","","");p.append(node("strong","",fmt(n)+" · "),document.createTextNode(label));discarded.append(p)});
    discarded.append(node("small","cerebro-fuente","Las cuotas no confirmadas quedan pendientes, no se consideran aprobadas. La falta de estadísticas secundarias no descarta automáticamente un partido."));
   }
   if(el("cerebroTarjetasTotal"))el("cerebroTarjetasTotal").textContent=fmt(Math.min(30,nuevasRows.length))+" / 30 tarjetas";
   if(el("cerebroCapturadas"))el("cerebroCapturadas").textContent=fmt(r.predicciones_capturadas);if(el("cerebroEvaluadas"))el("cerebroEvaluadas").textContent=fmt(r.evaluadas);if(el("cerebroPendientes"))el("cerebroPendientes").textContent=fmt(r.pendientes);
   if(el("cerebroMejora"))el("cerebroMejora").textContent=m.mejora_brier_pct==null?"En recopilación":pct(m.mejora_brier_pct);if(el("cerebroAciertoVortex"))el("cerebroAciertoVortex").textContent=pct(m.acierto_vortex_pct);if(el("cerebroAciertoNuevo"))el("cerebroAciertoNuevo").textContent=pct(m.acierto_cerebro_pct);if(el("cerebroBrierVortex"))el("cerebroBrierVortex").textContent=brier(m.brier_vortex);if(el("cerebroBrierNuevo"))el("cerebroBrierNuevo").textContent=brier(m.brier_cerebro);
   if(el("cerebroFuentes"))el("cerebroFuentes").textContent="Entrenamiento: "+fmt(f.observaciones_entrenamiento_unicas)+" observaciones únicas. Fuentes: "+fmt(f.historico_partidos_disponibles)+" partidos históricos, "+fmt(f.partidos_api_guardados)+" partidos guardados, "+fmt(f.backtest_historico_registros)+" backtests de goles y "+fmt(f.backtest_estadisticas_registros)+" de estadísticas.";
-  if(el("cerebroEstado"))el("cerebroEstado").textContent="NÉBULA AI V4 es un motor independiente. Máximo 30 tarjetas diarias; máximo 2 pronósticos por partido. Probabilidad propia ≥65%. Modo estadístico sin cuotas: no depende de VORTEX, no envía Telegram y no modifica las predicciones oficiales.";
+  if(el("cerebroEstado"))el("cerebroEstado").textContent="NÉBULA AI V4 es un motor independiente. Máximo 30 tarjetas diarias; máximo 2 pronósticos por partido. Probabilidad propia ≥65%. Cuotas informativas confirmadas (Betano prioritario, 1xBet respaldo); NÉBULA sigue en sombra, no envía Telegram y no modifica las predicciones oficiales.";
  }catch(e){if(el("cerebroEstado"))el("cerebroEstado").textContent=e.message+" VORTEX oficial continúa trabajando normalmente."}
  const botonCerebro=document.getElementById("cerebroTogglePrincipal"),contenidoCerebro=document.getElementById("cerebroContenidoPrincipal");if(botonCerebro&&contenidoCerebro){const aplicarCerebro=abierto=>{contenidoCerebro.hidden=!abierto;botonCerebro.setAttribute("aria-expanded",String(abierto));botonCerebro.innerHTML=abierto?'🧠 CERRAR NÉBULA AI <span aria-hidden="true">－</span>':'🧠 ABRIR NÉBULA AI <span aria-hidden="true">＋</span>'};aplicarCerebro(false);botonCerebro.addEventListener("click",()=>aplicarCerebro(contenidoCerebro.hidden));}
 })();;
