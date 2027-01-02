@@ -13,12 +13,8 @@ on:
       - 'datos/estadisticas_jugadores_temporada.json'
       - 'datos/datos_jugadores.json'
       - '.github/workflows/nebula-ai.yml'
-  workflow_run:
-    workflows:
-      - Actualizar partidos en directo
-      - Actualizar cuotas Betano (principal)
-      - Actualizar cuotas reales 1xBet
-    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: write
@@ -29,9 +25,8 @@ concurrency:
 
 jobs:
   nebula-independiente:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 20
     steps:
       - name: Descargar la última versión oficial
         uses: actions/checkout@v4
