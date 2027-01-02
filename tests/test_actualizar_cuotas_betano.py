@@ -29,12 +29,18 @@ class PruebasLoteCuotasBetano(unittest.TestCase):
         self.assertEqual(cuotas.mapear_mercado("Total Fouls", "Over 21.5"), "Más de 21.5 faltas totales")
         self.assertIsNone(cuotas.mapear_mercado("Team Total Cards", "Over 1.5"))
         self.assertIsNone(cuotas.mapear_mercado("Fouls Committed Interval", "Over 4.5"))
+        self.assertEqual(cuotas.mapear_mercado("Total Offsides", "Over 2.5"), "Más de 2.5 fueras de juego")
+        self.assertEqual(cuotas.mapear_mercado("Goalkeeper Saves", "Over 3.5"), "Más de 3.5 paradas de portero")
+        self.assertIsNone(cuotas.mapear_mercado("Player Offsides", "Over 1.5"))
+        self.assertIsNone(cuotas.mapear_mercado("Home Goalkeeper Saves", "Over 2.5"))
 
     def test_tarjetas_y_faltas_genericas_son_cotizables_sin_mezclar_subtipos(self):
         self.assertTrue(cuotas.mercado_cotizable("Más de 3.5 tarjetas totales"))
         self.assertTrue(cuotas.mercado_cotizable("Menos de 4.5 tarjetas amarillas"))
         self.assertTrue(cuotas.mercado_cotizable("Más de 21.5 faltas totales"))
         self.assertFalse(cuotas.mercado_cotizable("Más de 2.5 tarjetas rojas"))
+        self.assertTrue(cuotas.mercado_cotizable("Más de 2.5 fueras de juego"))
+        self.assertTrue(cuotas.mercado_cotizable("Más de 3.5 paradas de portero"))
 
     def test_radar_guarda_mercados_reconocidos_aunque_no_estuvieran_solicitados_por_el_modelo(self):
         solicitados = ["Menos de 3.5 goles"]
