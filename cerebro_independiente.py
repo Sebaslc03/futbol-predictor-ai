@@ -720,8 +720,11 @@ def actualizar_estado_cuotas_predicciones(predictions, quotes, now):
             quotes, item.get("fixture_id"), item.get("mercado"), now
         )
         item["cuota_estado_actual"] = status
-        item["cuota_casa_vigente"] = status == "confirmada"
-        item["cuota_casa_actual"] = price if status == "confirmada" else None
+        # Mostrar toda cuota confirmada y fresca como referencia de estudio,
+        # incluso si está por debajo de 1.50. Ese umbral solo bloquea combos.
+        quote_is_current = status in {"confirmada", "cuota_inferior"}
+        item["cuota_casa_vigente"] = quote_is_current
+        item["cuota_casa_actual"] = price if quote_is_current else None
         raw_quote = (((quotes.get("partidos") or {}).get(str(item.get("fixture_id")), {}).get("cuotas") or {}).get(item.get("mercado")) or {})
         item["casa_cuotas"] = raw_quote.get("casa") or ("Betano" if raw_quote.get("bookmaker_id") == 32 else "1xBet" if raw_quote.get("bookmaker_id") == 11 else None)
         item["cuota_proveedor"] = item["casa_cuotas"]
