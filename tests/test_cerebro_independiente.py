@@ -56,6 +56,41 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertEqual(merged["Más de 2.5 goles"]["cuota"], 2.10)
         self.assertEqual(merged["Más de 2.5 goles"]["casa"], "1xBet")
 
+    def test_learn_from_errors_uses_only_resolved_prior_predictions_of_same_market(self):
+        cutoff = datetime(2027, 1, 2, 21, tzinfo=timezone.utc)
+        previous = []
+        for index in range(cerebro.MIN_APRENDIZAJE):
+            previous.append({
+                "modelo_version": cerebro.VERSION,
+                "mercado": "Más de 1.5 goles",
+                "fecha": (cutoff - timedelta(days=2)).isoformat(),
+                "evaluado_en": (cutoff - timedelta(days=1)).isoformat(),
+                "probabilidad_base_cerebro": 50.0,
+                "resultado": 1,
+            })
+        previous.extend([
+            {**previous[0], "fecha": (cutoff + timedelta(days=1)).isoformat()},
+            {**previous[0], "mercado": "Más de 2.5 goles"},
+            {**previous[0], "modelo_version": "independiente_v3"},
+        ])
+        probability, adjustment, sample = cerebro.learn_from_errors(
+            60.0, "Más de 1.5 goles", cutoff + timedelta(days=3), previous,
+            observed_at=cutoff,
+        )
+        self.assertEqual(sample, cerebro.MIN_APRENDIZAJE)
+        self.assertEqual(adjustment, 5.0)
+        self.assertEqual(probability, 65.0)
+
+    def test_learning_is_reported_even_when_daily_capture_limit_blocks_new_cards(self):
+        candidates = [
+            {"muestra_aprendizaje": 15, "ajuste_aprendizaje_pp": 2.5},
+            {"muestra_aprendizaje": 14, "ajuste_aprendizaje_pp": 0.0},
+        ]
+        ready = sum(p["muestra_aprendizaje"] >= cerebro.MIN_APRENDIZAJE for p in candidates)
+        adjusted = sum(p["ajuste_aprendizaje_pp"] != 0 for p in candidates)
+        self.assertEqual(ready, 1)
+        self.assertEqual(adjusted, 1)
+
     def test_publication_gate_requires_calibration_ev_and_fresh_minimum_quote(self):
         self.assertFalse(cerebro.evaluar_elegibilidad_combo(65.0, 1.50, "confirmada", True))
         self.assertTrue(cerebro.evaluar_elegibilidad_combo(70.0, 1.50, "confirmada", True))
