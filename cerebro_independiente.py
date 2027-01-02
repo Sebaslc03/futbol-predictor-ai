@@ -248,7 +248,60 @@ def mean(values):
     return sum(values) / len(values) if values else None
 
 
+# Índices en memoria: evita recorrer todo el histórico una y otra vez por
+# cada fixture y cada mercado. La versión anterior hacía búsquedas O(histórico)
+# dentro de un bucle de miles de partidos futuros.
+_TEAM_SAMPLE_INDEX = None
+_LEAGUE_HISTORY_INDEX = None
+_HISTORY_INDEX_ROWS_ID = None
+
+
+def preparar_indices_historial(rows):
+    global _TEAM_SAMPLE_INDEX, _LEAGUE_HISTORY_INDEX, _HISTORY_INDEX_ROWS_ID
+    por_equipo = defaultdict(list)
+    por_liga = defaultdict(list)
+    ahora = datetime.now(timezone.utc)
+    metricas = ("corners", "amarillas", "rojas", "tiros_arco", "tiros_totales", "faltas")
+
+    for row in rows:
+        fecha = row.get("fecha")
+        if not fecha or fecha >= ahora:
+            continue
+        home_id, away_id = str(row.get("home_id") or ""), str(row.get("away_id") or "")
+        league_id = str(row.get("liga_id") or "")
+        if league_id:
+            por_liga[league_id].append(row)
+
+        def add(team_id, side, metric, value):
+            if team_id and value is not None:
+                por_equipo[(team_id, side, metric)].append((fecha, float(value)))
+
+        add(home_id, "local", "goles", row.get("goals_home"))
+        add(home_id, "contra_local", "goles", row.get("goals_away"))
+        add(away_id, "visitante", "goles", row.get("goals_away"))
+        add(away_id, "contra_visitante", "goles", row.get("goals_home"))
+        stats = row.get("stats") or {}
+        local_stats = stats.get("local") or {}
+        away_stats = stats.get("visitante") or {}
+        for metric in metricas:
+            add(home_id, "local", metric, local_stats.get(metric))
+            add(home_id, "contra_local", metric, away_stats.get(metric))
+            add(away_id, "visitante", metric, away_stats.get(metric))
+            add(away_id, "contra_visitante", metric, local_stats.get(metric))
+
+    _TEAM_SAMPLE_INDEX = {
+        key: [value for _, value in sorted(values, reverse=True)[:20]]
+        for key, values in por_equipo.items()
+    }
+    _LEAGUE_HISTORY_INDEX = dict(por_liga)
+    _HISTORY_INDEX_ROWS_ID = id(rows)
+    return {"equipos_metricas": len(_TEAM_SAMPLE_INDEX), "ligas": len(_LEAGUE_HISTORY_INDEX)}
+
+
 def team_sample(rows, team_id, side, metric, league_id=None):
+    if (_HISTORY_INDEX_ROWS_ID == id(rows) and _TEAM_SAMPLE_INDEX is not None
+            and not league_id):
+        return list(_TEAM_SAMPLE_INDEX.get((str(team_id), side, metric), []))
     found = []
     for row in rows:
         if row["fecha"] >= datetime.now(timezone.utc):
@@ -278,10 +331,11 @@ def estimate(rows, fixture, metric, side):
             a_for = team_sample(rows, away_id, "visitante", metric)
             h_against = team_sample(rows, home_id, "contra_local", metric)
             a_against = team_sample(rows, away_id, "contra_visitante", metric)
-            league_rows = [
-                r for r in rows
-                if r["liga_id"] == league_id and r["fecha"] < datetime.now(timezone.utc)
-            ]
+            league_rows = (
+                _LEAGUE_HISTORY_INDEX.get(str(league_id), [])
+                if _HISTORY_INDEX_ROWS_ID == id(rows) and _LEAGUE_HISTORY_INDEX is not None
+                else [r for r in rows if r["liga_id"] == league_id and r["fecha"] < datetime.now(timezone.utc)]
+            )
             if min(map(len, (h_for, a_for, h_against, a_against))) < MIN_MUESTRA_EQUIPO:
                 return None
             # La referencia de la competición requiere al menos 12 resultados
@@ -771,6 +825,8 @@ def estado_funcional(counters):
 def run():
     now = datetime.now(timezone.utc)
     history = historical_rows()
+    indices = preparar_indices_historial(history)
+    print(json.dumps({"indice_historico": indices}, ensure_ascii=False), flush=True)
     fixtures = fixture_rows()
     snapshot_betano = normalizar_cuotas_betano(load(F_CUOTAS_BETANO, {}) or {}, now)
     snapshot_1xbet = normalizar_cuotas_1xbet(load(F_CUOTAS_1XBET, {}) or {}, now)
