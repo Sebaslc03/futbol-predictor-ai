@@ -17,7 +17,7 @@ concurrency:
 jobs:
   actualizar-en-directo:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
 
     steps:
       # Cron-job.org ha enviado solicitudes duplicadas con pocos segundos de diferencia.
@@ -91,7 +91,7 @@ jobs:
         if: steps.dedupe.outputs.skip != 'true'
         env:
           API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
-          VORTEX_LIVE_STATS_PER_RUN: "12"
+          VORTEX_LIVE_STATS_PER_RUN: "15"
         run: |
           python - <<'PY'
           import json
@@ -435,8 +435,8 @@ jobs:
           # 3. Consultar estadísticas por el endpoint correcto.
           # /fixtures?ids= devuelve datos del partido, no el bloque statistics.
           # /fixtures/statistics?fixture=ID es la fuente real de estadísticas.
-          # Se procesan hasta 12 encuentros por ejecución y se rota el lote
-          # cada 5 minutos para no consultar siempre los mismos partidos.
+          # Se procesan hasta 15 encuentros por ejecución. Se priorizan los que
+          # llevan más tiempo sin consulta para evitar dejar fixtures rezagados.
           limite_stats = max(1, min(15, int(os.environ.get("VORTEX_LIVE_STATS_PER_RUN", "2"))))
           consultas_estadisticas = 0
           partidos_con_estadisticas = 0
@@ -451,46 +451,29 @@ jobs:
               if p.get("fixture", {}).get("id") is not None
           }
 
-          # Separar ligas prioritarias del resto ANTES de rotar el lote.
-          # La rotación global anterior podía saltarse por completo las ligas
-          # prioritarias cuando el punto de inicio caía en el grupo secundario.
-          # Dentro de cada grupo, refrescar primero partidos con datos previos.
-          ids.sort(key=lambda fixture_id: (
-              0 if tiene_estadisticas_reales(indice_partidos.get(fixture_id, {}).get("estadisticas")) else 1
-          ))
-          ids_prioritarios = [
-              fixture_id for fixture_id in ids
-              if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) in ligas_prioritarias
-          ]
-          ids_secundarios = [
-              fixture_id for fixture_id in ids
-              if str((indice_partidos.get(fixture_id, {}).get("league") or {}).get("id")) not in ligas_prioritarias
-          ]
+          # Priorizar fixtures activos sin estadísticas y, después, los que llevan
+          # más tiempo sin consulta. Así no se repite el mismo lote ni se deja
+          # esperando a un partido varios ciclos de rotación.
+          def prioridad_actualizacion_stats(fixture_id):
+              partido = indice_partidos.get(str(fixture_id), {})
+              estado = (partido.get("fixture") or {}).get("status") or {}
+              minuto = estado.get("elapsed") or 0
+              sello = partido.get("estadisticas_consultadas_en") or partido.get("estadisticas_actualizadas_en")
+              if not sello:
+                  return (0, 0.0, -int(minuto or 0))
+              try:
+                  fecha_sello = datetime.fromisoformat(str(sello).replace("Z", "+00:00"))
+                  if fecha_sello.tzinfo is None:
+                      fecha_sello = fecha_sello.replace(tzinfo=ZoneInfo("America/Bogota"))
+                  return (1, fecha_sello.timestamp(), -int(minuto or 0))
+              except (TypeError, ValueError):
+                  return (0, 0.0, -int(minuto or 0))
 
-          if ids:
-              slot = int(datetime.now().timestamp() // 300)
-              cantidad = min(limite_stats, len(ids))
-              ids_a_consultar = []
-
-              # Si hay partidos de ligas prioritarias, ocupan primero el cupo.
-              if ids_prioritarios:
-                  inicio_prioritario = (slot * limite_stats) % len(ids_prioritarios)
-                  cupo_prioritario = min(cantidad, len(ids_prioritarios))
-                  ids_a_consultar.extend(
-                      ids_prioritarios[(inicio_prioritario + i) % len(ids_prioritarios)]
-                      for i in range(cupo_prioritario)
-                  )
-
-              # Solo completar con ligas secundarias si sobra cupo.
-              cupo_secundario = cantidad - len(ids_a_consultar)
-              if cupo_secundario > 0 and ids_secundarios:
-                  inicio_secundario = (slot * limite_stats) % len(ids_secundarios)
-                  ids_a_consultar.extend(
-                      ids_secundarios[(inicio_secundario + i) % len(ids_secundarios)]
-                      for i in range(min(cupo_secundario, len(ids_secundarios)))
-                  )
-          else:
-              ids_a_consultar = []
+          ids_a_consultar = sorted(ids, key=prioridad_actualizacion_stats)[:limite_stats]
+          print(
+              "Lote de estadísticas priorizado:",
+              len(ids_a_consultar), "de", len(ids), "partidos activos"
+          )
 
           ids_consultados = set()
           for fixture_id in ids_a_consultar:
@@ -517,9 +500,14 @@ jobs:
               })
               resumen_liga["consultas"] += 1
 
+              # Registrar cada intento, incluso si la API responde vacío o falla,
+              # para que el próximo ciclo avance al siguiente partido.
+              partido["estadisticas_consultadas_en"] = datetime.now(
+                  ZoneInfo("America/Bogota")
+              ).isoformat()
               try:
                   solicitud_stats = Request(url_stats, headers=CABECERAS)
-                  with urlopen(solicitud_stats, timeout=45) as respuesta_stats:
+                  with urlopen(solicitud_stats, timeout=20) as respuesta_stats:
                       http_status = respuesta_stats.status
                       cuerpo_stats = json.loads(respuesta_stats.read().decode("utf-8"))
                       restantes = respuesta_stats.headers.get("x-ratelimit-requests-remaining", "No disponible")
