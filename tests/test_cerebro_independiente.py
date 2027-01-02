@@ -96,6 +96,35 @@ class CerebroIndependienteTests(unittest.TestCase):
         self.assertGreater(value, 0.0)
         self.assertLess(value, 1.0)
 
+    def test_history_index_matches_recent_team_samples_and_league_rows(self):
+        rows = [
+            {
+                "fecha": datetime(2026, 12, day, tzinfo=timezone.utc),
+                "liga_id": "10", "home_id": "1", "away_id": "2",
+                "goals_home": day, "goals_away": 1,
+                "stats": {
+                    "local": {"corners": day, "amarillas": 1, "rojas": 0, "tiros_arco": 3, "tiros_totales": 8, "faltas": 9},
+                    "visitante": {"corners": 2, "amarillas": 2, "rojas": 0, "tiros_arco": 1, "tiros_totales": 4, "faltas": 11},
+                },
+            }
+            for day in range(1, 9)
+        ]
+        cerebro.preparar_indices_historial(rows)
+        try:
+            self.assertEqual(
+                cerebro.team_sample(rows, "1", "local", "goles"),
+                [8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+            )
+            self.assertEqual(
+                cerebro.team_sample(rows, "2", "contra_visitante", "corners"),
+                [8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0],
+            )
+            self.assertEqual(len(cerebro._LEAGUE_HISTORY_INDEX["10"]), 8)
+        finally:
+            cerebro._TEAM_SAMPLE_INDEX = None
+            cerebro._LEAGUE_HISTORY_INDEX = None
+            cerebro._HISTORY_INDEX_ROWS_ID = None
+
     def test_market_parser_handles_goal_and_team_statistics(self):
         self.assertEqual(cerebro.parse_market("Más de 2.5 goles"), ("over", 2.5, "goles", "partido"))
         self.assertEqual(cerebro.parse_market("Más de 5.5 tiros totales del local"), ("over", 5.5, "tiros_totales", "local"))
