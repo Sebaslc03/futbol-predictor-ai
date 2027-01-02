@@ -1033,6 +1033,8 @@ def contar_oportunidades_publicadas(cobertura, oportunidades):
         "Disparos a puerta": "tiros_a_puerta",
         "Tiros totales": "tiros_totales",
         "Faltas": "faltas",
+        "Fueras de juego": "fuera_juego",
+        "Paradas de portero": "paradas_portero",
     }
     for oportunidad in oportunidades:
         clave = claves.get(oportunidad.get("modelo_origen", "Goles y resultados"))
@@ -1103,6 +1105,8 @@ def construir_motor():
         "tiros_arco": construir_historial_conteos(partidos, "tiros_arco"),
         "tiros_totales": construir_historial_conteos(partidos, "tiros_totales"),
         "faltas": construir_historial_conteos(partidos, "faltas"),
+        "fuera_juego": construir_historial_conteos(partidos, "fuera_juego"),
+        "paradas_portero": construir_historial_conteos(partidos, "paradas_portero"),
     }
     prioridad_ligas = construir_prioridad_ligas(historial_ligas)
     orden_configurado = (
@@ -1124,6 +1128,8 @@ def construir_motor():
         "tiros_a_puerta": {"nombre": "Tiros a puerta", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "tiros_totales": {"nombre": "Tiros totales", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
         "faltas": {"nombre": "Faltas", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "fuera_juego": {"nombre": "Fueras de juego", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
+        "paradas_portero": {"nombre": "Paradas de portero", "evaluados": 0, "disponibles": 0, "mercados_elegibles": 0},
     }
 
     partidos_finalizados_ignorados = 0
@@ -1317,6 +1323,14 @@ def construir_motor():
             local_id, visitante_id, fecha, liga_id, "faltas", "Faltas",
             *historiales_conteos["faltas"], (18.5, 20.5, 22.5, 24.5, 26.5, 28.5, 30.5)
         )
+        analisis_fuera_juego = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "fuera_juego", "Fueras de juego",
+            *historiales_conteos["fuera_juego"], (1.5, 2.5, 3.5, 4.5, 5.5)
+        )
+        analisis_paradas_portero = analizar_conteo(
+            local_id, visitante_id, fecha, liga_id, "paradas_portero", "Paradas de portero",
+            *historiales_conteos["paradas_portero"], (2.5, 3.5, 4.5, 5.5, 6.5, 7.5)
+        )
         analisis_por_modelo = {
             "corners": analisis_corners,
             "tarjetas_amarillas": analisis_tarjetas,
@@ -1324,6 +1338,8 @@ def construir_motor():
             "tiros_a_puerta": analisis_tiros,
             "tiros_totales": analisis_tiros_totales,
             "faltas": analisis_faltas,
+            "fuera_juego": analisis_fuera_juego,
+            "paradas_portero": analisis_paradas_portero,
         }
         for clave_modelo, analisis in analisis_por_modelo.items():
             resumen = cobertura_modelos[clave_modelo]
@@ -1406,6 +1422,8 @@ def construir_motor():
             "analisis_tiros": analisis_tiros,
             "analisis_tiros_totales": analisis_tiros_totales,
             "analisis_faltas": analisis_faltas,
+            "analisis_fuera_juego": analisis_fuera_juego,
+            "analisis_paradas_portero": analisis_paradas_portero,
         })
 
     oportunidades_globales.sort(key=lambda x: (
